@@ -2667,6 +2667,12 @@ async function loadBookingCenter(force=false){
       if(event.target.closest('#service-add-consumption')){rows.insertAdjacentHTML('beforeend',serviceConsumptionRowHtml({}));return}
       if(event.target.closest('[data-remove-consumption]')){const row=event.target.closest('[data-service-consumption-row]');if(row)row.remove()}
     });
+    form.addEventListener('change',event=>{
+      if(event.target.matches('[data-consumption-product]')){
+        const product=db.products.find(p=>p.id===event.target.value),row=event.target.closest('[data-service-consumption-row]'),unitSelect=row?.querySelector('[data-consumption-unit]');
+        if(product&&unitSelect)unitSelect.value=product.unit||'Unit';
+      }
+    });
     form.addEventListener('submit',e=>{
       e.preventDefault();const f=new FormData(form),consumptionRows=[];
       for(const row of rows.querySelectorAll('[data-service-consumption-row]')){
