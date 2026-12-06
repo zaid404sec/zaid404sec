@@ -7,7 +7,7 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const publicBookingHtml = await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.15.1') throw new Error('The package version must be 2.15.1.');
+if (packageJson.version !== '2.15.2') throw new Error('The package version must be 2.15.2.');
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v34') {
   throw new Error('The 2.15.1 APK must use the v34 application ID for side-by-side installation; the original signing key was not supplied.');
 }
@@ -1570,3 +1570,11 @@ console.log('PASS: AI Growth Studio, daily workspace idempotency, privacy redact
 
 console.log('PASS: Excel and Supabase sync dependencies declared');
 console.log('Prime Auto Care validation complete.');
+
+if (!html.includes("earnedDays=attendance.presentDays+halfDayEquivalent") || !html.includes("vehicleEligibleForLoyalty(vehicle)") || !html.includes("if(shouldDeferRemoteUpdate())") || !html.includes("'Unmarked'") || !html.includes("'Salary Earned'")) {
+  throw new Error('2.15.2 attendance payroll, Taxi loyalty, statement or deferred-refresh safeguards are missing.');
+}
+if (!html.includes("target.value=String(target.value||'').toUpperCase()") || !publicBookingHtml.includes("vehicle_number")) {
+  throw new Error('Uppercase vehicle registration input handling is missing.');
+}
+console.log('PASS: 2.15.2 attendance-only payroll, daily staff statement, Taxi loyalty exclusion, uppercase registration and remote-refresh deferral');
