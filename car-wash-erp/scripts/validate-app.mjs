@@ -1570,8 +1570,8 @@ console.log('PASS: AI Growth Studio, daily workspace idempotency, privacy redact
 
 console.log('PASS: Excel and Supabase sync dependencies declared');
 console.log('Prime Auto Care validation complete.');
-const payrollStart=html.indexOf('function staffPayrollBreakdown('),payrollEnd=html.indexOf('function staffSalaryDue(',payrollStart),payrollBlock=html.slice(payrollStart,payrollEnd);
-if(payrollStart<0||payrollEnd<0||!payrollBlock.includes('earnedDays=attendance.presentDays+halfDayEquivalent')||!payrollBlock.includes('earnedSalary=baseEarnedSalary')||payrollBlock.includes('earnedSalary=baseEarnedSalary+extraWorkBonus')) throw new Error('Regular payroll must be attendance-only and exclude extra-work bonus.');
+const attendancePayrollCheckStart=html.indexOf('function staffPayrollBreakdown('),attendancePayrollCheckEnd=html.indexOf('function staffSalaryDue(',attendancePayrollCheckStart),attendancePayrollCheckBlock=html.slice(attendancePayrollCheckStart,attendancePayrollCheckEnd);
+if(attendancePayrollCheckStart<0||attendancePayrollCheckEnd<0||!attendancePayrollCheckBlock.includes('earnedDays=attendance.presentDays+halfDayEquivalent')||!attendancePayrollCheckBlock.includes('earnedSalary=baseEarnedSalary')||attendancePayrollCheckBlock.includes('earnedSalary=baseEarnedSalary+extraWorkBonus')) throw new Error('Regular payroll must be attendance-only and exclude extra-work bonus.');
 if(!html.includes('Number(p.overtimeHours||0).toFixed(2)')||!html.includes('INR(p.extraWorkBonus)')||!html.includes('Days elapsed / month')) throw new Error('Payroll table columns must show overtime and separate bonus without misaligning salary totals.');
 
 
