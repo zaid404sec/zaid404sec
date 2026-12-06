@@ -459,7 +459,7 @@ if(!googleReviewPage.includes('id="google-manual-review"') ||
 }
 if(!html.includes("async function googleReviewOpenManager()") ||
    !html.includes("https://business.google.com/") ||
-   !html.includes("document.addEventListener('input',e=>{if(e.target?.id==='google-manual-review')") ) {
+   !html.includes("document.addEventListener('input',e=>{const target=e.target;") || !html.includes("if(target?.id==='google-manual-review')") ) {
   throw new Error('Manual Google reply copy and Business Profile manager actions are incomplete.');
 }
 console.log('PASS: manual Google review composer can copy replies and open Google Business Profile without OAuth');
