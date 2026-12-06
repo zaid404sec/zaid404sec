@@ -1607,6 +1607,11 @@ if (!html.includes("target.value=String(target.value||'').toUpperCase()") || !pu
   throw new Error('Uppercase vehicle registration input handling is missing.');
 }
 console.log('PASS: 2.15.2 attendance-only payroll, daily staff statement, Taxi loyalty exclusion, uppercase registration and remote-refresh deferral');
+if(!html.includes('const firstLoad=!bookingState.loaded;')||!html.includes('Loading the latest booking list…')||!html.includes("if(page==='bookings'&&!document.getElementById('modal-backdrop')?.classList.contains('show'))render()")) {
+  throw new Error('Booking list must not flash stale booking codes and must not rerender an open modal.');
+}
+console.log('PASS: booking refresh avoids stale-code flash and preserves open modal state');
+
 
 if (!html.includes('function serviceConsumptionRowHtml(') || !html.includes('id="service-add-consumption"') || !html.includes("unit==='mL'") || !html.includes("unit==='g'")) {
   throw new Error('Multiple service consumables and mL/g stock unit conversions are missing.');
