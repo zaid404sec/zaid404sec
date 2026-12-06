@@ -1411,7 +1411,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
     const pending=items.filter(x=>x.status==='pending'),confirmed=items.filter(x=>x.status==='confirmed'||x.status==='rescheduled');
     const canDecideBookings=state.permissions?.can_decide_bookings===true;
     const isBookingOwner=state.permissions?.is_owner===true;
-    const rows=items.map(b=>{
+    const rows=state.loading?'<tr><td colspan="6" class="muted" style="text-align:center;padding:22px">Loading the latest booking list…</td></tr>':items.map(b=>{
       const actions=b.status==='pending'
         ? (canDecideBookings
           ? '<button class="btn small primary" data-action="booking-status" data-booking-id="'+esc(b.id)+'" data-status="confirmed">Accept</button><button class="btn small" data-action="booking-status" data-booking-id="'+esc(b.id)+'" data-status="rejected">Reject</button>'
@@ -1638,7 +1638,10 @@ window.addEventListener('washdesk-booking-notification',event=>{
 });
 async function loadBookingCenter(force=false){
     if(bookingState.loading||(!force&&bookingState.attempted))return;
+    const firstLoad=!bookingState.loaded;
+    if(firstLoad)bookingState.bookings=[];
     bookingState.loading=true;bookingState.attempted=true;bookingState.error='';
+    if(page==='bookings'&&!document.getElementById('modal-backdrop')?.classList.contains('show'))render();
     try{
       if(!window.PrimeAutoCareBookings)throw new Error('Bookings module did not load. Update the app and reopen it.');
       const end=new Date(today()+'T00:00:00Z');end.setUTCDate(end.getUTCDate()+60);
@@ -1649,7 +1652,7 @@ async function loadBookingCenter(force=false){
       const result=await window.PrimeAutoCareBookings.list(query);
       bookingState.bookings=result.bookings||[];bookingState.settings=result.settings||{};bookingState.permissions=result.permissions||{};bookingState.authorisedDevices=result.authorised_devices||[];bookingState.deviceRequests=result.decision_requests||[];bookingState.loaded=true;bookingState.updatedAt=new Date().toISOString();
     }catch(error){bookingState.error=error?.message||'Could not load bookings.';bookingState.loaded=false}
-    finally{bookingState.loading=false;render()}
+    finally{bookingState.loading=false;if(page==='bookings'&&!document.getElementById('modal-backdrop')?.classList.contains('show'))render()}
   }
   async function submitBookingQuickForm(event){
     event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type="submit"]');if(button)button.disabled=true;
