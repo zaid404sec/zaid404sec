@@ -23,8 +23,8 @@ if (!html.includes("data-action=\"dashboard-refresh\"") ||
 const receiveStart=html.indexOf('function receiveCloudData(remote){');
 const receiveEnd=html.indexOf('async function connectCloud(e){',receiveStart);
 const receiveBlock=html.slice(receiveStart,receiveEnd);
-const safeRenderStart=html.indexOf('function canRenderRemoteUpdate(){');
-const safeRenderEnd=html.indexOf('function shouldDeferRemoteUpdate(){',safeRenderStart);
+const safeRenderStart=html.indexOf('function shouldDeferRemoteUpdate(){');
+const safeRenderEnd=html.indexOf('function applyPendingRemoteData(){',safeRenderStart);
 const safeRenderGuard=html.slice(safeRenderStart,safeRenderEnd);
 if(receiveStart<0||receiveEnd<0||!receiveBlock.includes('shouldDeferRemoteUpdate()')||
    !receiveBlock.includes('render()')||safeRenderStart<0||
