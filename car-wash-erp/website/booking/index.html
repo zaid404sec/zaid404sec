@@ -164,6 +164,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
       updateSummary();
     }catch(error){showMessage(error.message||'Online booking is temporarily unavailable. Call Prime Auto Care.',true);$('submit-btn').disabled=true}
   }
+  $('vehicle_number').addEventListener('input',event=>{const input=event.target,start=input.selectionStart,end=input.selectionEnd;input.value=String(input.value||'').toUpperCase();try{input.setSelectionRange(start,end)}catch{}});
   $('vehicle_type').addEventListener('change',updateSummary);
   $('service_type').addEventListener('change',()=>{updateSummary();void refreshSlots()});
   $('booking_date').addEventListener('change',()=>{updateSummary();void refreshSlots()});
