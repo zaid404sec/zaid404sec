@@ -899,6 +899,30 @@ if (negativePayroll.balanceBeforeAdvances !== -11000 || negativePayroll.netPayab
   throw new Error('Negative salary balance must remain visible and must not be clamped to zero: ' + JSON.stringify(negativePayroll));
 }
 console.log('PASS: overpaid salary remains visible as a negative balance even when no attendance was marked');
+
+const attendanceExamplePayroll = vm.runInNewContext(
+  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
+  {
+    db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[
+      ...Array.from({length:5},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+1).padStart(2,'0'),status:'Present',updatedAt:i+1})),
+      {staffId:'staff-1',date:'2026-11-06',status:'Half Day',extraWorkBonus:50,updatedAt:10}
+    ],expenses:[]},
+    today:()=> '2026-11-15',
+    monthKey:date=>date?String(date).slice(0,7):'2026-11',
+    sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
+  }
+);
+if(Math.abs(attendanceExamplePayroll.earnedSalary-2200)>0.01||Math.abs(attendanceExamplePayroll.extraWorkBonus-50)>0.01||Math.abs(attendanceExamplePayroll.netPayable-2200)>0.01) {
+  throw new Error('Five Present plus one Half Day at ₹12,000/month must earn ₹2,200 regular salary with ₹50 bonus separate: '+JSON.stringify(attendanceExamplePayroll));
+}
+console.log('PASS: ₹12,000 monthly example — five Present plus one Half Day earns ₹2,200; ₹50 bonus stays separate');
+const stockUsageStart=html.indexOf('function invoiceStockUsage('),stockUsageEnd=html.indexOf('function calculateEditedInvoice(',stockUsageStart);
+if(stockUsageStart<0||stockUsageEnd<0)throw new Error('Service consumable stock usage helper missing.');
+const stockUsageFn=html.slice(stockUsageStart,stockUsageEnd);
+const convertedUsage=vm.runInNewContext(stockUsageFn+String.fromCharCode(10)+"invoiceStockUsage([{kind:'service',qty:1,consumption:[{productId:'soap',qtyPerService:500,unit:'mL'},{productId:'powder',qtyPerService:100,unit:'g'}]}])",{db:{products:[{id:'soap',unit:'Litre'},{id:'powder',unit:'Kg'}]}});
+if(Math.abs(convertedUsage.soap-0.5)>0.0001||Math.abs(convertedUsage.powder-0.1)>0.0001)throw new Error('Consumable unit conversion must convert 500 mL to 0.5 L and 100 g to 0.1 Kg: '+JSON.stringify(convertedUsage));
+console.log('PASS: multi-item service stock usage converts mL to Litre and g to Kg');
+
 if (!html.includes("vehicleCategory(i.vehicleType)==='Commercial'") || !html.includes("vehicleCategory(i.vehicleType)==='Four-wheeler'")) {
   throw new Error('Taxi must be counted under four-wheelers and commercial vehicles separately.');
 }
