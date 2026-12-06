@@ -829,12 +829,12 @@ const novemberPayroll = vm.runInNewContext(
   }
 );
 if (novemberPayroll.calendarDays !== 30 || novemberPayroll.accruedDays !== 15 || novemberPayroll.absentDays !== 2 ||
-    Math.abs(novemberPayroll.absenceDeduction-933.33) > 0.01 ||
-    Math.abs(novemberPayroll.earnedSalary-6066.67) > 0.01 ||
-    Math.abs(novemberPayroll.netPayable-3066.67) > 0.01) {
+    Math.abs(novemberPayroll.absenceDeduction) > 0.01 ||
+    Math.abs(novemberPayroll.earnedSalary-466.67) > 0.01 ||
+    Math.abs(novemberPayroll.netPayable-(-2533.33)) > 0.01) {
   throw new Error('30-day payroll calculation failed: ' + JSON.stringify(novemberPayroll));
 }
-console.log('PASS: 30-day payroll deducts absence days and outstanding advances from monthly salary');
+console.log('PASS: 30-day payroll accrues only recorded Present and Half Day attendance; absent and unmarked earn zero');
 const excessAdvancePayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:1000},'2026-11')",
   {
@@ -844,10 +844,10 @@ const excessAdvancePayroll = vm.runInNewContext(
     sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
   }
 );
-if (Math.abs(excessAdvancePayroll.balanceBeforeAdvances-1000) > 0.01 ||
+if (Math.abs(excessAdvancePayroll.balanceBeforeAdvances) > 0.01 ||
     Math.abs(excessAdvancePayroll.openAdvances-2500) > 0.01 ||
-    Math.abs(excessAdvancePayroll.advanceDeduction-1000) > 0.01 ||
-    Math.abs(excessAdvancePayroll.netPayable-(-1500)) > 0.01) {
+    Math.abs(excessAdvancePayroll.advanceDeduction) > 0.01 ||
+    Math.abs(excessAdvancePayroll.netPayable-(-2500)) > 0.01) {
   throw new Error('Advances greater than earned salary must show a negative recovery balance while settlement adjustment stays capped: ' + JSON.stringify(excessAdvancePayroll));
 }
 console.log('PASS: excess staff advances show a negative recovery balance without over-adjusting salary');
@@ -861,11 +861,12 @@ const februaryPayroll = vm.runInNewContext(
   }
 );
 if (februaryPayroll.calendarDays !== 28 || februaryPayroll.absentDays !== 1 ||
-    Math.abs(februaryPayroll.absenceDeduction-500) > 0.01 ||
-    Math.abs(februaryPayroll.netPayable-13500) > 0.01) {
+    Math.abs(februaryPayroll.absenceDeduction) > 0.01 ||
+    Math.abs(februaryPayroll.earnedSalary) > 0.01 ||
+    Math.abs(februaryPayroll.netPayable) > 0.01) {
   throw new Error('28-day payroll calculation failed: ' + JSON.stringify(februaryPayroll));
 }
-console.log('PASS: 28-day payroll uses the correct calendar-day rate');
+console.log('PASS: 28-day payroll uses the correct calendar-day rate while absent dates earn zero');
 const halfDayPayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
   {
@@ -881,10 +882,10 @@ const halfDayPayroll = vm.runInNewContext(
 );
 if (halfDayPayroll.halfDays!==1 || halfDayPayroll.absentDays!==1 ||
     Math.abs(halfDayPayroll.halfDayDeduction-233.33)>0.01 ||
-    Math.abs(halfDayPayroll.earnedSalary-6300)>0.01) {
+    Math.abs(halfDayPayroll.earnedSalary-700)>0.01) {
   throw new Error('Half-day payroll must deduct exactly 50% of the daily salary rate: '+JSON.stringify(halfDayPayroll));
 }
-console.log('PASS: half-day attendance deducts exactly 50% of the daily salary rate');
+console.log('PASS: half-day attendance earns exactly 50% of the daily salary rate');
 const negativePayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:10000},'2026-11')",
   {
@@ -894,10 +895,10 @@ const negativePayroll = vm.runInNewContext(
     sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
   }
 );
-if (negativePayroll.balanceBeforeAdvances !== -1000 || negativePayroll.netPayable !== -1000) {
+if (negativePayroll.balanceBeforeAdvances !== -11000 || negativePayroll.netPayable !== -11000) {
   throw new Error('Negative salary balance must remain visible and must not be clamped to zero: ' + JSON.stringify(negativePayroll));
 }
-console.log('PASS: overpaid salary shows a negative net payable instead of zero');
+console.log('PASS: overpaid salary remains visible as a negative balance even when no attendance was marked');
 if (!html.includes("vehicleCategory(i.vehicleType)==='Commercial'") || !html.includes("vehicleCategory(i.vehicleType)==='Four-wheeler'")) {
   throw new Error('Taxi must be counted under four-wheelers and commercial vehicles separately.');
 }
