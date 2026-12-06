@@ -304,11 +304,11 @@ if (!cloudSource.includes('completeOwnerPasswordRecovery') ||
     html.includes('id="owner-cloud-forgot-password"') ||
     !html.includes('owner-recovery-password-form') ||
     !html.includes('function receiveCloudData(remote)') ||
-    !html.includes('if(!canRenderRemoteUpdate())') ||
+    !html.includes('if(shouldDeferRemoteUpdate())') ||
     !authDeepLinkSource.includes('primeautocare28')) {
-  throw new Error('Legacy secure recovery callback or immediate safe cloud update UI is missing.');
+  throw new Error('Legacy secure recovery callback or dashboard-only deferred cloud update UI is missing.');
 }
-console.log('PASS: secure Owner recovery, native deep link, foreground refresh and immediate safe cross-device update rendering');
+console.log('PASS: secure Owner recovery, native deep link and dashboard-only deferred cross-device refresh');
 const ownerWriteMigration = await readFile(new URL('../supabase/migrations/20261121100000_owner_only_cloud_writes.sql', import.meta.url), 'utf8');
 if ((ownerWriteMigration.match(/and m\.role = ''owner''/g) || []).length < 2) {
   throw new Error('Both shared sync writes and invoice numbering must require the Owner role on the database server.');
