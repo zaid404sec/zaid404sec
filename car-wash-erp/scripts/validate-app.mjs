@@ -7,11 +7,11 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const publicBookingHtml = await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.15.1') throw new Error('The package version must be 2.15.1.');
+if (packageJson.version !== '2.15.2') throw new Error('The package version must be 2.15.2.');
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v34') {
-  throw new Error('The 2.15.1 APK must use the v34 application ID for side-by-side installation; the original signing key was not supplied.');
+  throw new Error('The 2.15.2 APK must use the v34 application ID for side-by-side installation; the original signing key was not supplied.');
 }
-console.log('PASS: Android 2.15.1 uses the v34 side-by-side application ID; prior app data is preserved.');
+console.log('PASS: Android 2.15.2 uses the v34 side-by-side application ID; prior app data is preserved.');
 
 if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filter') || !html.includes('advance-month-filter') || !html.includes('Advance grand total')) throw new Error('Historical dashboard and staff advance filters are missing.');
 console.log('PASS: historical dashboard and staff/month advance summary');
@@ -23,18 +23,18 @@ if (!html.includes("data-action=\"dashboard-refresh\"") ||
 const receiveStart=html.indexOf('function receiveCloudData(remote){');
 const receiveEnd=html.indexOf('async function connectCloud(e){',receiveStart);
 const receiveBlock=html.slice(receiveStart,receiveEnd);
-const safeRenderStart=html.indexOf('function canRenderRemoteUpdate(){');
-const safeRenderEnd=html.indexOf('function shouldDeferRemoteUpdate(){',safeRenderStart);
+const safeRenderStart=html.indexOf('function shouldDeferRemoteUpdate(){');
+const safeRenderEnd=html.indexOf('function applyPendingRemoteData(){',safeRenderStart);
 const safeRenderGuard=html.slice(safeRenderStart,safeRenderEnd);
-if(receiveStart<0||receiveEnd<0||!receiveBlock.includes('canRenderRemoteUpdate()')||
+if(receiveStart<0||receiveEnd<0||!receiveBlock.includes('shouldDeferRemoteUpdate()')||
    !receiveBlock.includes('render()')||safeRenderStart<0||
-   !safeRenderGuard.includes("page==='billing'")||
+   !safeRenderGuard.includes("page!=='dashboard'")||
    !safeRenderGuard.includes("modal-backdrop")||
    !safeRenderGuard.includes("active.matches('input,textarea,select,[contenteditable=\"true\"]')")||
    !html.includes("if(page!=='billing'&&applyPendingRemoteData())render()")) {
-  throw new Error('Realtime updates must render immediately when safe and defer while the Owner is editing or a modal is open.');
+  throw new Error('Realtime snapshots must be deferred outside the passive dashboard and while a modal or edit is active.');
 }
-console.log('PASS: cross-device realtime updates render immediately when safe; active billing/forms/modals are protected until close');
+console.log('PASS: realtime snapshots are queued outside the passive dashboard and applied after the user exits active screens');
 if (!html.includes('color-scheme:dark') || !html.includes('backdrop-filter:blur(24px)') ||
     !html.includes('deep liquid-glass')) {
   throw new Error('Deep liquid-glass app theme is missing.');
@@ -304,11 +304,11 @@ if (!cloudSource.includes('completeOwnerPasswordRecovery') ||
     html.includes('id="owner-cloud-forgot-password"') ||
     !html.includes('owner-recovery-password-form') ||
     !html.includes('function receiveCloudData(remote)') ||
-    !html.includes('if(!canRenderRemoteUpdate())') ||
+    !html.includes('if(shouldDeferRemoteUpdate())') ||
     !authDeepLinkSource.includes('primeautocare28')) {
-  throw new Error('Legacy secure recovery callback or immediate safe cloud update UI is missing.');
+  throw new Error('Legacy secure recovery callback or dashboard-only deferred cloud update UI is missing.');
 }
-console.log('PASS: secure Owner recovery, native deep link, foreground refresh and immediate safe cross-device update rendering');
+console.log('PASS: secure Owner recovery, native deep link and dashboard-only deferred cross-device refresh');
 const ownerWriteMigration = await readFile(new URL('../supabase/migrations/20261121100000_owner_only_cloud_writes.sql', import.meta.url), 'utf8');
 if ((ownerWriteMigration.match(/and m\.role = ''owner''/g) || []).length < 2) {
   throw new Error('Both shared sync writes and invoice numbering must require the Owner role on the database server.');
@@ -459,7 +459,7 @@ if(!googleReviewPage.includes('id="google-manual-review"') ||
 }
 if(!html.includes("async function googleReviewOpenManager()") ||
    !html.includes("https://business.google.com/") ||
-   !html.includes("document.addEventListener('input',e=>{if(e.target?.id==='google-manual-review')") ) {
+   !html.includes("document.addEventListener('input',e=>{const target=e.target;") || !html.includes("if(target?.id==='google-manual-review')") ) {
   throw new Error('Manual Google reply copy and Business Profile manager actions are incomplete.');
 }
 console.log('PASS: manual Google review composer can copy replies and open Google Business Profile without OAuth');
@@ -829,12 +829,12 @@ const novemberPayroll = vm.runInNewContext(
   }
 );
 if (novemberPayroll.calendarDays !== 30 || novemberPayroll.accruedDays !== 15 || novemberPayroll.absentDays !== 2 ||
-    Math.abs(novemberPayroll.absenceDeduction-933.33) > 0.01 ||
-    Math.abs(novemberPayroll.earnedSalary-6066.67) > 0.01 ||
-    Math.abs(novemberPayroll.netPayable-3066.67) > 0.01) {
+    Math.abs(novemberPayroll.absenceDeduction) > 0.01 ||
+    Math.abs(novemberPayroll.earnedSalary-466.67) > 0.01 ||
+    Math.abs(novemberPayroll.netPayable-(-2533.33)) > 0.01) {
   throw new Error('30-day payroll calculation failed: ' + JSON.stringify(novemberPayroll));
 }
-console.log('PASS: 30-day payroll deducts absence days and outstanding advances from monthly salary');
+console.log('PASS: 30-day payroll accrues only recorded Present and Half Day attendance; absent and unmarked earn zero');
 const excessAdvancePayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:1000},'2026-11')",
   {
@@ -844,10 +844,10 @@ const excessAdvancePayroll = vm.runInNewContext(
     sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
   }
 );
-if (Math.abs(excessAdvancePayroll.balanceBeforeAdvances-1000) > 0.01 ||
+if (Math.abs(excessAdvancePayroll.balanceBeforeAdvances) > 0.01 ||
     Math.abs(excessAdvancePayroll.openAdvances-2500) > 0.01 ||
-    Math.abs(excessAdvancePayroll.advanceDeduction-1000) > 0.01 ||
-    Math.abs(excessAdvancePayroll.netPayable-(-1500)) > 0.01) {
+    Math.abs(excessAdvancePayroll.advanceDeduction) > 0.01 ||
+    Math.abs(excessAdvancePayroll.netPayable-(-2500)) > 0.01) {
   throw new Error('Advances greater than earned salary must show a negative recovery balance while settlement adjustment stays capped: ' + JSON.stringify(excessAdvancePayroll));
 }
 console.log('PASS: excess staff advances show a negative recovery balance without over-adjusting salary');
@@ -861,11 +861,12 @@ const februaryPayroll = vm.runInNewContext(
   }
 );
 if (februaryPayroll.calendarDays !== 28 || februaryPayroll.absentDays !== 1 ||
-    Math.abs(februaryPayroll.absenceDeduction-500) > 0.01 ||
-    Math.abs(februaryPayroll.netPayable-13500) > 0.01) {
+    Math.abs(februaryPayroll.absenceDeduction) > 0.01 ||
+    Math.abs(februaryPayroll.earnedSalary) > 0.01 ||
+    Math.abs(februaryPayroll.netPayable) > 0.01) {
   throw new Error('28-day payroll calculation failed: ' + JSON.stringify(februaryPayroll));
 }
-console.log('PASS: 28-day payroll uses the correct calendar-day rate');
+console.log('PASS: 28-day payroll uses the correct calendar-day rate while absent dates earn zero');
 const halfDayPayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
   {
@@ -881,10 +882,10 @@ const halfDayPayroll = vm.runInNewContext(
 );
 if (halfDayPayroll.halfDays!==1 || halfDayPayroll.absentDays!==1 ||
     Math.abs(halfDayPayroll.halfDayDeduction-233.33)>0.01 ||
-    Math.abs(halfDayPayroll.earnedSalary-6300)>0.01) {
+    Math.abs(halfDayPayroll.earnedSalary-700)>0.01) {
   throw new Error('Half-day payroll must deduct exactly 50% of the daily salary rate: '+JSON.stringify(halfDayPayroll));
 }
-console.log('PASS: half-day attendance deducts exactly 50% of the daily salary rate');
+console.log('PASS: half-day attendance earns exactly 50% of the daily salary rate');
 const negativePayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:10000},'2026-11')",
   {
@@ -894,10 +895,34 @@ const negativePayroll = vm.runInNewContext(
     sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
   }
 );
-if (negativePayroll.balanceBeforeAdvances !== -1000 || negativePayroll.netPayable !== -1000) {
+if (negativePayroll.balanceBeforeAdvances !== -11000 || negativePayroll.netPayable !== -11000) {
   throw new Error('Negative salary balance must remain visible and must not be clamped to zero: ' + JSON.stringify(negativePayroll));
 }
-console.log('PASS: overpaid salary shows a negative net payable instead of zero');
+console.log('PASS: overpaid salary remains visible as a negative balance even when no attendance was marked');
+
+const attendanceExamplePayroll = vm.runInNewContext(
+  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
+  {
+    db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[
+      ...Array.from({length:5},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+1).padStart(2,'0'),status:'Present',updatedAt:i+1})),
+      {staffId:'staff-1',date:'2026-11-06',status:'Half Day',extraWorkBonus:50,updatedAt:10}
+    ],expenses:[]},
+    today:()=> '2026-11-15',
+    monthKey:date=>date?String(date).slice(0,7):'2026-11',
+    sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
+  }
+);
+if(Math.abs(attendanceExamplePayroll.earnedSalary-2200)>0.01||Math.abs(attendanceExamplePayroll.extraWorkBonus-50)>0.01||Math.abs(attendanceExamplePayroll.netPayable-2200)>0.01) {
+  throw new Error('Five Present plus one Half Day at ₹12,000/month must earn ₹2,200 regular salary with ₹50 bonus separate: '+JSON.stringify(attendanceExamplePayroll));
+}
+console.log('PASS: ₹12,000 monthly example — five Present plus one Half Day earns ₹2,200; ₹50 bonus stays separate');
+const stockUsageStart=html.indexOf('function invoiceStockUsage('),stockUsageEnd=html.indexOf('function calculateEditedInvoice(',stockUsageStart);
+if(stockUsageStart<0||stockUsageEnd<0)throw new Error('Service consumable stock usage helper missing.');
+const stockUsageFn=html.slice(stockUsageStart,stockUsageEnd);
+const convertedUsage=vm.runInNewContext(stockUsageFn+String.fromCharCode(10)+"invoiceStockUsage([{kind:'service',qty:1,consumption:[{productId:'soap',qtyPerService:500,unit:'mL'},{productId:'powder',qtyPerService:100,unit:'g'}]}])",{db:{products:[{id:'soap',unit:'Litre'},{id:'powder',unit:'Kg'}]}});
+if(Math.abs(convertedUsage.soap-0.5)>0.0001||Math.abs(convertedUsage.powder-0.1)>0.0001)throw new Error('Consumable unit conversion must convert 500 mL to 0.5 L and 100 g to 0.1 Kg: '+JSON.stringify(convertedUsage));
+console.log('PASS: multi-item service stock usage converts mL to Litre and g to Kg');
+
 if (!html.includes("vehicleCategory(i.vehicleType)==='Commercial'") || !html.includes("vehicleCategory(i.vehicleType)==='Four-wheeler'")) {
   throw new Error('Taxi must be counted under four-wheelers and commercial vehicles separately.');
 }
@@ -1035,14 +1060,14 @@ const remoteReceiveStart = html.indexOf('function receiveCloudData(');
 const remoteReceiveEnd = html.indexOf('async function connectCloud', remoteReceiveStart);
 if (remoteReceiveStart < 0 || remoteReceiveEnd < 0) throw new Error('Remote sync handler not found.');
 const remoteReceive = html.slice(remoteReceiveStart, remoteReceiveEnd);
-if (!remoteReceive.includes('if(!canRenderRemoteUpdate())') ||
+if (!remoteReceive.includes('if(shouldDeferRemoteUpdate())') ||
     !remoteReceive.includes('pendingRemotePayload=remote;') ||
     !remoteReceive.includes('remoteRenderPending=true;') ||
     !remoteReceive.includes('return {__cloudSyncDeferred:true}') ||
     !remoteReceive.includes('db=mergeWashDeskData') ||
     !remoteReceive.includes('localStorage.setItem(STORE,JSON.stringify(db))') ||
     !remoteReceive.includes('render()')) {
-  throw new Error('Realtime snapshots must update immediately when safe and defer only while the Owner is editing.');
+  throw new Error('Realtime snapshots must defer outside the passive dashboard and preserve active module views.');
 }
 if (!html.includes('let pendingRemotePayload=null;') ||
     !html.includes('function applyPendingRemoteData()') ||
@@ -1570,3 +1595,27 @@ console.log('PASS: AI Growth Studio, daily workspace idempotency, privacy redact
 
 console.log('PASS: Excel and Supabase sync dependencies declared');
 console.log('Prime Auto Care validation complete.');
+const attendancePayrollCheckStart=html.indexOf('function staffPayrollBreakdown('),attendancePayrollCheckEnd=html.indexOf('function staffSalaryDue(',attendancePayrollCheckStart),attendancePayrollCheckBlock=html.slice(attendancePayrollCheckStart,attendancePayrollCheckEnd);
+if(attendancePayrollCheckStart<0||attendancePayrollCheckEnd<0||!attendancePayrollCheckBlock.includes('earnedDays=attendance.presentDays+halfDayEquivalent')||!attendancePayrollCheckBlock.includes('earnedSalary=baseEarnedSalary')||attendancePayrollCheckBlock.includes('earnedSalary=baseEarnedSalary+extraWorkBonus')) throw new Error('Regular payroll must be attendance-only and exclude extra-work bonus.');
+if(!html.includes('Number(p.overtimeHours||0).toFixed(2)')||!html.includes('INR(p.extraWorkBonus)')||!html.includes('Days elapsed / month')) throw new Error('Payroll table columns must show overtime and separate bonus without misaligning salary totals.');
+
+
+if (!html.includes("earnedDays=attendance.presentDays+halfDayEquivalent") || !html.includes("vehicleEligibleForLoyalty(vehicle)") || !html.includes("if(shouldDeferRemoteUpdate())") || !html.includes("'Unmarked'") || !html.includes("'Salary Earned'")) {
+  throw new Error('2.15.2 attendance payroll, Taxi loyalty, statement or deferred-refresh safeguards are missing.');
+}
+if (!html.includes("target.value=String(target.value||'').toUpperCase()") || !publicBookingHtml.includes("vehicle_number")) {
+  throw new Error('Uppercase vehicle registration input handling is missing.');
+}
+console.log('PASS: 2.15.2 attendance-only payroll, daily staff statement, Taxi loyalty exclusion, uppercase registration and remote-refresh deferral');
+if(!html.includes('const firstLoad=!bookingState.loaded;')||!html.includes('Loading the latest booking list…')||!html.includes("if(page==='bookings'&&!document.getElementById('modal-backdrop')?.classList.contains('show'))render()")) {
+  throw new Error('Booking list must not flash stale booking codes and must not rerender an open modal.');
+}
+console.log('PASS: booking refresh avoids stale-code flash and preserves open modal state');
+
+
+if (!html.includes('function serviceConsumptionRowHtml(') || !html.includes('id="service-add-consumption"') || !html.includes("unit==='mL'") || !html.includes("unit==='g'")) {
+  throw new Error('Multiple service consumables and mL/g stock unit conversions are missing.');
+}
+if (!html.includes("'Cash Received':cashReceived") || !html.includes("'UPI Received':upiReceived") || !html.includes("'Other Online Received':otherOnlineReceived") || !html.includes("'Cash Remaining From Today Activity':cashReceived-cashOutflows")) {
+  throw new Error('Daily report must split actual payment modes and cash movement.');
+}
