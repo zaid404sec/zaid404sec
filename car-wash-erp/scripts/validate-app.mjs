@@ -9,9 +9,9 @@ const packageJson = JSON.parse(await readFile(new URL('../package.json', import.
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
 if (packageJson.version !== '2.15.2') throw new Error('The package version must be 2.15.2.');
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v34') {
-  throw new Error('The 2.15.1 APK must use the v34 application ID for side-by-side installation; the original signing key was not supplied.');
+  throw new Error('The 2.15.2 APK must use the v34 application ID for side-by-side installation; the original signing key was not supplied.');
 }
-console.log('PASS: Android 2.15.1 uses the v34 side-by-side application ID; prior app data is preserved.');
+console.log('PASS: Android 2.15.2 uses the v34 side-by-side application ID; prior app data is preserved.');
 
 if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filter') || !html.includes('advance-month-filter') || !html.includes('Advance grand total')) throw new Error('Historical dashboard and staff advance filters are missing.');
 console.log('PASS: historical dashboard and staff/month advance summary');
@@ -26,15 +26,15 @@ const receiveBlock=html.slice(receiveStart,receiveEnd);
 const safeRenderStart=html.indexOf('function canRenderRemoteUpdate(){');
 const safeRenderEnd=html.indexOf('function shouldDeferRemoteUpdate(){',safeRenderStart);
 const safeRenderGuard=html.slice(safeRenderStart,safeRenderEnd);
-if(receiveStart<0||receiveEnd<0||!receiveBlock.includes('canRenderRemoteUpdate()')||
+if(receiveStart<0||receiveEnd<0||!receiveBlock.includes('shouldDeferRemoteUpdate()')||
    !receiveBlock.includes('render()')||safeRenderStart<0||
-   !safeRenderGuard.includes("page==='billing'")||
+   !safeRenderGuard.includes("page!=='dashboard'")||
    !safeRenderGuard.includes("modal-backdrop")||
    !safeRenderGuard.includes("active.matches('input,textarea,select,[contenteditable=\"true\"]')")||
    !html.includes("if(page!=='billing'&&applyPendingRemoteData())render()")) {
-  throw new Error('Realtime updates must render immediately when safe and defer while the Owner is editing or a modal is open.');
+  throw new Error('Realtime snapshots must be deferred outside the passive dashboard and while a modal or edit is active.');
 }
-console.log('PASS: cross-device realtime updates render immediately when safe; active billing/forms/modals are protected until close');
+console.log('PASS: realtime snapshots are queued outside the passive dashboard and applied after the user exits active screens');
 if (!html.includes('color-scheme:dark') || !html.includes('backdrop-filter:blur(24px)') ||
     !html.includes('deep liquid-glass')) {
   throw new Error('Deep liquid-glass app theme is missing.');
@@ -1578,3 +1578,10 @@ if (!html.includes("target.value=String(target.value||'').toUpperCase()") || !pu
   throw new Error('Uppercase vehicle registration input handling is missing.');
 }
 console.log('PASS: 2.15.2 attendance-only payroll, daily staff statement, Taxi loyalty exclusion, uppercase registration and remote-refresh deferral');
+
+if (!html.includes('function serviceConsumptionRowHtml(') || !html.includes('id="service-add-consumption"') || !html.includes("unit==='mL'") || !html.includes("unit==='g'")) {
+  throw new Error('Multiple service consumables and mL/g stock unit conversions are missing.');
+}
+if (!html.includes("'Cash Received':cashReceived") || !html.includes("'UPI Received':upiReceived") || !html.includes("'Other Online Received':otherOnlineReceived") || !html.includes("'Cash Remaining From Today Activity':cashReceived-cashOutflows")) {
+  throw new Error('Daily report must split actual payment modes and cash movement.');
+}
