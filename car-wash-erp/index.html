@@ -961,7 +961,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
       ${stat('Advances outstanding',INR(advanceOutstanding),'↗',`Issued this month: ${INR(advanceIssued)}`)}
       ${stat('Estimated surplus',INR(sales-expensesTotal-cogs),'∑','After operating costs and estimated stock cost')}
     </div></div>
-    <div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Date-wise business report</h3><span>One selected business day</span></div><div class="toolbar"><label>Report date <input type="date" id="report-date" value="${esc(dateKey)}" max="${today()}" /></label><div class="actions"><button class="btn" data-action="export-daily-report-pdf">⬇ Export PDF</button><button class="btn primary" data-action="export-daily-report-excel">⬇ Export Excel workbook</button></div></div><div class="grid stats"><div class="stat"><div class="stat-top"><span>Sales</span></div><div class="stat-value">${INR(daySummary.Sales)}</div><div class="stat-foot">${daySummary['Invoice Count']} invoices · ${dateKey}</div></div><div class="stat"><div class="stat-top"><span>Collections</span></div><div class="stat-value">${INR(daySummary.Collections)}</div><div class="stat-foot">Payments recorded on selected date</div></div><div class="stat"><div class="stat-top"><span>Outstanding</span></div><div class="stat-value">${INR(daySummary['Invoice Outstanding'])}</div><div class="stat-foot">Selected-date invoices</div></div><div class="stat"><div class="stat-top"><span>Purchases</span></div><div class="stat-value">${INR(daySummary.Purchases)}</div></div><div class="stat"><div class="stat-top"><span>Operating expenses</span></div><div class="stat-value">${INR(daySummary['Operating Expenses'])}</div></div><div class="stat"><div class="stat-top"><span>Staff payments</span></div><div class="stat-value">${INR(daySummary['Staff Payments'])}</div></div><div class="stat"><div class="stat-top"><span>Advances issued</span></div><div class="stat-value">${INR(daySummary['Staff Advances Issued'])}</div></div></div></div>
+    <div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Date-wise business report</h3><span>One selected business day</span></div><div class="toolbar"><label>Report date <input type="date" id="report-date" value="${esc(dateKey)}" max="${today()}" /></label><div class="actions"><button class="btn" data-action="export-daily-report-pdf">⬇ Export PDF</button><button class="btn primary" data-action="export-daily-report-excel">⬇ Export Excel workbook</button></div></div><div class="grid stats"><div class="stat"><div class="stat-top"><span>Sales</span></div><div class="stat-value">${INR(daySummary.Sales)}</div><div class="stat-foot">${daySummary['Invoice Count']} invoices · ${dateKey}</div></div><div class="stat"><div class="stat-top"><span>Total collections</span></div><div class="stat-value">${INR(daySummary.Collections)}</div><div class="stat-foot">Actual receipts only; excludes unpaid invoice balance</div></div><div class="stat"><div class="stat-top"><span>Cash received</span></div><div class="stat-value">${INR(daySummary['Cash Received'])}</div></div><div class="stat"><div class="stat-top"><span>UPI received</span></div><div class="stat-value">${INR(daySummary['UPI Received'])}</div></div><div class="stat"><div class="stat-top"><span>Other online</span></div><div class="stat-value">${INR(daySummary['Other Online Received'])}</div></div><div class="stat"><div class="stat-top"><span>Cash expenses</span></div><div class="stat-value">${INR(daySummary['Cash Expenses'])}</div></div><div class="stat"><div class="stat-top"><span>Online expenses</span></div><div class="stat-value">${INR(daySummary['Online Expenses'])}</div></div><div class="stat"><div class="stat-top"><span>Purchases</span></div><div class="stat-value">${INR(daySummary.Purchases)}</div></div><div class="stat"><div class="stat-top"><span>Advances issued</span></div><div class="stat-value">${INR(daySummary['Staff Advances Issued'])}</div></div><div class="stat"><div class="stat-top"><span>Cash remaining from today's activity</span></div><div class="stat-value">${INR(daySummary['Cash Remaining From Today Activity'])}</div><div class="stat-foot">Cash receipts − cash expenses − cash purchases − cash advances; opening cash float not included</div></div></div></div>
     <div class="grid two"><div class="card"><div class="card-head"><h3>Expense categories</h3><span>${m}</span></div>${Object.keys(categories).length?`<div class="table-wrap"><table><thead><tr><th>Category</th><th class="right">Amount</th></tr></thead><tbody>${Object.entries(categories).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="right strong">${INR(v)}</td></tr>`).join('')}</tbody></table></div>`:empty('No expenses in this month','Expense categories will appear here.')}</div>
     <div class="card"><div class="card-head"><h3>Most-used services / items</h3><span>${m}</span></div>${popular.length?popular.map(([k,v])=>`<div class="stock-alert"><span>${esc(k)}</span><b>${v} qty</b></div>`).join(''):empty('No billed items','Items will appear after creating invoices.')}</div></div>
     <div class="notice" style="margin-top:14px">Staff advance issue appears as a separate cash movement in the Excel register. It is not added to operating expenses until it is adjusted against earned salary, avoiding double-counting.</div>
@@ -2842,13 +2842,33 @@ async function loadBookingCenter(force=false){
         Reason:a.reason||'Staff advance','Amount Issued':amount,Adjusted:adjusted,Outstanding:outstanding,
         Mode:a.mode||'',Status:outstanding>.009?'Open':'Adjusted'};
     });
-    const operatingExpenses=sum(businessRows,e=>Number(e.amount)||0);
+    const operatingExpenses=sum(businessRows,e=>Number(e.amount)||0),personalExpenseTotal=sum(personalRows,e=>Number(e.amount)||0);
+    const modeIsCash=mode=>/^cash$/i.test(String(mode||'').trim());
+    const modeIsUpi=mode=>/upi|gpay|phonepe|paytm|qr/i.test(String(mode||''));
+    const cashReceived=sum(payments.filter(p=>modeIsCash(p.mode)),p=>Number(p.amount)||0);
+    const upiReceived=sum(payments.filter(p=>modeIsUpi(p.mode)),p=>Number(p.amount)||0);
+    const otherOnlineReceived=sum(payments.filter(p=>!modeIsCash(p.mode)&&!modeIsUpi(p.mode)),p=>Number(p.amount)||0);
+    const cashBusinessExpenses=sum(businessRows.filter(e=>modeIsCash(e.mode)),e=>Number(e.amount)||0);
+    const cashPersonalExpenses=sum(personalRows.filter(e=>modeIsCash(e.mode)),e=>Number(e.amount)||0);
+    const onlineExpenses=sum([...businessRows,...personalRows].filter(e=>!modeIsCash(e.mode)),e=>Number(e.amount)||0);
+    const cashPurchases=sum(purchases.filter(p=>modeIsCash(p.paymentMode)),p=>Number(p.total)||0);
+    const onlinePurchases=sum(purchases.filter(p=>!modeIsCash(p.paymentMode)),p=>Number(p.total)||0);
+    const cashAdvances=sum(advanceRows.filter(a=>modeIsCash(a.mode)),a=>Number(a.amount)||0);
+    const onlineAdvances=sum(advanceRows.filter(a=>!modeIsCash(a.mode)),a=>Number(a.amount)||0);
+    const cashOutflows=cashBusinessExpenses+cashPersonalExpenses+cashPurchases+cashAdvances;
+    const onlineOutflows=onlineExpenses+onlinePurchases+onlineAdvances;
     const summary={
       'Report Date':dateKey,'Invoice Count':invoices.length,
       Sales:sum(invoices,invoiceRevenueAmount),Collections:sum(payments,p=>Number(p.amount)||0),
+      'Cash Received':cashReceived,'UPI Received':upiReceived,'Other Online Received':otherOnlineReceived,
       'Invoice Outstanding':sum(invoices,invoiceDue),Purchases:sum(purchases,p=>Number(p.total)||0),
-      'Operating Expenses':operatingExpenses,
-      'Personal Expenses':sum(personalRows,e=>Number(e.amount)||0),
+      'Operating Expenses':operatingExpenses,'Personal Expenses':personalExpenseTotal,
+      'Cash Expenses':cashBusinessExpenses+cashPersonalExpenses,'Online Expenses':onlineExpenses,
+      'Cash Purchases':cashPurchases,'Online Purchases':onlinePurchases,
+      'Cash Staff Advances':cashAdvances,'Online Staff Advances':onlineAdvances,
+      'Cash Outflows':cashOutflows,'Online Outflows':onlineOutflows,
+      'Cash Remaining From Today Activity':cashReceived-cashOutflows,
+      'Net Online Movement':upiReceived+otherOnlineReceived-onlineOutflows,
       'Staff Payments':sum(businessRows.filter(e=>e.category==='Salary'),e=>Number(e.amount)||0),
       'Staff Advances Issued':sum(advanceRows,a=>Number(a.amount)||0)
     };
