@@ -11,7 +11,7 @@ if (packageJson.version !== '2.16.0') throw new Error('The package version must 
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v34') {
   throw new Error('The 2.15.2 APK must use the v34 application ID for side-by-side installation; the original signing key was not supplied.');
 }
-console.log('PASS: Android 2.15.2 uses the v34 side-by-side application ID; prior app data is preserved.');
+console.log('PASS: Android 2.16.0 retains the v34 application ID; prior app data is preserved.');
 
 if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filter') || !html.includes('advance-month-filter') || !html.includes('Advance grand total')) throw new Error('Historical dashboard and staff advance filters are missing.');
 console.log('PASS: historical dashboard and staff/month advance summary');
@@ -515,11 +515,14 @@ if (!html.includes('whatsappGroupInviteLink') ||
   throw new Error('Group invite link settings and manual customer invitations are incomplete.');
 }
 if (html.includes('window.PrimeAutoCareMessaging?.sendInvoice') ||
-    !html.includes('await saveInvoicePdf(inv.id);openInvoiceCustomerChat(inv.id)') ||
+    html.includes('await saveInvoicePdf(inv.id);openInvoiceCustomerChat(inv.id)') ||
     !html.includes('function openInvoiceCustomerChat(invId)') ||
+    !html.includes('void shareInvoice(invId)') ||
+    !html.includes('void shareInvoice(inv.id)') ||
     !html.includes('data-open-whatsapp-invoice') ||
-    !html.includes("const url='https://wa.me/'+phone+'?text='+encodeURIComponent(invoiceWhatsAppMessage(i))")) {
-  throw new Error('Free invoice workflow must save the PDF and open the saved customer number directly without automatic API delivery.');
+    !html.includes('async function shareInvoice(invId)') ||
+    !html.includes('window.WashDeskFileSharer?.share')) {
+  throw new Error('Invoice flow must share the saved PDF and prepared message together, without claiming automatic API delivery.');
 }
 if (!html.includes("Opening announcement prepared in the offer message box.") ||
     !html.includes('data-action="preview-opening-voice"') ||
