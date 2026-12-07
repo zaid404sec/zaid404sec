@@ -790,7 +790,7 @@ if (Math.abs(calc.gross-250) > .001 || Math.abs(calc.lineDisc-10) > .001 || Math
 }
 console.log('PASS: invoice edit recalculates subtotal, discounts, taxable value, tax and total');
 
-const salaryStart = html.indexOf('function staffSalaryPaid(');
+const salaryStart = html.indexOf('const STAFF_PAYROLL_GO_LIVE_MONTH=');
 const salaryEnd = html.indexOf('  function staffSalaryDue', salaryStart);
 if (salaryStart < 0 || salaryEnd < 0) throw new Error('Staff salary aggregation function not found.');
 const salaryFunction = html.slice(salaryStart, salaryEnd);
@@ -819,7 +819,7 @@ const advancesOpen = vm.runInNewContext(advancesFunction + String.fromCharCode(1
 });
 if (advancesOpen !== 900) throw new Error('Staff advance outstanding calculation failed: ' + advancesOpen);
 console.log('PASS: staff advance register calculates adjusted and open balances by staff member');
-const payrollStart = html.indexOf('function staffAdvancesOutstanding(');
+const payrollStart = html.indexOf('const STAFF_PAYROLL_GO_LIVE_MONTH=');
 const payrollEnd = html.indexOf('function staff(){', payrollStart);
 if (payrollStart < 0 || payrollEnd < 0) throw new Error('Staff payroll calculation helpers not found.');
 const payrollFunctions = html.slice(payrollStart, payrollEnd);
