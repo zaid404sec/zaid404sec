@@ -7,11 +7,11 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const publicBookingHtml = await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.15.2') throw new Error('The package version must be 2.15.2.');
-if (capacitorConfig.appId !== 'com.washdesk.carwash.v34') {
-  throw new Error('The 2.15.2 APK must use the v34 application ID for side-by-side installation; the original signing key was not supplied.');
+if (packageJson.version !== '2.16.0') throw new Error('The package version must be 2.16.0.');
+if (capacitorConfig.appId !== 'com.washdesk.carwash.v35') {
+  throw new Error('The 2.16.0 APK must use the v35 application ID for side-by-side installation; the original signing key was not supplied.');
 }
-console.log('PASS: Android 2.15.2 uses the v34 side-by-side application ID; prior app data is preserved.');
+console.log('PASS: Android 2.16.0 uses the v35 side-by-side application ID; prior app data is preserved.');
 
 if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filter') || !html.includes('advance-month-filter') || !html.includes('Advance grand total')) throw new Error('Historical dashboard and staff advance filters are missing.');
 console.log('PASS: historical dashboard and staff/month advance summary');
@@ -515,11 +515,14 @@ if (!html.includes('whatsappGroupInviteLink') ||
   throw new Error('Group invite link settings and manual customer invitations are incomplete.');
 }
 if (html.includes('window.PrimeAutoCareMessaging?.sendInvoice') ||
-    !html.includes('await saveInvoicePdf(inv.id);openInvoiceCustomerChat(inv.id)') ||
+    html.includes('await saveInvoicePdf(inv.id);openInvoiceCustomerChat(inv.id)') ||
     !html.includes('function openInvoiceCustomerChat(invId)') ||
+    !html.includes('void shareInvoice(invId)') ||
+    !html.includes('void shareInvoice(inv.id)') ||
     !html.includes('data-open-whatsapp-invoice') ||
-    !html.includes("const url='https://wa.me/'+phone+'?text='+encodeURIComponent(invoiceWhatsAppMessage(i))")) {
-  throw new Error('Free invoice workflow must save the PDF and open the saved customer number directly without automatic API delivery.');
+    !html.includes('async function shareInvoice(invId)') ||
+    !html.includes('window.WashDeskFileSharer?.share')) {
+  throw new Error('Invoice flow must share the saved PDF and prepared message together, without claiming automatic API delivery.');
 }
 if (!html.includes("Opening announcement prepared in the offer message box.") ||
     !html.includes('data-action="preview-opening-voice"') ||
@@ -579,8 +582,8 @@ const staffBalanceStart=html.indexOf('function calculateStaffStatementBalance(')
 if(staffBalanceStart<0||staffBalanceEnd<0)throw new Error('Staff statement balance helper was not found.');
 const staffBalanceFn=html.slice(staffBalanceStart,staffBalanceEnd);
 const staffBalance=vm.runInNewContext(staffBalanceFn+String.fromCharCode(10)+"calculateStaffStatementBalance({grossAccrual:12000,absenceDeduction:1000,salaryPayments:9000,advanceAdjustments:1500,openAdvances:750})",{});
-if(staffBalance!==-250)throw new Error('Staff statement must preserve negative final balances: '+staffBalance);
-console.log('PASS: employee statements preserve negative final balance values');
+if(staffBalance!==0)throw new Error('Staff statement salary payable must be zero when recovery exceeds available salary: '+staffBalance);
+console.log('PASS: employee statements clamp salary payout to zero and carry excess recovery separately');
 if (!html.includes("'Staff Member':st.name") ||
     !html.includes("'Statement From':fromDate") ||
     !html.includes("This export contains records for <b>${esc(st.name)}</b> only.") ||
@@ -708,13 +711,27 @@ if (inlineStart < 0 || inlineEnd < 0) throw new Error('No inline application scr
 const inlineSource = html.slice(inlineStart + '<script>'.length, inlineEnd);
 await transform(inlineSource, { loader: 'js', target: 'es2020', logLevel: 'silent' });
 console.log('PASS: inline application JavaScript syntax');
-for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','google-reviews.bundle.js','bookings.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
+for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','google-reviews.bundle.js','bookings.bundle.js','vehicle-scanner.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
   const path = new URL('../' + asset, import.meta.url);
   if (!existsSync(path) || statSync(path).size < 500) throw new Error('Missing or empty bundled asset: ' + asset);
   console.log('PASS: bundled asset ' + asset);
 }
+const vehicleScannerSource = await readFile(new URL('../src/vehicle-scanner.js', import.meta.url), 'utf8');
+for (const token of ['Camera.takePhoto','CameraDirection.Rear','TextRecognition.processImage','Script.Latin','extractRegistrationCandidates','Capacitor.isNativePlatform']) {
+  if (!vehicleScannerSource.includes(token)) throw new Error('On-device vehicle recognition is missing: '+token);
+}
+if (!html.includes('vehicle-scanner.bundle.js') || !html.includes('data-action="scan-vehicle-number"') || !html.includes('function scanVehicleNumber')) {
+  throw new Error('The plate scanner is not wired into the existing vehicle registration forms.');
+}
+const plateFunctions=vehicleScannerSource.slice(vehicleScannerSource.indexOf('function normalizePlate'),vehicleScannerSource.indexOf('async function scan'));
+const plateTests=vm.runInNewContext(plateFunctions+String.fromCharCode(10)+"extractRegistrationCandidates('Vehicle GJ 05 AB 1234 and GJ05CD5678; Bharat 22 BH 1234 XX')",{});
+if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || !plateTests.includes('22BH1234XX')) {
+  throw new Error('Indian registration OCR parsing failed: '+JSON.stringify(plateTests));
+}
+console.log('PASS: Android on-device OCR parser recognizes standard and Bharat series registration formats; UI requires manual confirmation');
+
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!serviceWorkerSource.includes('prime-auto-care-shell-v38') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Offline cache must refresh to v38 and precache the booking bundle.');
+if (!serviceWorkerSource.includes('prime-auto-care-shell-v39') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Offline cache must refresh to v38 and precache the booking bundle.');
 console.log('PASS: v36 offline shell cache invalidation and booking bundle precache');
 const pdfFontsBundle = await readFile(new URL('../pdfmake-vfs.js', import.meta.url), 'utf8');
 if (!pdfFontsBundle.includes('__primeAutoCarePdfFontsReady') || !pdfFontsBundle.includes('addVirtualFileSystem(vfs)')) {
@@ -735,7 +752,7 @@ if (carPhotoBytes.length < 1000 ||
 console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
-if (appId !== 'com.washdesk.carwash.v34') throw new Error('Android 2.15.1 application ID v34 was not set.');
+if (appId !== 'com.washdesk.carwash.v35') throw new Error('Android 2.15.1 application ID v34 was not set.');
 console.log('PASS: app manifest uses the new v34 Android package ID.');
 
 // Test the actual daily counter and invoice total functions extracted from the app.
@@ -776,7 +793,7 @@ if (Math.abs(calc.gross-250) > .001 || Math.abs(calc.lineDisc-10) > .001 || Math
 }
 console.log('PASS: invoice edit recalculates subtotal, discounts, taxable value, tax and total');
 
-const salaryStart = html.indexOf('function staffSalaryPaid(');
+const salaryStart = html.indexOf('const STAFF_PAYROLL_GO_LIVE_MONTH=');
 const salaryEnd = html.indexOf('  function staffSalaryDue', salaryStart);
 if (salaryStart < 0 || salaryEnd < 0) throw new Error('Staff salary aggregation function not found.');
 const salaryFunction = html.slice(salaryStart, salaryEnd);
@@ -805,7 +822,7 @@ const advancesOpen = vm.runInNewContext(advancesFunction + String.fromCharCode(1
 });
 if (advancesOpen !== 900) throw new Error('Staff advance outstanding calculation failed: ' + advancesOpen);
 console.log('PASS: staff advance register calculates adjusted and open balances by staff member');
-const payrollStart = html.indexOf('function staffAdvancesOutstanding(');
+const payrollStart = html.indexOf('const STAFF_PAYROLL_GO_LIVE_MONTH=');
 const payrollEnd = html.indexOf('function staff(){', payrollStart);
 if (payrollStart < 0 || payrollEnd < 0) throw new Error('Staff payroll calculation helpers not found.');
 const payrollFunctions = html.slice(payrollStart, payrollEnd);
@@ -831,7 +848,7 @@ const novemberPayroll = vm.runInNewContext(
 if (novemberPayroll.calendarDays !== 30 || novemberPayroll.accruedDays !== 15 || novemberPayroll.absentDays !== 2 ||
     Math.abs(novemberPayroll.absenceDeduction) > 0.01 ||
     Math.abs(novemberPayroll.earnedSalary-466.67) > 0.01 ||
-    Math.abs(novemberPayroll.netPayable-(-2533.33)) > 0.01) {
+    Math.abs(novemberPayroll.netPayable) > 0.01 || Math.abs(novemberPayroll.advanceDeduction-466.67)>0.01 || Math.abs(novemberPayroll.remainingAdvanceRecovery-2533.33)>0.01) {
   throw new Error('30-day payroll calculation failed: ' + JSON.stringify(novemberPayroll));
 }
 console.log('PASS: 30-day payroll accrues only recorded Present and Half Day attendance; absent and unmarked earn zero');
@@ -847,10 +864,11 @@ const excessAdvancePayroll = vm.runInNewContext(
 if (Math.abs(excessAdvancePayroll.balanceBeforeAdvances) > 0.01 ||
     Math.abs(excessAdvancePayroll.openAdvances-2500) > 0.01 ||
     Math.abs(excessAdvancePayroll.advanceDeduction) > 0.01 ||
-    Math.abs(excessAdvancePayroll.netPayable-(-2500)) > 0.01) {
-  throw new Error('Advances greater than earned salary must show a negative recovery balance while settlement adjustment stays capped: ' + JSON.stringify(excessAdvancePayroll));
+    Math.abs(excessAdvancePayroll.remainingAdvanceRecovery-2500) > 0.01 ||
+    Math.abs(excessAdvancePayroll.netPayable) > 0.01) {
+  throw new Error('Excess advances must remain a positive receivable while salary payout stays at zero: ' + JSON.stringify(excessAdvancePayroll));
 }
-console.log('PASS: excess staff advances show a negative recovery balance without over-adjusting salary');
+console.log('PASS: excess staff advances remain a positive recovery balance; salary payout is never negative');
 const februaryPayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2027-02')",
   {
@@ -895,10 +913,10 @@ const negativePayroll = vm.runInNewContext(
     sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
   }
 );
-if (negativePayroll.balanceBeforeAdvances !== -11000 || negativePayroll.netPayable !== -11000) {
-  throw new Error('Negative salary balance must remain visible and must not be clamped to zero: ' + JSON.stringify(negativePayroll));
+if (negativePayroll.balanceBeforeAdvances !== -11000 || negativePayroll.netPayable !== 0 || negativePayroll.salaryOverpayment !== 11000) {
+  throw new Error('Overpaid salary must be reported separately and never as a negative payout: ' + JSON.stringify(negativePayroll));
 }
-console.log('PASS: overpaid salary remains visible as a negative balance even when no attendance was marked');
+console.log('PASS: overpayment is reported separately and salary payable remains zero');
 
 const attendanceExamplePayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
@@ -916,6 +934,74 @@ if(Math.abs(attendanceExamplePayroll.earnedSalary-2200)>0.01||Math.abs(attendanc
   throw new Error('Five Present plus one Half Day at ₹12,000/month must earn ₹2,200 regular salary with ₹50 bonus separate: '+JSON.stringify(attendanceExamplePayroll));
 }
 console.log('PASS: ₹12,000 monthly example — five Present plus one Half Day earns ₹2,200; ₹50 bonus stays separate');
+const novemberReference = vm.runInNewContext(
+  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
+  {
+    db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[{id:'a1',staffId:'staff-1',date:'2026-11-10',amount:6720,recoveredAmount:0}],attendance:Array.from({length:12},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+1).padStart(2,'0'),status:'Present',updatedAt:i+1})),expenses:[]},
+    today:()=> '2026-11-30',monthKey:date=>date?String(date).slice(0,7):'2026-11',
+    sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
+  }
+);
+if(Math.abs(novemberReference.earnedSalary-4800)>0.01||novemberReference.netPayable!==0||Math.abs(novemberReference.remainingAdvanceRecovery-1920)>0.01){
+  throw new Error('₹12,000 salary × 12 Present must produce ₹4,800 earned, ₹0 payout and ₹1,920 remaining advance: '+JSON.stringify(novemberReference));
+}
+console.log('PASS: November reference case produces ₹4,800 earned, zero salary payout and ₹1,920 remaining advance');
+
+const cutoffPayroll=vm.runInNewContext(
+  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
+  {db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[
+    {id:'nov',staffId:'staff-1',date:'2026-11-10',amount:3000,recoveredAmount:0},
+    {id:'dec',staffId:'staff-1',date:'2026-12-02',amount:600,recoveredAmount:0}
+  ],attendance:[{staffId:'staff-1',date:'2026-11-01',status:'Present',updatedAt:1}],expenses:[]},
+  today:()=> '2026-12-07',monthKey:date=>date?String(date).slice(0,7):'2026-12',
+  sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)}
+);
+if(cutoffPayroll.openAdvances!==3000||cutoffPayroll.netPayable!==0||Math.abs(cutoffPayroll.remainingAdvanceRecovery-(3000-400))>0.01){
+  throw new Error('November payroll must exclude advances issued in December: '+JSON.stringify(cutoffPayroll));
+}
+console.log('PASS: advances issued after month-end are excluded from the earlier payroll period');
+
+const laloAdjustmentPayroll=vm.runInNewContext(
+  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'lalo',salary:14000},'2026-11')",
+  {db:{staff:[{id:'lalo',shiftHours:11}],staffAdvances:[
+    ...[500,500,500,100,200,100,100,500,530].map((amount,index)=>({id:'nov'+index,staffId:'lalo',date:'2026-11-'+String(15+index).padStart(2,'0'),amount,recoveredAmount:amount,adjustments:[{date:'2026-12-05',salaryMonth:'2026-11',amount}]})),
+    {id:'dec50',staffId:'lalo',date:'2026-12-02',amount:50,recoveredAmount:50,adjustments:[{date:'2026-12-05',salaryMonth:'2026-11',amount:50}]},
+    {id:'dec930',staffId:'lalo',date:'2026-12-05',amount:930,recoveredAmount:0}
+  ],attendance:[
+    ...Array.from({length:13},(_,i)=>({staffId:'lalo',date:'2026-11-'+String(i+1).padStart(2,'0'),status:'Present',updatedAt:i+1})),
+    {staffId:'lalo',date:'2026-11-14',status:'Half Day',updatedAt:50}
+  ],expenses:[{category:'Salary',staffId:'lalo',date:'2026-12-05',salaryMonth:'2026-11',amount:3270,advanceAdjustment:3080}]},
+  today:()=> '2026-12-07',monthKey:date=>date?String(date).slice(0,7):'2026-12',
+  sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)}
+);
+if(Math.abs(laloAdjustmentPayroll.earnedSalary-6300)>0.01||Math.abs(laloAdjustmentPayroll.settled-6300)>0.01||laloAdjustmentPayroll.openAdvances!==0||laloAdjustmentPayroll.netPayable!==0){
+  throw new Error('Lalo November calculation must use ₹3,030 November advance adjustment, exclude the ₹50 December advance and settle to zero: '+JSON.stringify(laloAdjustmentPayroll));
+}
+console.log('PASS: Lalo November salary uses ₹3,030 period advances; later ₹50 December advance is excluded');
+
+const octoberPayroll=vm.runInNewContext(
+  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-10')",
+  {db:{staff:[{id:'staff-1'}],staffAdvances:[{staffId:'staff-1',date:'2026-10-03',amount:1000,recoveredAmount:0}],attendance:[{staffId:'staff-1',date:'2026-10-03',status:'Present'}],expenses:[]},
+  today:()=> '2026-12-07',monthKey:date=>date?String(date).slice(0,7):'2026-12',sum:(rows,fn)=>rows.reduce((t,row)=>t+Number(fn?fn(row):row||0),0)}
+);
+if(!octoberPayroll.notAvailable||octoberPayroll.netPayable!==0||octoberPayroll.openAdvances!==0)throw new Error('October payroll must not be auto-generated before the configured app go-live month.');
+console.log('PASS: pre-go-live October 2026 has no generated attendance, advance or payroll result');
+const futurePayroll=vm.runInNewContext(
+  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-12')",
+  {db:{staff:[{id:'staff-1'}],staffAdvances:[{staffId:'staff-1',date:'2026-12-05',amount:500,recoveredAmount:0}],attendance:[{staffId:'staff-1',date:'2026-12-05',status:'Present'}],expenses:[]},
+  today:()=> '2026-11-15',monthKey:date=>date?String(date).slice(0,7):'2026-11',sum:(rows,fn)=>rows.reduce((t,row)=>t+Number(fn?fn(row):row||0),0)}
+);
+if(!futurePayroll.notAvailable||futurePayroll.earnedSalary!==0||futurePayroll.openAdvances!==0)throw new Error('Future payroll dates and future-issued advances must not be calculated.');
+console.log('PASS: future payroll month is blocked and no future attendance or advances are counted');
+
+
+const handwrittenBalance=vm.runInNewContext(
+  html.slice(html.indexOf('function calculateStaffStatementBalance('),html.indexOf('function buildStaffStatement(',html.indexOf('function calculateStaffStatementBalance(')))+
+  String.fromCharCode(10)+"calculateStaffStatementBalance({grossAccrual:12582,absenceDeduction:0,salaryPayments:0,advanceAdjustments:0,openAdvances:12456})",{}
+);
+if(handwrittenBalance!==126)throw new Error('Handwritten salary card ₹12,582 − ₹12,456 must settle to ₹126: '+handwrittenBalance);
+console.log('PASS: handwritten salary card reference calculates ₹126 due to staff');
+
 const stockUsageStart=html.indexOf('function invoiceStockUsage('),stockUsageEnd=html.indexOf('function calculateEditedInvoice(',stockUsageStart);
 if(stockUsageStart<0||stockUsageEnd<0)throw new Error('Service consumable stock usage helper missing.');
 const stockUsageFn=html.slice(stockUsageStart,stockUsageEnd);
@@ -1232,7 +1318,7 @@ if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,pers
   throw new Error('The app is not passing the Staff Advances register to the Excel exporter.');
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v38')) {
+if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v39')) {
   throw new Error('The offline app cache is missing the original Prime Auto Care branding or v36 cache version.');
 }
 console.log('PASS: staff advances are included in Excel exports and the offline logo cache');

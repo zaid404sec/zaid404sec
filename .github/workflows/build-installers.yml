@@ -131,7 +131,7 @@ jobs:
       - name: Prepare web assets
         run: |
           mkdir www
-          cp index.html manifest.webmanifest icon.svg prime-auto-care-icon-192.png prime-auto-care-icon-512.png prime-auto-care-logo.jpg prime-auto-care-car-photo.jpg pdfmake.bundle.min.js pdfmake-vfs.js invoice-native.bundle.js exceljs.bundle.min.js report-export.bundle.js cloud-sync.bundle.js notifications-native.bundle.js communications.bundle.js native-links.bundle.js google-reviews.bundle.js bookings.bundle.js cloud-sync-setup.sql www/
+          cp index.html manifest.webmanifest icon.svg prime-auto-care-icon-192.png prime-auto-care-icon-512.png prime-auto-care-logo.jpg prime-auto-care-car-photo.jpg pdfmake.bundle.min.js pdfmake-vfs.js invoice-native.bundle.js exceljs.bundle.min.js report-export.bundle.js cloud-sync.bundle.js notifications-native.bundle.js communications.bundle.js native-links.bundle.js google-reviews.bundle.js bookings.bundle.js vehicle-scanner.bundle.js cloud-sync-setup.sql www/
       - name: Add Android platform
         run: npx cap add android
       - name: Set Android app version from package.json
@@ -239,24 +239,24 @@ jobs:
       - name: Package application source (exclude credentials and generated builds)
         run: |
           cd car-wash-erp
-          zip -r ../WashDesk-Prime-Auto-Care-2.15.2-Project-Source.zip . \
+          zip -r ../WashDesk-Prime-Auto-Care-2.16.0-Project-Source.zip . \
             -x 'node_modules/*' 'android/.gradle/*' 'android/app/build/*' 'release/*' 'www/*' '.env*' '**/.env*'
           cd ..
-          sha256sum WashDesk-Prime-Auto-Care-2.15.2-Project-Source.zip
+          sha256sum WashDesk-Prime-Auto-Care-2.16.0-Project-Source.zip
       - uses: actions/upload-artifact@v4
         with:
           name: WashDesk-Project-Source
-          path: WashDesk-Prime-Auto-Care-2.15.2-Project-Source.zip
+          path: WashDesk-Prime-Auto-Care-2.16.0-Project-Source.zip
           if-no-files-found: error
       - name: Package the complete repository and AI handover (exclude secrets and generated files)
         run: |
-          zip -r WashDesk-Prime-Auto-Care-2.15.2-Complete-Handover.zip . \
+          zip -r WashDesk-Prime-Auto-Care-2.16.0-Complete-Handover.zip . \
             -x '.git/*' '**/.git/*' '**/node_modules/*' '**/.env*' '**/release/*' '**/www/*' '**/android/.gradle/*' '**/android/app/build/*' '**/dist/*' '**/build/*'
-          sha256sum WashDesk-Prime-Auto-Care-2.15.2-Complete-Handover.zip
+          sha256sum WashDesk-Prime-Auto-Care-2.16.0-Complete-Handover.zip
       - uses: actions/upload-artifact@v4
         with:
           name: WashDesk-Complete-Project-Handover
-          path: WashDesk-Prime-Auto-Care-2.15.2-Complete-Handover.zip
+          path: WashDesk-Prime-Auto-Care-2.16.0-Complete-Handover.zip
           if-no-files-found: error
       - name: Download verified Android APK from this workflow run
         uses: actions/download-artifact@v4
@@ -275,27 +275,27 @@ jobs:
           test -n "$apk" || { echo 'Android APK artifact was not found.'; exit 1; }
           test -n "$exe" || { echo 'Windows EXE artifact was not found.'; exit 1; }
           mkdir -p release-package/Android release-package/Windows release-package/Source
-          cp "$apk" release-package/Android/Prime-Auto-Care-2.15.2.apk
-          cp "$exe" release-package/Windows/Prime-Auto-Care-Setup-2.15.2-x64.exe
-          cp WashDesk-Prime-Auto-Care-2.15.2-Project-Source.zip release-package/Source/
-          cp WashDesk-Prime-Auto-Care-2.15.2-Complete-Handover.zip release-package/Source/
+          cp "$apk" release-package/Android/Prime-Auto-Care-2.16.0.apk
+          cp "$exe" release-package/Windows/Prime-Auto-Care-Setup-2.16.0-x64.exe
+          cp WashDesk-Prime-Auto-Care-2.16.0-Project-Source.zip release-package/Source/
+          cp WashDesk-Prime-Auto-Care-2.16.0-Complete-Handover.zip release-package/Source/
           cat > release-package/START-HERE.txt <<EOF
-          PRIME AUTO CARE / WASHDESK — VERSION 2.15.2
-          Android: Android/Prime-Auto-Care-2.15.2.apk
-          Windows: Windows/Prime-Auto-Care-Setup-2.15.2-x64.exe
-          App source: Source/WashDesk-Prime-Auto-Care-2.15.2-Project-Source.zip
-          Complete repository + AI handover: Source/WashDesk-Prime-Auto-Care-2.15.2-Complete-Handover.zip
-          Android package ID: com.washdesk.carwash.v34
+          PRIME AUTO CARE / WASHDESK — VERSION 2.16.0
+          Android: Android/Prime-Auto-Care-2.16.0.apk
+          Windows: Windows/Prime-Auto-Care-Setup-2.16.0-x64.exe
+          App source: Source/WashDesk-Prime-Auto-Care-2.16.0-Project-Source.zip
+          Complete repository + AI handover: Source/WashDesk-Prime-Auto-Care-2.16.0-Complete-Handover.zip
+          Android package ID: com.washdesk.carwash.v35
           GitHub commit: $GITHUB_SHA
           Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
-          IMPORTANT: this CI APK uses Android package ID com.washdesk.carwash.v34. It installs alongside the existing Prime Auto Care 2.14.2 app (package ID v31); it does not overwrite or update that installation. Keep the old app installed. On the new 2.15.2 app, open Business Settings and sign in with the confirmed registered Owner email/password to restore the shared business records. The current repository and older handover note contain different Owner email values; do not guess or change the Supabase Auth Owner account until the business confirms the authoritative email. Verify invoices, customers, expenses, staff and inventory and take a backup before uninstalling the old app. The CI APK is debug-signed; in-place upgrades require the original production signing keystore and matching package ID to be configured securely in the build environment. Never commit the keystore or its passwords.
+          IMPORTANT: this CI APK uses Android package ID com.washdesk.carwash.v35. It installs alongside the existing Prime Auto Care 2.15.2 app (package ID v34); it does not overwrite or update that installation. Keep the old app installed. On the new 2.16.0 app, open Business Settings and sign in with the confirmed Owner account primeautoconsult@gmail.com and its existing password to restore the shared business records. The Owner email was confirmed for this release; do not reset the password or change Supabase Auth. Verify invoices, customers, expenses, staff and inventory and take a fresh backup before uninstalling the old app. The CI APK is debug-signed; an in-place upgrade over the old app would require the original production signing keystore and matching package ID to be configured securely in the build environment. Never commit the keystore or its passwords.
           This package excludes passwords, API tokens, OAuth secrets, private SSH keys and workspace pairing codes.
           EOF
           (cd release-package && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
-          zip -r WashDesk-Prime-Auto-Care-2.15.2-Full-Release-Package.zip release-package
-          sha256sum WashDesk-Prime-Auto-Care-2.15.2-Full-Release-Package.zip
+          zip -r WashDesk-Prime-Auto-Care-2.16.0-Full-Release-Package.zip release-package
+          sha256sum WashDesk-Prime-Auto-Care-2.16.0-Full-Release-Package.zip
       - uses: actions/upload-artifact@v4
         with:
           name: WashDesk-Full-Release-Package
-          path: WashDesk-Prime-Auto-Care-2.15.2-Full-Release-Package.zip
+          path: WashDesk-Prime-Auto-Care-2.16.0-Full-Release-Package.zip
           if-no-files-found: error
