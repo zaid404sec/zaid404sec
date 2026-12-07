@@ -683,12 +683,12 @@ html[data-theme="light"] body{background:var(--bg)!important}
   // Payroll starts in November 2026; earlier months are not generated from current balances.
   const STAFF_PAYROLL_GO_LIVE_MONTH='2026-11';
   function staffPayrollMonthEnd(month){
-    if(!/^\\d{4}-\\d{2}$/.test(String(month||'')))throw new Error('Choose a valid payroll month.');
+    if(!/^\d{4}-\d{2}$/.test(String(month||'')))throw new Error('Choose a valid payroll month.');
     const [year,monthNumber]=String(month).split('-').map(Number);
     if(monthNumber<1||monthNumber>12)throw new Error('Choose a valid payroll month.');
     return String(month)+'-'+String(new Date(year,monthNumber,0).getDate()).padStart(2,'0');
   }
-  function staffPayrollMonthAvailable(month){return /^\\d{4}-\\d{2}$/.test(String(month||''))&&String(month)>=STAFF_PAYROLL_GO_LIVE_MONTH}
+  function staffPayrollMonthAvailable(month){return /^\d{4}-\d{2}$/.test(String(month||''))&&String(month)>=STAFF_PAYROLL_GO_LIVE_MONTH}
   function staffAdvancesOutstanding(staffId,cutoffDate=null){
     const rows=(db.staffAdvances||[]).filter(a=>(!staffId||a.staffId===staffId)&&(!cutoffDate||!a.date||String(a.date)<=cutoffDate));
     return sum(rows,a=>Math.max(0,Number(a.amount||0)-staffAdvanceRecoveredAmount(a)));
