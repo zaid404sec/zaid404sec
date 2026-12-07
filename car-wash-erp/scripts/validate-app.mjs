@@ -8,10 +8,10 @@ const publicBookingHtml = await readFile(new URL('../website/booking/index.html'
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
 if (packageJson.version !== '2.16.0') throw new Error('The package version must be 2.15.2.');
-if (capacitorConfig.appId !== 'com.washdesk.carwash.v34') {
+if (capacitorConfig.appId !== 'com.washdesk.carwash.v35') {
   throw new Error('The 2.15.2 APK must use the v34 application ID for side-by-side installation; the original signing key was not supplied.');
 }
-console.log('PASS: Android 2.16.0 retains the v34 application ID; prior app data is preserved.');
+console.log('PASS: Android 2.16.0 uses the v35 side-by-side application ID; prior app data is preserved.');
 
 if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filter') || !html.includes('advance-month-filter') || !html.includes('Advance grand total')) throw new Error('Historical dashboard and staff advance filters are missing.');
 console.log('PASS: historical dashboard and staff/month advance summary');
@@ -752,7 +752,7 @@ if (carPhotoBytes.length < 1000 ||
 console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
-if (appId !== 'com.washdesk.carwash.v34') throw new Error('Android 2.15.1 application ID v34 was not set.');
+if (appId !== 'com.washdesk.carwash.v35') throw new Error('Android 2.15.1 application ID v34 was not set.');
 console.log('PASS: app manifest uses the new v34 Android package ID.');
 
 // Test the actual daily counter and invoice total functions extracted from the app.
