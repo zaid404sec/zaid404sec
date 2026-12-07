@@ -7,9 +7,9 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const publicBookingHtml = await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.16.0') throw new Error('The package version must be 2.15.2.');
+if (packageJson.version !== '2.16.0') throw new Error('The package version must be 2.16.0.');
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v35') {
-  throw new Error('The 2.15.2 APK must use the v34 application ID for side-by-side installation; the original signing key was not supplied.');
+  throw new Error('The 2.16.0 APK must use the v35 application ID for side-by-side installation; the original signing key was not supplied.');
 }
 console.log('PASS: Android 2.16.0 uses the v35 side-by-side application ID; prior app data is preserved.');
 
