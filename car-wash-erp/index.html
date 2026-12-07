@@ -886,15 +886,14 @@ html[data-theme="light"] body{background:var(--bg)!important}
       const adjusted=entries.length?sum(entries.filter(x=>String(x.date||'')<=toDate),x=>Number(x.amount)||0):Math.min(Number(a.amount)||0,Number(a.recoveredAmount)||0);
       return {Date:a.date||'',Reason:a.reason||'Staff advance','Amount Issued':Number(a.amount)||0,Adjusted:adjusted,Outstanding:Math.max(0,(Number(a.amount)||0)-adjusted),Mode:a.mode||''};
     });
-    const allOpenAdvances=sum((db.staffAdvances||[]).filter(a=>a.staffId===staffId&&String(a.date||'')<=toDate),a=>{
-      const entries=Array.isArray(a.adjustments)?a.adjustments:[];
-      const adjusted=entries.length?sum(entries.filter(x=>String(x.date||'')<=toDate),x=>Number(x.amount)||0):Math.min(Number(a.amount)||0,Number(a.recoveredAmount)||0);
-      return Math.max(0,(Number(a.amount)||0)-adjusted);
-    });
+    const advanceBalanceAsOf=today();
+    // This statement can include later settlements allocated to the selected salary month.
+    // Keep the advance ledger snapshot current so the two sides reconcile at the same date.
+    const allOpenAdvances=staffAdvancesOutstanding(staffId);
     const totalHours=sum(attendance.filter(a=>a['Hours Worked']!=='Not recorded'),a=>a['Hours Worked']),totalOvertimeHours=sum(attendance,a=>a['Overtime hours']),totalExtraWorkBonus=sum(attendance,a=>a['Extra-work bonus']);
     const balance=calculateStaffStatementBalance({grossAccrual,absenceDeduction:0,salaryPayments,advanceAdjustments,openAdvances:allOpenAdvances});
     const salaryRowsForExport=salaryRows.map(e=>({Date:e.date||'','Salary Month':e.salaryMonth||monthKey(e.date),Amount:Number(e.amount)||0,'Advance Adjustment':Number(e.advanceAdjustment)||0,Mode:e.mode||'',Note:e.note||''}));
-    return {staff:st,fromDate,toDate,attendance,salaryRows:salaryRowsForExport,advances,summary:{'Staff Member':st.name,'Role':st.role||'Staff','Statement From':fromDate,'Statement To':toDate,'Days in Period':totalCalendarDays,'Days Present':attendance.filter(a=>a.Status==='Present').length,'Half Days':attendance.filter(a=>a.Status==='Half Day').length,'Days Absent':attendance.filter(a=>a.Status==='Absent').length,'Unmarked Days':attendance.filter(a=>a.Status==='Unmarked').length,'Paid Attendance Days':attendance.filter(a=>a.Status==='Present').length+attendance.filter(a=>a.Status==='Half Day').length*0.5,'Total Hours Recorded':totalHours,'Overtime Hours':totalOvertimeHours,'Extra-work Bonus (separate)':totalExtraWorkBonus,'Regular Salary Earned':grossAccrual,'Cash Salary Paid':salaryPayments,'Advance Recovery Already Recorded':advanceAdjustments,'Salary Balance Before New Recovery':balance.salaryBalanceBeforeRecovery,'Outstanding Advances':allOpenAdvances,'Suggested Advance Recovery (not yet posted)':balance.suggestedAdvanceRecovery,'Remaining Advance After Suggested Recovery':balance.remainingAdvanceAfterSuggestedRecovery,'Salary Payable Now':balance.salaryPayableNow,'Salary Overpayment / Correction Required':balance.salaryOverpayment}};
+    return {staff:st,fromDate,toDate,attendance,salaryRows:salaryRowsForExport,advances,summary:{'Staff Member':st.name,'Role':st.role||'Staff','Statement From':fromDate,'Statement To':toDate,'Days in Period':totalCalendarDays,'Days Present':attendance.filter(a=>a.Status==='Present').length,'Half Days':attendance.filter(a=>a.Status==='Half Day').length,'Days Absent':attendance.filter(a=>a.Status==='Absent').length,'Unmarked Days':attendance.filter(a=>a.Status==='Unmarked').length,'Paid Attendance Days':attendance.filter(a=>a.Status==='Present').length+attendance.filter(a=>a.Status==='Half Day').length*0.5,'Total Hours Recorded':totalHours,'Overtime Hours':totalOvertimeHours,'Extra-work Bonus (separate)':totalExtraWorkBonus,'Regular Salary Earned':grossAccrual,'Cash Salary Paid':salaryPayments,'Advance Recovery Already Recorded':advanceAdjustments,'Salary Balance Before New Recovery':balance.salaryBalanceBeforeRecovery,'Advance Balance Snapshot Date':advanceBalanceAsOf,'Open Advance Balance At Snapshot':allOpenAdvances,'Suggested Advance Recovery (not yet posted)':balance.suggestedAdvanceRecovery,'Remaining Advance After Suggested Recovery':balance.remainingAdvanceAfterSuggestedRecovery,'Salary Payable Now':balance.salaryPayableNow,'Salary Overpayment / Correction Required':balance.salaryOverpayment}};
   }
   function openStaffStatementForm(staffId){
     const st=db.staff.find(x=>x.id===staffId);if(!st)return;
@@ -907,7 +906,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
       if(!pdfMake?.createPdf||!window.__primeAutoCarePdfFontsReady)throw new Error('The local PDF engine is not ready. Close and reopen the app, then retry.');
       const money=v=>'₹'+(Number(v)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
       const rows=statement.attendance.length?statement.attendance.map(a=>[a.Date,a.Status,money(a['Daily Rate']),money(a['Salary Earned']),a['Check-in'],a['Lunch start']+'–'+a['Lunch end'],a['Check-out'],String(a['Hours Worked']),String(a['Overtime hours']),money(a['Extra-work bonus']),a.Shift]):[['No attendance records','','','','','','','','','','']];
-      const paymentRows=statement.salaryRows.length?statement.salaryRows.map(p=>[p.Date,money(p.Amount),money(p['Advance Adjustment']),p.Mode,p.Note]):[['No salary payments','','','','']];
+      const paymentRows=statement.salaryRows.length?statement.salaryRows.map(p=>[p.Date,p['Salary Month'],money(p.Amount),money(p['Advance Adjustment']),p.Mode,p.Note]):[['No salary payments','','','','','']];
       const advanceRows=statement.advances.length?statement.advances.map(a=>[a.Date,a.Reason,money(a['Amount Issued']),money(a.Adjusted),money(a.Outstanding),a.Mode]):[['No advances','','','','','']];
       const summaryRows=Object.entries(statement.summary).map(([k,v])=>[k,typeof v==='number'&&/Salary|Bonus|Deduction|Payment|Advance|Balance/.test(k)?money(v):String(v)]);
       const def={info:{title:'Staff statement · '+statement.staff.name,author:'Prime Auto Care'},pageSize:'A4',pageOrientation:'landscape',pageMargins:[22,28,22,30],defaultStyle:{font:'Roboto',fontSize:8},content:[
@@ -919,7 +918,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
         {text:'ATTENDANCE & WORKING HOURS',bold:true,fontSize:10,margin:[0,12,0,5]},
         {table:{headerRows:1,widths:[48,45,55,60,42,70,42,45,45,58,'*'],body:[['Date','Status','Daily rate','Earned','In','Lunch break','Out','Hours','OT hours','Extra bonus','Scheduled shift'],...rows]},layout:'lightHorizontalLines'},
         {text:'SALARY PAYMENTS & ADJUSTMENTS',bold:true,fontSize:10,margin:[0,12,0,5]},
-        {table:{headerRows:1,widths:[65,75,85,65,'*'],body:[['Date','Cash paid','Advance adjusted','Mode','Note'],...paymentRows]},layout:'lightHorizontalLines'},
+        {table:{headerRows:1,widths:[55,58,70,80,60,'*'],body:[['Paid on','Salary month','Cash paid','Advance adjusted','Mode','Note'],...paymentRows]},layout:'lightHorizontalLines'},
         {text:'STAFF ADVANCES',bold:true,fontSize:10,margin:[0,12,0,5]},
         {table:{headerRows:1,widths:[60,'*',70,65,70,55],body:[['Date','Reason','Issued','Adjusted','Outstanding','Mode'],...advanceRows]},layout:'lightHorizontalLines'}
       ]};
