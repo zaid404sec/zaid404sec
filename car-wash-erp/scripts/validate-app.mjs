@@ -515,11 +515,13 @@ if (!html.includes('whatsappGroupInviteLink') ||
   throw new Error('Group invite link settings and manual customer invitations are incomplete.');
 }
 if (html.includes('window.PrimeAutoCareMessaging?.sendInvoice') ||
-    !html.includes('await saveInvoicePdf(inv.id);openInvoiceCustomerChat(inv.id)') ||
-    !html.includes('function openInvoiceCustomerChat(invId)') ||
+    !html.includes('const saved=await saveInvoicePdf(inv.id);if(saved)openInvoiceCustomerChat(inv.id)') ||
+    !html.includes('async function openInvoiceCustomerChat(invId)') ||
+    !html.includes('async function shareInvoiceFallback(') ||
     !html.includes('data-open-whatsapp-invoice') ||
-    !html.includes("const url='https://wa.me/'+phone+'?text='+encodeURIComponent(invoiceWhatsAppMessage(i))")) {
-  throw new Error('Free invoice workflow must save the PDF and open the saved customer number directly without automatic API delivery.');
+    !html.includes('no message was sent automatically') ||
+    !html.includes('message=invoiceWhatsAppMessage(i)')) {
+  throw new Error('Invoice PDF sharing must save or fall back safely, open the verified customer number and never claim automatic message delivery.');
 }
 if (!html.includes("Opening announcement prepared in the offer message box.") ||
     !html.includes('data-action="preview-opening-voice"') ||
@@ -579,8 +581,11 @@ const staffBalanceStart=html.indexOf('function calculateStaffStatementBalance(')
 if(staffBalanceStart<0||staffBalanceEnd<0)throw new Error('Staff statement balance helper was not found.');
 const staffBalanceFn=html.slice(staffBalanceStart,staffBalanceEnd);
 const staffBalance=vm.runInNewContext(staffBalanceFn+String.fromCharCode(10)+"calculateStaffStatementBalance({grossAccrual:12000,absenceDeduction:1000,salaryPayments:9000,advanceAdjustments:1500,openAdvances:750})",{});
-if(staffBalance!==-250)throw new Error('Staff statement must preserve negative final balances: '+staffBalance);
-console.log('PASS: employee statements preserve negative final balance values');
+if(staffBalance.salaryPayableNow!==0||staffBalance.suggestedAdvanceRecovery!==500||staffBalance.remainingAdvanceAfterSuggestedRecovery!==250||staffBalance.salaryOverpayment!==0)throw new Error('Staff statement must separate salary payable and remaining advances: '+JSON.stringify(staffBalance));
+const handwrittenBalance=vm.runInNewContext(staffBalanceFn+String.fromCharCode(10)+"calculateStaffStatementBalance({grossAccrual:12582,absenceDeduction:0,salaryPayments:0,advanceAdjustments:0,openAdvances:12456})",{});
+if(handwrittenBalance.salaryPayableNow!==126||handwrittenBalance.remainingAdvanceAfterSuggestedRecovery!==0)throw new Error('Handwritten salary card test must leave ₹126 after ₹12,456 advances: '+JSON.stringify(handwrittenBalance));
+console.log('PASS: staff statements show positive payable, suggested recovery and remaining advances separately');
+console.log('PASS: handwritten reference test — ₹12,582 earned less ₹12,456 advances leaves ₹126');
 if (!html.includes("'Staff Member':st.name") ||
     !html.includes("'Statement From':fromDate") ||
     !html.includes("This export contains records for <b>${esc(st.name)}</b> only.") ||
@@ -831,8 +836,10 @@ const novemberPayroll = vm.runInNewContext(
 if (novemberPayroll.calendarDays !== 30 || novemberPayroll.accruedDays !== 15 || novemberPayroll.absentDays !== 2 ||
     Math.abs(novemberPayroll.absenceDeduction) > 0.01 ||
     Math.abs(novemberPayroll.earnedSalary-466.67) > 0.01 ||
-    Math.abs(novemberPayroll.netPayable-(-2533.33)) > 0.01) {
-  throw new Error('30-day payroll calculation failed: ' + JSON.stringify(novemberPayroll));
+    Math.abs(novemberPayroll.advanceDeduction-466.67) > 0.01 ||
+    Math.abs(novemberPayroll.netPayable) > 0.01 ||
+    Math.abs(novemberPayroll.remainingAdvanceAfterSuggestedRecovery-2533.33) > 0.01) {
+  throw new Error('30-day payroll must show zero salary payable and carry the remaining advance separately: ' + JSON.stringify(novemberPayroll));
 }
 console.log('PASS: 30-day payroll accrues only recorded Present and Half Day attendance; absent and unmarked earn zero');
 const excessAdvancePayroll = vm.runInNewContext(
@@ -847,8 +854,9 @@ const excessAdvancePayroll = vm.runInNewContext(
 if (Math.abs(excessAdvancePayroll.balanceBeforeAdvances) > 0.01 ||
     Math.abs(excessAdvancePayroll.openAdvances-2500) > 0.01 ||
     Math.abs(excessAdvancePayroll.advanceDeduction) > 0.01 ||
-    Math.abs(excessAdvancePayroll.netPayable-(-2500)) > 0.01) {
-  throw new Error('Advances greater than earned salary must show a negative recovery balance while settlement adjustment stays capped: ' + JSON.stringify(excessAdvancePayroll));
+    Math.abs(excessAdvancePayroll.netPayable) > 0.01 ||
+    Math.abs(excessAdvancePayroll.remainingAdvanceAfterSuggestedRecovery-2500) > 0.01) {
+  throw new Error('Advances greater than earned salary must show zero payout and preserve the full outstanding advance: ' + JSON.stringify(excessAdvancePayroll));
 }
 console.log('PASS: excess staff advances show a negative recovery balance without over-adjusting salary');
 const februaryPayroll = vm.runInNewContext(
@@ -895,10 +903,10 @@ const negativePayroll = vm.runInNewContext(
     sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
   }
 );
-if (negativePayroll.balanceBeforeAdvances !== -11000 || negativePayroll.netPayable !== -11000) {
-  throw new Error('Negative salary balance must remain visible and must not be clamped to zero: ' + JSON.stringify(negativePayroll));
+if (negativePayroll.balanceBeforeAdvances !== -11000 || negativePayroll.netPayable !== 0 || negativePayroll.salaryOverpayment !== 11000) {
+  throw new Error('Salary overpayments must be separated from salary payable and advances: ' + JSON.stringify(negativePayroll));
 }
-console.log('PASS: overpaid salary remains visible as a negative balance even when no attendance was marked');
+console.log('PASS: salary overpayments are shown separately and never appear as negative payouts');
 
 const attendanceExamplePayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
@@ -916,6 +924,35 @@ if(Math.abs(attendanceExamplePayroll.earnedSalary-2200)>0.01||Math.abs(attendanc
   throw new Error('Five Present plus one Half Day at ₹12,000/month must earn ₹2,200 regular salary with ₹50 bonus separate: '+JSON.stringify(attendanceExamplePayroll));
 }
 console.log('PASS: ₹12,000 monthly example — five Present plus one Half Day earns ₹2,200; ₹50 bonus stays separate');
+const goLiveGuard = vm.runInNewContext(payrollFunctions + String.fromCharCode(10) + "isStaffPayrollMonthAllowed('2026-10')", {
+  db:{staff:[],staffAdvances:[],attendance:[],expenses:[]},
+  today:()=> '2026-12-07',
+  monthKey:date=>date?String(date).slice(0,7):'2026-12',
+  sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
+});
+if(goLiveGuard!==false)throw new Error('October 2026 must be blocked because the owner confirmed production use began in November.');
+console.log('PASS: pre-launch October 2026 payroll period is blocked');
+const twelvePresentPayroll=vm.runInNewContext(payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",{
+  db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[{staffId:'staff-1',amount:6720,recoveredAmount:0}],attendance:Array.from({length:12},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+1).padStart(2,'0'),status:'Present',updatedAt:i+1})),expenses:[]},
+  today:()=> '2026-11-30',
+  monthKey:date=>date?String(date).slice(0,7):'2026-11',
+  sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
+});
+if(Math.abs(twelvePresentPayroll.earnedSalary-4800)>.01||twelvePresentPayroll.netPayable!==0||Math.abs(twelvePresentPayroll.remainingAdvanceAfterSuggestedRecovery-1920)>.01)throw new Error('₹12,000 salary, 12 Present days and ₹6,720 advance should show ₹0 payable and ₹1,920 remaining advance: '+JSON.stringify(twelvePresentPayroll));
+console.log('PASS: November owner reference — ₹4,800 earned, ₹0 payable and ₹1,920 remaining advance');
+const elevenAttendanceUnits=vm.runInNewContext(payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",{
+  db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[
+    ...Array.from({length:10},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+1).padStart(2,'0'),status:'Present',updatedAt:i+1})),
+    {staffId:'staff-1',date:'2026-11-11',status:'Half Day',updatedAt:20},
+    {staffId:'staff-1',date:'2026-11-12',status:'Half Day',updatedAt:21},
+    {staffId:'staff-1',date:'2026-11-13',status:'Absent',updatedAt:22}
+  ],expenses:[]},
+  today:()=> '2026-11-30',
+  monthKey:date=>date?String(date).slice(0,7):'2026-11',
+  sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
+});
+if(Math.abs(elevenAttendanceUnits.earnedSalary-5133.33)>.01||elevenAttendanceUnits.paidAttendanceUnits!==11)throw new Error('10 Present + 2 Half Days should earn ₹5,133.33: '+JSON.stringify(elevenAttendanceUnits));
+console.log('PASS: 10 Present + 2 Half Days earns ₹5,133.33; Absent and unmarked days earn zero');
 const stockUsageStart=html.indexOf('function invoiceStockUsage('),stockUsageEnd=html.indexOf('function calculateEditedInvoice(',stockUsageStart);
 if(stockUsageStart<0||stockUsageEnd<0)throw new Error('Service consumable stock usage helper missing.');
 const stockUsageFn=html.slice(stockUsageStart,stockUsageEnd);
