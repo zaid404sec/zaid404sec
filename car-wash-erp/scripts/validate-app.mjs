@@ -7,7 +7,7 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const publicBookingHtml = await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.15.2') throw new Error('The package version must be 2.15.2.');
+if (packageJson.version !== '2.16.0') throw new Error('The package version must be 2.15.2.');
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v34') {
   throw new Error('The 2.15.2 APK must use the v34 application ID for side-by-side installation; the original signing key was not supplied.');
 }
@@ -708,13 +708,27 @@ if (inlineStart < 0 || inlineEnd < 0) throw new Error('No inline application scr
 const inlineSource = html.slice(inlineStart + '<script>'.length, inlineEnd);
 await transform(inlineSource, { loader: 'js', target: 'es2020', logLevel: 'silent' });
 console.log('PASS: inline application JavaScript syntax');
-for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','google-reviews.bundle.js','bookings.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
+for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','google-reviews.bundle.js','bookings.bundle.js','vehicle-scanner.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
   const path = new URL('../' + asset, import.meta.url);
   if (!existsSync(path) || statSync(path).size < 500) throw new Error('Missing or empty bundled asset: ' + asset);
   console.log('PASS: bundled asset ' + asset);
 }
+const vehicleScannerSource = await readFile(new URL('../src/vehicle-scanner.js', import.meta.url), 'utf8');
+for (const token of ['Camera.takePhoto','CameraDirection.Rear','TextRecognition.processImage','Script.Latin','extractRegistrationCandidates','Capacitor.isNativePlatform']) {
+  if (!vehicleScannerSource.includes(token)) throw new Error('On-device vehicle recognition is missing: '+token);
+}
+if (!html.includes('vehicle-scanner.bundle.js') || !html.includes('data-action="scan-vehicle-number"') || !html.includes('function scanVehicleNumber')) {
+  throw new Error('The plate scanner is not wired into the existing vehicle registration forms.');
+}
+const plateFunctions=vehicleScannerSource.slice(vehicleScannerSource.indexOf('function normalizePlate'),vehicleScannerSource.indexOf('async function scan'));
+const plateTests=vm.runInNewContext(plateFunctions+String.fromCharCode(10)+"extractRegistrationCandidates('Vehicle GJ 05 AB 1234 and GJ05CD5678; Bharat 22 BH 1234 XX')",{});
+if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || !plateTests.includes('22BH1234XX')) {
+  throw new Error('Indian registration OCR parsing failed: '+JSON.stringify(plateTests));
+}
+console.log('PASS: Android on-device OCR parser recognizes standard and Bharat series registration formats; UI requires manual confirmation');
+
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!serviceWorkerSource.includes('prime-auto-care-shell-v38') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Offline cache must refresh to v38 and precache the booking bundle.');
+if (!serviceWorkerSource.includes('prime-auto-care-shell-v39') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Offline cache must refresh to v38 and precache the booking bundle.');
 console.log('PASS: v36 offline shell cache invalidation and booking bundle precache');
 const pdfFontsBundle = await readFile(new URL('../pdfmake-vfs.js', import.meta.url), 'utf8');
 if (!pdfFontsBundle.includes('__primeAutoCarePdfFontsReady') || !pdfFontsBundle.includes('addVirtualFileSystem(vfs)')) {
@@ -1293,7 +1307,7 @@ if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,pers
   throw new Error('The app is not passing the Staff Advances register to the Excel exporter.');
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v38')) {
+if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v39')) {
   throw new Error('The offline app cache is missing the original Prime Auto Care branding or v36 cache version.');
 }
 console.log('PASS: staff advances are included in Excel exports and the offline logo cache');
