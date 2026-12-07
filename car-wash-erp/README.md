@@ -37,7 +37,7 @@
 ## Release identity
 
 - App version: 2.16.0
-- Android package ID: com.washdesk.carwash.v34 (retained)
+- Android package ID: com.washdesk.carwash.v35 (retained)
 - Owner login: primeautoconsult@gmail.com
 - Database: existing Supabase project and existing WashDesk workspace; no reset or migration performed.
 
