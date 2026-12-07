@@ -692,7 +692,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
   function staffPayrollMonthAvailable(month){return /^\d{4}-\d{2}$/.test(String(month||''))&&String(month)>=STAFF_PAYROLL_GO_LIVE_MONTH}
   function staffAdvancesOutstanding(staffId,cutoffDate=null){
     const rows=(db.staffAdvances||[]).filter(a=>(!staffId||a.staffId===staffId)&&(!cutoffDate||!a.date||String(a.date)<=cutoffDate));
-    return sum(rows,a=>Math.max(0,Number(a.amount||0)-staffAdvanceRecoveredAmount(a)));
+    return sum(rows,a=>{const adjustmentTotal=sum(a.adjustments||[],x=>Number(x.amount)||0),recovered=Math.max(Number(a.recoveredAmount)||0,adjustmentTotal);return Math.max(0,Number(a.amount||0)-recovered)});
   }
   function staffSalaryPaid(staffId,month=monthKey()){
     const rows=(db.expenses||[]).filter(e=>e.category==='Salary'&&e.staffId===staffId&&(e.salaryMonth||monthKey(e.date))===month);
