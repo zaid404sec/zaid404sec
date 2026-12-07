@@ -1,3 +1,48 @@
+# WashDesk 2.16.0 — Prime Auto Care (7 December 2026)
+
+## What changed in this release candidate
+
+- Payroll months before the configured go-live month (November 2026) are excluded from generated payroll.
+- Staff advances are scoped to advances issued by the selected payroll month-end. Salary advances recovered against one payroll month are reconciled against advance-level allocation entries, so a later advance cannot silently inflate an earlier month's recovery.
+- Payroll now separates earned salary, cash already paid, recorded advance adjustments, proposed recovery, remaining advance balance and salary payable. Salary payable is clamped at zero; an employee's remaining advance or a recorded overpayment is shown separately.
+- Salary statement payment rows are selected by their allocated salary month, even where the actual payment date falls after that month. The statement shows the true payment date and the effective period-eligible advance allocation.
+- Invoice save now opens the existing PDF-plus-message share flow. The invoice PDF and prepared message are shared together through the Android share sheet where supported. The user still chooses WhatsApp and presses Send; the app does not claim automatic delivery.
+- The same PDF-plus-message path is used by the invoice WhatsApp action.
+- Added camera capture and on-device ML Kit Latin text recognition for Indian vehicle registrations in billing, booking completion, invoice editing and Add Vehicle. A detected plate is only inserted after owner/operator confirmation; saving the bill/vehicle remains a separate action.
+- Android shell cache version advanced to v39 and includes the scanner bundle.
+
+## Audit findings from the connected owner workspace
+
+- Owner account primeautoconsult@gmail.com is already a workspace member with the owner role.
+- The canonical owner snapshot contained 3 staff, 113 attendance rows, 72 staff advances, 116 expenses, 382 invoices, 330 payments, 244 customers and 308 vehicles at the time of this audit.
+- The canonical owner snapshot had zero October 2026 attendance rows and zero October 2026 staff-advance entries. The old payroll code nevertheless used the current all-time open advance total when an older month was selected.
+- November 2026 advance issuance totals ₹14,680: Ansu ₹5,570, Tushar ₹6,080, Lalo ₹3,030.
+- December 2026 advance issuance totals ₹3,930: Ansu ₹1,150, Tushar ₹1,800 and Lalo ₹980. Of Lalo's December ₹980, ₹50 was recorded as recovered on 5 December and ₹930 remained open. This reconciles the December summary ₹3,930 − ₹50 = ₹3,880.
+- Lalo's November salary settlement is dated 5 December and allocated to salary month November. It records ₹3,270 cash and ₹3,080 advance adjustment. Advance-level allocation detail shows ₹3,030 against November advances and ₹50 against a 2 December advance. The updated calculation excludes that December-issued ₹50 from November; the live transaction rows were not rewritten.
+- No production database rows, Supabase roles, passwords, policies or migrations were changed during this audit/release branch.
+
+## Verification status and limitations
+
+- Source-level regression cases cover the handwritten ₹12,582/₹12,456 = ₹126 case, the ₹12,000 × 12 Present = ₹4,800 case, a month-end cutoff check, February calendar handling, half-day salary, excess advance recovery, later-issued advances, Lalo's ₹50 allocation and plate-format parsing.
+- GitHub Actions is the authoritative build/test gate for the APK, Windows EXE, backend checks and packaged source. This release candidate is not declared complete until that workflow succeeds.
+- Camera and OCR have not yet been physically tested on an Infinix Note 60 Pro or another handset. Number plate recognition depends on lighting, focus, angle and plate condition; the user must check the detected registration before saving.
+- OCR is Android-native. The web booking page and Windows desktop build continue to support manual vehicle-number entry.
+- The ML Kit Latin recognition model increases Android APK size. No image is uploaded by this scanner module; recognition is invoked locally from the captured photo URI.
+- WhatsApp Business Cloud API settings and communication queue records were empty during this audit. The supported bill flow prepares a PDF and message for manual sharing; it does not send/deliver messages automatically.
+- CRM foundations already exist (customers, linked vehicles, invoices/service history, bookings, communications consent and Google review workflows). Dedicated CRM stages/pipeline, task assignment and automated follow-up scheduling are not complete in this release.
+- Daily expense, staff ledger and daily-report modules already exist. A complete balanced cashbook with day-close cash count, approval workflow and accountant reconciliation still needs a separate audited phase.
+- The logo files and current branding pipeline remain in place. The supplied startup video/screenshots were not available as attachments in this turn, so no claim is made that a physical-device splash/startup defect has been visually verified.
+- Existing debug-signing caveat remains: without the original production signing key, this CI APK cannot be guaranteed as an in-place update over a differently signed production installation. Keep the existing installation and export a backup before installing/testing.
+
+## Release identity
+
+- App version: 2.16.0
+- Android package ID: com.washdesk.carwash.v34 (retained)
+- Owner login: primeautoconsult@gmail.com
+- Database: existing Supabase project and existing WashDesk workspace; no reset or migration performed.
+
+---
+
 ## 2.14.1 — Owner authentication error clarity (2026-11-21)
 
 - Keeps the simple two-account Owner username/password login from 2.14.0.
