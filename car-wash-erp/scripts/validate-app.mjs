@@ -831,7 +831,7 @@ const novemberPayroll = vm.runInNewContext(
 if (novemberPayroll.calendarDays !== 30 || novemberPayroll.accruedDays !== 15 || novemberPayroll.absentDays !== 2 ||
     Math.abs(novemberPayroll.absenceDeduction) > 0.01 ||
     Math.abs(novemberPayroll.earnedSalary-466.67) > 0.01 ||
-    Math.abs(novemberPayroll.netPayable-(-2533.33)) > 0.01) {
+    Math.abs(novemberPayroll.netPayable) > 0.01 || Math.abs(novemberPayroll.advanceDeduction-466.67)>0.01 || Math.abs(novemberPayroll.remainingAdvanceRecovery-2533.33)>0.01) {
   throw new Error('30-day payroll calculation failed: ' + JSON.stringify(novemberPayroll));
 }
 console.log('PASS: 30-day payroll accrues only recorded Present and Half Day attendance; absent and unmarked earn zero');
@@ -847,10 +847,11 @@ const excessAdvancePayroll = vm.runInNewContext(
 if (Math.abs(excessAdvancePayroll.balanceBeforeAdvances) > 0.01 ||
     Math.abs(excessAdvancePayroll.openAdvances-2500) > 0.01 ||
     Math.abs(excessAdvancePayroll.advanceDeduction) > 0.01 ||
-    Math.abs(excessAdvancePayroll.netPayable-(-2500)) > 0.01) {
-  throw new Error('Advances greater than earned salary must show a negative recovery balance while settlement adjustment stays capped: ' + JSON.stringify(excessAdvancePayroll));
+    Math.abs(excessAdvancePayroll.remainingAdvanceRecovery-2500) > 0.01 ||
+    Math.abs(excessAdvancePayroll.netPayable) > 0.01) {
+  throw new Error('Excess advances must remain a positive receivable while salary payout stays at zero: ' + JSON.stringify(excessAdvancePayroll));
 }
-console.log('PASS: excess staff advances show a negative recovery balance without over-adjusting salary');
+console.log('PASS: excess staff advances remain a positive recovery balance; salary payout is never negative');
 const februaryPayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2027-02')",
   {
@@ -895,10 +896,10 @@ const negativePayroll = vm.runInNewContext(
     sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
   }
 );
-if (negativePayroll.balanceBeforeAdvances !== -11000 || negativePayroll.netPayable !== -11000) {
-  throw new Error('Negative salary balance must remain visible and must not be clamped to zero: ' + JSON.stringify(negativePayroll));
+if (negativePayroll.balanceBeforeAdvances !== -11000 || negativePayroll.netPayable !== 0 || negativePayroll.salaryOverpayment !== 11000) {
+  throw new Error('Overpaid salary must be reported separately and never as a negative payout: ' + JSON.stringify(negativePayroll));
 }
-console.log('PASS: overpaid salary remains visible as a negative balance even when no attendance was marked');
+console.log('PASS: overpayment is reported separately and salary payable remains zero');
 
 const attendanceExamplePayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
@@ -916,6 +917,66 @@ if(Math.abs(attendanceExamplePayroll.earnedSalary-2200)>0.01||Math.abs(attendanc
   throw new Error('Five Present plus one Half Day at ₹12,000/month must earn ₹2,200 regular salary with ₹50 bonus separate: '+JSON.stringify(attendanceExamplePayroll));
 }
 console.log('PASS: ₹12,000 monthly example — five Present plus one Half Day earns ₹2,200; ₹50 bonus stays separate');
+const novemberReference = vm.runInNewContext(
+  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
+  {
+    db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[{id:'a1',staffId:'staff-1',date:'2026-11-10',amount:6720,recoveredAmount:0}],attendance:Array.from({length:12},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+1).padStart(2,'0'),status:'Present',updatedAt:i+1})),expenses:[]},
+    today:()=> '2026-11-30',monthKey:date=>date?String(date).slice(0,7):'2026-11',
+    sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
+  }
+);
+if(Math.abs(novemberReference.earnedSalary-4800)>0.01||novemberReference.netPayable!==0||Math.abs(novemberReference.remainingAdvanceRecovery-1920)>0.01){
+  throw new Error('₹12,000 salary × 12 Present must produce ₹4,800 earned, ₹0 payout and ₹1,920 remaining advance: '+JSON.stringify(novemberReference));
+}
+console.log('PASS: November reference case produces ₹4,800 earned, zero salary payout and ₹1,920 remaining advance');
+
+const cutoffPayroll=vm.runInNewContext(
+  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
+  {db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[
+    {id:'nov',staffId:'staff-1',date:'2026-11-10',amount:3000,recoveredAmount:0},
+    {id:'dec',staffId:'staff-1',date:'2026-12-02',amount:600,recoveredAmount:0}
+  ],attendance:[{staffId:'staff-1',date:'2026-11-01',status:'Present',updatedAt:1}],expenses:[]},
+  today:()=> '2026-12-07',monthKey:date=>date?String(date).slice(0,7):'2026-12',
+  sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)}
+);
+if(cutoffPayroll.openAdvances!==3000||cutoffPayroll.netPayable!==0||Math.abs(cutoffPayroll.remainingAdvanceRecovery-(3000-400))>0.01){
+  throw new Error('November payroll must exclude advances issued in December: '+JSON.stringify(cutoffPayroll));
+}
+console.log('PASS: advances issued after month-end are excluded from the earlier payroll period');
+
+const laloAdjustmentPayroll=vm.runInNewContext(
+  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'lalo',salary:14000},'2026-11')",
+  {db:{staff:[{id:'lalo',shiftHours:11}],staffAdvances:[
+    ...[500,500,500,100,200,100,100,500,530].map((amount,index)=>({id:'nov'+index,staffId:'lalo',date:'2026-11-'+String(15+index).padStart(2,'0'),amount,recoveredAmount:amount,adjustments:[{date:'2026-12-05',salaryMonth:'2026-11',amount}]})),
+    {id:'dec50',staffId:'lalo',date:'2026-12-02',amount:50,recoveredAmount:50,adjustments:[{date:'2026-12-05',salaryMonth:'2026-11',amount:50}]},
+    {id:'dec930',staffId:'lalo',date:'2026-12-05',amount:930,recoveredAmount:0}
+  ],attendance:[
+    ...Array.from({length:13},(_,i)=>({staffId:'lalo',date:'2026-11-'+String(i+1).padStart(2,'0'),status:'Present',updatedAt:i+1})),
+    {staffId:'lalo',date:'2026-11-14',status:'Half Day',updatedAt:50}
+  ],expenses:[{category:'Salary',staffId:'lalo',date:'2026-12-05',salaryMonth:'2026-11',amount:3270,advanceAdjustment:3080}]},
+  today:()=> '2026-12-07',monthKey:date=>date?String(date).slice(0,7):'2026-12',
+  sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)}
+);
+if(Math.abs(laloAdjustmentPayroll.earnedSalary-6300)>0.01||Math.abs(laloAdjustmentPayroll.settled-6300)>0.01||laloAdjustmentPayroll.openAdvances!==0||laloAdjustmentPayroll.netPayable!==0){
+  throw new Error('Lalo November calculation must use ₹3,030 November advance adjustment, exclude the ₹50 December advance and settle to zero: '+JSON.stringify(laloAdjustmentPayroll));
+}
+console.log('PASS: Lalo November salary uses ₹3,030 period advances; later ₹50 December advance is excluded');
+
+const octoberPayroll=vm.runInNewContext(
+  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-10')",
+  {db:{staff:[{id:'staff-1'}],staffAdvances:[{staffId:'staff-1',date:'2026-10-03',amount:1000,recoveredAmount:0}],attendance:[{staffId:'staff-1',date:'2026-10-03',status:'Present'}],expenses:[]},
+  today:()=> '2026-12-07',monthKey:date=>date?String(date).slice(0,7):'2026-12',sum:(rows,fn)=>rows.reduce((t,row)=>t+Number(fn?fn(row):row||0),0)}
+);
+if(!octoberPayroll.notAvailable||octoberPayroll.netPayable!==0||octoberPayroll.openAdvances!==0)throw new Error('October payroll must not be auto-generated before the configured app go-live month.');
+console.log('PASS: pre-go-live October 2026 has no generated attendance, advance or payroll result');
+
+const handwrittenBalance=vm.runInNewContext(
+  html.slice(html.indexOf('function calculateStaffStatementBalance('),html.indexOf('function buildStaffStatement(',html.indexOf('function calculateStaffStatementBalance(')))+
+  String.fromCharCode(10)+"calculateStaffStatementBalance({grossAccrual:12582,absenceDeduction:0,salaryPayments:0,advanceAdjustments:0,openAdvances:12456})",{}
+);
+if(handwrittenBalance!==126)throw new Error('Handwritten salary card ₹12,582 − ₹12,456 must settle to ₹126: '+handwrittenBalance);
+console.log('PASS: handwritten salary card reference calculates ₹126 due to staff');
+
 const stockUsageStart=html.indexOf('function invoiceStockUsage('),stockUsageEnd=html.indexOf('function calculateEditedInvoice(',stockUsageStart);
 if(stockUsageStart<0||stockUsageEnd<0)throw new Error('Service consumable stock usage helper missing.');
 const stockUsageFn=html.slice(stockUsageStart,stockUsageEnd);
