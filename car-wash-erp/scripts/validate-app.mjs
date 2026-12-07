@@ -983,6 +983,14 @@ const octoberPayroll=vm.runInNewContext(
 );
 if(!octoberPayroll.notAvailable||octoberPayroll.netPayable!==0||octoberPayroll.openAdvances!==0)throw new Error('October payroll must not be auto-generated before the configured app go-live month.');
 console.log('PASS: pre-go-live October 2026 has no generated attendance, advance or payroll result');
+const futurePayroll=vm.runInNewContext(
+  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-12')",
+  {db:{staff:[{id:'staff-1'}],staffAdvances:[{staffId:'staff-1',date:'2026-12-05',amount:500,recoveredAmount:0}],attendance:[{staffId:'staff-1',date:'2026-12-05',status:'Present'}],expenses:[]},
+  today:()=> '2026-11-15',monthKey:date=>date?String(date).slice(0,7):'2026-11',sum:(rows,fn)=>rows.reduce((t,row)=>t+Number(fn?fn(row):row||0),0)}
+);
+if(!futurePayroll.notAvailable||futurePayroll.earnedSalary!==0||futurePayroll.openAdvances!==0)throw new Error('Future payroll dates and future-issued advances must not be calculated.');
+console.log('PASS: future payroll month is blocked and no future attendance or advances are counted');
+
 
 const handwrittenBalance=vm.runInNewContext(
   html.slice(html.indexOf('function calculateStaffStatementBalance('),html.indexOf('function buildStaffStatement(',html.indexOf('function calculateStaffStatementBalance(')))+
