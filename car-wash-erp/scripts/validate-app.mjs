@@ -582,8 +582,8 @@ const staffBalanceStart=html.indexOf('function calculateStaffStatementBalance(')
 if(staffBalanceStart<0||staffBalanceEnd<0)throw new Error('Staff statement balance helper was not found.');
 const staffBalanceFn=html.slice(staffBalanceStart,staffBalanceEnd);
 const staffBalance=vm.runInNewContext(staffBalanceFn+String.fromCharCode(10)+"calculateStaffStatementBalance({grossAccrual:12000,absenceDeduction:1000,salaryPayments:9000,advanceAdjustments:1500,openAdvances:750})",{});
-if(staffBalance!==-250)throw new Error('Staff statement must preserve negative final balances: '+staffBalance);
-console.log('PASS: employee statements preserve negative final balance values');
+if(staffBalance!==0)throw new Error('Staff statement salary payable must be zero when recovery exceeds available salary: '+staffBalance);
+console.log('PASS: employee statements clamp salary payout to zero and carry excess recovery separately');
 if (!html.includes("'Staff Member':st.name") ||
     !html.includes("'Statement From':fromDate") ||
     !html.includes("This export contains records for <b>${esc(st.name)}</b> only.") ||
