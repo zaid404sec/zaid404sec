@@ -17,7 +17,7 @@ function extractRegistrationCandidates(text) {
     if (/^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{1,4}$/.test(value)) candidates.add(value);
   }
   while ((match = bharat.exec(source)) !== null) {
-    const value = normalizePlate(match.slice(1).join('BH'));
+    const value = normalizePlate(match[1] + 'BH' + match[2] + (match[3] || ''));
     if (/^\d{2}BH\d{4}[A-Z]{0,2}$/.test(value)) candidates.add(value);
   }
   return [...candidates];
