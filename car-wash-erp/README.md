@@ -1,3 +1,26 @@
+# WashDesk 2.17.0 — Prime Auto Care (9 December 2026)
+
+## 2.17.0 update scope
+
+- Payroll start is **14 November 2026**. October is marked unavailable; records before app launch are not generated.
+- The selected month calculates only its attendance, salary settlement and advances issued in that month. Older outstanding advances remain visible as a separate balance and are not deducted from each later month again. Salary payable never goes below ₹0.
+- The staff page uses mobile-friendly cards. The simple staff PDF shows date, day, attendance, timing, earned amount, salary paid, adjustments and the amount left to pay.
+- Inventory usage is converted to the product's stored base unit: for example, 200 mL is 0.2 Litre. Bill stock validation and stock deduction use the same calculator.
+- Saving a bill opens the customer's WhatsApp chat with a short invoice message when a valid mobile number is available. The user must review and press Send. PDF attachment sharing remains available from the invoice Share action.
+- Adds a simple CRM page with customer stage, next follow-up date, notes, tasks, and an optional AI-written WhatsApp draft. AI output is draft-only and requires owner review.
+- Adds subtle motion/3D depth to the public website and booking portal. Booking form/API behaviour is not changed. Reduced-motion preferences are respected.
+- No production customer, invoice, stock, staff or payroll rows are rewritten by the app changes. No destructive database migration is included.
+
+## Important release and limitations
+
+- Android application ID: `com.washdesk.carwash.v36`. This is a side-by-side install identity and preserves the old installed app/data.
+- The CI APK uses the debug signing key. An in-place upgrade requires the original production application ID and signing keystore; neither was supplied in this request.
+- WhatsApp account selection is controlled by Android and the customer's phone number is the destination. The app cannot force WhatsApp Business instead of WhatsApp where both are installed. The user still presses Send.
+- AI uses the existing server-side OpenRouter free-model setup. The Owner must configure the server-side key in Google Review Center → Setup. Free model availability and quotas are provider-controlled. No key is embedded in the APK.
+- Physical device validation of the customer's handset, WhatsApp Business selection and camera/OCR is still required after the CI APK is produced.
+
+---
+
 # WashDesk 2.16.0 — Prime Auto Care (7 December 2026)
 
 ## What changed in this release candidate
