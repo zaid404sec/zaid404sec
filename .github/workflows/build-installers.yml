@@ -124,6 +124,10 @@ jobs:
           python scripts/generate-brand-assets.py
       - name: Install Capacitor without desktop-only development dependencies
         run: npm install --omit=dev --no-save esbuild@^0.25.0 @capacitor/core@^8 @capacitor/cli@^8 @capacitor/android@^8
+      - name: Configure native Firebase push build gate
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: node scripts/configure-push-build.mjs
       - name: Prepare local PDF, reports and cloud assets
         run: npm run prepare:assets
       - name: Validate app syntax and business calculations
@@ -252,24 +256,24 @@ jobs:
       - name: Package application source (exclude credentials and generated builds)
         run: |
           cd car-wash-erp
-          zip -r ../WashDesk-Prime-Auto-Care-2.19.0-Project-Source.zip . \
+          zip -r ../WashDesk-Prime-Auto-Care-2.19.1-Project-Source.zip . \
             -x 'node_modules/*' 'android/.gradle/*' 'android/app/build/*' 'release/*' 'www/*' '.env*' '**/.env*'
           cd ..
-          sha256sum WashDesk-Prime-Auto-Care-2.19.0-Project-Source.zip
+          sha256sum WashDesk-Prime-Auto-Care-2.19.1-Project-Source.zip
       - uses: actions/upload-artifact@v4
         with:
           name: WashDesk-Project-Source
-          path: WashDesk-Prime-Auto-Care-2.19.0-Project-Source.zip
+          path: WashDesk-Prime-Auto-Care-2.19.1-Project-Source.zip
           if-no-files-found: error
       - name: Package the complete repository and AI handover (exclude secrets and generated files)
         run: |
-          zip -r WashDesk-Prime-Auto-Care-2.19.0-Complete-Handover.zip . \
+          zip -r WashDesk-Prime-Auto-Care-2.19.1-Complete-Handover.zip . \
             -x '.git/*' '**/.git/*' '**/node_modules/*' '**/.env*' '**/release/*' '**/www/*' '**/android/.gradle/*' '**/android/app/build/*' '**/dist/*' '**/build/*'
-          sha256sum WashDesk-Prime-Auto-Care-2.19.0-Complete-Handover.zip
+          sha256sum WashDesk-Prime-Auto-Care-2.19.1-Complete-Handover.zip
       - uses: actions/upload-artifact@v4
         with:
           name: WashDesk-Complete-Project-Handover
-          path: WashDesk-Prime-Auto-Care-2.19.0-Complete-Handover.zip
+          path: WashDesk-Prime-Auto-Care-2.19.1-Complete-Handover.zip
           if-no-files-found: error
       - name: Download verified Android APK from this workflow run
         uses: actions/download-artifact@v4
@@ -288,27 +292,57 @@ jobs:
           test -n "$apk" || { echo 'Android APK artifact was not found.'; exit 1; }
           test -n "$exe" || { echo 'Windows EXE artifact was not found.'; exit 1; }
           mkdir -p release-package/Android release-package/Windows release-package/Source
-          cp "$apk" release-package/Android/Prime-Auto-Care-2.19.0.apk
-          cp "$exe" release-package/Windows/Prime-Auto-Care-Setup-2.19.0-x64.exe
-          cp WashDesk-Prime-Auto-Care-2.19.0-Project-Source.zip release-package/Source/
-          cp WashDesk-Prime-Auto-Care-2.19.0-Complete-Handover.zip release-package/Source/
+          cat > release-package/NOTIFICATION-STABILITY-CONFIRMATION.txt <<'EOF'
+          PRIME AUTO CARE / WASHDESK 2.19.1 — BOOKING NOTIFICATION STABILITY HOTFIX
+
+          The 2.19.0 Bookings notification opt-in path could call the native Firebase
+          push-registration API even when the Android build did not contain a valid
+          Firebase configuration. The same registration was also attempted at app
+          startup when notification permission was already granted.
+
+          2.19.1 adds a build-time Firebase configuration gate, removes automatic
+          startup registration and attempts FCM registration only after explicit
+          Bookings opt-in in a build whose google-services.json was validated for
+          com.washdesk.carwash.v38. When Firebase Android configuration is absent,
+          native FCM registration is not invoked; local booking notifications and
+          foreground booking polling remain available.
+
+          Automated source validation, Android build, Windows installer build and
+          release packaging must pass before this package is generated.
+
+          This confirms the code-level regression fix and CI checks. It is not a
+          claim that every handset/vendor combination has been physically tested.
+          Final acceptance still requires installing this APK on the target phone,
+          granting notifications, enabling Bookings alerts, verifying a local
+          booking alert, force-closing/reopening the app and checking existing
+          workspace data. Do not uninstall the previous working version or reset data.
+
+          No Supabase business tables, customer records, invoices, payroll records,
+          Owner roles, booking permissions or booking decision rules are changed.
+          EOF
+          cp "$apk" release-package/Android/Prime-Auto-Care-2.19.1.apk
+          cp "$exe" release-package/Windows/Prime-Auto-Care-Setup-2.19.1-x64.exe
+          cp WashDesk-Prime-Auto-Care-2.19.1-Project-Source.zip release-package/Source/
+          cp WashDesk-Prime-Auto-Care-2.19.1-Complete-Handover.zip release-package/Source/
           cat > release-package/START-HERE.txt <<EOF
-          PRIME AUTO CARE / WASHDESK — VERSION 2.19.0
-          Android: Android/Prime-Auto-Care-2.19.0.apk
-          Windows: Windows/Prime-Auto-Care-Setup-2.19.0-x64.exe
-          App source: Source/WashDesk-Prime-Auto-Care-2.19.0-Project-Source.zip
-          Complete repository + AI handover: Source/WashDesk-Prime-Auto-Care-2.19.0-Complete-Handover.zip
+          PRIME AUTO CARE / WASHDESK — VERSION 2.19.1
+          Android: Android/Prime-Auto-Care-2.19.1.apk
+          Windows: Windows/Prime-Auto-Care-Setup-2.19.1-x64.exe
+          App source: Source/WashDesk-Prime-Auto-Care-2.19.1-Project-Source.zip
+          Complete repository + AI handover: Source/WashDesk-Prime-Auto-Care-2.19.1-Complete-Handover.zip
+          Notification stability confirmation: NOTIFICATION-STABILITY-CONFIRMATION.txt
           Android package ID: com.washdesk.carwash.v38
           GitHub commit: $GITHUB_SHA
           Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
-          IMPORTANT: Version 2.19.0 uses Android package ID com.washdesk.carwash.v38 and installs side-by-side. Keep any older Prime Auto Care/WashDesk installation (including v35/2.16.0 or v37/2.18.0) installed until the same shared cloud business data is visible in v38 and a fresh backup is verified. In the new app, sign in with the existing Owner account and its current password; do not create a new workspace, reset the Owner password or reset Supabase. The CI APK is debug-signed. A future in-place upgrade of v38 requires the matching production signing key and package ID to be configured securely in the build environment. Never commit the keystore or its passwords.
+          NOTIFICATION SAFETY: FCM registration is disabled unless this Android build has a validated google-services.json for com.washdesk.carwash.v38. FCM is no longer auto-registered at startup. Without Firebase setup, local booking notifications and foreground polling remain available; background/closed-app push is not active.
+          IMPORTANT: Version 2.19.1 uses Android package ID com.washdesk.carwash.v38 and installs side-by-side. Keep any older Prime Auto Care/WashDesk installation (including v35/2.16.0 or v37/2.18.0) installed until the same shared cloud business data is visible in v38 and a fresh backup is verified. In the new app, sign in with the existing Owner account and its current password; do not create a new workspace, reset the Owner password or reset Supabase. The CI APK is debug-signed. A future in-place upgrade of v38 requires the matching production signing key and package ID to be configured securely in the build environment. Never commit the keystore or its passwords.
           This package excludes passwords, API tokens, OAuth secrets, private SSH keys and workspace pairing codes.
           EOF
           (cd release-package && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
-          zip -r WashDesk-Prime-Auto-Care-2.19.0-Full-Release-Package.zip release-package
-          sha256sum WashDesk-Prime-Auto-Care-2.19.0-Full-Release-Package.zip
+          zip -r WashDesk-Prime-Auto-Care-2.19.1-Full-Release-Package.zip release-package
+          sha256sum WashDesk-Prime-Auto-Care-2.19.1-Full-Release-Package.zip
       - uses: actions/upload-artifact@v4
         with:
           name: WashDesk-Full-Release-Package
-          path: WashDesk-Prime-Auto-Care-2.19.0-Full-Release-Package.zip
+          path: WashDesk-Prime-Auto-Care-2.19.1-Full-Release-Package.zip
           if-no-files-found: error

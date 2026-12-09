@@ -1,4 +1,4 @@
-# Prime Auto Care 2.19.0 — Android booking push setup
+# Prime Auto Care 2.19.1 — Android booking push setup
 
 This release adds the Capacitor Push Notifications client and a server-side Firebase Cloud Messaging (FCM) HTTP v1 sender. Existing in-app notifications, Supabase Realtime, polling and local-notification fallback remain in place.
 
@@ -7,10 +7,10 @@ This release adds the Capacitor Push Notifications client and a server-side Fire
 1. In Firebase Console, create or select the Prime Auto Care Firebase project.
 2. Add an Android app with the exact application ID: `com.washdesk.carwash.v38`.
 3. Download that Android app's `google-services.json`.
-4. Encode the file as one base64 string and save it as the GitHub Actions repository secret `FIREBASE_GOOGLE_SERVICES_JSON_BASE64`. The 2.19.0 Android workflow writes it to `android/app/google-services.json` and checks the package ID before the Gradle build.
+4. Encode the file as one base64 string and save it as the GitHub Actions repository secret `FIREBASE_GOOGLE_SERVICES_JSON_BASE64`. The 2.19.1 Android workflow validates it before enabling the native FCM code path, writes it to `android/app/google-services.json`, and checks the package ID before the Gradle build. Without this secret, native FCM registration is disabled; local booking notifications remain available and the app does not call the native Firebase registration API.
 5. Enable the Firebase Cloud Messaging API for the Firebase/Google Cloud project.
 6. Create a service account with the Firebase Cloud Messaging API Admin role. Store the complete service-account JSON in Supabase Edge Function secrets as `FIREBASE_SERVICE_ACCOUNT_JSON`. Set `FIREBASE_PROJECT_ID` to the Firebase project ID if it is not present in the service-account JSON.
-7. Redeploy the Supabase `booking-api` Edge Function after the secrets are set, then install the v38 APK, open Bookings, grant notification permission and sign in/pair with the existing Prime Auto Care workspace.
+7. Redeploy the Supabase `booking-api` Edge Function after the secrets are set, then install the v38 APK, open Bookings, grant notification permission and sign in/pair with the existing Prime Auto Care workspace. The app does not auto-register FCM at startup; registration is attempted only after the user explicitly enables Bookings alerts and only when this build includes the validated Firebase configuration.
 
 Do not paste either Firebase file or any secret into chat, source control, the APK, ZIP, or app settings. Configure secrets directly in GitHub and Supabase.
 
@@ -36,6 +36,6 @@ Do not paste either Firebase file or any secret into chat, source control, the A
 
 ## Current limitations
 
-- Without the two Firebase configuration items above, the app still builds and local/in-app notification fallbacks remain available, but remote push to a backgrounded/closed Android app is not active.
+- Without the Firebase Android configuration secret at build time, the app does not invoke native FCM registration. Local/in-app notification fallbacks remain available, but remote push to a backgrounded/closed Android app is not active. The server service-account secret is also required for server-side delivery.
 - This release does not add Windows background Web Push. Existing browser/Electron desktop notifications continue to depend on the manager app running and notification permission being enabled.
 - Android production signing credentials were not supplied. The v38 APK is a side-by-side build; it does not overwrite the existing v37/v35 install.

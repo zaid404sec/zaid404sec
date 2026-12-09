@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PushNotifications } from '@capacitor/push-notifications';
+import { NATIVE_PUSH_CONFIGURED } from './push-config.js';
 
 const OPENING_REMINDER_ID = 725401;
 const TEST_REMINDER_ID = 725402;
@@ -74,18 +75,29 @@ async function registerPushListeners() {
   }
 }
 async function requestNativePushRegistration() {
+  // Capacitor's Android PushNotifications.register() asks the native Firebase SDK
+  // for an FCM token. Without a validated google-services.json, that native call
+  // can terminate the process instead of returning a JavaScript error. Keep the
+  // local booking-notification path independent from Firebase setup.
+  if (!NATIVE_PUSH_CONFIGURED) {
+    pushRegistrationRequested = false;
+    return {
+      pushRegistrationRequested: false,
+      pushSetupRequired: true,
+      pushError: 'Firebase Android configuration is not included in this build. Local booking notifications remain available.'
+    };
+  }
+
   try {
-    let permission = await PushNotifications.checkPermissions();
-    if (permission.receive !== 'granted') permission = await PushNotifications.requestPermissions();
+    const permission = await PushNotifications.checkPermissions();
     if (permission.receive !== 'granted') return { pushPermissionDenied: true, pushSetupRequired: false };
-    await ensureBookingAlertChannel();
     await registerPushListeners();
     await PushNotifications.register();
     pushRegistrationRequested = true;
     return { pushRegistrationRequested: true, pushSetupRequired: false };
   } catch (error) {
     pushRegistrationRequested = false;
-    return { pushRegistrationRequested: false, pushSetupRequired: true, pushError: String(error?.message || 'Firebase Android configuration is missing.') };
+    return { pushRegistrationRequested: false, pushSetupRequired: true, pushError: String(error?.message || 'Firebase push registration failed. Local notifications remain available.') };
   }
 }
 
@@ -256,9 +268,8 @@ export async function syncOpeningReminderIfPermitted(settings = {}) {
   if (!Capacitor.isNativePlatform()) return { supported: false, enabled: false };
   return scheduleOpeningReminder({ ...settings, requestPermission: false });
 }
-window.PrimeAutoCareNotifications = { scheduleOpeningReminder, syncOpeningReminderIfPermitted, getReminderStatus, sendTestNotification, requestBookingAlertPermission, sendBookingAlertNotification, isNative: () => Capacitor.isNativePlatform(), pushRegistrationRequested: () => pushRegistrationRequested };
-if (Capacitor.isNativePlatform()) {
-  void PushNotifications.checkPermissions().then(permission => {
-    if (permission.receive === 'granted') return registerPushListeners().then(() => PushNotifications.register()).then(() => { pushRegistrationRequested = true; });
-  }).catch(() => { /* Firebase setup may be pending; local notifications continue to work. */ });
-}
+window.PrimeAutoCareNotifications = { scheduleOpeningReminder, syncOpeningReminderIfPermitted, getReminderStatus, sendTestNotification, requestBookingAlertPermission, sendBookingAlertNotification, isNative: () => Capacitor.isNativePlatform(), pushRegistrationRequested: () => pushRegistrationRequested, nativePushConfigured: () => NATIVE_PUSH_CONFIGURED };
+// Never register FCM during module startup. Booking/local notifications must stay
+// safe on reinstall, permission restoration and every subsequent cold launch.
+// FCM is attempted only after an explicit Bookings notification opt-in and only
+// when this Android build contains a validated Firebase configuration.
