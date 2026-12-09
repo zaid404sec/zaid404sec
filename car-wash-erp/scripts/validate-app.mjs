@@ -7,11 +7,11 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const publicBookingHtml = await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.16.0') throw new Error('The package version must be 2.16.0.');
-if (capacitorConfig.appId !== 'com.washdesk.carwash.v35') {
-  throw new Error('The 2.16.0 APK must use the v35 application ID for side-by-side installation; the original signing key was not supplied.');
+if (packageJson.version !== '2.17.0') throw new Error('The package version must be 2.17.0.');
+if (capacitorConfig.appId !== 'com.washdesk.carwash.v36') {
+  throw new Error('The 2.17.0 APK must use the v36 application ID for side-by-side installation; the original signing key was not supplied.');
 }
-console.log('PASS: Android 2.16.0 uses the v35 side-by-side application ID; prior app data is preserved.');
+console.log('PASS: Android 2.17.0 uses the v36 side-by-side application ID; prior app data is preserved.');
 
 if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filter') || !html.includes('advance-month-filter') || !html.includes('Advance grand total')) throw new Error('Historical dashboard and staff advance filters are missing.');
 console.log('PASS: historical dashboard and staff/month advance summary');
@@ -752,7 +752,7 @@ if (carPhotoBytes.length < 1000 ||
 console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
-if (appId !== 'com.washdesk.carwash.v35') throw new Error('Android 2.15.1 application ID v34 was not set.');
+if (appId !== 'com.washdesk.carwash.v36') throw new Error('Android 2.17.0 application ID v36 was not set.');
 console.log('PASS: app manifest uses the new v34 Android package ID.');
 
 // Test the actual daily counter and invoice total functions extracted from the app.
@@ -793,7 +793,7 @@ if (Math.abs(calc.gross-250) > .001 || Math.abs(calc.lineDisc-10) > .001 || Math
 }
 console.log('PASS: invoice edit recalculates subtotal, discounts, taxable value, tax and total');
 
-const salaryStart = html.indexOf('const STAFF_PAYROLL_GO_LIVE_MONTH=');
+const salaryStart = html.indexOf('const STAFF_PAYROLL_GO_LIVE_DATE=');
 const salaryEnd = html.indexOf('  function staffSalaryDue', salaryStart);
 if (salaryStart < 0 || salaryEnd < 0) throw new Error('Staff salary aggregation function not found.');
 const salaryFunction = html.slice(salaryStart, salaryEnd);
@@ -822,7 +822,7 @@ const advancesOpen = vm.runInNewContext(advancesFunction + String.fromCharCode(1
 });
 if (advancesOpen !== 900) throw new Error('Staff advance outstanding calculation failed: ' + advancesOpen);
 console.log('PASS: staff advance register calculates adjusted and open balances by staff member');
-const payrollStart = html.indexOf('const STAFF_PAYROLL_GO_LIVE_MONTH=');
+const payrollStart = html.indexOf('const STAFF_PAYROLL_GO_LIVE_DATE=');
 const payrollEnd = html.indexOf('function staff(){', payrollStart);
 if (payrollStart < 0 || payrollEnd < 0) throw new Error('Staff payroll calculation helpers not found.');
 const payrollFunctions = html.slice(payrollStart, payrollEnd);
@@ -831,21 +831,21 @@ const novemberPayroll = vm.runInNewContext(
   {
     db: {
       staff: [{ id:'staff-1', shiftHours:11 }],
-      staffAdvances: [{ staffId:'staff-1', amount:3000, recoveredAmount:0 }],
+      staffAdvances: [{ staffId:'staff-1', date:'2026-11-14', amount:3000, recoveredAmount:0 }],
       attendance: [
-        { staffId:'staff-1', date:'2026-11-02', status:'Absent', updatedAt:1 },
-        { staffId:'staff-1', date:'2026-11-04', status:'Absent', updatedAt:1 },
-        { staffId:'staff-1', date:'2026-11-05', status:'Present', updatedAt:1 },
+        { staffId:'staff-1', date:'2026-11-14', status:'Absent', updatedAt:1 },
+        { staffId:'staff-1', date:'2026-11-15', status:'Absent', updatedAt:1 },
+        { staffId:'staff-1', date:'2026-11-16', status:'Present', updatedAt:1 },
         { staffId:'staff-1', date:'2026-11-22', status:'Absent', updatedAt:1 }
       ],
       expenses: []
     },
-    today: () => '2026-11-15',
+    today: () => '2026-11-30',
     monthKey: date => date ? String(date).slice(0,7) : '2026-11',
     sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
   }
 );
-if (novemberPayroll.calendarDays !== 30 || novemberPayroll.accruedDays !== 15 || novemberPayroll.absentDays !== 2 ||
+if (novemberPayroll.calendarDays !== 30 || novemberPayroll.accruedDays !== 17 || novemberPayroll.absentDays !== 2 ||
     Math.abs(novemberPayroll.absenceDeduction) > 0.01 ||
     Math.abs(novemberPayroll.earnedSalary-466.67) > 0.01 ||
     Math.abs(novemberPayroll.netPayable) > 0.01 || Math.abs(novemberPayroll.advanceDeduction-466.67)>0.01 || Math.abs(novemberPayroll.remainingAdvanceRecovery-2533.33)>0.01) {
@@ -855,7 +855,7 @@ console.log('PASS: 30-day payroll accrues only recorded Present and Half Day att
 const excessAdvancePayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:1000},'2026-11')",
   {
-    db: { staff:[{id:'staff-1',shiftHours:11}], staffAdvances:[{staffId:'staff-1',amount:2500,recoveredAmount:0}], attendance:[], expenses:[] },
+    db: { staff:[{id:'staff-1',shiftHours:11}], staffAdvances:[{staffId:'staff-1',date:'2026-11-14',amount:2500,recoveredAmount:0}], attendance:[], expenses:[] },
     today: () => '2026-11-30',
     monthKey: date => date ? String(date).slice(0,7) : '2026-11',
     sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
@@ -889,11 +889,11 @@ const halfDayPayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
   {
     db: { staff:[{id:'staff-1',shiftHours:11}], staffAdvances:[], attendance:[
-      {staffId:'staff-1',date:'2026-11-02',status:'Half Day',updatedAt:1},
-      {staffId:'staff-1',date:'2026-11-03',status:'Absent',updatedAt:1},
-      {staffId:'staff-1',date:'2026-11-04',status:'Present',updatedAt:1}
+      {staffId:'staff-1',date:'2026-11-14',status:'Half Day',updatedAt:1},
+      {staffId:'staff-1',date:'2026-11-15',status:'Absent',updatedAt:1},
+      {staffId:'staff-1',date:'2026-11-16',status:'Present',updatedAt:1}
     ], expenses:[] },
-    today: () => '2026-11-15',
+    today: () => '2026-11-16',
     monthKey: date => date ? String(date).slice(0,7) : '2026-11',
     sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
   }
@@ -922,8 +922,8 @@ const attendanceExamplePayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
   {
     db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[
-      ...Array.from({length:5},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+1).padStart(2,'0'),status:'Present',updatedAt:i+1})),
-      {staffId:'staff-1',date:'2026-11-06',status:'Half Day',extraWorkBonus:50,updatedAt:10}
+      ...Array.from({length:5},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+14).padStart(2,'0'),status:'Present',updatedAt:i+1})),
+      {staffId:'staff-1',date:'2026-11-19',status:'Half Day',extraWorkBonus:50,updatedAt:10}
     ],expenses:[]},
     today:()=> '2026-11-15',
     monthKey:date=>date?String(date).slice(0,7):'2026-11',
@@ -937,7 +937,7 @@ console.log('PASS: ₹12,000 monthly example — five Present plus one Half Day 
 const novemberReference = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
   {
-    db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[{id:'a1',staffId:'staff-1',date:'2026-11-10',amount:6720,recoveredAmount:0}],attendance:Array.from({length:12},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+1).padStart(2,'0'),status:'Present',updatedAt:i+1})),expenses:[]},
+    db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[{id:'a1',staffId:'staff-1',date:'2026-11-14',amount:6720,recoveredAmount:0}],attendance:Array.from({length:12},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+14).padStart(2,'0'),status:'Present',updatedAt:i+1})),expenses:[]},
     today:()=> '2026-11-30',monthKey:date=>date?String(date).slice(0,7):'2026-11',
     sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
   }
@@ -950,9 +950,9 @@ console.log('PASS: November reference case produces ₹4,800 earned, zero salary
 const cutoffPayroll=vm.runInNewContext(
   payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
   {db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[
-    {id:'nov',staffId:'staff-1',date:'2026-11-10',amount:3000,recoveredAmount:0},
+    {id:'nov',staffId:'staff-1',date:'2026-11-14',amount:3000,recoveredAmount:0},
     {id:'dec',staffId:'staff-1',date:'2026-12-02',amount:600,recoveredAmount:0}
-  ],attendance:[{staffId:'staff-1',date:'2026-11-01',status:'Present',updatedAt:1}],expenses:[]},
+  ],attendance:[{staffId:'staff-1',date:'2026-11-14',status:'Present',updatedAt:1}],expenses:[]},
   today:()=> '2026-12-07',monthKey:date=>date?String(date).slice(0,7):'2026-12',
   sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)}
 );
@@ -968,8 +968,8 @@ const laloAdjustmentPayroll=vm.runInNewContext(
     {id:'dec50',staffId:'lalo',date:'2026-12-02',amount:50,recoveredAmount:50,adjustments:[{date:'2026-12-05',salaryMonth:'2026-11',amount:50}]},
     {id:'dec930',staffId:'lalo',date:'2026-12-05',amount:930,recoveredAmount:0}
   ],attendance:[
-    ...Array.from({length:13},(_,i)=>({staffId:'lalo',date:'2026-11-'+String(i+1).padStart(2,'0'),status:'Present',updatedAt:i+1})),
-    {staffId:'lalo',date:'2026-11-14',status:'Half Day',updatedAt:50}
+    ...Array.from({length:13},(_,i)=>({staffId:'lalo',date:'2026-11-'+String(i+14).padStart(2,'0'),status:'Present',updatedAt:i+1})),
+    {staffId:'lalo',date:'2026-11-27',status:'Half Day',updatedAt:50}
   ],expenses:[{category:'Salary',staffId:'lalo',date:'2026-12-05',salaryMonth:'2026-11',amount:3270,advanceAdjustment:3080}]},
   today:()=> '2026-12-07',monthKey:date=>date?String(date).slice(0,7):'2026-12',
   sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)}
@@ -1034,9 +1034,9 @@ const attendanceContext = {
 };
 const attendanceChanges = vm.runInNewContext(
   staffHelpers + String.fromCharCode(10) +
-  "setStaffAttendanceEntry('staff-1','Worker One','2026-11-12','Absent');" +
-  "setStaffAttendanceEntry('staff-1','Worker One','2026-11-12','Present');" +
-  "({count:db.attendance.length,status:db.attendance[0]?.status,activeCount:staffAttendanceForDate('2026-11-12').length})",
+  "setStaffAttendanceEntry('staff-1','Worker One','2026-11-14','Absent');" +
+  "setStaffAttendanceEntry('staff-1','Worker One','2026-11-14','Present');" +
+  "({count:db.attendance.length,status:db.attendance[0]?.status,activeCount:staffAttendanceForDate('2026-11-14').length})",
   attendanceContext
 );
 if (attendanceChanges.count !== 1 || attendanceChanges.status !== 'Present' || attendanceChanges.activeCount !== 1) {
@@ -1044,20 +1044,20 @@ if (attendanceChanges.count !== 1 || attendanceChanges.status !== 'Present' || a
 }
 console.log('PASS: a staff member can be corrected from Absent to Present without creating a duplicate');
 const clearContext = {
-  db: { staff:[{id:'staff-1'}], attendance:[{id:'attendance_2026-11-12_staff-1',staffId:'staff-1',date:'2026-11-12',status:'Absent'}], _deletedIds:{} }
+  db: { staff:[{id:'staff-1'}], attendance:[{id:'attendance_2026-11-14_staff-1',staffId:'staff-1',date:'2026-11-14',status:'Absent'}], _deletedIds:{} }
 };
 const cleared = vm.runInNewContext(
   staffHelpers + String.fromCharCode(10) +
-  "setStaffAttendanceEntry('staff-1','Worker One','2026-11-12','Clear');" +
-  "({count:db.attendance.length,tombstone:!!db._deletedIds['attendance_2026-11-12_staff-1']})",
+  "setStaffAttendanceEntry('staff-1','Worker One','2026-11-14','Clear');" +
+  "({count:db.attendance.length,tombstone:!!db._deletedIds['attendance_2026-11-14_staff-1']})",
   clearContext
 );
 if (cleared.count !== 0 || !cleared.tombstone) throw new Error('Clearing an attendance entry did not create a cloud deletion tombstone.');
 console.log('PASS: clearing a mistaken attendance entry removes it and syncs the deletion tombstone');
 
 const noStaffRows = vm.runInNewContext(
-  staffHelpers + String.fromCharCode(10) + "staffAttendanceForDate('2026-11-12').length",
-  { db: { staff:[], attendance:[{id:'orphan-1',staffId:'removed-staff',date:'2026-11-12',status:'Absent'},{id:'orphan-2',staffId:'removed-staff',date:'2026-11-12',status:'Present'}], _deletedIds:{} } }
+  staffHelpers + String.fromCharCode(10) + "staffAttendanceForDate('2026-11-14').length",
+  { db: { staff:[], attendance:[{id:'orphan-1',staffId:'removed-staff',date:'2026-11-14',status:'Absent'},{id:'orphan-2',staffId:'removed-staff',date:'2026-11-14',status:'Present'}], _deletedIds:{} } }
 );
 if (noStaffRows !== 0) throw new Error('Attendance summary still counts records for removed staff.');
 console.log('PASS: removed staff do not appear in Present / Absent counts');
@@ -1065,7 +1065,7 @@ console.log('PASS: removed staff do not appear in Present / Absent counts');
 const removalContext = {
   db: {
     staff:[{id:'staff-1',name:'Worker One'}],
-    attendance:[{id:'attendance_2026-11-12_staff-1',staffId:'staff-1',date:'2026-11-12',status:'Absent'}],
+    attendance:[{id:'attendance_2026-11-14_staff-1',staffId:'staff-1',date:'2026-11-14',status:'Absent'}],
     expenses:[{id:'salary-1',category:'Salary',staffId:'staff-1',amount:500}],
     _deletedIds:{}
   },
@@ -1074,7 +1074,7 @@ const removalContext = {
 const removal = vm.runInNewContext(
   staffHelpers + String.fromCharCode(10) +
   "removeStaffMember('staff-1');" +
-  "({staff:db.staff.length,attendance:db.attendance.length,expenseHistory:db.expenses.length,staffTombstone:!!db._deletedIds['staff-1'],attendanceTombstone:!!db._deletedIds['attendance_2026-11-12_staff-1']})",
+  "({staff:db.staff.length,attendance:db.attendance.length,expenseHistory:db.expenses.length,staffTombstone:!!db._deletedIds['staff-1'],attendanceTombstone:!!db._deletedIds['attendance_2026-11-14_staff-1']})",
   removalContext
 );
 if (removal.staff !== 0 || removal.attendance !== 0 || removal.expenseHistory !== 1 ||
