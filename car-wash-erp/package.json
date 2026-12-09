@@ -1,6 +1,6 @@
 {
   "name": "prime-auto-care-manager",
-  "version": "2.18.0",
+  "version": "2.19.0",
   "private": true,
   "description": "Prime Auto Care Business Manager",
   "main": "electron/main.cjs",
@@ -25,6 +25,7 @@
     "pdfmake": "0.2.23",
     "esbuild": "^0.25.0",
     "@capacitor/local-notifications": "^8.0.0",
+    "@capacitor/push-notifications": "^8.0.0",
     "@capacitor/app": "^8.0.0",
     "@capacitor/camera": "^8.2.7",
     "@capacitor-mlkit/text-recognition": "8.2.2"
