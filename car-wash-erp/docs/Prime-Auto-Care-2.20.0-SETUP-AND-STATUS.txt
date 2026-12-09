@@ -1,0 +1,39 @@
+PRIME AUTO CARE / WASHDESK 2.20.0
+SETUP AND ACCEPTANCE STATUS
+Date: 9 December 2026
+
+OWNER CONTACT IDENTITY
+WhatsApp Business account: +91 77779 70261
+Business email: primeautoconsult@gmail.com
+Android sender app package: com.whatsapp.w4b
+Important: the number above is the sender account. WhatsApp messages must be addressed to the customer's saved phone number. The app must not send a customer's bill to the business's own chat.
+
+PAYROLL HISTORY
+Pay terms are stored as effective-dated rows in each staff member's salaryHistory. The legacy salary field remains the pre-change/base salary. A rate effective 2026-12 applies to December onwards; November 2026 continues using the previous rate.
+Both monthly salary and daily wage are supported. Daily wages use Present = 1 day, Half Day = 0.5 day, Absent / Unmarked = 0, matching existing attendance rules.
+
+WHATSAPP BUSINESS SHARING
+Android text/chat actions target WhatsApp Business only (com.whatsapp.w4b). Sign into WhatsApp Business on the Android phone using +91 77779 70261. The destination remains the customer's saved mobile number.
+Invoice PDFs, TXT files and customer outstanding PDFs are saved in the app's Prime Auto Care Downloads folders. The app then opens WhatsApp Business directly on the customer's saved mobile number. Attach the saved file in that chat and press Send. A payment confirmation draft is also opened after a successful payment record. The app never claims that a message was delivered merely because WhatsApp Business opened.
+Customer outstanding statements can be generated as a bill-wise PDF and shared from Customers > View > Share outstanding bills. Invoice screens also offer a TXT statement export.
+CRM service reminders use the last saved invoice and a configurable customer reminder interval (default 30 days). Drafts require WhatsApp service permission and manual Send confirmation.
+
+BOOKING ALERTS WHILE THE APP IS CLOSED — NOT YET VERIFIED ACTIVE
+Supabase booking-api already has server-side WhatsApp owner-alert queue logic. Current production config has notification_channel=in_app, no communications-worker cron job, and no pac_communication_settings row. The booking notification destination is set to +917777970261, but automatic WhatsApp delivery still requires:
+1. WhatsApp Cloud API access token and Graph API version in Supabase Edge Function secrets.
+2. WhatsApp Phone Number ID and WABA ID for the verified business sender.
+3. An approved Meta template for owner booking alerts, with placeholders matching the communications worker.
+4. A populated pac_communication_settings row and secure PAC_WORKER_SECRET.
+5. The communications cron job installed using communications-cron-setup.sql, with the same worker secret stored in Supabase Vault.
+Closed-app Android push independently requires a Firebase app matching com.washdesk.carwash.v39, GitHub Actions secret FIREBASE_GOOGLE_SERVICES_JSON_BASE64, Firebase Cloud Messaging API enabled, Supabase Edge Function secret FIREBASE_SERVICE_ACCOUNT_JSON and FIREBASE_PROJECT_ID, then real-device testing. Android force-stop can suppress delivery until the app is manually relaunched.
+Until those provider credentials/configuration are supplied and tested, do not describe closed-app WhatsApp/email/FCM delivery as guaranteed.
+
+EMAIL ALERTS
+primeautoconsult@gmail.com is the business contact email shown in the app and websites. Automatic booking emails are not configured; they require a server-side mail provider/API credential and a tested sender domain. A connected Gmail inbox alone does not make Supabase send unattended email.
+
+WEBSITE UX
+The business website includes an interactive vehicle/service planner that carries selected values into the booking page. The booking page shows completion progress and accepts planner prefill parameters.
+
+SAFETY / VERIFICATION
+Existing customers, vehicles, invoices, payments, expenses, attendance, payroll, advances, staff IDs and workspace identities are not reset by this release. No historical salary rate is invented. Rate history is created only when the Owner saves an effective-dated rate.
+Manual tests required: install the APK, sign into WhatsApp Business with +91 77779 70261, send a test invoice to a consenting test customer, share an outstanding PDF/TXT, test CRM service reminder, compare November/December payroll, submit a booking with the app closed and confirm actual alert delivery.

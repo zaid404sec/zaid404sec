@@ -2,6 +2,10 @@ import { Capacitor } from '@capacitor/core';
 import { AppLauncher } from '@capacitor/app-launcher';
 import { Share } from '@capacitor/share';
 
+// Fixed sender app/account identity configured by the owner. The destination remains each customer's saved mobile number.
+const WHATSAPP_BUSINESS_NUMBER='917777970261';
+const WHATSAPP_BUSINESS_PACKAGE='com.whatsapp.w4b';
+
 function normalizeIndianMobile(value) {
   let digits=String(value||'').replace(/\D/g,'');
   if(digits.length===10)digits='91'+digits;
@@ -15,8 +19,7 @@ async function openSms(phone, body) {
   const message=String(body||'').trim();
   if(!message)throw new Error('The SMS message is empty.');
   if(!Capacitor.isNativePlatform())throw new Error('The SIM-based SMS composer is available in the Android app only.');
-  const url='smsto:+'+digits+'?body='+encodeURIComponent(message);
-  return AppLauncher.openUrl({url});
+  return AppLauncher.openUrl({url:'smsto:+'+digits+'?body='+encodeURIComponent(message)});
 }
 
 async function openWhatsApp(phone, body) {
@@ -26,10 +29,9 @@ async function openWhatsApp(phone, body) {
   if(!message)throw new Error('The WhatsApp message is empty.');
   const webUrl='https://wa.me/'+digits+'?text='+encodeURIComponent(message);
   if(Capacitor.isNativePlatform()){
-    // Prefer WhatsApp Business on Android when installed; fall back to the
-    // standard WhatsApp handler if Business is not available.
-    const businessIntent='intent://send?phone='+digits+'&text='+encodeURIComponent(message)+'#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end';
-    try{return await AppLauncher.openUrl({url:businessIntent})}catch(error){return AppLauncher.openUrl({url:webUrl})}
+    const businessIntent='intent://send?phone='+digits+'&text='+encodeURIComponent(message)+'#Intent;scheme=whatsapp;package='+WHATSAPP_BUSINESS_PACKAGE+';end';
+    try{return await AppLauncher.openUrl({url:businessIntent})}
+    catch(error){throw new Error('WhatsApp Business could not be opened. Install WhatsApp Business and sign in with the Prime Auto Care account +91 77779 70261. The message destination is the customer mobile number '+digits+'. No message was sent.');}
   }
   window.location.href=webUrl;
 }
@@ -47,11 +49,7 @@ async function shareText(title, body, dialogTitle) {
   const message=String(body||'').trim();
   if(!message)throw new Error('The offer message is empty.');
   if(!Capacitor.isNativePlatform())throw new Error('Native text sharing is available in the Android app only.');
-  return Share.share({
-    title:String(title||'Prime Auto Care'),
-    text:message,
-    dialogTitle:String(dialogTitle||title||'Share')
-  });
+  return Share.share({title:String(title||'Prime Auto Care'),text:message,dialogTitle:String(dialogTitle||title||'Share')});
 }
 
-window.PrimeAutoCareLinks = { openSms, openWhatsApp, openExternalUrl, shareText };
+window.PrimeAutoCareLinks = { openSms, openWhatsApp, openExternalUrl, shareText, getWhatsAppBusinessNumber:()=>WHATSAPP_BUSINESS_NUMBER };

@@ -5,13 +5,23 @@ import { transform } from 'esbuild';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const publicBookingHtml = await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8');
+const publicWebsiteHtml = await readFile(new URL('../website/index.html', import.meta.url), 'utf8');
+const nativeLinksSource = await readFile(new URL('../src/native-links.js', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.19.2') throw new Error('The package version must be 2.19.2.');
-if (capacitorConfig.appId !== 'com.washdesk.carwash.v38') {
-  throw new Error('The 2.19.2 APK must use the v38 application ID for side-by-side installation; the original signing key was not supplied.');
+if (packageJson.version !== '2.20.0') throw new Error('The package version must be 2.20.0.');
+if (capacitorConfig.appId !== 'com.washdesk.carwash.v39') {
+  throw new Error('The 2.20.0 APK must use the v39 application ID for side-by-side installation; the original signing key was not supplied.');
 }
-console.log('PASS: Android 2.19.2 uses the v38 side-by-side application ID; prior app data is preserved.');
+console.log('PASS: Android 2.20.0 uses the v39 side-by-side application ID; prior app data is preserved.');
+if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
+if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('Individual staff statements must calculate salary using the rate effective in each month.');
+if(!nativeLinksSource.includes('com.whatsapp.w4b')||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||nativeLinksSource.includes('package=com.whatsapp;'))throw new Error('Android WhatsApp actions must target WhatsApp Business only and must not silently fall back to consumer WhatsApp.');
+if(!html.includes('function crmServiceReminderDraft(')||!html.includes('serviceReminderDays')||!html.includes('waServiceOptIn'))throw new Error('CRM must support consent-aware, customer-specific service reminders.');
+if(!html.includes('async function shareCustomerOutstanding(')||!html.includes('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT')||!html.includes('function invoiceTextContent(')||!html.includes('data-invoice-txt=')||!html.includes('window.WashDeskFileSharer?.save')||!html.includes('function openPaymentConfirmationWhatsApp(')||!html.includes('openPaymentConfirmationWhatsApp(invId,amount'))throw new Error('Customer outstanding PDF, invoice TXT, direct WhatsApp Business save/open and payment confirmation flow are incomplete.');
+if(!publicWebsiteHtml.includes('quick-wash-panel')||!publicWebsiteHtml.includes('quick-book-link')||!publicWebsiteHtml.includes('new URLSearchParams({vehicle:quickVehicle.value,service})'))throw new Error('Business website interactive wash planner and booking prefill are missing.');
+if(!publicBookingHtml.includes('booking-progress-bar')||!publicBookingHtml.includes('requestedVehicle')||!publicBookingHtml.includes('requestedService'))throw new Error('Booking page progress indicator and service/vehicle prefill are missing.');
+console.log('PASS: effective-dated monthly/daily payroll, WhatsApp Business routing, outstanding PDF, invoice TXT, CRM service reminders and interactive website flow');
 const scannerSource = await readFile(new URL('../src/vehicle-scanner.js', import.meta.url), 'utf8');
 if (!scannerSource.includes('Camera.takePhoto(') || !scannerSource.includes('Camera.chooseFromGallery(') || !scannerSource.includes('image?.uri') || !scannerSource.includes('TextRecognition.processImage(') || !scannerSource.includes('Script.Latin')) throw new Error('Android vehicle scanner must use Capacitor 8.1 camera/gallery APIs and pass a local URI to ML Kit OCR.');
 console.log('PASS: Android camera/gallery selection and ML Kit OCR use a local native file URI');
@@ -782,8 +792,8 @@ if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || 
 console.log('PASS: Android on-device OCR parser recognizes standard and Bharat series registration formats; UI requires manual confirmation');
 
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!serviceWorkerSource.includes('prime-auto-care-shell-v44') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Offline cache must refresh to v44 and precache the booking bundle.');
-console.log('PASS: v38 offline shell cache invalidation and booking bundle precache');
+if (!serviceWorkerSource.includes('prime-auto-care-shell-v45') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Offline cache must refresh to v44 and precache the booking bundle.');
+console.log('PASS: v39 offline shell cache invalidation and booking bundle precache');
 const pdfFontsBundle = await readFile(new URL('../pdfmake-vfs.js', import.meta.url), 'utf8');
 if (!pdfFontsBundle.includes('__primeAutoCarePdfFontsReady') || !pdfFontsBundle.includes('addVirtualFileSystem(vfs)')) {
   throw new Error('PDFMake font bundle does not register the virtual font system.');
@@ -803,8 +813,8 @@ if (carPhotoBytes.length < 1000 ||
 console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
-if (appId !== 'com.washdesk.carwash.v38') throw new Error('Android 2.19.0 application ID v38 was not set.');
-console.log('PASS: app manifest uses the v38 Android package ID.');
+if (appId !== 'com.washdesk.carwash.v39') throw new Error('Android 2.19.0 application ID v39 was not set.');
+console.log('PASS: app manifest uses the v39 Android package ID.');
 
 // Test the actual daily counter and invoice total functions extracted from the app.
 const nextStart = html.indexOf('function nextInvoiceNo(');
@@ -902,6 +912,14 @@ if (novemberPayroll.calendarDays !== 30 || novemberPayroll.accruedDays !== 17 ||
   throw new Error('30-day payroll calculation failed: ' + JSON.stringify(novemberPayroll));
 }
 console.log('PASS: 30-day payroll accrues only recorded Present and Half Day attendance; absent and unmarked earn zero');
+const effectivePayTests = vm.runInNewContext(
+  payrollFunctions + String.fromCharCode(10) + "({nov:staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2026-12',mode:'monthly',amount:20000}]},'2026-11'),dec:staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2026-12',mode:'monthly',amount:20000}]},'2026-12')})",
+  {db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[{staffId:'staff-1',date:'2026-11-16',status:'Present',updatedAt:1},{staffId:'staff-1',date:'2026-12-01',status:'Present',updatedAt:2}],expenses:[]},today:()=> '2026-12-31',monthKey:date=>date?String(date).slice(0,7):'2026-12',sum:(rows,fn)=>rows.reduce((t,r)=>t+Number(fn?fn(r):r||0),0)}
+);
+if(effectivePayTests.nov.monthlySalary!==14000||effectivePayTests.dec.monthlySalary!==20000||effectivePayTests.nov.payMode!=='monthly'||effectivePayTests.dec.effectiveMonth!=='2026-12')throw new Error('December promotion must not rewrite November payroll: '+JSON.stringify(effectivePayTests));
+const dailyPayTest=vm.runInNewContext(payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2027-01',mode:'daily',amount:800}]},'2027-01')",{db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[{staffId:'staff-1',date:'2027-01-01',status:'Present',updatedAt:1}],expenses:[]},today:()=> '2027-01-31',monthKey:date=>date?String(date).slice(0,7):'2027-01',sum:(rows,fn)=>rows.reduce((t,r)=>t+Number(fn?fn(r):r||0),0)});
+if(dailyPayTest.payMode!=='daily'||dailyPayTest.payRate!==800||dailyPayTest.dailyRate!==800||dailyPayTest.monthlySalary!==24800||dailyPayTest.earnedSalary!==800)throw new Error('Daily-wage payroll test failed: '+JSON.stringify(dailyPayTest));
+console.log('PASS: December pay changes preserve November rates; daily-wage staff accrue one daily rate per Present day');
 const excessAdvancePayroll = vm.runInNewContext(
   payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:1000},'2026-11')",
   {
@@ -1368,8 +1386,8 @@ if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,pers
   throw new Error('The app is not passing the Staff Advances register to the Excel exporter.');
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v44')) {
-  throw new Error('The offline app cache is missing the original Prime Auto Care branding or v38 cache version.');
+if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v45')) {
+  throw new Error('The offline app cache is missing the original Prime Auto Care branding or v39 cache version.');
 }
 console.log('PASS: staff advances are included in Excel exports and the offline logo cache');
 
