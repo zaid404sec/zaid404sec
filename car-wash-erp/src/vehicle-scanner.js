@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { Camera, CameraDirection } from '@capacitor/camera';
 import { Script, TextRecognition } from '@capacitor-mlkit/text-recognition';
 
 function normalizePlate(value) {
@@ -27,20 +27,24 @@ async function scan() {
   if (!Capacitor.isNativePlatform()) {
     throw new Error('Automatic plate reading is available in the Android app. On Windows or the website, enter the registration manually.');
   }
-  // Capacitor Camera exposes getPhoto(), not takePhoto(). Prompt allows a
-  // customer/vehicle image to be selected from the camera or photo library.
-  const photo = await Camera.getPhoto({
-    quality: 92,
-    source: CameraSource.Prompt,
-    resultType: CameraResultType.Uri,
-    correctOrientation: true,
-    saveToGallery: false,
-    promptLabelHeader: 'Vehicle number plate',
-    promptLabelPhoto: 'Choose from gallery',
-    promptLabelPicture: 'Take photo',
-  });
-  const imagePath = String(photo?.path || '').trim();
-  if (!imagePath) throw new Error('The image was selected but Android did not provide a local file path for text reading. Please choose Take photo or select the original image again.');
+  // Capacitor Camera 8.1+ uses takePhoto() and chooseFromGallery().
+  // ML Kit requires the native local file URI, not a remote/web URL.
+  const useCamera = window.confirm('Take a new vehicle photo? Press OK for camera, or Cancel to choose an image from your gallery.');
+  let image;
+  if (useCamera) {
+    image = await Camera.takePhoto({
+      quality: 92,
+      cameraDirection: CameraDirection.Rear,
+      saveToGallery: false,
+    });
+  } else {
+    const selection = await Camera.chooseFromGallery({ quality: 92, limit: 1 });
+    image = selection?.results?.[0];
+  }
+  const imagePath = String(image?.uri || '').trim();
+  if (!imagePath || !/^(file:|content:)/i.test(imagePath)) {
+    throw new Error('Android did not return a local image file. Please take a new photo or choose the original image from your gallery.');
+  }
   const result = await TextRecognition.processImage({
     path: imagePath,
     script: Script.Latin,
