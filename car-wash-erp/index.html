@@ -2808,7 +2808,7 @@ async function loadBookingCenter(force=false){
     const month=document.getElementById('payroll-month')?.value||monthKey(),payroll=staffPayrollBreakdown(st,month),paidNow=payroll.settled,advanceOpen=payroll.totalOpenAdvances,advanceSuggested=payroll.advanceDeduction,suggested=payroll.netPayable;
     openModal(`Pay salary · ${esc(st.name)}`,`<p class="muted" style="font-size:12px">Monthly salary: <b>${INR(payroll.monthlySalary)}</b> · Month days elapsed: <b>${payroll.accruedDays} / ${payroll.calendarDays}</b> · Present: <b>${payroll.presentDays}</b> · Half days: <b>${payroll.halfDays}</b> · Absent: <b>${payroll.absentDays}</b></p><p class="muted" style="font-size:12px">Only Present and Half Day attendance earns regular salary; Absent and Unmarked dates earn ₹0. Extra-work bonus is separate: <b>${INR(payroll.extraWorkBonus)}</b>.</p><p class="muted" style="font-size:12px">Regular salary earned: <b>${INR(payroll.earnedSalary)}</b> · Already settled: <b>${INR(paidNow)}</b> · This month advance: <b>${INR(payroll.openAdvances)}</b> · Previous months’ advance (not deducted automatically): <b>${INR(payroll.previousAdvanceBalance)}</b> · Net regular salary payable after this month’s advances: <b>${INR(payroll.netPayable)}</b></p>
     <form id="salary-form"><div class="field-grid">
-      <div class="field"><label>Salary month</label><input name="salaryMonth" type="month" value="${month}" required /></div>
+      <div class="field"><label>Salary month</label><input name="salaryMonth" type="month" min="${STAFF_PAYROLL_GO_LIVE_MONTH}" max="${String(today()).slice(0,7)}" value="${month}" required /></div>
       <div class="field"><label>Payment date</label><input name="date" type="date" value="${today()}" required /></div>
       <div class="field"><label>Cash salary paid now (₹)</label><input name="amount" type="number" min="0" step=".01" value="${suggested||0}" required /></div>
       <div class="field"><label>Advance recovery to record now (₹)</label><input name="advanceAdjustment" type="number" min="0" max="${advanceOpen}" step=".01" value="${advanceSuggested}" /></div>
@@ -2818,15 +2818,17 @@ async function loadBookingCenter(force=false){
     <div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button class="btn primary">Record salary settlement</button></div></form>`);
     document.getElementById('salary-form').addEventListener('submit',e=>{
       e.preventDefault();const f=new FormData(e.target),amount=Math.max(0,Number(f.get('amount'))||0),adjust=Math.max(0,Number(f.get('advanceAdjustment'))||0),salaryMonth=String(f.get('salaryMonth')||month);
+      if(!staffPayrollMonthAvailable(salaryMonth)){notify('Salary payments can be recorded only from November 2026 onward and not for a future month.');return}
       const selectedPayroll=staffPayrollBreakdown(st,salaryMonth),dueNow=staffSalaryDue(st,salaryMonth),openNow=staffAdvancesOutstanding(staffId,selectedPayroll.periodEnd);
+      const date=String(f.get('date')||today());if(date<STAFF_PAYROLL_GO_LIVE_DATE||date>today()){notify('Salary payment date must be from 14 November 2026 through today.');return}
       if(amount+adjust<=0){notify('Enter a cash payment or an advance adjustment.');return}
       if(adjust>openNow+.009){notify('Advance adjustment is greater than the open staff advance.');return}
       if(amount+adjust>dueNow+.009){notify('Cash paid plus advance adjustment cannot exceed the salary balance.');return}
-      const date=String(f.get('date')||today()),note=String(f.get('note')||'Monthly salary');
+      const note=String(f.get('note')||'Monthly salary');
       db.expenses.push({id:id(),date,category:'Salary',amount,advanceAdjustment:adjust,paidTo:st.name,staffId:st.id,salaryMonth,mode:String(f.get('mode')),note,createdAt:Date.now()});
       let remaining=adjust;
       if(remaining>0){
-        const openRows=(db.staffAdvances||[]).filter(a=>a.staffId===st.id&&(!a.date||String(a.date)<=selectedPayroll.periodEnd)&&Number(a.amount||0)>staffAdvanceRecoveredAmount(a)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.createdAt||0)-(b.createdAt||0));
+        const openRows=(db.staffAdvances||[]).filter(a=>a.staffId===st.id&&(!a.date||String(a.date)<=selectedPayroll.periodEnd)&&Number(a.amount||0)>staffAdvanceRecoveredAmount(a)).sort((a,b)=>{const aCurrent=a.date&&String(a.date)>=selectedPayroll.startDate?1:0,bCurrent=b.date&&String(b.date)>=selectedPayroll.startDate?1:0;return bCurrent-aCurrent||String(a.date||'').localeCompare(String(b.date||''))||(a.createdAt||0)-(b.createdAt||0)});
         for(const advance of openRows){
           if(remaining<=.009)break;
           const balance=Math.max(0,Number(advance.amount||0)-Number(advance.recoveredAmount||0)),take=Math.min(balance,remaining);
