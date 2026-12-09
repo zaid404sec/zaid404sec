@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { PushNotifications } from '@capacitor/push-notifications';
+import { FCM_ANDROID_CONFIGURED } from './push-config.js';
 
 const OPENING_REMINDER_ID = 725401;
 const TEST_REMINDER_ID = 725402;
@@ -74,6 +75,12 @@ async function registerPushListeners() {
   }
 }
 async function requestNativePushRegistration() {
+  // The Capacitor FCM plugin can terminate the Android process when FirebaseApp
+  // has not been initialized. Never call its native register path in an unconfigured build.
+  if (!FCM_ANDROID_CONFIGURED) {
+    pushRegistrationRequested = false;
+    return { pushRegistrationRequested: false, pushSetupRequired: true, pushError: 'Background push is not configured on this build. Local booking notifications remain available.' };
+  }
   try {
     let permission = await PushNotifications.checkPermissions();
     if (permission.receive !== 'granted') permission = await PushNotifications.requestPermissions();
@@ -257,7 +264,7 @@ export async function syncOpeningReminderIfPermitted(settings = {}) {
   return scheduleOpeningReminder({ ...settings, requestPermission: false });
 }
 window.PrimeAutoCareNotifications = { scheduleOpeningReminder, syncOpeningReminderIfPermitted, getReminderStatus, sendTestNotification, requestBookingAlertPermission, sendBookingAlertNotification, isNative: () => Capacitor.isNativePlatform(), pushRegistrationRequested: () => pushRegistrationRequested };
-if (Capacitor.isNativePlatform()) {
+if (FCM_ANDROID_CONFIGURED && Capacitor.isNativePlatform()) {
   void PushNotifications.checkPermissions().then(permission => {
     if (permission.receive === 'granted') return registerPushListeners().then(() => PushNotifications.register()).then(() => { pushRegistrationRequested = true; });
   }).catch(() => { /* Firebase setup may be pending; local notifications continue to work. */ });
