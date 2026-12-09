@@ -1,12 +1,22 @@
-## CURRENT VERIFIED STATUS — 9 DECEMBER 2026
+## CURRENT APPLICATION CANDIDATE — 2.20.1 WHATSAPP BUSINESS FIX
 
-The current version is **Prime Auto Care / WashDesk 2.20.0**, Android package ID com.washdesk.carwash.v39. Pull request [#102](https://github.com/zaid404sec/zaid404sec/pull/102) is merged and [main-branch CI run 48364109514](https://github.com/zaid404sec/zaid404sec/actions/runs/48364109514) passed Android APK, Windows installer, backend type-check and release packaging.
+**Candidate version:** Prime Auto Care / WashDesk 2.20.1, Android package ID `com.washdesk.carwash.v40`.
 
-**Read [RELEASE_2.20.0_STATUS.md](RELEASE_2.20.0_STATUS.md) first.** It documents the live payroll changes effective 1 December 2026: Tushar INR 15,000 monthly, Lalo INR 15,000 monthly, Shiv INR 350 daily. Legacy salary values were preserved so November payroll is not rewritten. It also records the debug-signing warning, notification prerequisites and future AI update steps.
+PR #103: https://github.com/zaid404sec/zaid404sec/pull/103
 
-Keep older installations until v39 has signed into the existing Owner account and existing cloud records are visible. Do not reset Supabase or create a new workspace. Background/closed-app alerts are not yet configured or verified.
+**Read [RELEASE_2.20.1_STATUS.md](RELEASE_2.20.1_STATUS.md) first.** It records the old Capacitor `intent://` handoff defect, new explicit Android WhatsAppBusiness plugin, invoice submit/repeat share, outstanding PDF, CRM and payment wiring, test limits and install safety.
 
-Older sections below are historical; the 2.20.0 status document takes precedence wherever details conflict.
+CI and Owner handset tests are required before this candidate is called complete. The candidate installs beside v39. Keep prior working apps and all cloud business data.
+
+### Previous stable 2.20.0 baseline
+
+- PR #102 is merged; its application CI passed.
+- December payroll changes remain active: Tushar INR 15,000/month, Lalo INR 15,000/month, Shiv INR 350/day from 1 December 2026. November historical base values are retained.
+- Production website: https://prime-auto-care-sigma.vercel.app/ (2.20.0 planner/booking update verified).
+
+### WhatsApp design constraint
+
+Text messages open Click-to-Chat for the saved customer number in WhatsApp Business. PDF handoff uses Android ACTION_SEND with a FileProvider URI and a WhatsApp `jid` hint; that hint is undocumented and may be ignored for a first-time conversation. The owner must verify recipient and press Send. Do not promise silent delivery or universal first-chat PDF preselection.
 
 ---
 
