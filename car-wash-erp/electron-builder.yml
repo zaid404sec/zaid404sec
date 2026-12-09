@@ -22,6 +22,8 @@ files:
   - native-links.bundle.js
   - communications.bundle.js
   - google-reviews.bundle.js
+  - bookings.bundle.js
+  - vehicle-scanner.bundle.js
   - cloud-sync-setup.sql
   - electron/**
   - package.json
