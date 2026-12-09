@@ -1,3 +1,23 @@
+# Current release — 09 December 2026
+
+Prime Auto Care / WashDesk **2.19.0** is the current released implementation. The 2.18.0 details below are retained as historical baseline context.
+
+- Source repository: `zaid404sec/zaid404sec`, branch `main`.
+- Release PR: [#98](https://github.com/zaid404sec/zaid404sec/pull/98) (merged).
+- Release commit: `768807a1a8d6f38e96adb9a477a258b3ac78634e`.
+- Production customer booking page: `https://prime-auto-care-sigma.vercel.app/booking/`.
+- Production business website: `https://prime-auto-care-sigma.vercel.app/`.
+- Vercel deployment: `dpl_E6KhSwsVQTD663VLusxsD9HXhJD2` (READY; both existing aliases attached).
+- Supabase `booking-api` Edge Function: version 25, ACTIVE, JWT verification enabled.
+- Added server-only FCM token registry `pac_booking_push_tokens` with RLS, no browser-role grants, and the auth-user foreign-key index. Existing business and payroll data was not reset or rewritten.
+- Android 2.19.0 APK: package ID `com.washdesk.carwash.v38`; debug-signed and side-by-side. Keep the existing installation until data continuity and backup are confirmed.
+- The customer booking success page includes the animated car departure and pending booking-reference reveal.
+- Firebase Android `google-services.json` and `FIREBASE_SERVICE_ACCOUNT_JSON` are not configured. The FCM code path is installed, but closed-app Android push is not active until both are configured and tested.
+- Offline CRM draft generation uses stored facts and built-in language rules; it is not a bundled large language model.
+- Read `AI_HANDOVER/RELEASE_2.19.0_STATUS.md` and `car-wash-erp/docs/FCM-BOOKING-PUSH-SETUP.md` for the exact scope and setup steps.
+
+---
+
 # Current verified state — Prime Auto Care / WashDesk 2.18.0
 
 _Last verified: 9 December 2026 (Asia/Kolkata)_
