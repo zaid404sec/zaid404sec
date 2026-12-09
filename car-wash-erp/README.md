@@ -606,3 +606,12 @@ Highlights: reduced full-payload sync churn; multi-staff invoice assignment; veh
 ## Prime Auto Care 2.15.1 hotfix
 
 Fixes the Owner-login cloud-sync startup exception `visibilityReconcileListener is not defined` by declaring the listener reference at module scope. The existing Realtime-first sync and metadata-only reconciliation are unchanged. See [the 2.15.1 hotfix note](docs/RELEASE_2.15.1_VISIBILITY_LISTENER_HOTFIX.md).
+
+
+## Version 2.20.0 — effective-dated payroll, WhatsApp Business routing and account statements
+
+- Staff pay terms now support monthly salary or daily wages with an effective month. A December 2026 rate change is stored in salary history and does not rewrite November payroll.
+- Android customer-message handoff targets WhatsApp Business (`com.whatsapp.w4b`) only. It does not silently fall back to consumer WhatsApp; the sender account on the device must be signed into +91 77779 70261. The destination remains the customer's saved number.
+- Invoice records offer a clean TXT statement export. Customer outstanding balances can be exported as a bill-wise PDF and shared through Android's system share sheet.
+- Note: Android's native file share sheet cannot preselect a recipient. The owner must select WhatsApp Business and the intended customer before pressing Send. Background delivery uses the separate WhatsApp Cloud API and approved template configuration.
+- Closed-app booking push remains dependent on Firebase Android and server credentials; setup instructions remain in `docs/FCM-BOOKING-PUSH-SETUP.md`.
