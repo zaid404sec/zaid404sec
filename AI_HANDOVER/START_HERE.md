@@ -1,18 +1,11 @@
-## CURRENT HOTFIX — 2.20.2 WHATSAPP PDF HANDOFF
+## CURRENT HOTFIX — VERSION 2.20.2 WHATSAPP PDF HANDOFF
 
-Owner supplied a screenshot and a 36-second recording showing that 2.20.1 saves invoice/outstanding PDFs, but fails when opening the WhatsApp Business PDF share.
+Owner supplied a screenshot and screen recording showing the 2.20.1 v40 APK saved invoice/outstanding PDFs to Downloads but failed when opening the WhatsApp Business PDF share.
 
-**PR #104:** https://github.com/zaid404sec/zaid404sec/pull/104
-**Version:** 2.20.2. Android package ID is `com.washdesk.carwash.v41`, so it installs alongside the existing 2.20.1 v40 app.
+Initial PR #104 isolates the native PDF FileProvider, grants read permission to WhatsApp Business, verifies the content URI and exposes the stage-specific Android exception. It merged to main.
 
-**Likely cause corrected:** reuse of the generic `androidx.core.content.FileProvider` class for a second provider authority can collide with Capacitor file/camera plugin provider declarations. 2.20.2 uses an isolated `PrimeAutoCareWhatsAppFileProvider` subclass and a dedicated `.primeautocare.whatsapp.fileprovider` authority. The old error handler had hidden the exception's actual stage; the new native handler logs/returns stage + cause.
+**Safe-install follow-up PR #105:** https://github.com/zaid404sec/zaid404sec/pull/105 (pending). Branch `fix/2.20.2-v41-safe-side-by-side-install` uses Android package ID `com.washdesk.carwash.v41` so the new APK installs beside existing v40.
 
-Read [RELEASE_2.20.2_STATUS.md](RELEASE_2.20.2_STATUS.md) and [QUICK_REFERENCE_2.20.2.txt](QUICK_REFERENCE_2.20.2.txt) before changing anything.
+CI APKs are debug-signed and the original production keystore was not supplied; Android cannot be assumed to accept the APK as an in-place update over v40. Keep v40 installed. v41 uses separate local app storage: sign in with the existing Owner account, verify cloud-synced data and backup, and note that unsynced offline-only records do not migrate automatically. Do not reset Supabase or clear v40 app data.
 
-CI build and the Owner's physical Android test are both required. Test customer outstanding PDF, invoice new/share/re-share, CRM message/reminder and payment confirmation. If PDF still fails, capture the stage-specific toast plus logcat tag `PACWhatsAppShare`. Do not reset Supabase or clear application data.
-
----
-
-Historical 2.20.1 and earlier notes follow. Newer release/status documents supersede historical notes.
-
-Signing/data safety: CI APK is debug-signed and the original production keystore was not supplied. Do not expect an in-place update over v40. v41 is a separate package. Keep v40 and verify cloud-synced records/backup before retiring it.
+Read [RELEASE_2.20.2_STATUS.md](RELEASE_2.20.2_STATUS.md) and [QUICK_REFERENCE_2.20.2.txt](QUICK_REFERENCE_2.20.2.txt) before making changes. The actual Owner Android handset must still test outstanding PDF, invoice save/share/re-share, CRM and payment paths.
