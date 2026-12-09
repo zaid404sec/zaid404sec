@@ -27,6 +27,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
 .brand small{color:#d8b66e!important}
 .notice{background:rgba(37,190,135,.12)!important;color:#a8f0d2!important}
 .notice.error{background:rgba(230,80,80,.13)!important;color:#ffb4ad!important}
+.booking-progress{height:8px;margin:12px 0 6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;border:1px solid rgba(255,255,255,.12)}.booking-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#b88b3e,#efd49a);border-radius:inherit;transition:width .25s ease}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
 
@@ -122,8 +123,8 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
     <p class="fine">Submitting this form creates a pending appointment request. It is not a confirmed booking until Prime Auto Care contacts you and confirms the date and time. No online payment or advance is collected.</p>
   </main>
   <aside class="side">
-    <section class="glass"><h3>Your booking summary</h3><div class="side-row"><span>Vehicle</span><b id="summary-vehicle">Not selected</b></div><div class="side-row"><span>Service</span><b id="summary-service">Not selected</b></div><div class="side-row"><span>Date</span><b id="summary-date">Not selected</b></div><div class="side-row"><span>Time</span><b id="summary-time">Not selected</b></div></section>
-    <section class="glass"><h3>Prime Auto Care</h3><div class="side-row"><span>Hours</span><b id="business-hours">08:00 – 19:00</b></div><div class="side-row"><span>Location</span><b>Fulwadi, Surat</b></div><div class="side-row"><span>Call / WhatsApp</span><b>+91 77779 70261</b></div><p style="margin-top:12px">Our team will review your request and contact you to confirm availability.</p></section>
+    <section class="glass"><h3>Your booking summary</h3><div class="booking-progress" role="progressbar" aria-label="Booking details completed" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><span id="booking-progress-bar"></span></div><small class="hint" id="booking-progress-label">0 of 7 booking details completed</small><div class="side-row"><span>Vehicle</span><b id="summary-vehicle">Not selected</b></div><div class="side-row"><span>Service</span><b id="summary-service">Not selected</b></div><div class="side-row"><span>Date</span><b id="summary-date">Not selected</b></div><div class="side-row"><span>Time</span><b id="summary-time">Not selected</b></div></section>
+    <section class="glass"><h3>Prime Auto Care</h3><div class="side-row"><span>Hours</span><b id="business-hours">08:00 – 19:00</b></div><div class="side-row"><span>Location</span><b>Fulwadi, Surat</b></div><div class="side-row"><span>WhatsApp Business</span><b>+91 77779 70261</b></div><div class="side-row"><span>Email</span><b><a href="mailto:primeautoconsult@gmail.com">primeautoconsult@gmail.com</a></b></div><p style="margin-top:12px">Our team will review your request and contact you to confirm availability.</p></section>
     <section class="trust"><span aria-hidden="true">✓</span><span><b>Private booking details.</b><br>Your name, mobile number and vehicle registration are sent securely to the Prime Auto Care booking system.</span></section>
   </aside>
 </div>
@@ -204,7 +205,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
       const button=document.createElement('button');button.type='button';button.className='slot';button.textContent=slot;button.setAttribute('aria-pressed','false');
       button.addEventListener('click',()=>{
         selectedSlot=slot;$('start_time').value=slot;$('summary-time').textContent=slot;
-        root.querySelectorAll('.slot').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));
+        root.querySelectorAll('.slot').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));updateSummary();
       });
       root.appendChild(button);
     });
@@ -223,6 +224,8 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
     $('summary-vehicle').textContent=$('vehicle_type').value||'Not selected';
     $('summary-service').textContent=$('service_type').value||'Not selected';
     $('summary-date').textContent=$('booking_date').value||'Not selected';
+    const complete=[$('customer_name').value,$('customer_phone').value,$('vehicle_number').value,$('vehicle_type').value,$('service_type').value,$('booking_date').value,$('start_time').value].filter(value=>String(value||'').trim()).length;
+    const bar=$('booking-progress-bar'),label=$('booking-progress-label'),progress=bar?.parentElement;if(bar)bar.style.width=(complete/7*100)+'%';if(label)label.textContent=complete+' of 7 booking details completed';if(progress)progress.setAttribute('aria-valuenow',String(complete));
   }
   async function init(){
     try{
@@ -232,10 +235,14 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
       const today=localDate();$('booking_date').min=today;$('booking_date').max=shiftDate(today,Number(config.settings.horizon_days||14));$('booking_date').value=today;
       $('business-hours').textContent=config.settings.opening_time+' – '+config.settings.closing_time;
       document.title='Book a Wash | '+(config.business_name||'Prime Auto Care');
-      updateSummary();
+      const query=new URLSearchParams(window.location.search),requestedVehicle=query.get('vehicle'),requestedService=query.get('service');
+      if(requestedVehicle&&config.vehicle_types.includes(requestedVehicle))$('vehicle_type').value=requestedVehicle;
+      if(requestedService&&config.services.some(item=>item.name===requestedService))$('service_type').value=requestedService;
+      updateSummary();if($('service_type').value)void refreshSlots();
     }catch(error){showMessage(error.message||'Online booking is temporarily unavailable. Call Prime Auto Care.',true);$('submit-btn').disabled=true}
   }
-  $('vehicle_number').addEventListener('input',event=>{const input=event.target,start=input.selectionStart,end=input.selectionEnd;input.value=String(input.value||'').toUpperCase();try{input.setSelectionRange(start,end)}catch{}});
+  $('vehicle_number').addEventListener('input',event=>{const input=event.target,start=input.selectionStart,end=input.selectionEnd;input.value=String(input.value||'').toUpperCase();try{input.setSelectionRange(start,end)}catch{}updateSummary()});
+  ['customer_name','customer_phone'].forEach(id=>$(id).addEventListener('input',updateSummary));
   $('vehicle_type').addEventListener('change',updateSummary);
   $('service_type').addEventListener('change',()=>{updateSummary();void refreshSlots()});
   $('booking_date').addEventListener('change',()=>{updateSummary();void refreshSlots()});
