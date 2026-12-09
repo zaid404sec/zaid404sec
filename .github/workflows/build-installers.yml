@@ -134,6 +134,8 @@ jobs:
           cp index.html manifest.webmanifest icon.svg prime-auto-care-icon-192.png prime-auto-care-icon-512.png prime-auto-care-logo.jpg prime-auto-care-car-photo.jpg pdfmake.bundle.min.js pdfmake-vfs.js invoice-native.bundle.js exceljs.bundle.min.js report-export.bundle.js cloud-sync.bundle.js notifications-native.bundle.js communications.bundle.js native-links.bundle.js google-reviews.bundle.js bookings.bundle.js vehicle-scanner.bundle.js cloud-sync-setup.sql www/
       - name: Add Android platform
         run: npx cap add android
+      - name: Generate branded Android booking notification sound
+        run: node scripts/generate-notification-sound.mjs
       - name: Set Android app version from package.json
         run: |
           python - <<'PY'
