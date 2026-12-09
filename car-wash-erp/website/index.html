@@ -58,7 +58,18 @@
     .enquiry{padding:76px 0;background:radial-gradient(ellipse at 12% 0%,rgba(216,179,107,.1),transparent 44%),rgba(255,255,255,.018);border-block:1px solid rgba(255,255,255,.07)}
     .enquiry-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:22px;align-items:start}.enquiry-copy p{max-width:470px;color:var(--muted);font-size:13px}.enquiry-card{padding:22px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025));box-shadow:0 20px 55px rgba(0,0,0,.18);backdrop-filter:blur(18px)}.enquiry-fields{display:grid;grid-template-columns:1fr 1fr;gap:11px}.enquiry-field{display:grid;gap:6px;min-width:0}.enquiry-field.full{grid-column:1/-1}.enquiry-field label{font-size:10px;font-weight:800;color:#d9c9a7}.enquiry-field input,.enquiry-field select,.enquiry-field textarea{width:100%;min-width:0;padding:12px;border:1px solid rgba(230,205,159,.23);border-radius:11px;background:rgba(10,10,9,.55);color:var(--text);outline:none;font-size:12px}.enquiry-field select option{color:#17130c}.enquiry-field input:focus,.enquiry-field select:focus,.enquiry-field textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(216,179,107,.12)}.enquiry-note{margin:12px 0 0;color:var(--muted);font-size:10px;line-height:1.5}.enquiry-card button{width:100%;margin-top:14px;border:0;cursor:pointer}
     @media(max-width:760px){.enquiry-grid{grid-template-columns:1fr}.enquiry-fields{grid-template-columns:1fr 1fr}.enquiry-card{padding:16px}}
-  </style>
+      /* WashDesk 2.17: restrained 3D depth and motion; no JS dependency. */
+    .hero-copy{animation:pac-rise .8s cubic-bezier(.2,.7,.25,1) both}
+    .service,.visit-card,.google-review-card{transform-style:preserve-3d;transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease}
+    .service:hover,.visit-card:hover,.google-review-card:hover{transform:perspective(900px) rotateX(2deg) rotateY(-2deg) translateY(-5px);border-color:rgba(216,180,107,.38);box-shadow:0 18px 42px rgba(0,0,0,.22)}
+    .about-visual{transform:perspective(1100px) rotateY(-2deg);animation:pac-float 7s ease-in-out infinite;box-shadow:18px 22px 50px rgba(0,0,0,.24)}
+    .review-inner{transform-style:preserve-3d;transition:transform .35s ease}
+    .review-inner:hover{transform:perspective(1000px) rotateX(1deg) rotateY(1deg) translateY(-3px)}
+    @keyframes pac-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes pac-float{0%,100%{transform:perspective(1100px) rotateY(-2deg) translateY(0)}50%{transform:perspective(1100px) rotateY(1.5deg) translateY(-7px)}}
+    @media(max-width:620px){.about-visual{animation:none;transform:none}.service:hover,.visit-card:hover,.google-review-card:hover,.review-inner:hover{transform:translateY(-2px)}}
+    @media(prefers-reduced-motion:reduce){.hero-copy,.about-visual{animation:none!important}.service,.visit-card,.google-review-card,.review-inner{transition:none!important}.service:hover,.visit-card:hover,.google-review-card:hover,.review-inner:hover{transform:none!important}}
+</style>
   <script type="application/ld+json">
   {
     "@context":"https://schema.org",

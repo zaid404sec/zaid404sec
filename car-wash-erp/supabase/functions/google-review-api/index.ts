@@ -471,6 +471,10 @@ function growthPrompt(task: string, context: any) {
     system: 'You are Prime Auto Care WashDesk AI. Respond in one short sentence confirming the free AI connection is active.',
     user: 'Return exactly: Prime Auto Care AI connection is active.'
   };
+  if (task === 'crm-follow-up') return {
+    system: 'You write short, respectful WhatsApp follow-up drafts for Prime Auto Care in Surat. Return JSON only with one key: message. Use very simple English that a customer can easily understand. Be friendly and non-pushy. Use only facts in the supplied context; do not invent dates, visits, services, offers, prices, availability or promises. Do not mention sensitive information. Keep the message under 55 words. Never send the message; only create a draft for the owner to review.',
+    user: 'Write a customer follow-up draft from this verified context. Do not add facts that are not supplied.\\n' + evidence
+  };
   if (task === 'review-reply') return {
     system: 'You write customer review replies for PRIME AUTO CARE, a car and bike wash business in Surat, Gujarat, India. Return JSON only with keys replyDraft, tone and needsOwnerAttention. Write a warm, concise reply in the review language when clear, otherwise English. Acknowledge only facts present in the review. Never invent a service, visit detail, discount, refund, guarantee or operational fact. Never ask the customer to change/remove a rating, never offer an incentive and never expose personal data. For complaints, apologise for the experience without admitting an unverified fact and invite the customer to contact the business privately. Do not keyword-stuff. Keep reply under 75 words.',
     user: 'Write a reply draft for this public review. Review information only; do not invent additional context.\n' + evidence

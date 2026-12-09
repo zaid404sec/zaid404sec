@@ -40,6 +40,16 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
 .booking-pending-label{display:block;font-size:11px;font-weight:850;letter-spacing:.18em;color:#f1d79b;margin:0 0 8px}
 .booking-success-card button{width:100%;margin-top:16px;border:0;border-radius:13px;padding:14px;background:linear-gradient(135deg,#efd49a,#b88b3e);color:#18130b;font-weight:900}
 
+/* WashDesk 2.17 booking visual refresh. Motion is decorative; booking logic is unchanged. */
+.hero{isolation:isolate;transform-style:preserve-3d;box-shadow:0 28px 65px #2c210f2a,0 2px 0 rgba(255,255,255,.12) inset}
+.hero:after{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-35% -15%;background:radial-gradient(ellipse at 72% 28%,rgba(239,212,154,.19),transparent 28%),radial-gradient(ellipse at 88% 78%,rgba(184,139,62,.18),transparent 30%);transform:rotate(-9deg);animation:pac-booking-glow 12s ease-in-out infinite alternate}
+.hero h1,.hero p,.hero-note{animation:pac-booking-rise .65s ease both}.hero p{animation-delay:.08s}.hero-note{animation-delay:.14s}
+.glass{transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}.main-grid>.glass:hover,.side>.glass:hover{transform:perspective(1000px) rotateX(1deg) translateY(-3px);border-color:rgba(231,199,131,.45);box-shadow:0 24px 56px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.12)!important}
+.submit,.pill,.slot{transition:transform .2s ease,box-shadow .2s ease,background .2s ease}.submit:hover,.pill:hover,.slot:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(184,139,62,.2)}
+@keyframes pac-booking-glow{from{transform:translate3d(-1%,0,0) rotate(-9deg)}to{transform:translate3d(2%,2%,0) rotate(-5deg)}}
+@keyframes pac-booking-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){.main-grid>.glass:hover,.side>.glass:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.hero:after,.hero h1,.hero p,.hero-note{animation:none!important}.glass,.submit,.pill,.slot{transition:none!important}.main-grid>.glass:hover,.side>.glass:hover,.submit:hover,.pill:hover,.slot:not(:disabled):hover{transform:none!important}}
 </style>
 </head>
 <body>
