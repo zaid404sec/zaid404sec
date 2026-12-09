@@ -7,11 +7,11 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const publicBookingHtml = await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.19.1') throw new Error('The package version must be 2.19.1.');
+if (packageJson.version !== '2.19.2') throw new Error('The package version must be 2.19.2.');
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v38') {
   throw new Error('The 2.19.1 APK must use the v38 application ID for side-by-side installation; the original signing key was not supplied.');
 }
-console.log('PASS: Android 2.19.1 uses the v38 side-by-side application ID; prior app data is preserved.');
+console.log('PASS: Android 2.19.2 uses the v38 side-by-side application ID; prior app data is preserved.');
 const scannerSource = await readFile(new URL('../src/vehicle-scanner.js', import.meta.url), 'utf8');
 if (!scannerSource.includes('Camera.takePhoto(') || !scannerSource.includes('Camera.chooseFromGallery(') || !scannerSource.includes('image?.uri') || !scannerSource.includes('TextRecognition.processImage(') || !scannerSource.includes('Script.Latin')) throw new Error('Android vehicle scanner must use Capacitor 8.1 camera/gallery APIs and pass a local URI to ML Kit OCR.');
 console.log('PASS: Android camera/gallery selection and ML Kit OCR use a local native file URI');
@@ -1755,3 +1755,12 @@ if (!html.includes('function serviceConsumptionRowHtml(') || !html.includes('id=
 if (!html.includes("'Cash Received':cashReceived") || !html.includes("'UPI Received':upiReceived") || !html.includes("'Other Online Received':otherOnlineReceived") || !html.includes("'Cash Remaining From Today Activity':cashReceived-cashOutflows")) {
   throw new Error('Daily report must split actual payment modes and cash movement.');
 }
+
+if (!html.includes('data-action="switch-owner-login"') ||
+    !html.includes('function openOwnerLoginDialog()') ||
+    !html.includes('window.WashDeskCloud.signInOwner') ||
+    !html.includes("if(workspace?.role==='member'&&p!=='bookings')") ||
+    !html.includes("const owner=workspace.role==='owner'")) {
+  throw new Error('Windows Owner-access recovery must use the existing verified Owner login while preserving Member-only Bookings restrictions.');
+}
+console.log('PASS: Bookings includes direct verified Owner sign-in; Member role restrictions remain enforced.');
