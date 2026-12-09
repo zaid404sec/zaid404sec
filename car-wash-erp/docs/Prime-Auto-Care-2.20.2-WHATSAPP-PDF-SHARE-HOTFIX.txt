@@ -1,0 +1,34 @@
+PRIME AUTO CARE / WASHDESK 2.20.2 — WHATSAPP PDF SHARE HOTFIX
+
+Why this hotfix exists
+Version 2.20.1 could open WhatsApp text chats, but PDF shares from the invoice and outstanding-statement actions failed on the Owner's Android phone. The failure happened in the native Android PDF handoff, after the PDF had been saved.
+
+Correction
+Version 2.20.2 registers a dedicated PrimeAutoCareWhatsAppFileProvider subclass rather than registering androidx.core.content.FileProvider directly for this feature. Capacitor and other plugins can each declare a FileProvider. Reusing the same provider class under a second authority can create Android manifest-merger/provider metadata collisions. The dedicated subclass isolates this feature's authority and path mapping.
+
+The app uses the unique authority <applicationId>.primeautocare.whatsapp.fileprovider; the Java native plugin constructs the same authority from the installed package name. The native share method opens and verifies the generated content URI before handing it to WhatsApp Business, explicitly grants temporary read access, and logs/reports the exact failing stage if the OS still rejects the handoff.
+
+Actions covered
+1. Save a new invoice: save bill, save PDF and open PDF + caption for the invoice customer.
+2. Repeat invoice share: same PDF + caption path.
+3. Customer / vehicle outstanding: generate outstanding PDF and open the same customer's PDF + caption.
+4. CRM reminders and follow-up text: direct WhatsApp Business chat to the saved customer's number.
+5. Payment confirmation: direct WhatsApp Business chat to the invoice customer.
+
+Sender is WhatsApp Business signed in as +91 77779 70261. Recipient is each customer's saved mobile number.
+
+Important limitation
+WhatsApp's jid routing hint is undocumented and may be ignored for a number with no prior chat. For first-time chats WhatsApp may show its recipient picker. The owner verifies the customer and attached PDF and presses Send. No automated sending is done.
+
+Update/install
+Version 2.20.2 retains Android package ID com.washdesk.carwash.v40 so it updates the existing 2.20.1 installation and preserves that app's local data. Keep v39 and older apps until login/data continuity is verified.
+
+Acceptance tests
+- Install 2.20.2 over 2.20.1 (same package); confirm existing Owner account and cloud records remain present.
+- Verify new invoice save opens the customer's WhatsApp Business PDF composer with the invoice attached and message caption.
+- Verify repeat Share does the same.
+- Verify customer outstanding PDF and caption.
+- Verify CRM reminder, CRM follow-up and payment confirmation text actions.
+- Use a consenting test customer only; review recipient and press Send manually.
+
+CI success is not proof of live WhatsApp behavior. Test on the Owner's physical Android device with WhatsApp Business installed and signed in as +91 77779 70261.

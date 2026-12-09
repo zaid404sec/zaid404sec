@@ -1,3 +1,9 @@
+# Prime Auto Care / WashDesk 2.20.2 — WhatsApp PDF FileProvider hotfix
+
+Candidate: PR #104 is open; CI and Owner handset testing are required before production acceptance. Android package ID remains `com.washdesk.carwash.v40` to update 2.20.1 in place. Read `docs/Prime-Auto-Care-2.20.2-SETUP-AND-STATUS.txt` and `../AI_HANDOVER/RELEASE_2.20.2_STATUS.md` for the provider collision assessment, implementation and tests.
+
+---
+
 # Prime Auto Care / WashDesk 2.20.1 — WhatsApp Business routing fix (candidate)
 
 **Candidate status:** PR #103 is open; release CI and the actual Owner handset test must pass before this is considered production accepted.

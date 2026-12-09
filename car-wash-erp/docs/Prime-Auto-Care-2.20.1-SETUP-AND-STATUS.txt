@@ -48,3 +48,5 @@ OTHER RELEASE NOTES
 
 FUTURE AI UPDATE NOTES
 Read AI_HANDOVER/RELEASE_2.20.1_STATUS.md, then inspect the latest main and workflow SHA. Preserve live customer, invoice, payment, stock, payroll, staff, attendance, advance, booking and workspace records. Never reset/reseed the production database to fix a UI or share issue. For future releases, preserve package identity unless a deliberate side-by-side install is required, and protect the original signing key. Never include passwords, Supabase service-role keys, GitHub tokens, Firebase/Meta keys, keystore files or private keys in source/handover artifacts.
+
+2.20.2 FOLLOW-UP: dedicated FileProvider subclass and unique .primeautocare.whatsapp.fileprovider authority added after the Owner Android PDF-share failure. 2.20.2 updates the existing v40 app in place. See AI_HANDOVER/RELEASE_2.20.2_STATUS.md for the root-cause hypothesis, native stage diagnostics, CI and device acceptance status.

@@ -4,6 +4,7 @@ import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.util.Base64;
+import android.util.Log;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -15,7 +16,9 @@ import java.io.FileOutputStream;
 
 @CapacitorPlugin(name = "WhatsAppBusiness")
 public class WhatsAppBusinessPlugin extends Plugin {
+    private static final String TAG = "PACWhatsAppShare";
     private static final String WHATSAPP_BUSINESS_PACKAGE = "com.whatsapp.w4b";
+    private static final String FILE_PROVIDER_SUFFIX = ".primeautocare.whatsapp.fileprovider";
 
     @PluginMethod
     public void openChat(PluginCall call) {
@@ -45,7 +48,9 @@ public class WhatsAppBusinessPlugin extends Plugin {
             result.put("packageName", WHATSAPP_BUSINESS_PACKAGE);
             call.resolve(result);
         } catch (Exception error) {
-            call.reject("Could not launch WhatsApp Business for " + phone + ".", error);
+            Log.e(TAG, "Could not open WhatsApp Business chat for " + phone, error);
+            call.reject("Could not launch WhatsApp Business for " + phone + ": " +
+                    error.getClass().getSimpleName() + " " + String.valueOf(error.getMessage()), error);
         }
     }
 
@@ -72,6 +77,9 @@ public class WhatsAppBusinessPlugin extends Plugin {
             call.reject("The PDF content is missing or invalid.");
             return;
         }
+
+        String stage = "decode generated PDF";
+        File output = null;
         try {
             String encoded = dataUrl.substring(dataUrl.indexOf(',') + 1).replaceAll("\\s", "");
             if (encoded.length() > 24 * 1024 * 1024) {
@@ -83,43 +91,78 @@ public class WhatsAppBusinessPlugin extends Plugin {
                 call.reject("The generated PDF is empty.");
                 return;
             }
+
+            stage = "write temporary PDF";
             File folder = new File(getContext().getCacheDir(), "whatsapp");
             if (!folder.exists() && !folder.mkdirs()) {
-                call.reject("Could not prepare the PDF for WhatsApp.");
+                call.reject("Could not prepare the PDF cache folder for WhatsApp.");
                 return;
             }
             String safeName = filename == null ? "Prime-Auto-Care.pdf" : filename.replaceAll("[^A-Za-z0-9._-]", "_");
             if (!safeName.toLowerCase().endsWith(".pdf")) safeName += ".pdf";
-            File output = new File(folder, System.currentTimeMillis() + "-" + safeName);
+            output = new File(folder, System.currentTimeMillis() + "-" + safeName);
             try (FileOutputStream stream = new FileOutputStream(output)) {
                 stream.write(bytes);
                 stream.flush();
+                stream.getFD().sync();
             }
-            String authority = getContext().getPackageName() + ".primeautocare.fileprovider";
+
+            stage = "create dedicated WhatsApp FileProvider URI";
+            String authority = getContext().getPackageName() + FILE_PROVIDER_SUFFIX;
             Uri fileUri = FileProvider.getUriForFile(getContext(), authority, output);
+            if (fileUri == null || !"content".equalsIgnoreCase(fileUri.getScheme()) ||
+                    !authority.equals(fileUri.getAuthority())) {
+                throw new IllegalStateException("The dedicated WhatsApp FileProvider returned an unexpected URI.");
+            }
+
+            // Validate that this app can read the URI before handing it to another package.
+            stage = "verify PDF content URI";
+            try (android.os.ParcelFileDescriptor descriptor =
+                         getContext().getContentResolver().openFileDescriptor(fileUri, "r")) {
+                if (descriptor == null) throw new IllegalStateException("The PDF content URI could not be opened by the app.");
+            }
+
+            stage = "prepare WhatsApp Business PDF intent";
             Intent intent = new Intent(Intent.ACTION_SEND);
             intent.setType("application/pdf");
             intent.putExtra(Intent.EXTRA_STREAM, fileUri);
             intent.putExtra(Intent.EXTRA_TEXT, message);
-            // WhatsApp Android's share receiver may use this JID hint to preselect an existing chat.
+            // WhatsApp uses this undocumented hint to preselect an existing conversation.
             intent.putExtra("jid", phone + "@s.whatsapp.net");
             intent.setPackage(WHATSAPP_BUSINESS_PACKAGE);
             intent.setClipData(ClipData.newUri(getContext().getContentResolver(), safeName, fileUri));
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+
+            stage = "grant WhatsApp Business temporary PDF access";
+            getContext().grantUriPermission(
+                    WHATSAPP_BUSINESS_PACKAGE,
+                    fileUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+            );
+
+            stage = "resolve WhatsApp Business PDF handler";
             if (intent.resolveActivity(getContext().getPackageManager()) == null) {
-                call.reject("WhatsApp Business cannot receive PDF attachments on this device.");
+                getContext().revokeUriPermission(fileUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                call.reject("WhatsApp Business is installed, but no PDF share handler is available for application/pdf.");
                 return;
             }
+
+            stage = "open WhatsApp Business PDF composer";
             getActivity().startActivity(intent);
+
             JSObject result = new JSObject();
             result.put("completed", true);
             result.put("destination", phone);
             result.put("filename", safeName);
             result.put("packageName", WHATSAPP_BUSINESS_PACKAGE);
             result.put("attachment", true);
+            result.put("fileProviderAuthority", authority);
             call.resolve(result);
         } catch (Exception error) {
-            call.reject("Could not open the PDF in WhatsApp Business. The app keeps the saved copy in Downloads.", error);
+            Log.e(TAG, "WhatsApp PDF share failed at stage [" + stage + "] for customer " + phone, error);
+            String detail = error.getClass().getSimpleName() + ": " + String.valueOf(error.getMessage());
+            call.reject("WhatsApp PDF share failed at stage [" + stage + "]. " + detail +
+                    ". The PDF is still saved in Downloads.", error);
         }
     }
 
