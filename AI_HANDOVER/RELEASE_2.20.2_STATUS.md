@@ -4,9 +4,9 @@ Status: source changes implemented; automated CI running/pending final result; p
 
 ## Release identity
 - Version: 2.20.2.
-- Android application ID: `com.washdesk.carwash.v41` — a new side-by-side package so the existing v40 installation is not replaced by a different CI debug certificate.
-- PR: https://github.com/zaid404sec/zaid404sec/pull/104.
-- Branch: `fix/2.20.2-dedicated-whatsapp-fileprovider`.
+- Android application ID: `com.washdesk.carwash.v41` — a new side-by-side package because the production signing keystore was not supplied and CI debug signatures are not guaranteed to match the existing v40 APK.
+- PR #104: initial FileProvider hotfix, merged. PR #105: v41 safe-install follow-up (pending).
+- Current branch: `fix/2.20.2-v41-safe-side-by-side-install`.
 - WhatsApp Business package: `com.whatsapp.w4b`.
 - Sender account: +91 77779 70261. Recipient: the selected customer's saved mobile number.
 
