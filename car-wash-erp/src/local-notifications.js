@@ -78,6 +78,7 @@ async function requestNativePushRegistration() {
     let permission = await PushNotifications.checkPermissions();
     if (permission.receive !== 'granted') permission = await PushNotifications.requestPermissions();
     if (permission.receive !== 'granted') return { pushPermissionDenied: true, pushSetupRequired: false };
+    await ensureBookingAlertChannel();
     await registerPushListeners();
     await PushNotifications.register();
     pushRegistrationRequested = true;
