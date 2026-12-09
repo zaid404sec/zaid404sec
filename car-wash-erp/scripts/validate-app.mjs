@@ -9,11 +9,11 @@ const publicWebsiteHtml = await readFile(new URL('../website/index.html', import
 const nativeLinksSource = await readFile(new URL('../src/native-links.js', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.20.1') throw new Error('The package version must be 2.20.1.');
+if (packageJson.version !== '2.20.2') throw new Error('The package version must be 2.20.2.');
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v40') {
-  throw new Error('The 2.20.1 APK must use the v39 application ID for side-by-side installation; the original signing key was not supplied.');
+  throw new Error('The 2.20.2 APK must keep the v40 application ID for side-by-side installation; the original signing key was not supplied.');
 }
-console.log('PASS: Android 2.20.1 uses the v40 side-by-side application ID; prior app data is preserved.');
+console.log('PASS: Android 2.20.2 updates the v40 application ID in place; prior app data is preserved.');
 if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
 if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('Individual staff statements must calculate salary using the rate effective in each month.');
 if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp actions must use the explicit WhatsApp Business native bridge, direct customer chat and PDF sharing.');
@@ -25,14 +25,20 @@ console.log('PASS: effective-dated monthly/daily payroll, WhatsApp Business rout
 
 const whatsappScript = await readFile(new URL('../scripts/configure-android-whatsapp.mjs', import.meta.url), 'utf8');
 const whatsappPlugin = await readFile(new URL('../android-native/WhatsAppBusinessPlugin.java', import.meta.url), 'utf8');
+const whatsappProviderTemplate = await readFile(new URL('../android-native/PrimeAutoCareWhatsAppFileProvider.java', import.meta.url), 'utf8');
 if (!whatsappScript.includes('registerPlugin(WhatsAppBusinessPlugin.class)') ||
     !whatsappScript.includes('com.whatsapp.w4b') ||
-    !whatsappScript.includes('primeautocare.fileprovider') ||
+    !whatsappScript.includes('PrimeAutoCareWhatsAppFileProvider') ||
+    !whatsappScript.includes('primeautocare.whatsapp.fileprovider') ||
     !whatsappPlugin.includes('Intent.ACTION_VIEW') ||
     !whatsappPlugin.includes('Intent.ACTION_SEND') ||
     !whatsappPlugin.includes('intent.setPackage(WHATSAPP_BUSINESS_PACKAGE)') ||
     !whatsappPlugin.includes('Intent.EXTRA_STREAM') ||
-    !whatsappPlugin.includes('"jid"')) {
+    !whatsappPlugin.includes('grantUriPermission') ||
+    !whatsappPlugin.includes('openFileDescriptor(fileUri, "r")') ||
+    !whatsappPlugin.includes('failed at stage') ||
+    !whatsappProviderTemplate.includes('extends FileProvider') ||
+    whatsappProviderTemplate.includes('class FileProvider')) {
   throw new Error('Explicit Android WhatsApp Business chat/PDF plugin or Android registration is incomplete.');
 }
 const invoicePdfHandoffs = html.split('window.PrimeAutoCareLinks?.shareWhatsAppFile').length - 1;
