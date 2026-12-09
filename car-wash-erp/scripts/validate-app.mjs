@@ -839,7 +839,6 @@ const novemberPayroll = vm.runInNewContext(
         { staffId:'staff-1', date:'2026-11-14', status:'Absent', updatedAt:1 },
         { staffId:'staff-1', date:'2026-11-15', status:'Absent', updatedAt:1 },
         { staffId:'staff-1', date:'2026-11-16', status:'Present', updatedAt:1 },
-        { staffId:'staff-1', date:'2026-11-22', status:'Absent', updatedAt:1 }
       ],
       expenses: []
     },
