@@ -1,0 +1,34 @@
+PRIME AUTO CARE / WASHDESK 2.20.1 — WHATSAPP BUSINESS ROUTING FIX
+Release: 2.20.1
+Android package: com.washdesk.carwash.v40
+
+ROOT CAUSE ADDRESSED
+The prior Android code passed an intent://...#Intent URI string to Capacitor AppLauncher.openUrl(). AppLauncher documents URL schemes and package names, but does not expose an explicit Android Intent.setPackage() operation. Its completed:false result was not checked, allowing the UI to report success when WhatsApp Business had not received the action.
+
+NEW ANDROID HANDOFF
+A dedicated Capacitor WhatsAppBusiness native plugin explicitly targets com.whatsapp.w4b. Text actions use a customer-specific Click-to-Chat URL inside an explicit Android ACTION_VIEW intent. PDF actions use ACTION_SEND, a scoped FileProvider content URI, caption text and a WhatsApp JID hint. The generated Android manifest declares package visibility and provider paths. MainActivity registers the plugin.
+
+BUTTONS COVERED
+1. Save a new invoice: saves the bill, generates its PDF and opens the same customer's WhatsApp Business PDF + caption flow.
+2. Share or re-share an invoice: always uses the same PDF + caption flow.
+3. Customer outstanding: generates a bill-wise PDF and opens the same customer's WhatsApp Business PDF + caption flow.
+4. CRM service reminder and CRM message: open WhatsApp Business for that customer's saved number with prepared text.
+5. Payment confirmation: opens WhatsApp Business for the invoice customer's saved number with amount and remaining balance.
+
+SENDER / RECIPIENT
+Sign into WhatsApp Business on Android with +91 77779 70261. The recipient is the customer's saved mobile number. The app must not address an invoice to the business's own number unless the customer record itself intentionally contains that number.
+
+IMPORTANT SHARE LIMIT
+The Android PDF share uses WhatsApp's JID hint to preselect a conversation. This is an undocumented WhatsApp behavior and may be ignored for a number without an existing chat, in which case WhatsApp may show its recipient picker. The public WhatsApp Click-to-Chat link can always open a customer chat for text messages, but the public interface does not guarantee direct PDF attachment routing to every arbitrary number. The owner always reviews and presses Send; no message is silently sent.
+
+ACCEPTANCE TESTS
+- Confirm WhatsApp Business is installed and signed in with +91 77779 70261.
+- Save a new invoice for a test customer. Verify the exact customer's number, bill text and attached PDF.
+- Re-share that same invoice from invoice history. Verify the same result.
+- From Customers > View, use Share outstanding. Verify the bill-wise PDF and caption.
+- From CRM, open a service reminder and a CRM follow-up. Verify the customer's saved number and text.
+- Record a test payment and verify the correct customer's payment confirmation.
+- Press Send only for a consenting test contact.
+
+RELEASE SAFETY
+Version 2.20.1 uses package ID com.washdesk.carwash.v40 to install beside v39. Keep previous app versions installed until cloud data continuity is checked. CI builds are debug-signed unless a protected production signing key is securely configured. The original keystore is not included.
