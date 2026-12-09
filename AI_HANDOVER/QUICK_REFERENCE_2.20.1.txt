@@ -1,50 +1,48 @@
 PRIME AUTO CARE / WASHDESK — AI QUICK REFERENCE 2.20.1
-Verified automated CI: 9 December 2026
+Verified: 9 December 2026
 
-REPOSITORY
-https://github.com/zaid404sec/zaid404sec
-PR #103: https://github.com/zaid404sec/zaid404sec/pull/103
-Workflow: https://github.com/zaid404sec/zaid404sec/actions/runs/48381367086
-Tested application source SHA: e3f8c598330c0a51b9c4c60b7797e363a96566ae
-Status: Android APK, Windows EXE, backend check, source ZIP, AI handover ZIP and full release package all passed CI.
+MERGED RELEASE
+Version: 2.20.1
+Android package: com.washdesk.carwash.v40 (side-by-side install; keep older versions).
+Repo: https://github.com/zaid404sec/zaid404sec
+PR #103: https://github.com/zaid404sec/zaid404sec/pull/103 (merged)
+Main commit: 048c6a7b0bac5b804c2ec459e5e608d6b52a9bbf
+Successful main workflow run: https://github.com/zaid404sec/zaid404sec/actions/runs/48382324963 (attempt 2)
+All four jobs passed: Android APK/native Java plugin build, Windows EXE, backend type-check, full release/source/AI handover packaging.
 
-VERSION / APP ID
-Version 2.20.1
-Android package ID: com.washdesk.carwash.v40 (side-by-side install)
-WhatsApp Business package: com.whatsapp.w4b
+WHATSAPP BUSINESS IDENTITY
+Android target package: com.whatsapp.w4b
 Owner sender account: +91 77779 70261
-Recipient: the customer's saved phone number, not the owner's number.
+Recipient: customer's saved mobile number — not the owner's number.
 
-WHATSAPP ROOT CAUSE
-Previous code sent an intent:// Android Intent URI to Capacitor AppLauncher.openUrl() and ignored its completed:false response. This could report apparent success without WhatsApp Business opening.
+ROOT CAUSE
+The old Android bridge passed an `intent://...#Intent` string to Capacitor AppLauncher.openUrl() and ignored completed:false. That API documents Android URLs as known URL schemes or public package names, and returns a completed flag. The old path could report apparent success even when WhatsApp Business did not open.
 
 FIX
-Dedicated Java Capacitor plugin: car-wash-erp/android-native/WhatsAppBusinessPlugin.java.
-Build registration script: car-wash-erp/scripts/configure-android-whatsapp.mjs.
-JS bridge: car-wash-erp/src/native-links.js.
-Invoice submit: saves bill, builds PDF, opens WhatsApp Business via PDF + caption bridge.
-Invoice repeat-share: same shareInvoice() PDF + caption path.
-Customer outstanding: creates statement PDF and opens same customer's WhatsApp Business PDF share.
-CRM reminder/follow-up and payment confirmation: direct customer WhatsApp Business chat with prepared text.
+Native plugin: car-wash-erp/android-native/WhatsAppBusinessPlugin.java
+Build setup: car-wash-erp/scripts/configure-android-whatsapp.mjs
+JS bridge: car-wash-erp/src/native-links.js
+Actions wired: new invoice submit, invoice re-share, customer outstanding PDF, CRM reminder/follow-up, payment confirmation.
+Text uses explicit ACTION_VIEW Click-to-Chat for the customer's number, package locked to com.whatsapp.w4b.
+PDF uses ACTION_SEND + FileProvider content URI + EXTRA_STREAM + caption + WhatsApp `jid` hint, package locked to com.whatsapp.w4b.
 
 PDF ROUTING LIMIT
-PDF share uses Android ACTION_SEND, FileProvider content URI, EXTRA_STREAM, EXTRA_TEXT caption and WhatsApp's undocumented `jid` hint to preselect the customer conversation. WhatsApp may ignore the hint for a first-time conversation; no public WhatsApp API guarantees attachment preselection for every arbitrary number. Owner verifies recipient and sends manually. No silent auto-send.
+The WhatsApp `jid` extra is undocumented Android behavior. It can preselect an existing chat, but WhatsApp may ignore it for first-time conversations and show a recipient picker. The owner reviews the target, PDF and caption, then presses Send. No silent sending or guaranteed first-chat PDF preselection.
 
 OWNER TEST REQUIRED
-1. Keep old app installed; install v40 APK alongside it.
-2. Open existing Owner account and verify existing cloud records. Do not reset Supabase or create a new workspace.
-3. Ensure WhatsApp Business is installed and signed in with +91 77779 70261.
-4. Save a new test invoice. Confirm exact customer's chat, PDF attachment and invoice caption.
-5. Re-share same invoice; confirm the same result.
-6. Customers > View > Share outstanding; confirm correct customer, PDF and caption.
-7. CRM reminder and CRM follow-up; confirm customer-specific text drafts.
-8. Record a test payment; confirm correct customer's payment message.
-9. Send only to a consenting test customer.
+1. Keep old version; install v40 beside v39 and sign in with the existing Owner account. Do not reset Supabase/create a workspace.
+2. Confirm WhatsApp Business is signed in with +91 77779 70261.
+3. Save a new invoice to a consenting test customer: verify customer chat, PDF attachment and bill caption.
+4. Re-share that invoice: verify same customer and PDF.
+5. Customer > View > Share outstanding: verify PDF and caption.
+6. CRM reminder and follow-up: verify correct customer and text draft.
+7. Record a test payment: verify the correct customer's payment confirmation.
+8. Press Send only after checking the customer and consent.
 
-DATA SAFETY
-December payroll history effective 2026-12 remains: Tushar INR 15,000 monthly; Lalo INR 15,000 monthly; Shiv INR 350 daily. November base rates unchanged. Preserve customers, vehicles, invoices, payments, expenses, stock, staff, attendance, advances, bookings and workspace records.
+PREVIOUS PAYROLL — PRESERVE
+Effective 1 Dec 2026: Tushar INR 15,000/month; Lalo INR 15,000/month; Shiv INR 350/day. Legacy base rates unchanged so November 2026 remains historically correct.
 
 SECURITY
-CI APK is debug-signed unless a protected production signing key is configured. Original production keystore was not provided and is not included. SHA-256 is an integrity fingerprint, not a private signing key. Never store owner passwords, pairing codes, Supabase service-role key, GitHub tokens, Firebase/Meta secrets, OAuth credentials or private keystore files in the handover.
+APK is debug-signed unless protected production signing credentials are configured. Production keystore was not provided and is never included in ZIPs. SHA-256 is a checksum, not a signing key. Never include passwords, pairing codes, Supabase privileged keys, provider credentials or private keys.
 
-Read AI_HANDOVER/RELEASE_2.20.1_STATUS.md for detailed implementation and test notes.
+Read AI_HANDOVER/RELEASE_2.20.1_STATUS.md for detailed architecture, successful CI evidence and acceptance limits.
