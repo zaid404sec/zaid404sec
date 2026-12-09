@@ -299,6 +299,7 @@ async function recordBookingCreated(admin: any, settings: any, booking: any, det
     console.error('Booking was created, but its in-app notification could not be saved:', error.message);
     return;
   }
+  await trySendBookingPush(admin, String(settings.workspace_id || ''), { ...event, id: notification.id });
   const target = String(settings.notification_phone || '').trim();
   const template = String(settings.notification_whatsapp_template || '').trim();
   if (settings.notification_channel !== 'whatsapp' || !target || !template) return;
@@ -346,6 +347,111 @@ async function recordBookingCreated(admin: any, settings: any, booking: any, det
   } catch (notifyError) {
     console.error('Booking saved; WhatsApp owner alert was not queued:', notifyError instanceof Error ? notifyError.message : 'unknown');
     await admin.from('pac_booking_notification_events').update({ delivery_status: 'failed' }).eq('id', notification.id);
+  }
+}
+
+let cachedFirebaseAccessToken: { token: string; expiresAt: number } | null = null;
+function base64UrlEncode(value: string | Uint8Array) {
+  const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : value;
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+  }
+  return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+}
+async function firebaseAccessToken(serviceAccount: any) {
+  if (cachedFirebaseAccessToken && cachedFirebaseAccessToken.expiresAt > Date.now() + 60000) return cachedFirebaseAccessToken.token;
+  const email = String(serviceAccount.client_email || ''), privateKey = String(serviceAccount.private_key || '').replace(/\\n/g, '\n');
+  if (!email || !privateKey.includes('BEGIN PRIVATE KEY')) throw new Error('Firebase service-account credentials are incomplete.');
+  const now = Math.floor(Date.now() / 1000);
+  const unsigned = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) + '.' + base64UrlEncode(JSON.stringify({
+    iss: email,
+    scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    aud: 'https://oauth2.googleapis.com/token',
+    iat: now,
+    exp: now + 3600
+  }));
+  const pemBody = privateKey.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, '');
+  const keyBytes = Uint8Array.from(atob(pemBody), char => char.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', keyBytes, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const signature = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned)));
+  const assertion = unsigned + '.' + base64UrlEncode(signature);
+  const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion })
+  });
+  const tokenData = await tokenResponse.json().catch(() => ({}));
+  if (!tokenResponse.ok || !tokenData.access_token) throw new Error('Google OAuth token exchange failed.');
+  cachedFirebaseAccessToken = { token: String(tokenData.access_token), expiresAt: Date.now() + Math.max(60, Number(tokenData.expires_in || 3600)) * 1000 };
+  return cachedFirebaseAccessToken.token;
+}
+async function sendBookingPushNotifications(admin: any, workspaceId: string, event: any) {
+  const rawAccount = env('FIREBASE_SERVICE_ACCOUNT_JSON');
+  if (!rawAccount) return { configured: false, sent: 0 };
+  let account: any;
+  try { account = JSON.parse(rawAccount); } catch { throw new Error('Firebase service-account secret is not valid JSON.'); }
+  const projectId = env('FIREBASE_PROJECT_ID') || String(account.project_id || '');
+  if (!/^[a-z0-9-]{5,80}$/.test(projectId)) throw new Error('Firebase project ID is missing or invalid.');
+  const { data: devices, error: devicesError } = await admin.from('pac_booking_devices')
+    .select('auth_user_id').eq('workspace_id', workspaceId).eq('status', 'active');
+  if (devicesError) throw new Error('Authorised push devices could not be loaded.');
+  const { data: workspace, error: workspaceError } = await admin.from('washdesk_workspaces')
+    .select('owner_auth_user_id').eq('id', workspaceId).maybeSingle();
+  if (workspaceError) throw new Error('Workspace Owner identity could not be verified for push delivery.');
+  const allowedUsers = [...new Set([
+    String(workspace?.owner_auth_user_id || ''),
+    ...(devices || []).map((item: any) => String(item.auth_user_id || ''))
+  ].filter(Boolean))];
+  if (!allowedUsers.length) return { configured: true, sent: 0 };
+  const { data: registrations, error: tokensError } = await admin.from('pac_booking_push_tokens')
+    .select('id,auth_user_id,token').eq('workspace_id', workspaceId).is('revoked_at', null).in('auth_user_id', allowedUsers).limit(25);
+  if (tokensError) throw new Error('Registered Android push tokens could not be loaded.');
+  if (!registrations?.length) return { configured: true, sent: 0 };
+  const accessToken = await firebaseAccessToken(account);
+  const eventType = String(event.event_type || 'booking_created');
+  const title = eventType === 'booking_confirmed' ? 'BOOKING ACCEPTED · Prime Auto Care'
+    : eventType === 'booking_rejected' ? 'BOOKING REJECTED · Prime Auto Care'
+    : eventType === 'booking_cancelled' ? 'BOOKING CANCELLED · Prime Auto Care'
+    : event.is_urgent ? 'URGENT BOOKING · Prime Auto Care' : 'NEW BOOKING · Prime Auto Care';
+  const body = [event.booking_code, event.customer_name, event.vehicle_number, event.service_type,
+    String(event.booking_date || '').slice(0, 10) + ' ' + String(event.start_time || '').slice(0, 5),
+    eventType === 'booking_created' ? 'Pending confirmation' : 'Booking status updated']
+    .filter(Boolean).join(' · ').slice(0, 230);
+  const data = {
+    event_id: String(event.id || ''), booking_id: String(event.booking_id || ''),
+    booking_code: String(event.booking_code || ''), event_type: eventType,
+    booking_date: String(event.booking_date || '').slice(0, 10), start_time: String(event.start_time || '').slice(0, 5)
+  };
+  let sent = 0;
+  await Promise.all(registrations.map(async (registration: any) => {
+    try {
+      const response = await fetch('https://fcm.googleapis.com/v1/projects/' + projectId + '/messages:send', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: {
+          token: registration.token,
+          notification: { title, body },
+          data,
+          android: { priority: 'HIGH', notification: { channel_id: 'prime-auto-care-booking-alerts-v2', sound: 'prime_booking_alert', default_sound: false } }
+        }})
+      });
+      if (response.ok) { sent += 1; return; }
+      const errorText = await response.text().catch(() => '');
+      if (errorText.includes('UNREGISTERED')) {
+        await admin.from('pac_booking_push_tokens').update({ revoked_at: new Date().toISOString() }).eq('id', registration.id);
+      }
+      console.warn('FCM send failed for an authorised device; token was not logged. HTTP', response.status);
+    } catch (error) {
+      console.warn('FCM send could not complete for an authorised device:', error instanceof Error ? error.message : 'unknown error');
+    }
+  }));
+  return { configured: true, sent };
+}
+async function trySendBookingPush(admin: any, workspaceId: string, event: any) {
+  try { return await sendBookingPushNotifications(admin, workspaceId, event); }
+  catch (error) {
+    console.warn('Booking was saved; background push was not delivered:', error instanceof Error ? error.message : 'unknown error');
+    return { configured: !!env('FIREBASE_SERVICE_ACCOUNT_JSON'), sent: 0, failed: true };
   }
 }
 
@@ -420,7 +526,7 @@ async function handle(req: Request, body: any) {
   }
 
   const ctx = await authenticate(req);
-  const memberBookingActions = new Set(['list','notifications','acknowledge-notification','update-status']);
+  const memberBookingActions = new Set(['list','notifications','acknowledge-notification','update-status','register-push-token','revoke-push-token']);
   if (!ctx.isOwner && !memberBookingActions.has(action)) {
     throw new Error('This staff device is limited to Bookings. Only the Owner can change business settings, devices or records.');
   }
@@ -542,6 +648,10 @@ async function handle(req: Request, body: any) {
       status: 'revoked', can_decide_bookings: false, revoked_at: new Date().toISOString()
     }).eq('workspace_id', ctx.workspace.id).eq('auth_user_id', target).eq('status', 'active');
     if (error) throw new Error('This device could not be revoked.');
+    const { error: pushRevokeError } = await ctx.admin.from('pac_booking_push_tokens')
+      .update({ revoked_at: new Date().toISOString() })
+      .eq('workspace_id', ctx.workspace.id).eq('auth_user_id', target).is('revoked_at', null);
+    if (pushRevokeError) console.warn('Device access was revoked, but its push token could not be marked revoked.');
     return { ok: true };
   }
   if (action === 'create-notification-pair-code') {
@@ -558,6 +668,27 @@ async function handle(req: Request, body: any) {
       .eq('workspace_id', ctx.workspace.id).eq('auth_user_id', target).is('revoked_at', null);
     if (error) throw new Error('Booking-alert access could not be revoked.');
     return { ok: true };
+  }
+  if (action === 'register-push-token') {
+    if (!(await canReceiveBookingAlerts(ctx))) throw new Error('Only the Owner or an authorised booking-alert device can register for push notifications.');
+    const token = String(body.token || '').trim();
+    const platform = String(body.platform || 'android');
+    if (token.length < 40 || token.length > 4096) throw new Error('A valid FCM registration token is required.');
+    if (platform !== 'android') throw new Error('This release registers Android push devices only.');
+    const { error } = await ctx.admin.from('pac_booking_push_tokens').upsert({
+      workspace_id: ctx.workspace.id, auth_user_id: ctx.user.id, token, platform,
+      last_seen_at: new Date().toISOString(), revoked_at: null
+    }, { onConflict: 'token' });
+    if (error) throw new Error('This device could not be enrolled for background booking push.');
+    return { ok: true, registered: true, platform };
+  }
+  if (action === 'revoke-push-token') {
+    const token = String(body.token || '').trim();
+    if (!token || token.length > 4096) throw new Error('Select a valid push token.');
+    const { error } = await ctx.admin.from('pac_booking_push_tokens').update({ revoked_at: new Date().toISOString() })
+      .eq('workspace_id', ctx.workspace.id).eq('auth_user_id', ctx.user.id).eq('token', token).is('revoked_at', null);
+    if (error) throw new Error('This device push registration could not be revoked.');
+    return { ok: true, revoked: true };
   }
   if (action === 'notifications') {
     if (!(await canReceiveBookingAlerts(ctx))) throw new Error('This device is not authorised for Prime Auto Care booking alerts. Request access from the Owner in Bookings.');
@@ -685,6 +816,13 @@ async function handle(req: Request, body: any) {
       if (message.includes('BOOKING_STATUS_CHANGED')) throw new Error('Booking status changed on another phone. Refresh the list before trying again.');
       if (message.includes('BOOKING_NOT_FOUND')) throw new Error('Booking was not found in this workspace.');
       throw new Error(message || 'Booking update failed.');
+    }
+    const nextEventType = status === 'confirmed' ? 'booking_confirmed' : status === 'rejected' ? 'booking_rejected' : status === 'cancelled' ? 'booking_cancelled' : '';
+    if (nextEventType) {
+      const { data: event } = await ctx.admin.from('pac_booking_notification_events').select('*')
+        .eq('workspace_id', ctx.workspace.id).eq('booking_id', id).eq('event_type', nextEventType)
+        .order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (event) await trySendBookingPush(ctx.admin, ctx.workspace.id, event);
     }
     return { ok: true, booking: data };
   }

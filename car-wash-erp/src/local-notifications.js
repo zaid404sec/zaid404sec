@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { PushNotifications } from '@capacitor/push-notifications';
 
 const OPENING_REMINDER_ID = 725401;
 const TEST_REMINDER_ID = 725402;
@@ -8,6 +9,8 @@ const BOOKING_ALERT_CHANNEL_ID = 'prime-auto-care-booking-alerts-v2';
 const INDIA_TIME_ZONE = 'Asia/Kolkata';
 const INDIA_OFFSET = 330;
 let listenerRegistered = false;
+let pushListenersRegistered = false;
+let pushRegistrationRequested = false;
 
 function indiaParts(now = new Date()) {
   const shifted = new Date(now.getTime() + INDIA_OFFSET * 60000);
@@ -40,6 +43,52 @@ async function registerListeners() {
     if (notification?.id === OPENING_REMINDER_ID) window.dispatchEvent(new CustomEvent('prime-auto-care-opening-reminder-received'));
   });
 }
+
+async function registerPushListeners() {
+  if (pushListenersRegistered || !Capacitor.isNativePlatform()) return;
+  pushListenersRegistered = true;
+  try {
+    await PushNotifications.addListener('registration', token => {
+      const value = String(token?.value || '').trim();
+      if (value) window.dispatchEvent(new CustomEvent('prime-auto-care-push-token', { detail: { token: value, platform: 'android' } }));
+    });
+    await PushNotifications.addListener('registrationError', error => {
+      window.dispatchEvent(new CustomEvent('prime-auto-care-push-registration-error', {
+        detail: { message: String(error?.error || 'Firebase push registration is not configured on this build.') }
+      }));
+    });
+    await PushNotifications.addListener('pushNotificationReceived', notification => {
+      const data = notification?.data || {};
+      window.dispatchEvent(new CustomEvent('prime-auto-care-push-received', { detail: data }));
+      if (data.event_id) window.dispatchEvent(new CustomEvent('washdesk-booking-notification', { detail: { id: String(data.event_id), event_type: String(data.event_type || 'booking_created') } }));
+    });
+    await PushNotifications.addListener('pushNotificationActionPerformed', action => {
+      const data = action?.notification?.data || {};
+      window.dispatchEvent(new CustomEvent('prime-auto-care-booking-notification-open', {
+        detail: { bookingId: String(data.booking_id || ''), bookingCode: String(data.booking_code || '') }
+      }));
+    });
+  } catch (error) {
+    pushListenersRegistered = false;
+    throw error;
+  }
+}
+async function requestNativePushRegistration() {
+  try {
+    let permission = await PushNotifications.checkPermissions();
+    if (permission.receive !== 'granted') permission = await PushNotifications.requestPermissions();
+    if (permission.receive !== 'granted') return { pushPermissionDenied: true, pushSetupRequired: false };
+    await ensureBookingAlertChannel();
+    await registerPushListeners();
+    await PushNotifications.register();
+    pushRegistrationRequested = true;
+    return { pushRegistrationRequested: true, pushSetupRequired: false };
+  } catch (error) {
+    pushRegistrationRequested = false;
+    return { pushRegistrationRequested: false, pushSetupRequired: true, pushError: String(error?.message || 'Firebase Android configuration is missing.') };
+  }
+}
+
 async function ensureBookingAlertChannel() {
   try {
     await LocalNotifications.createChannel({
@@ -70,12 +119,18 @@ export async function requestBookingAlertPermission() {
     if (permission.display === 'granted') {
       await registerListeners();
       await ensureBookingAlertChannel();
+      const push = await requestNativePushRegistration();
+      return {
+        supported: true,
+        permissionGranted: true,
+        permissionDenied: false,
+        pushRegistrationRequested: !!push.pushRegistrationRequested,
+        pushPermissionDenied: !!push.pushPermissionDenied,
+        pushSetupRequired: !!push.pushSetupRequired,
+        pushError: push.pushError || ''
+      };
     }
-    return {
-      supported: true,
-      permissionGranted: permission.display === 'granted',
-      permissionDenied: permission.display !== 'granted'
-    };
+    return { supported: true, permissionGranted: false, permissionDenied: true, pushSetupRequired: false };
   }
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return { supported: false, reason: 'This browser does not support desktop notifications.' };
@@ -201,4 +256,9 @@ export async function syncOpeningReminderIfPermitted(settings = {}) {
   if (!Capacitor.isNativePlatform()) return { supported: false, enabled: false };
   return scheduleOpeningReminder({ ...settings, requestPermission: false });
 }
-window.PrimeAutoCareNotifications = { scheduleOpeningReminder, syncOpeningReminderIfPermitted, getReminderStatus, sendTestNotification, requestBookingAlertPermission, sendBookingAlertNotification, isNative: () => Capacitor.isNativePlatform() };
+window.PrimeAutoCareNotifications = { scheduleOpeningReminder, syncOpeningReminderIfPermitted, getReminderStatus, sendTestNotification, requestBookingAlertPermission, sendBookingAlertNotification, isNative: () => Capacitor.isNativePlatform(), pushRegistrationRequested: () => pushRegistrationRequested };
+if (Capacitor.isNativePlatform()) {
+  void PushNotifications.checkPermissions().then(permission => {
+    if (permission.receive === 'granted') return registerPushListeners().then(() => PushNotifications.register()).then(() => { pushRegistrationRequested = true; });
+  }).catch(() => { /* Firebase setup may be pending; local notifications continue to work. */ });
+}

@@ -40,6 +40,34 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
 .booking-pending-label{display:block;font-size:11px;font-weight:850;letter-spacing:.18em;color:#f1d79b;margin:0 0 8px}
 .booking-success-card button{width:100%;margin-top:16px;border:0;border-radius:13px;padding:14px;background:linear-gradient(135deg,#efd49a,#b88b3e);color:#18130b;font-weight:900}
 
+/* Premium 3D booking-success drive-away sequence. */
+.booking-success-card{overflow:hidden;position:relative}
+.booking-success-scene{height:158px;position:relative;overflow:hidden;margin:-8px -10px 20px;border-radius:18px;background:radial-gradient(ellipse at 48% 8%,rgba(216,182,110,.24),transparent 48%),linear-gradient(180deg,#111b2b 0%,#17283a 58%,#111824 100%);border:1px solid rgba(240,212,154,.16);perspective:900px;transform-style:preserve-3d}
+.booking-success-scene:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 14% 23%,#f7dfae88 0 1px,transparent 2px),radial-gradient(circle at 82% 17%,#f7dfae66 0 1px,transparent 2px),radial-gradient(circle at 66% 38%,#ffffff55 0 1px,transparent 2px);opacity:.8}
+.booking-road{position:absolute;left:-8%;right:-8%;bottom:-52px;height:132px;background:linear-gradient(180deg,#253140,#101720 70%);transform:rotateX(58deg) translateZ(-8px);transform-origin:50% 100%;border-top:1px solid #d7b56e55;box-shadow:0 -12px 36px #d7b56e12}
+.booking-road:before,.booking-road:after{content:"";position:absolute;top:0;bottom:0;width:2px;background:#d8b66e55;filter:drop-shadow(0 0 6px #d8b66e88)}
+.booking-road:before{left:14%}.booking-road:after{right:14%}
+.booking-road-lane{position:absolute;left:50%;top:0;width:5px;height:100%;margin-left:-2px;background:repeating-linear-gradient(180deg,#f3dfb6 0 17px,transparent 17px 38px);opacity:.9}
+.booking-car-shadow{position:absolute;z-index:2;left:13%;bottom:27px;width:190px;height:22px;border-radius:50%;background:#0009;filter:blur(8px);transform:skewX(-14deg)}
+.booking-car{position:absolute;z-index:3;left:12%;bottom:32px;width:min(46%,220px);height:auto;overflow:visible;filter:drop-shadow(0 10px 9px #0008);transform-origin:48% 70%;transform:translate3d(0,0,0) rotateY(-9deg)}
+.booking-car-wheel{transform-box:fill-box;transform-origin:center}
+.booking-success-spark{position:absolute;z-index:4;right:17%;top:24px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f5dda8,#b58b43);color:#17120a;font-weight:1000;opacity:0;transform:scale(.25);box-shadow:0 0 28px #edcf91aa}
+.booking-success-overlay.animating .booking-car{animation:pac-booking-car-launch 2.25s cubic-bezier(.45,.02,.22,1) both}
+.booking-success-overlay.animating .booking-car-wheel{animation:pac-booking-wheel-spin .55s linear infinite}
+.booking-success-overlay.animating .booking-car-shadow{animation:pac-booking-shadow 2.25s ease both}
+.booking-success-overlay.animating .booking-road-lane{animation:pac-booking-road-flow .55s linear infinite}
+.booking-success-overlay.animating .booking-success-spark{animation:pac-booking-spark .55s ease 1.82s both}
+.booking-success-content{opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .48s ease,transform .48s ease}
+.booking-success-overlay.reveal .booking-success-content{opacity:1;transform:translateY(0);pointer-events:auto}
+.booking-success-overlay.reveal .booking-success-scene{height:116px;transition:height .35s ease}
+@keyframes pac-booking-car-launch{0%,20%{transform:translate3d(0,0,0) rotateY(-9deg) scale(1)}30%{transform:translate3d(18px,-24px,0) rotateY(-9deg) rotateZ(-4deg) scale(1.05)}40%{transform:translate3d(46px,-32px,0) rotateY(-9deg) rotateZ(-2deg) scale(1.08)}49%{transform:translate3d(62px,-5px,0) rotateY(-9deg) rotateZ(1deg) scale(1.03)}72%{transform:translate3d(175px,-8px,0) rotateY(-18deg) scale(.88)}100%{transform:translate3d(520px,-15px,0) rotateY(-24deg) scale(.68);opacity:0}}
+@keyframes pac-booking-wheel-spin{to{transform:rotate(360deg)}}
+@keyframes pac-booking-road-flow{to{background-position:0 38px}}
+@keyframes pac-booking-shadow{0%,20%{transform:translateX(0) scaleX(1);opacity:.72}40%{transform:translateX(38px) scaleX(.7);opacity:.35}100%{transform:translateX(210px) scaleX(.18);opacity:0}}
+@keyframes pac-booking-spark{0%{opacity:0;transform:scale(.25)}55%{opacity:1;transform:scale(1.16)}100%{opacity:1;transform:scale(1)}}
+@media(max-width:440px){.booking-success-scene{height:142px}.booking-car{left:8%;width:54%}.booking-success-card{padding:22px 18px}}
+@media(prefers-reduced-motion:reduce){.booking-success-overlay.animating .booking-car,.booking-success-overlay.animating .booking-car-wheel,.booking-success-overlay.animating .booking-car-shadow,.booking-success-overlay.animating .booking-road-lane,.booking-success-overlay.animating .booking-success-spark{animation:none!important}.booking-success-content{transition:none!important}}
+
 /* WashDesk 2.17 booking visual refresh. Motion is decorative; booking logic is unchanged. */
 .hero{isolation:isolate;transform-style:preserve-3d;box-shadow:0 28px 65px #2c210f2a,0 2px 0 rgba(255,255,255,.12) inset}
 .hero:after{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-35% -15%;background:radial-gradient(ellipse at 72% 28%,rgba(239,212,154,.19),transparent 28%),radial-gradient(ellipse at 88% 78%,rgba(184,139,62,.18),transparent 30%);transform:rotate(-9deg);animation:pac-booking-glow 12s ease-in-out infinite alternate}
@@ -100,7 +128,31 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
   </aside>
 </div>
 <div class="booking-success-overlay" id="booking-success" role="dialog" aria-modal="true" aria-labelledby="booking-success-title" aria-hidden="true">
-  <div class="booking-success-card"><div class="booking-success-icon" aria-hidden="true">✓</div><span class="booking-pending-label">REQUEST SENT · PENDING CONFIRMATION</span><h2 id="booking-success-title">Your request has reached Prime Auto Care</h2><p id="booking-success-details">Your appointment request is received. It is PENDING — not yet confirmed. Our team will review your requested date and time and contact you by phone or WhatsApp.</p><div class="booking-reference" id="booking-success-reference">REFERENCE —</div><p>Please do not travel to the station until Prime Auto Care confirms your slot. You do not need to submit the same request again.</p><button type="button" id="booking-success-close">Got it</button></div>
+  <div class="booking-success-card" tabindex="-1">
+    <div class="booking-success-scene" aria-hidden="true">
+      <div class="booking-road"><i class="booking-road-lane"></i></div>
+      <div class="booking-car-shadow"></div>
+      <svg class="booking-car" viewBox="0 0 360 150" role="presentation" aria-hidden="true">
+        <defs><linearGradient id="pac-car-body" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0" stop-color="#f8e4b7"/><stop offset=".42" stop-color="#d6ad61"/><stop offset="1" stop-color="#8c642a"/></linearGradient><linearGradient id="pac-car-glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9e7f4"/><stop offset="1" stop-color="#536d87"/></linearGradient></defs>
+        <path d="M34 91 49 73Q58 64 94 60L128 26Q138 16 160 16H240Q261 16 276 34L306 67 333 75Q344 80 347 93L344 111H18L19 98Q20 92 34 91Z" fill="url(#pac-car-body)" stroke="#f8e0a8" stroke-width="3"/>
+        <path d="M137 31Q144 24 160 24H199V62H105Z" fill="url(#pac-car-glass)" stroke="#fff0cb" stroke-width="2"/><path d="M210 24H239Q254 24 264 39L284 62H210Z" fill="url(#pac-car-glass)" stroke="#fff0cb" stroke-width="2"/>
+        <path d="M202 24V66" stroke="#8e652f" stroke-width="4"/><path d="M88 70H291" stroke="#fff1cf" stroke-opacity=".72" stroke-width="3"/><path d="M33 91H340" stroke="#6e4d20" stroke-width="3"/>
+        <path d="M25 87 51 82 47 98H22Z" fill="#fff1c8"/><path d="M314 80 340 88 345 99H316Z" fill="#fbf0d5"/><path d="M71 112H286" stroke="#513718" stroke-width="5" stroke-linecap="round"/>
+        <g class="booking-car-wheel"><circle cx="91" cy="111" r="24" fill="#111923" stroke="#d8c39c" stroke-width="4"/><circle cx="91" cy="111" r="11" fill="#a8b1bd"/><circle cx="91" cy="111" r="4" fill="#293646"/></g>
+        <g class="booking-car-wheel"><circle cx="277" cy="111" r="24" fill="#111923" stroke="#d8c39c" stroke-width="4"/><circle cx="277" cy="111" r="11" fill="#a8b1bd"/><circle cx="277" cy="111" r="4" fill="#293646"/></g>
+        <path d="M18 100H31M330 101H346" stroke="#f5d994" stroke-width="4" stroke-linecap="round"/><path d="M145 76H162" stroke="#4d3820" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div class="booking-success-spark">✓</div>
+    </div>
+    <div class="booking-success-content" id="booking-success-content" aria-hidden="true">
+      <span class="booking-pending-label">REQUEST SENT · PENDING CONFIRMATION</span>
+      <h2 id="booking-success-title">Your request has reached Prime Auto Care</h2>
+      <p id="booking-success-details">Your appointment request is received. It is PENDING — not yet confirmed. Our team will review your requested date and time and contact you by phone or WhatsApp.</p>
+      <div class="booking-reference" id="booking-success-reference">REFERENCE —</div>
+      <p>Please do not travel to the station until Prime Auto Care confirms your slot. You do not need to submit the same request again.</p>
+      <button type="button" id="booking-success-close">Got it</button>
+    </div>
+  </div>
 </div>
 <footer class="footer">PRIME AUTO CARE · PROFESSIONAL CARE · PREMIUM SHINE<br>Surat, Gujarat, India</footer>
 </div>
@@ -125,12 +177,21 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
   function shiftDate(value,days){
     const d=new Date(value+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);
   }
+  let bookingSuccessRevealTimer=null;
   function showSuccess(booking){
     $('booking-success-reference').textContent='BOOKING REFERENCE · '+String(booking?.booking_code||'RECEIVED').toUpperCase();
     const details=$('booking-success-details');if(details)details.textContent=booking?.duplicate_submission?'We already received this exact pending request. No duplicate booking was created. Your reference is shown below; please wait for Prime Auto Care to contact you.':'Your appointment request is received. It is PENDING — not yet confirmed. Our team will review your requested date and time and contact you by phone or WhatsApp.';
-    const modal=$('booking-success');modal.classList.add('show');modal.setAttribute('aria-hidden','false');$('booking-success-close').focus();
+    const modal=$('booking-success'),content=$('booking-success-content'),card=modal.querySelector('.booking-success-card');
+    if(bookingSuccessRevealTimer)clearTimeout(bookingSuccessRevealTimer);
+    modal.classList.remove('reveal','animating');
+    if(content)content.setAttribute('aria-hidden','true');
+    modal.classList.add('show','animating');modal.setAttribute('aria-hidden','false');
+    const reveal=()=>{modal.classList.remove('animating');modal.classList.add('reveal');if(content)content.setAttribute('aria-hidden','false');$('booking-success-close')?.focus()};
+    if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){reveal()}else{
+      card?.focus({preventScroll:true});bookingSuccessRevealTimer=setTimeout(reveal,2350);
+    }
   }
-  function closeSuccess(){const modal=$('booking-success');modal.classList.remove('show');modal.setAttribute('aria-hidden','true');}
+  function closeSuccess(){if(bookingSuccessRevealTimer){clearTimeout(bookingSuccessRevealTimer);bookingSuccessRevealTimer=null}const modal=$('booking-success'),content=$('booking-success-content');modal.classList.remove('show','animating','reveal');modal.setAttribute('aria-hidden','true');if(content)content.setAttribute('aria-hidden','true');}
   $('booking-success-close')?.addEventListener('click',closeSuccess);$('booking-success')?.addEventListener('click',e=>{if(e.target.id==='booking-success')closeSuccess()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSuccess()});
   function showMessage(text,isError=false){
     const el=$('booking-message');el.textContent=text;el.classList.toggle('error',isError);el.classList.add('show');
