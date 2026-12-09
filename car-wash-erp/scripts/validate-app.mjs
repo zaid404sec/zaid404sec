@@ -13,8 +13,8 @@ if (capacitorConfig.appId !== 'com.washdesk.carwash.v37') {
 }
 console.log('PASS: Android 2.18.0 uses the v37 side-by-side application ID; prior app data is preserved.');
 const scannerSource = await readFile(new URL('../src/vehicle-scanner.js', import.meta.url), 'utf8');
-if (!scannerSource.includes('Camera.getPhoto(') || scannerSource.includes('Camera.takePhoto(') || !scannerSource.includes('CameraResultType.Uri') || !scannerSource.includes('photo?.path')) throw new Error('Android vehicle scanner must use the supported Camera getPhoto API and a native local image path.');
-console.log('PASS: Android camera/gallery image selection and ML Kit OCR use a native local file path');
+if (!scannerSource.includes('Camera.takePhoto(') || !scannerSource.includes('Camera.chooseFromGallery(') || !scannerSource.includes('image?.uri') || !scannerSource.includes('TextRecognition.processImage(') || !scannerSource.includes('Script.Latin')) throw new Error('Android vehicle scanner must use Capacitor 8.1 camera/gallery APIs and pass a local URI to ML Kit OCR.');
+console.log('PASS: Android camera/gallery selection and ML Kit OCR use a local native file URI');
 
 
 if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filter') || !html.includes('advance-month-filter') || !html.includes('Advance grand total')) throw new Error('Historical dashboard and staff advance filters are missing.');
