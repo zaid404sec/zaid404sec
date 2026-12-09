@@ -21,12 +21,41 @@ async function bookingRequest(action, body = {}) {
   return result;
 }
 
+let pendingNativePushToken = '';
+let pushRegistrationBusy = false;
+let pushRegistrationComplete = false;
+async function tryRegisterNativePushToken() {
+  if (!pendingNativePushToken || pushRegistrationBusy || pushRegistrationComplete) return;
+  pushRegistrationBusy = true;
+  try {
+    await bookingRequest('register-push-token', { token: pendingNativePushToken, platform: 'android' });
+    pushRegistrationComplete = true;
+  } catch {
+    // The token stays in memory and is retried after the cloud session reconnects.
+  } finally {
+    pushRegistrationBusy = false;
+  }
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('prime-auto-care-push-token', event => {
+    const token = String(event?.detail?.token || '').trim();
+    if (!token || token.length > 4096) return;
+    if (token !== pendingNativePushToken) { pendingNativePushToken = token; pushRegistrationComplete = false; }
+    void tryRegisterNativePushToken();
+  });
+  window.addEventListener('washdesk-cloud-status', event => {
+    if (String(event?.detail || '').startsWith('Connected')) void tryRegisterNativePushToken();
+  });
+}
+
 window.PrimeAutoCareBookings = {
   list: filters => bookingRequest('list', filters || {}),
   create: booking => bookingRequest('create-staff', { booking }),
   updateStatus: (id, status, statusNote = '') => bookingRequest('update-status', { id, status, status_note: statusNote }),
   saveSettings: settings => bookingRequest('save-settings', { settings }),
   notifications: () => bookingRequest('notifications'),
+  registerPushToken: (token, platform = 'android') => bookingRequest('register-push-token', { token, platform }),
+  revokePushToken: token => bookingRequest('revoke-push-token', { token }),
   acknowledgeNotification: id => bookingRequest('acknowledge-notification', { id }),
   revokeNotificationDevice: user_id => bookingRequest('revoke-notification-device', { user_id }),
   requestDeviceAccess: (device_label, device_kind) => bookingRequest('request-booking-device-access', { device_label, device_kind }),
