@@ -782,7 +782,7 @@ if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || 
 console.log('PASS: Android on-device OCR parser recognizes standard and Bharat series registration formats; UI requires manual confirmation');
 
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!serviceWorkerSource.includes('prime-auto-care-shell-v43') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Offline cache must refresh to v43 and precache the booking bundle.');
+if (!serviceWorkerSource.includes('prime-auto-care-shell-v44') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Offline cache must refresh to v44 and precache the booking bundle.');
 console.log('PASS: v38 offline shell cache invalidation and booking bundle precache');
 const pdfFontsBundle = await readFile(new URL('../pdfmake-vfs.js', import.meta.url), 'utf8');
 if (!pdfFontsBundle.includes('__primeAutoCarePdfFontsReady') || !pdfFontsBundle.includes('addVirtualFileSystem(vfs)')) {
@@ -1368,7 +1368,7 @@ if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,pers
   throw new Error('The app is not passing the Staff Advances register to the Excel exporter.');
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v43')) {
+if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v44')) {
   throw new Error('The offline app cache is missing the original Prime Auto Care branding or v38 cache version.');
 }
 console.log('PASS: staff advances are included in Excel exports and the offline logo cache');
