@@ -1,4 +1,16 @@
-# Prime Auto Care / WashDesk 2.19.2 (9 December 2026)\n\n# Prime Auto Care / WashDesk 2.19.2 — Windows Owner access recovery
+# Prime Auto Care / WashDesk 2.20.1 — WhatsApp Business routing fix (candidate)
+
+**Candidate status:** PR #103 is open; release CI and the actual Owner handset test must pass before this is considered production accepted.
+
+- Android package ID: `com.washdesk.carwash.v40` (side-by-side install; keep previous v39/older app).
+- WhatsApp Business package: `com.whatsapp.w4b`; sender account +91 77779 70261; recipient is the customer's saved mobile number.
+- Root cause fixed: the previous Android build passed an `intent://` string through Capacitor AppLauncher and did not verify `completed:false`.
+- New native plugin: `android-native/WhatsAppBusinessPlugin.java`, generated and registered by `scripts/configure-android-whatsapp.mjs`.
+- Paths covered: invoice save, invoice repeat-share, customer outstanding PDF, CRM follow-up/service reminder, and payment confirmation.
+- PDF share includes ACTION_SEND / FileProvider URI / caption plus an undocumented WhatsApp JID hint; WhatsApp may ignore it for a first-time chat. Owner reviews and presses Send.
+- Read `docs/Prime-Auto-Care-2.20.1-SETUP-AND-STATUS.txt` and `AI_HANDOVER/RELEASE_2.20.1_STATUS.md` before making changes.
+
+---
 
 ## Why this update exists
 The Windows installer already contains the complete business-manager interface. When Windows is signed in as a Staff / Member device, the secure role navigation intentionally shows Bookings only. The Bookings screen exposed a device-pairing selector but did not provide a direct route to the existing registered Owner sign-in form, which is located in Business Settings that Members cannot open. This made a valid Owner laptop appear to be a Booking-only application.
