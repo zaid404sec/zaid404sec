@@ -14,7 +14,7 @@ Both monthly salary and daily wage are supported. Daily wages use Present = 1 da
 
 WHATSAPP BUSINESS SHARING
 Android text/chat actions target WhatsApp Business only (com.whatsapp.w4b). Sign into WhatsApp Business on the Android phone using +91 77779 70261. The destination remains the customer's saved mobile number.
-PDF and TXT attachments use Android's native file-share sheet. The plugin cannot preselect a WhatsApp contact. Select WhatsApp Business, choose the intended customer and press Send. The app does not claim the message was sent merely because the share sheet opened.
+Invoice PDFs, TXT files and customer outstanding PDFs are saved in the app's Prime Auto Care Downloads folders. The app then opens WhatsApp Business directly on the customer's saved mobile number. Attach the saved file in that chat and press Send. A payment confirmation draft is also opened after a successful payment record. The app never claims that a message was delivered merely because WhatsApp Business opened.
 Customer outstanding statements can be generated as a bill-wise PDF and shared from Customers > View > Share outstanding bills. Invoice screens also offer a TXT statement export.
 CRM service reminders use the last saved invoice and a configurable customer reminder interval (default 30 days). Drafts require WhatsApp service permission and manual Send confirmation.
 
