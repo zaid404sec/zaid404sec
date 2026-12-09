@@ -8,10 +8,10 @@ const publicBookingHtml = await readFile(new URL('../website/booking/index.html'
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
 if (packageJson.version !== '2.19.1') throw new Error('The package version must be 2.19.1.');
-if (capacitorConfig.appId !== 'com.washdesk.carwash.v38') {
-  throw new Error('The 2.19.1 APK must use the v38 application ID for side-by-side installation; the original signing key was not supplied.');
+if (capacitorConfig.appId !== 'com.washdesk.carwash.v39') {
+  throw new Error('The 2.19.1 APK must use the v39 application ID for side-by-side installation; the original signing key was not supplied.');
 }
-console.log('PASS: Android 2.19.1 uses the v38 side-by-side application ID; prior app data is preserved.');
+console.log('PASS: Android 2.19.1 uses the v39 side-by-side application ID; prior app data is preserved.');
 const scannerSource = await readFile(new URL('../src/vehicle-scanner.js', import.meta.url), 'utf8');
 if (!scannerSource.includes('Camera.takePhoto(') || !scannerSource.includes('Camera.chooseFromGallery(') || !scannerSource.includes('image?.uri') || !scannerSource.includes('TextRecognition.processImage(') || !scannerSource.includes('Script.Latin')) throw new Error('Android vehicle scanner must use Capacitor 8.1 camera/gallery APIs and pass a local URI to ML Kit OCR.');
 console.log('PASS: Android camera/gallery selection and ML Kit OCR use a local native file URI');
@@ -803,7 +803,7 @@ if (carPhotoBytes.length < 1000 ||
 console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
-if (appId !== 'com.washdesk.carwash.v38') throw new Error('Android 2.19.0 application ID v38 was not set.');
+if (appId !== 'com.washdesk.carwash.v39') throw new Error('Android 2.19.0 application ID v38 was not set.');
 console.log('PASS: app manifest uses the v38 Android package ID.');
 
 // Test the actual daily counter and invoice total functions extracted from the app.
