@@ -517,14 +517,15 @@ if (!html.includes('whatsappGroupInviteLink') ||
   throw new Error('Group invite link settings and manual customer invitations are incomplete.');
 }
 if (html.includes('window.PrimeAutoCareMessaging?.sendInvoice') ||
-    html.includes('await saveInvoicePdf(inv.id);openInvoiceCustomerChat(inv.id)') ||
     !html.includes('function openInvoiceCustomerChat(invId)') ||
-    !html.includes('void shareInvoice(invId)') ||
-    !html.includes('void shareInvoice(inv.id)') ||
+    !html.includes('function invoiceWhatsAppMessage(invoice,customer)') ||
+    !html.includes('window.PrimeAutoCareLinks?.openWhatsApp') ||
+    !html.includes('openInvoiceCustomerChat(inv.id)') ||
     !html.includes('data-open-whatsapp-invoice') ||
     !html.includes('async function shareInvoice(invId)') ||
-    !html.includes('window.WashDeskFileSharer?.share')) {
-  throw new Error('Invoice flow must share the saved PDF and prepared message together, without claiming automatic API delivery.');
+    !html.includes('window.WashDeskFileSharer?.share') ||
+    !html.includes('data-share=')) {
+  throw new Error('Invoice must open the customer WhatsApp chat directly and retain a separate PDF share action; sending must remain user-confirmed.');
 }
 if (!html.includes("Opening announcement prepared in the offer message box.") ||
     !html.includes('data-action="preview-opening-voice"') ||
