@@ -2754,7 +2754,7 @@ async function loadBookingCenter(force=false){
     try{const pdfMake=window.pdfMake;if(!pdfMake?.createPdf||!window.__primeAutoCarePdfFontsReady)throw new Error('The PDF engine is not ready. Reopen the app and try again.');const blob=await new Promise((resolve,reject)=>{try{pdfMake.createPdf(doc).getBlob(resolve)}catch(error){reject(error)}});const safe=String(c.name||'Customer').replace(/[^A-Za-z0-9_-]+/g,'-'),filename='Prime-Auto-Care-Outstanding-'+safe+'-'+today()+'.pdf';
       if(window.WashDeskFileSharer?.save){await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:await blobAsDataUrl(blob),android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Customer Statements'}});}else downloadBlob(blob,filename);
       const openWhatsApp=window.PrimeAutoCareLinks?.openWhatsApp;if(typeof openWhatsApp!=='function')throw new Error('WhatsApp Business opener is unavailable. The PDF has been saved.');await openWhatsApp(c.phone,message);notify('Outstanding PDF saved. WhatsApp Business opened for '+c.name+' ('+c.phone+'). Attach the PDF from Downloads and press Send.');
-    }catch(error){console.error('Customer outstanding PDF:',error);notify(error?.message||'Outstanding statement could not be shared.');}    }catch(error){console.error('Customer outstanding PDF:',error);notify(error?.message||'Outstanding statement could not be shared.');}
+    }catch(error){console.error('Customer outstanding PDF:',error);notify(error?.message||'Outstanding statement could not be shared.');}
   }
   function addCustomerForm(){
     openModal('Add customer',`<form id="customer-form"><div class="field-grid">
