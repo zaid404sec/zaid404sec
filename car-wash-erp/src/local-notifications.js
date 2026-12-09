@@ -3,8 +3,8 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 
 const OPENING_REMINDER_ID = 725401;
 const TEST_REMINDER_ID = 725402;
-const CHANNEL_ID = 'prime-auto-care-opening-reminder';
-const BOOKING_ALERT_CHANNEL_ID = 'prime-auto-care-booking-alerts';
+const CHANNEL_ID = 'prime-auto-care-opening-reminder-v2';
+const BOOKING_ALERT_CHANNEL_ID = 'prime-auto-care-booking-alerts-v2';
 const INDIA_TIME_ZONE = 'Asia/Kolkata';
 const INDIA_OFFSET = 330;
 let listenerRegistered = false;
@@ -47,7 +47,7 @@ async function ensureBookingAlertChannel() {
       name: 'Customer booking alerts',
       description: 'New customer and urgent booking requests for Prime Auto Care',
       importance: 5,
-      sound: 'default',
+      sound: 'prime_booking_alert.wav',
       vibration: true
     });
   } catch (error) {
@@ -118,7 +118,7 @@ export async function sendBookingAlertNotification(booking = {}) {
       title,
       body,
       channelId: BOOKING_ALERT_CHANNEL_ID,
-      sound: 'default',
+      sound: 'prime_booking_alert.wav',
       autoCancel: true,
       extra: { action: 'bookingAlert', bookingId: String(booking.booking_id || ''), bookingCode, isUrgent: urgent },
       schedule: { at: new Date(Date.now() + 250), allowWhileIdle: true }
@@ -151,7 +151,7 @@ export async function sendBookingAlertNotification(booking = {}) {
 }
 async function ensureChannel() {
   try {
-    await LocalNotifications.createChannel({ id: CHANNEL_ID, name: 'Opening announcement reminder', description: 'Daily reminder to prepare the Prime Auto Care opening announcement', importance: 4 });
+    await LocalNotifications.createChannel({ id: CHANNEL_ID, name: 'Prime Auto Care reminders', description: 'Daily opening reminders and important business notifications', importance: 4, sound: 'prime_booking_alert.wav', vibration: true });
   } catch (error) {
     if (!String(error?.message || '').toLowerCase().includes('already')) throw error;
   }

@@ -27,15 +27,26 @@ async function scan() {
   if (!Capacitor.isNativePlatform()) {
     throw new Error('Automatic plate reading is available in the Android app. On Windows or the website, enter the registration manually.');
   }
-  const photo = await Camera.takePhoto({
-    quality: 92,
-    cameraDirection: CameraDirection.Rear,
-    correctOrientation: true,
-    saveToGallery: false,
-  });
-  if (!photo?.uri) throw new Error('The camera did not return a readable image. Please try again.');
+  // Capacitor Camera 8.1+ uses takePhoto() and chooseFromGallery().
+  // ML Kit requires the native local file URI, not a remote/web URL.
+  const useCamera = window.confirm('Take a new vehicle photo? Press OK for camera, or Cancel to choose an image from your gallery.');
+  let image;
+  if (useCamera) {
+    image = await Camera.takePhoto({
+      quality: 92,
+      cameraDirection: CameraDirection.Rear,
+      saveToGallery: false,
+    });
+  } else {
+    const selection = await Camera.chooseFromGallery({ quality: 92, limit: 1 });
+    image = selection?.results?.[0];
+  }
+  const imagePath = String(image?.uri || '').trim();
+  if (!imagePath || !/^(file:|content:)/i.test(imagePath)) {
+    throw new Error('Android did not return a local image file. Please take a new photo or choose the original image from your gallery.');
+  }
   const result = await TextRecognition.processImage({
-    path: photo.uri,
+    path: imagePath,
     script: Script.Latin,
   });
   const text = String(result?.text || '');
