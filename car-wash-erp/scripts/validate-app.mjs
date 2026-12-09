@@ -7,11 +7,11 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const publicBookingHtml = await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.19.2') throw new Error('The package version must be 2.19.2.');
+if (packageJson.version !== '2.20.0') throw new Error('The package version must be 2.20.0.');
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v38') {
-  throw new Error('The 2.19.2 APK must use the v38 application ID for side-by-side installation; the original signing key was not supplied.');
+  throw new Error('The 2.20.0 APK must use the v38 application ID for side-by-side installation; the original signing key was not supplied.');
 }
-console.log('PASS: Android 2.19.2 uses the v38 side-by-side application ID; prior app data is preserved.');
+console.log('PASS: Android 2.20.0 uses the v38 side-by-side application ID; prior app data is preserved.');
 const scannerSource = await readFile(new URL('../src/vehicle-scanner.js', import.meta.url), 'utf8');
 if (!scannerSource.includes('Camera.takePhoto(') || !scannerSource.includes('Camera.chooseFromGallery(') || !scannerSource.includes('image?.uri') || !scannerSource.includes('TextRecognition.processImage(') || !scannerSource.includes('Script.Latin')) throw new Error('Android vehicle scanner must use Capacitor 8.1 camera/gallery APIs and pass a local URI to ML Kit OCR.');
 console.log('PASS: Android camera/gallery selection and ML Kit OCR use a local native file URI');
@@ -782,7 +782,7 @@ if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || 
 console.log('PASS: Android on-device OCR parser recognizes standard and Bharat series registration formats; UI requires manual confirmation');
 
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!serviceWorkerSource.includes('prime-auto-care-shell-v44') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Offline cache must refresh to v44 and precache the booking bundle.');
+if (!serviceWorkerSource.includes('prime-auto-care-shell-v45') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Offline cache must refresh to v44 and precache the booking bundle.');
 console.log('PASS: v38 offline shell cache invalidation and booking bundle precache');
 const pdfFontsBundle = await readFile(new URL('../pdfmake-vfs.js', import.meta.url), 'utf8');
 if (!pdfFontsBundle.includes('__primeAutoCarePdfFontsReady') || !pdfFontsBundle.includes('addVirtualFileSystem(vfs)')) {
@@ -1368,7 +1368,7 @@ if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,pers
   throw new Error('The app is not passing the Staff Advances register to the Excel exporter.');
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v44')) {
+if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v45')) {
   throw new Error('The offline app cache is missing the original Prime Auto Care branding or v38 cache version.');
 }
 console.log('PASS: staff advances are included in Excel exports and the offline logo cache');
