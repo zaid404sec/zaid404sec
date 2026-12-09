@@ -9,7 +9,7 @@ Status: **Merged into main; PR verification build passed.** Post-merge main-bran
 - Merge commit: `54763fe8a74d4d9b532ac681e86b3f67eae90a46`.
 - PR verification workflow: [Run #551](https://github.com/zaid404sec/zaid404sec/actions/runs/48294575079), completed successfully.
 - Verified jobs: Android APK PASS; Windows x64 EXE installer PASS; Google Reviews and Booking Edge Function type-check PASS; source ZIP, complete handover ZIP and combined full release package PASS.
-- Android application ID remains `com.washdesk.carwash.v38`; the CI APK is debug-signed and installs side-by-side.
+- Android application ID remains `com.washdesk.carwash.v39`; the CI APK uses new package ID v39 and is debug-signed, so it installs beside the existing v38 test app without overwriting it.
 
 ## Root cause and code changes
 
@@ -17,7 +17,7 @@ The 2.19.0 Business Settings test used Local Notifications only. The Bookings op
 
 2.19.1:
 - Adds a build-time `NATIVE_PUSH_CONFIGURED` gate, default false.
-- Validates the `FIREBASE_GOOGLE_SERVICES_JSON_BASE64` JSON and confirms the Android package is `com.washdesk.carwash.v38` before enabling FCM in that APK build.
+- Validates the `FIREBASE_GOOGLE_SERVICES_JSON_BASE64` JSON and confirms the Android package is `com.washdesk.carwash.v39` before enabling FCM in that APK build.
 - Removes automatic native FCM registration at application startup.
 - Attempts FCM registration only after explicit Bookings notification opt-in and only when the build contains the validated Firebase Android configuration.
 - Keeps Business Settings test notifications, Local Notifications, foreground booking notifications/polling and the existing server token/event code.
