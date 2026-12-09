@@ -25,7 +25,7 @@ Supabase booking-api already has server-side WhatsApp owner-alert queue logic. C
 3. An approved Meta template for owner booking alerts, with placeholders matching the communications worker.
 4. A populated pac_communication_settings row and secure PAC_WORKER_SECRET.
 5. The communications cron job installed using communications-cron-setup.sql, with the same worker secret stored in Supabase Vault.
-Closed-app Android push independently requires a Firebase app matching com.washdesk.carwash.v38, GitHub Actions secret FIREBASE_GOOGLE_SERVICES_JSON_BASE64, Firebase Cloud Messaging API enabled, Supabase Edge Function secret FIREBASE_SERVICE_ACCOUNT_JSON and FIREBASE_PROJECT_ID, then real-device testing. Android force-stop can suppress delivery until the app is manually relaunched.
+Closed-app Android push independently requires a Firebase app matching com.washdesk.carwash.v39, GitHub Actions secret FIREBASE_GOOGLE_SERVICES_JSON_BASE64, Firebase Cloud Messaging API enabled, Supabase Edge Function secret FIREBASE_SERVICE_ACCOUNT_JSON and FIREBASE_PROJECT_ID, then real-device testing. Android force-stop can suppress delivery until the app is manually relaunched.
 Until those provider credentials/configuration are supplied and tested, do not describe closed-app WhatsApp/email/FCM delivery as guaranteed.
 
 EMAIL ALERTS
