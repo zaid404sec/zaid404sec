@@ -1,6 +1,6 @@
 # Prime Auto Care / WashDesk 2.20.2 — WhatsApp PDF FileProvider hotfix
 
-Candidate: PR #104 is open; CI and Owner handset testing are required before production acceptance. Android package ID remains `com.washdesk.carwash.v40` to update 2.20.1 in place. Read `docs/Prime-Auto-Care-2.20.2-SETUP-AND-STATUS.txt` and `../AI_HANDOVER/RELEASE_2.20.2_STATUS.md` for the provider collision assessment, implementation and tests.
+Candidate: PR #104 is open; CI and Owner handset testing are required before production acceptance. Android package ID remains `com.washdesk.carwash.v41` to update 2.20.1 in place. Read `docs/Prime-Auto-Care-2.20.2-SETUP-AND-STATUS.txt` and `../AI_HANDOVER/RELEASE_2.20.2_STATUS.md` for the provider collision assessment, implementation and tests.
 
 ---
 
@@ -8,7 +8,7 @@ Candidate: PR #104 is open; CI and Owner handset testing are required before pro
 
 **Candidate status:** PR #103 is open; release CI and the actual Owner handset test must pass before this is considered production accepted.
 
-- Android package ID: `com.washdesk.carwash.v40` (side-by-side install; keep previous v39/older app).
+- Android package ID: `com.washdesk.carwash.v41` (side-by-side install; keep previous v39/older app).
 - WhatsApp Business package: `com.whatsapp.w4b`; sender account +91 77779 70261; recipient is the customer's saved mobile number.
 - Root cause fixed: the previous Android build passed an `intent://` string through Capacitor AppLauncher and did not verify `completed:false`.
 - New native plugin: `android-native/WhatsAppBusinessPlugin.java`, generated and registered by `scripts/configure-android-whatsapp.mjs`.
@@ -634,3 +634,7 @@ Fixes the Owner-login cloud-sync startup exception `visibilityReconcileListener 
 - Invoice and customer outstanding PDFs, plus invoice TXT statements, are saved to the Prime Auto Care Downloads folders. Android opens WhatsApp Business directly on the customer's saved mobile number. The owner attaches the saved file and reviews the message before pressing Send.
 - Recording a customer payment now opens a payment-confirmation draft in the customer's WhatsApp Business chat with the updated paid and remaining-balance figures. No message is silently sent. Background delivery uses the separate WhatsApp Cloud API and approved template configuration.
 - Closed-app booking push remains dependent on Firebase Android and server credentials; setup instructions remain in `docs/FCM-BOOKING-PUSH-SETUP.md`.
+
+
+## 2.20.2 install identity warning
+The 2.20.2 APK uses `com.washdesk.carwash.v41` so it installs beside the 2.20.1 v40 app. CI APKs are debug-signed; the production keystore was not supplied and an in-place signature-compatible update cannot be guaranteed. Keep v40 installed, sign into the same Owner account in v41 and verify cloud-synced records plus backup before retiring v40. Unsynced offline-only records are not automatically migrated.
