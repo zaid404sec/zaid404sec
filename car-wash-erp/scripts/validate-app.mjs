@@ -590,11 +590,11 @@ console.log('PASS: employee statements clamp salary payout to zero and carry exc
 if (!html.includes("'Staff Member':st.name") ||
     !html.includes("'Statement From':fromDate") ||
     !html.includes("This export contains records for <b>${esc(st.name)}</b> only.") ||
-    !html.includes("Export ${esc(st.name)} PDF") ||
-    !html.includes("Export ${esc(st.name)} Excel") ||
-    !html.includes("notify(statement.staff.name+' individual staff PDF statement exported.')") ||
+    !html.includes("Save simple PDF") ||
+    !html.includes("Share on WhatsApp") ||
+    !html.includes("notify(statement.staff.name+' simple salary PDF saved.')") ||
     !html.includes("notify(statement.staff.name+' individual staff Excel statement exported.')")) {
-  throw new Error('Individual staff PDF/Excel exports must clearly identify the selected employee and date range.');
+  throw new Error('Individual staff PDF/WhatsApp/Excel exports must identify the selected employee and date range.');
 }
 console.log('PASS: individual staff statement identity appears in the export dialog, PDF/Excel summary and confirmation');
 if (!html.includes('Date-wise business report') || !html.includes('data-action="export-daily-report-pdf"') || !html.includes('data-action="export-daily-report-excel"') || !html.includes('id="report-date"') || !html.includes('function exportDailyBusinessReportPdf(') || !html.includes('function exportDailyBusinessReportExcel(')) {
