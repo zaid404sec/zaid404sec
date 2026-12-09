@@ -681,8 +681,11 @@ html[data-theme="light"] body{background:var(--bg)!important}
     <div class="notice" style="margin-bottom:14px">Staff advances are shown in this cash ledger, but are tracked separately from operating expenses until they are adjusted against earned salary. This prevents the same payment being counted twice.</div>
     <div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Personal / Household expenses</h3><b>${INR(sum(household(db.expenses),e=>e.amount))}</b></div><p class="help">Personal and home costs are separate from Prime Auto Care operating costs.</p><div class="table-wrap">${household(db.expenses).length?`<table><thead><tr><th>Date</th><th>Category</th><th>Account / person</th><th>Description</th><th class="right">Amount</th></tr></thead><tbody>${household(db.expenses).sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.category.replace('Personal / Household · ',''))}</td><td>${esc(e.paidTo||'—')}</td><td>${esc(e.note||'—')}</td><td class="right strong">${INR(e.amount)}</td></tr>`).join('')}</tbody></table>`:empty('No household expenses yet','Personal and household entries will appear here.')}</div></div>\n    <div class="card"><div class="toolbar"><b>Expense & cash-out ledger</b><span class="muted" style="font-size:11px">Salary payments are recorded automatically; staff advances are listed separately.</span></div><div class="table-wrap">${db.expenses.length?`<table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid to</th><th>Mode</th><th class="right">Cash amount</th><th></th></tr></thead><tbody>${[...db.expenses].sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.createdAt||0)-(a.createdAt||0)).map(e=>`<tr><td>${esc(e.date)}</td><td>${esc(e.category)}</td><td>${esc(e.note||'—')}${e.advanceAdjustment?'<div class="help">Includes '+INR(e.advanceAdjustment)+' non-cash advance adjustment</div>':''}${e.category==='Staff Advance'?'<div class="help">Advance · tracked separately</div>':''}</td><td>${esc(e.paidTo||'—')}</td><td>${esc(e.mode||'—')}</td><td class="right strong">${INR(e.amount)}</td><td>${e.category==='Staff Advance'?'—':`<button class="btn small danger" data-delete-expense="${e.id}">Delete</button>`}</td></tr>`).join('')}</tbody></table>`:empty('No expenses recorded','Start recording expenses to understand your daily and monthly operating costs.',{action:'add-expense',label:'Add first expense'})}</div></div>`
   }
-  // Payroll starts in November 2026; earlier months are not generated from current balances.
-  const STAFF_PAYROLL_GO_LIVE_MONTH='2026-11';
+  // Payroll starts when WashDesk went live. Never generate earlier payroll.
+  const STAFF_PAYROLL_GO_LIVE_DATE='2026-11-14';
+  const STAFF_PAYROLL_GO_LIVE_MONTH=STAFF_PAYROLL_GO_LIVE_DATE.slice(0,7);
+  function staffPayrollStartDate(month){return String(month)===STAFF_PAYROLL_GO_LIVE_MONTH?STAFF_PAYROLL_GO_LIVE_DATE:String(month)+'-01';}
+  function staffDateBefore(date){const d=new Date(String(date)+'T12:00:00');d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
   function staffPayrollMonthEnd(month){
     if(!/^\d{4}-\d{2}$/.test(String(month||'')))throw new Error('Choose a valid payroll month.');
     const [year,monthNumber]=String(month).split('-').map(Number);
@@ -690,9 +693,14 @@ html[data-theme="light"] body{background:var(--bg)!important}
     return String(month)+'-'+String(new Date(year,monthNumber,0).getDate()).padStart(2,'0');
   }
   function staffPayrollMonthAvailable(month){const currentMonth=String(today()).slice(0,7);return /^\d{4}-\d{2}$/.test(String(month||''))&&String(month)>=STAFF_PAYROLL_GO_LIVE_MONTH&&String(month)<=currentMonth}
+  function staffAdvanceOpenAmount(a){const adjustmentTotal=sum(a?.adjustments||[],x=>Number(x.amount)||0),recovered=Math.max(Number(a?.recoveredAmount)||0,adjustmentTotal);return Math.max(0,Number(a?.amount||0)-recovered);}
   function staffAdvancesOutstanding(staffId,cutoffDate=null){
     const rows=(db.staffAdvances||[]).filter(a=>(!staffId||a.staffId===staffId)&&(!cutoffDate||!a.date||String(a.date)<=cutoffDate));
-    return sum(rows,a=>{const adjustmentTotal=sum(a.adjustments||[],x=>Number(x.amount)||0),recovered=Math.max(Number(a.recoveredAmount)||0,adjustmentTotal);return Math.max(0,Number(a.amount||0)-recovered)});
+    return sum(rows,staffAdvanceOpenAmount);
+  }
+  function staffAdvancesOutstandingForPeriod(staffId,fromDate,toDate){
+    const rows=(db.staffAdvances||[]).filter(a=>a.staffId===staffId&&a.date&&String(a.date)>=fromDate&&String(a.date)<=toDate);
+    return sum(rows,staffAdvanceOpenAmount);
   }
   function staffSalaryPaid(staffId,month=monthKey()){
     const rows=(db.expenses||[]).filter(e=>e.category==='Salary'&&e.staffId===staffId&&(e.salaryMonth||monthKey(e.date))===month);
@@ -714,9 +722,9 @@ html[data-theme="light"] body{background:var(--bg)!important}
     return new Date(year,monthNumber,0).getDate();
   }
   function staffAccruedDays(month=monthKey(),asOf=today()){
-    const days=staffMonthDayCount(month),currentMonth=monthKey(asOf);
-    if(month<currentMonth)return days;if(month>currentMonth)return 0;
-    return Math.max(0,Math.min(days,Number(String(asOf).slice(8,10))||0));
+    const days=staffMonthDayCount(month),currentMonth=monthKey(asOf),startDay=Number(staffPayrollStartDate(month).slice(8,10))||1;
+    if(month<currentMonth)return Math.max(0,days-startDay+1);if(month>currentMonth)return 0;
+    return Math.max(0,Math.min(days,Number(String(asOf).slice(8,10))||0)-startDay+1);
   }
   function staffTimeMinutes(value){const match=String(value||'').match(/^(\d{2}):(\d{2})$/);if(!match)return null;const h=Number(match[1]),m=Number(match[2]);return h<=23&&m<=59?h*60+m:null}
   function staffAttendanceMetrics(row,staff){
@@ -728,7 +736,8 @@ html[data-theme="light"] body{background:var(--bg)!important}
   }
   function staffAttendanceSummary(staffId,month=monthKey(),cutoffDate=null){
     const currentMonth=monthKey(),cutoff=cutoffDate||(month<currentMonth?month+'-'+String(staffMonthDayCount(month)).padStart(2,'0'):month>currentMonth?month+'-00':today());
-    const rows=(db.attendance||[]).filter(a=>a.staffId===staffId&&String(a.date||'').slice(0,7)===month&&String(a.date||'')<=cutoff);
+    const startDate=staffPayrollStartDate(month);
+    const rows=(db.attendance||[]).filter(a=>a.staffId===staffId&&String(a.date||'').slice(0,7)===month&&String(a.date||'')>=startDate&&String(a.date||'')<=cutoff);
     const byDate=new Map();
     for(const row of rows){
       if(!row.date)continue;
@@ -741,19 +750,21 @@ html[data-theme="light"] body{background:var(--bg)!important}
   }
   function staffPayrollBreakdown(st,month=monthKey()){
     const monthlySalary=Math.max(0,Number(st.salary)||0),available=staffPayrollMonthAvailable(month);
-    if(!available)return {monthlySalary,calendarDays:0,accruedDays:0,earnedDays:0,presentDays:0,halfDays:0,halfDayEquivalent:0,absentDays:0,dailyRate:0,absenceDeduction:0,halfDayDeduction:0,totalAttendanceDeduction:0,baseEarnedSalary:0,extraWorkBonus:0,overtimeHours:0,earnedSalary:0,settled:0,balanceBeforeAdvances:0,openAdvances:0,advanceDeduction:0,remainingAdvanceRecovery:0,netPayable:0,salaryOverpayment:0,notAvailable:true};
-    const calendarDays=staffMonthDayCount(month),accruedDays=staffAccruedDays(month),cutoff=accruedDays?month+'-'+String(accruedDays).padStart(2,'0'):month+'-00',periodEnd=staffPayrollMonthEnd(month),attendance=staffAttendanceSummary(st.id,month,cutoff);
+    if(!available)return {monthlySalary,calendarDays:0,accruedDays:0,earnedDays:0,presentDays:0,halfDays:0,halfDayEquivalent:0,absentDays:0,dailyRate:0,absenceDeduction:0,halfDayDeduction:0,totalAttendanceDeduction:0,baseEarnedSalary:0,extraWorkBonus:0,overtimeHours:0,earnedSalary:0,settled:0,balanceBeforeAdvances:0,openAdvances:0,previousAdvanceBalance:0,totalOpenAdvances:0,advanceDeduction:0,remainingAdvanceRecovery:0,netPayable:0,salaryOverpayment:0,notAvailable:true};
+    const calendarDays=staffMonthDayCount(month),accruedDays=staffAccruedDays(month),startDate=staffPayrollStartDate(month),cutoff=accruedDays?String(month)+'-'+String(Number(startDate.slice(8,10))+accruedDays-1).padStart(2,'0'):month+'-00',periodEnd=staffPayrollMonthEnd(month),attendance=staffAttendanceSummary(st.id,month,cutoff);
     const dailyRate=calendarDays?monthlySalary/calendarDays:0,absenceDeduction=0;
     const halfDayEquivalent=attendance.halfDays*0.5,earnedDays=attendance.presentDays+halfDayEquivalent,baseEarnedSalary=Math.max(0,Math.round((dailyRate*earnedDays+Number.EPSILON)*100)/100),extraWorkBonus=Math.round((attendance.extraWorkBonus+Number.EPSILON)*100)/100,earnedSalary=baseEarnedSalary;
     const settled=Math.round((staffSalaryPaid(st.id,month)+Number.EPSILON)*100)/100;
     const balanceBeforeAdvances=Math.round((earnedSalary-settled+Number.EPSILON)*100)/100;
-    const openAdvances=Math.round((staffAdvancesOutstanding(st.id,periodEnd)+Number.EPSILON)*100)/100;
+    const previousAdvanceBalance=Math.round((staffAdvancesOutstanding(st.id,staffDateBefore(startDate))+Number.EPSILON)*100)/100;
+    const openAdvances=Math.round((staffAdvancesOutstandingForPeriod(st.id,startDate,periodEnd)+Number.EPSILON)*100)/100;
+    const totalOpenAdvances=Math.round((previousAdvanceBalance+openAdvances+Number.EPSILON)*100)/100;
     const advanceDeduction=Math.min(Math.max(0,balanceBeforeAdvances),openAdvances);
     const remainingAdvanceRecovery=Math.max(0,Math.round((openAdvances-advanceDeduction+Number.EPSILON)*100)/100);
     const salaryOverpayment=Math.max(0,Math.round((-balanceBeforeAdvances+Number.EPSILON)*100)/100);
     const netPayable=Math.max(0,Math.round((balanceBeforeAdvances-advanceDeduction+Number.EPSILON)*100)/100);
     const halfDayDeduction=Math.round((dailyRate*halfDayEquivalent+Number.EPSILON)*100)/100;
-    return {monthlySalary,calendarDays,accruedDays,earnedDays,presentDays:attendance.presentDays,halfDays:attendance.halfDays,halfDayEquivalent,absentDays:attendance.absentDays,dailyRate,absenceDeduction,halfDayDeduction,totalAttendanceDeduction:Math.round((absenceDeduction+halfDayDeduction+Number.EPSILON)*100)/100,baseEarnedSalary,extraWorkBonus,overtimeHours:attendance.overtimeHours,earnedSalary,settled,balanceBeforeAdvances,openAdvances,advanceDeduction,remainingAdvanceRecovery,salaryOverpayment,netPayable,periodEnd};
+    return {monthlySalary,calendarDays,accruedDays,earnedDays,presentDays:attendance.presentDays,halfDays:attendance.halfDays,halfDayEquivalent,absentDays:attendance.absentDays,dailyRate,absenceDeduction,halfDayDeduction,totalAttendanceDeduction:Math.round((absenceDeduction+halfDayDeduction+Number.EPSILON)*100)/100,baseEarnedSalary,extraWorkBonus,overtimeHours:attendance.overtimeHours,earnedSalary,settled,balanceBeforeAdvances,openAdvances,previousAdvanceBalance,totalOpenAdvances,advanceDeduction,remainingAdvanceRecovery,salaryOverpayment,netPayable,periodEnd,startDate};
   }
   function staffSalaryDue(st,month=monthKey()){return Math.max(0,staffPayrollBreakdown(st,month).balanceBeforeAdvances)}
   function staffAttendanceForDate(date){
@@ -859,6 +870,8 @@ html[data-theme="light"] body{background:var(--bg)!important}
   }
   function buildStaffStatement(staffId,fromDate,toDate){
     if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(fromDate)||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(toDate)||fromDate>toDate)throw new Error('Choose a valid start and end date.');
+    if(toDate<STAFF_PAYROLL_GO_LIVE_DATE)throw new Error('Staff payroll records start from 14 November 2026.');
+    if(fromDate<STAFF_PAYROLL_GO_LIVE_DATE)fromDate=STAFF_PAYROLL_GO_LIVE_DATE;
     const st=db.staff.find(x=>x.id===staffId);if(!st)throw new Error('Staff member was not found.');
     const attendanceMap=new Map();
     (db.attendance||[]).filter(a=>a.staffId===staffId&&a.date>=fromDate&&a.date<=toDate).forEach(a=>{const old=attendanceMap.get(a.date);if(!old||(Number(a.updatedAt)||0)>=(Number(old.updatedAt)||0))attendanceMap.set(a.date,a)});
@@ -892,14 +905,15 @@ html[data-theme="light"] body{background:var(--bg)!important}
       const adjusted=entries.length?sum(entries.filter(x=>String(x.date||'')<=today()&&(!x.salaryMonth||x.salaryMonth<=toDate.slice(0,7))),x=>Number(x.amount)||0):Math.min(Number(a.amount)||0,Number(a.recoveredAmount)||0);
       return {Date:a.date||'',Reason:a.reason||'Staff advance','Amount Issued':Number(a.amount)||0,Adjusted:adjusted,Outstanding:Math.max(0,(Number(a.amount)||0)-adjusted),Mode:a.mode||''};
     });
-    const allOpenAdvances=sum((db.staffAdvances||[]).filter(a=>a.staffId===staffId&&String(a.date||'')<=toDate),a=>{
+    const allOpenAdvances=sum((db.staffAdvances||[]).filter(a=>a.staffId===staffId&&String(a.date||'')>=fromDate&&String(a.date||'')<=toDate),a=>{
       const entries=Array.isArray(a.adjustments)?a.adjustments:[];
       const adjusted=entries.length?sum(entries.filter(x=>String(x.date||'')<=today()&&(!x.salaryMonth||x.salaryMonth<=toDate.slice(0,7))),x=>Number(x.amount)||0):Math.min(Number(a.amount)||0,Number(a.recoveredAmount)||0);
       return Math.max(0,(Number(a.amount)||0)-adjusted);
     });
     const totalHours=sum(attendance.filter(a=>a['Hours Worked']!=='Not recorded'),a=>a['Hours Worked']),totalOvertimeHours=sum(attendance,a=>a['Overtime hours']),totalExtraWorkBonus=sum(attendance,a=>a['Extra-work bonus']);
+    const priorOpenAdvances=sum((db.staffAdvances||[]).filter(a=>a.staffId===staffId&&String(a.date||'')<fromDate),staffAdvanceOpenAmount);
     const netPayable=calculateStaffStatementBalance({grossAccrual,absenceDeduction:0,salaryPayments,advanceAdjustments,openAdvances:allOpenAdvances});
-    return {staff:st,fromDate,toDate,attendance,salaryRows:salaryRowsForStatement,advances,summary:{'Staff Member':st.name,'Role':st.role||'Staff','Statement From':fromDate,'Statement To':toDate,'Days in Period':totalCalendarDays,'Days Present':attendance.filter(a=>a.Status==='Present').length,'Half Days':attendance.filter(a=>a.Status==='Half Day').length,'Days Absent':attendance.filter(a=>a.Status==='Absent').length,'Unmarked Days':attendance.filter(a=>a.Status==='Unmarked').length,'Paid Attendance Days':attendance.filter(a=>a.Status==='Present').length+attendance.filter(a=>a.Status==='Half Day').length*0.5,'Total Hours Recorded':totalHours,'Overtime Hours':totalOvertimeHours,'Extra-work Bonus (separate)':totalExtraWorkBonus,'Regular Salary Earned':grossAccrual,'Salary Payments':salaryPayments,'Advances Adjusted':advanceAdjustments,'Outstanding Advances':allOpenAdvances,'Final Regular Salary Payable':netPayable,'Staff Advance Recovery Remaining':Math.max(0,allOpenAdvances-Math.max(0,grossAccrual-salaryPayments-advanceAdjustments))}};
+    return {staff:st,fromDate,toDate,attendance,salaryRows:salaryRowsForStatement,advances,summary:{'Staff Member':st.name,'Role':st.role||'Staff','Statement From':fromDate,'Statement To':toDate,'Days in Period':totalCalendarDays,'Days Present':attendance.filter(a=>a.Status==='Present').length,'Half Days':attendance.filter(a=>a.Status==='Half Day').length,'Days Absent':attendance.filter(a=>a.Status==='Absent').length,'Unmarked Days':attendance.filter(a=>a.Status==='Unmarked').length,'Paid Attendance Days':attendance.filter(a=>a.Status==='Present').length+attendance.filter(a=>a.Status==='Half Day').length*0.5,'Total Hours Recorded':totalHours,'Overtime Hours':totalOvertimeHours,'Extra-work Bonus (separate)':totalExtraWorkBonus,'Regular Salary Earned':grossAccrual,'Salary Payments':salaryPayments,'Advances Adjusted':advanceAdjustments,'Advances Given This Period':sum(issuedAdvances,a=>Number(a.amount)||0),'Current Period Advances Still Open':allOpenAdvances,'Previous Advance Balance (separate)':priorOpenAdvances,'Final Regular Salary Payable':netPayable,'Staff Advance Recovery Remaining':Math.max(0,allOpenAdvances-Math.max(0,grossAccrual-salaryPayments-advanceAdjustments))}};
   }
   function openStaffStatementForm(staffId){
     const st=db.staff.find(x=>x.id===staffId);if(!st)return;
