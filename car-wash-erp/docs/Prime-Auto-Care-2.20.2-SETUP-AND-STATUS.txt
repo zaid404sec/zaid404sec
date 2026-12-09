@@ -1,12 +1,12 @@
 Prime Auto Care / WashDesk 2.20.2 — WhatsApp PDF Provider Collision Hotfix
 
-Status: PR #104 merged; CI passed on the feature branch and merged main run. Physical Owner handset acceptance is still mandatory before declaring PDF handoff fixed in production.
+Status: PR #104 initial FileProvider fix merged; 2.20.2 safe v41 follow-up is pending CI and merge. Physical Owner handset acceptance is still mandatory before declaring PDF handoff fixed in production.
 
 Release identity
 - Version: 2.20.2.
 - Android application ID: `com.washdesk.carwash.v41` — a new side-by-side package so the working v40 app is not replaced.
-- PR: https://github.com/zaid404sec/zaid404sec/pull/104.
-- Branch: `fix/2.20.2-dedicated-whatsapp-fileprovider`.
+- Initial PR #104 merged; PR #105 is the safe v41 side-by-side follow-up.
+- Branch: `fix/2.20.2-v41-safe-side-by-side-install`.
 - WhatsApp Business package: `com.whatsapp.w4b`.
 - Sender account: +91 77779 70261. Recipient: the selected customer's saved mobile number.
 
