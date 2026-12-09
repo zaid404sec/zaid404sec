@@ -599,12 +599,12 @@ if (html.includes('window.PrimeAutoCareMessaging?.sendInvoice') ||
     !html.includes('function openInvoiceCustomerChat(invId)') ||
     !html.includes('function invoiceWhatsAppMessage(invoice,customer)') ||
     !html.includes('window.PrimeAutoCareLinks?.openWhatsApp') ||
-    !html.includes('openInvoiceCustomerChat(inv.id)') ||
-    !html.includes('data-open-whatsapp-invoice') ||
+    !html.includes("void shareInvoice(inv.id)") ||
     !html.includes('async function shareInvoice(invId)') ||
-    !html.includes('window.WashDeskFileSharer?.share') ||
+    !html.includes('window.WashDeskFileSharer?.save') ||
+    !html.includes('shareWhatsAppFile') ||
     !html.includes('data-share=')) {
-  throw new Error('Invoice must open the customer WhatsApp chat directly and retain a separate PDF share action; sending must remain user-confirmed.');
+  throw new Error('Invoice submit and repeat share must use the customer-specific WhatsApp Business PDF + caption path and remain user-confirmed.');
 }
 if (!html.includes("Opening announcement prepared in the offer message box.") ||
     !html.includes('data-action="preview-opening-voice"') ||
