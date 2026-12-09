@@ -587,6 +587,11 @@ const staffBalanceFn=html.slice(staffBalanceStart,staffBalanceEnd);
 const staffBalance=vm.runInNewContext(staffBalanceFn+String.fromCharCode(10)+"calculateStaffStatementBalance({grossAccrual:12000,absenceDeduction:1000,salaryPayments:9000,advanceAdjustments:1500,openAdvances:750})",{});
 if(staffBalance!==0)throw new Error('Staff statement salary payable must be zero when recovery exceeds available salary: '+staffBalance);
 console.log('PASS: employee statements clamp salary payout to zero and carry excess recovery separately');
+const salarySettlementStart=html.indexOf('function payStaffSalaryForm('),salarySettlementEnd=html.indexOf('function staffAdvanceRecoveredAmount(',salarySettlementStart);
+if(salarySettlementStart<0||salarySettlementEnd<0)throw new Error('Salary settlement guard and allocation code missing.');
+const salarySettlement=html.slice(salarySettlementStart,salarySettlementEnd);
+if(!salarySettlement.includes('staffPayrollMonthAvailable(salaryMonth)')||!salarySettlement.includes('date<STAFF_PAYROLL_GO_LIVE_DATE')||!salarySettlement.includes('aCurrent?1:0')||!salarySettlement.includes('bCurrent?1:0'))throw new Error('Salary settlement must reject pre-live/future periods and apply current-month advances before previous balances.');
+console.log('PASS: salary settlement blocks October and allocates this month advances first');
 if (!html.includes("'Staff Member':st.name") ||
     !html.includes("'Statement From':fromDate") ||
     !html.includes("This export contains records for <b>${esc(st.name)}</b> only.") ||
