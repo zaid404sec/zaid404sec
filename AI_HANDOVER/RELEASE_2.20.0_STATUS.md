@@ -20,7 +20,7 @@ Effective date: 1 December 2026. Stored in existing public.washdesk_sync.payload
 | Lalo | Monthly | INR 15,000/month | INR 14,000/month |
 | Shiv | Daily | INR 350/day | INR 10,850 base field |
 
-Two existing synced snapshots were updated in place. Tushar and Lalo existed in both; Shiv existed in one and was updated there. No extra Shiv staff row was created. A post-write query verified all effective months, modes and amounts. Legacy salary fields were not changed; November 2026 continues using previous terms. No attendance, salary-payment expenses, advances, settlements or unrelated business data were modified.
+Two existing synced snapshots were updated in place. A final snapshot-kind verification confirmed that the Owner snapshot contains all three effective-dated terms. Tushar and Lalo existed in both snapshots; Shiv existed only in the Owner snapshot and was updated there. No extra Shiv staff row was created in the separate member snapshot. A post-write query verified all effective months, modes and amounts. Legacy salary fields were not changed; November 2026 continues using previous terms. No attendance, salary-payment expenses, advances, settlements or unrelated business data were modified.
 
 The payroll resolver uses the latest salaryHistory row whose effectiveMonth is not later than the selected payroll month. Daily attendance rules: Present = 1.0 day; Half Day = 0.5; Absent/Unmarked = 0. CI validation tests that a December history entry preserves the November rate and that daily wages use attendance. For future changes, add a new effective-dated history row; do not overwrite the legacy salary field.
 
