@@ -811,7 +811,7 @@ const paid = vm.runInNewContext(salaryFunction + String.fromCharCode(10) + "staf
 });
 if (paid !== 5100) throw new Error('Staff salary plus advance adjustment aggregation test failed: ' + paid);
 console.log('PASS: staff salary payments and non-cash advance adjustments are included in salary settlement');
-const advancesStart = html.indexOf('function staffAdvancesOutstanding(');
+const advancesStart = html.indexOf('function staffAdvanceOpenAmount(');
 const advancesEnd = html.indexOf('function staffSalaryPaid(', advancesStart);
 if (advancesStart < 0 || advancesEnd < 0) throw new Error('Staff advance balance function not found.');
 const advancesFunction = html.slice(advancesStart, advancesEnd);
