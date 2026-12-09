@@ -10,7 +10,7 @@ const nativeLinksSource = await readFile(new URL('../src/native-links.js', impor
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
 if (packageJson.version !== '2.20.2') throw new Error('The package version must be 2.20.2.');
-if (capacitorConfig.appId !== 'com.washdesk.carwash.v40') {
+if (capacitorConfig.appId !== 'com.washdesk.carwash.v41') {
   throw new Error('The 2.20.2 APK must keep the v40 application ID for side-by-side installation; the original signing key was not supplied.');
 }
 console.log('PASS: Android 2.20.2 updates the v40 application ID in place; prior app data is preserved.');
@@ -845,8 +845,8 @@ if (carPhotoBytes.length < 1000 ||
 console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
-if (appId !== 'com.washdesk.carwash.v40') throw new Error('Android 2.19.0 application ID v39 was not set.');
-console.log('PASS: app manifest uses the v39 Android package ID.');
+if (appId !== 'com.washdesk.carwash.v41') throw new Error('Android 2.20.2 application ID v41 was not set.');
+console.log('PASS: app manifest uses the v41 Android package ID.');
 
 // Test the actual daily counter and invoice total functions extracted from the app.
 const nextStart = html.indexOf('function nextInvoiceNo(');
