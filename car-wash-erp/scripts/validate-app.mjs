@@ -9,7 +9,7 @@ const packageJson = JSON.parse(await readFile(new URL('../package.json', import.
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
 if (packageJson.version !== '2.19.2') throw new Error('The package version must be 2.19.2.');
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v38') {
-  throw new Error('The 2.19.1 APK must use the v38 application ID for side-by-side installation; the original signing key was not supplied.');
+  throw new Error('The 2.19.2 APK must use the v38 application ID for side-by-side installation; the original signing key was not supplied.');
 }
 console.log('PASS: Android 2.19.2 uses the v38 side-by-side application ID; prior app data is preserved.');
 const scannerSource = await readFile(new URL('../src/vehicle-scanner.js', import.meta.url), 'utf8');
