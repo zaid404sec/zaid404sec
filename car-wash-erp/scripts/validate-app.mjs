@@ -1004,7 +1004,7 @@ const handwrittenBalance=vm.runInNewContext(
 if(handwrittenBalance!==126)throw new Error('Handwritten salary card ₹12,582 − ₹12,456 must settle to ₹126: '+handwrittenBalance);
 console.log('PASS: handwritten salary card reference calculates ₹126 due to staff');
 
-const stockUsageStart=html.indexOf('function invoiceStockUsage('),stockUsageEnd=html.indexOf('function calculateEditedInvoice(',stockUsageStart);
+const stockUsageStart=html.indexOf('function normalizeStockUnit('),stockUsageEnd=html.indexOf('function calculateEditedInvoice(',stockUsageStart);
 if(stockUsageStart<0||stockUsageEnd<0)throw new Error('Service consumable stock usage helper missing.');
 const stockUsageFn=html.slice(stockUsageStart,stockUsageEnd);
 const convertedUsage=vm.runInNewContext(stockUsageFn+String.fromCharCode(10)+"invoiceStockUsage([{kind:'service',qty:1,consumption:[{productId:'soap',qtyPerService:500,unit:'mL'},{productId:'powder',qtyPerService:100,unit:'g'}]}])",{db:{products:[{id:'soap',unit:'Litre'},{id:'powder',unit:'Kg'}]}});
