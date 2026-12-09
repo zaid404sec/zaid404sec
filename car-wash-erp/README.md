@@ -1,5 +1,15 @@
 # Prime Auto Care / WashDesk 2.20.2 — WhatsApp PDF FileProvider hotfix
 
+Initial PR #104 (dedicated FileProvider collision fix) is merged. Safe-install follow-up PR #105 is pending: the Android package ID is `com.washdesk.carwash.v41`, so this build can be installed beside the currently installed v40 app.
+
+CI APKs are debug-signed; the original production signing keystore was not supplied, so do not assume an in-place update over v40. Keep v40 installed. v41 has separate local app storage: verify Owner sign-in, cloud-synced business data and a backup before retiring v40. Unsynced offline-only records do not migrate automatically.
+
+Read `docs/Prime-Auto-Care-2.20.2-SETUP-AND-STATUS.txt` and `../AI_HANDOVER/RELEASE_2.20.2_STATUS.md` for the FileProvider fix, stage diagnostics and handset acceptance procedure.
+
+---
+
+# Prime Auto Care / WashDesk 2.20.2 — WhatsApp PDF FileProvider hotfix
+
 Candidate: PR #104 is open; CI and Owner handset testing are required before production acceptance. Android package ID remains `com.washdesk.carwash.v41` to update 2.20.1 in place. Read `docs/Prime-Auto-Care-2.20.2-SETUP-AND-STATUS.txt` and `../AI_HANDOVER/RELEASE_2.20.2_STATUS.md` for the provider collision assessment, implementation and tests.
 
 ---
