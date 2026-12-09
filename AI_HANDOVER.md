@@ -8,4 +8,6 @@ Read [AI_HANDOVER/RELEASE_2.20.2_STATUS.md](AI_HANDOVER/RELEASE_2.20.2_STATUS.md
 
 PR #104: https://github.com/zaid404sec/zaid404sec/pull/104. Repository: https://github.com/zaid404sec/zaid404sec.
 
-Version 2.20.2 retains Android package ID `com.washdesk.carwash.v40` so it updates 2.20.1 in place. Preserve existing app and Supabase business data. Do not reset workspace or clear app data to diagnose Android sharing.
+Version 2.20.2 retains Android package ID `com.washdesk.carwash.v41` so it updates 2.20.1 in place. Preserve existing app and Supabase business data. Do not reset workspace or clear app data to diagnose Android sharing.
+
+**Install warning:** 2.20.2 uses Android package `com.washdesk.carwash.v41` beside v40. CI debug signing may not match the previous APK signature; keep v40, verify v41 cloud data and backup, and do not assume unsynced local-only records migrate.
