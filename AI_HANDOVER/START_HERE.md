@@ -1,3 +1,14 @@
+## CURRENT RELEASE — 2.20.1 WHATSAPP BUSINESS FIX
+
+**Automated release CI passed:** PR #103, workflow run [48381367086](https://github.com/zaid404sec/zaid404sec/actions/runs/48381367086). All four jobs passed: Android APK/native plugin compile, Windows installer, backend type-check and full handover/release packaging. Application source SHA tested: `e3f8c598330c0a51b9c4c60b7797e363a96566ae`.
+
+Android package: `com.washdesk.carwash.v40`, installed alongside v39/older apps. Preserve the old app until same Owner account/cloud data continuity is verified.
+
+**Read [RELEASE_2.20.1_STATUS.md](RELEASE_2.20.1_STATUS.md) and [QUICK_REFERENCE_2.20.1.txt](QUICK_REFERENCE_2.20.1.txt).** The status document records the root cause, custom Android plugin, all user-facing paths, PDF-routing limitation, CI evidence, and actual handset acceptance checklist.
+
+Important: automated CI does not test the Owner's installed WhatsApp Business account or a live customer message. The `jid` PDF routing hint is undocumented and may not preselect first-time chats. Owner must confirm customer, PDF and caption, then press Send.
+
+---
 ## CURRENT APPLICATION CANDIDATE — 2.20.1 WHATSAPP BUSINESS FIX
 
 **Candidate version:** Prime Auto Care / WashDesk 2.20.1, Android package ID `com.washdesk.carwash.v40`.
