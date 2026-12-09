@@ -4,8 +4,8 @@ Reason: Owner's installed 2.20.1 APK could save PDFs but failed to open the PDF 
 VERSION / APP ID
 Version: 2.20.2
 Android package: com.washdesk.carwash.v41 (side-by-side beside existing v40; keeps old app intact).
-PR #104: https://github.com/zaid404sec/zaid404sec/pull/104
-Branch: fix/2.20.2-dedicated-whatsapp-fileprovider
+PR #105: https://github.com/zaid404sec/zaid404sec/pull/105 (safe-install follow-up; pending)
+Branch: fix/2.20.2-v41-safe-side-by-side-install
 
 OWNER'S ERROR
 Both customer outstanding PDF and invoice Share show that PDF is saved in Downloads, but Android fails to open the WhatsApp Business PDF share.
