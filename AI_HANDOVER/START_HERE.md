@@ -1,3 +1,15 @@
+## CURRENT VERIFIED STATUS — 9 DECEMBER 2026
+
+The current version is **Prime Auto Care / WashDesk 2.20.0**, Android package ID com.washdesk.carwash.v39. Pull request [#102](https://github.com/zaid404sec/zaid404sec/pull/102) is merged and [main-branch CI run 48364109514](https://github.com/zaid404sec/zaid404sec/actions/runs/48364109514) passed Android APK, Windows installer, backend type-check and release packaging.
+
+**Read [RELEASE_2.20.0_STATUS.md](RELEASE_2.20.0_STATUS.md) first.** It documents the live payroll changes effective 1 December 2026: Tushar INR 15,000 monthly, Lalo INR 15,000 monthly, Shiv INR 350 daily. Legacy salary values were preserved so November payroll is not rewritten. It also records the debug-signing warning, notification prerequisites and future AI update steps.
+
+Keep older installations until v39 has signed into the existing Owner account and existing cloud records are visible. Do not reset Supabase or create a new workspace. Background/closed-app alerts are not yet configured or verified.
+
+Older sections below are historical; the 2.20.0 status document takes precedence wherever details conflict.
+
+---
+
 ## Latest live status — 21 November 2026
 
 - Current release candidate: Prime Auto Care 2.14.2, Android package `com.washdesk.carwash.v31`.
