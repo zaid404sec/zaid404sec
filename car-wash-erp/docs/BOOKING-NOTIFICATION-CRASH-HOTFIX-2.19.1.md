@@ -11,7 +11,7 @@ The Business Settings test path used Capacitor Local Notifications only. The Boo
 ## Changes in 2.19.1
 
 - Added `src/push-config.js`, defaulting native Firebase push to disabled.
-- Added `scripts/configure-push-build.mjs`. The Android CI build enables native FCM only after parsing the supplied `FIREBASE_GOOGLE_SERVICES_JSON_BASE64` secret and confirming the `com.washdesk.carwash.v38` package.
+- Added `scripts/configure-push-build.mjs`. The Android CI build enables native FCM only after parsing the supplied `FIREBASE_GOOGLE_SERVICES_JSON_BASE64` secret and confirming the `com.washdesk.carwash.v39` package.
 - Guarded `PushNotifications.register()` behind the generated build-time flag.
 - Removed automatic push registration at app startup. FCM registration is attempted only after explicit Bookings notification opt-in and only when the Firebase config was validated for that build.
 - Kept Local Notifications, Business Settings test notifications, active-app booking polling, booking alerts and server-side event/token code.
