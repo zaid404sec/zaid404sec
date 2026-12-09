@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { Camera, CameraDirection } from '@capacitor/camera';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { Script, TextRecognition } from '@capacitor-mlkit/text-recognition';
 
 function normalizePlate(value) {
@@ -27,15 +27,22 @@ async function scan() {
   if (!Capacitor.isNativePlatform()) {
     throw new Error('Automatic plate reading is available in the Android app. On Windows or the website, enter the registration manually.');
   }
-  const photo = await Camera.takePhoto({
+  // Capacitor Camera exposes getPhoto(), not takePhoto(). Prompt allows a
+  // customer/vehicle image to be selected from the camera or photo library.
+  const photo = await Camera.getPhoto({
     quality: 92,
-    cameraDirection: CameraDirection.Rear,
+    source: CameraSource.Prompt,
+    resultType: CameraResultType.Uri,
     correctOrientation: true,
     saveToGallery: false,
+    promptLabelHeader: 'Vehicle number plate',
+    promptLabelPhoto: 'Choose from gallery',
+    promptLabelPicture: 'Take photo',
   });
-  if (!photo?.uri) throw new Error('The camera did not return a readable image. Please try again.');
+  const imagePath = String(photo?.path || '').trim();
+  if (!imagePath) throw new Error('The image was selected but Android did not provide a local file path for text reading. Please choose Take photo or select the original image again.');
   const result = await TextRecognition.processImage({
-    path: photo.uri,
+    path: imagePath,
     script: Script.Latin,
   });
   const text = String(result?.text || '');
