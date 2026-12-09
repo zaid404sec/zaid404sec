@@ -35,7 +35,7 @@ if (!whatsappScript.includes('registerPlugin(WhatsAppBusinessPlugin.class)') ||
     !whatsappPlugin.includes('"jid"')) {
   throw new Error('Explicit Android WhatsApp Business chat/PDF plugin or Android registration is incomplete.');
 }
-const invoicePdfHandoffs = (html.match(/window\\.PrimeAutoCareLinks\\?\\.shareWhatsAppFile/g) || []).length;
+const invoicePdfHandoffs = html.split('window.PrimeAutoCareLinks?.shareWhatsAppFile').length - 1;
 if (!html.includes('void shareInvoice(inv.id)') ||
     invoicePdfHandoffs < 2 ||
     !html.includes('await share(phone,message') ||
