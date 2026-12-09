@@ -1,8 +1,9 @@
 # Prime Auto Care / WashDesk 2.20.1 — AI Handover Status
 
-Status: implementation and CI verification in progress; do not call release complete until the latest workflow passes and an Owner handset tests WhatsApp Business.
+Status: **CI PASSED** on 9 December 2026. Actual WhatsApp Business acceptance on the Owner's physical Android phone is still required.
 
 ## Release identity
+- PR #103: https://github.com/zaid404sec/zaid404sec/pull/103 (fix branch; merge state is recorded by GitHub).
 - Version: 2.20.1
 - Android package: com.washdesk.carwash.v40 (side-by-side installation)
 - Branch: fix/2.20.1-whatsapp-business-native-routing
@@ -32,12 +33,12 @@ The JS bridge in car-wash-erp/src/native-links.js now calls the dedicated WhatsA
 ## Important WhatsApp limitation
 Click-to-Chat provides a direct chat route for text messages. PDF attachment handoff uses an undocumented WhatsApp Android `jid` extra to preselect an existing conversation. WhatsApp may ignore the hint when no existing conversation exists and show its recipient picker. This cannot be guaranteed for first-ever chats via a public WhatsApp interface. The owner must verify the target and press Send. No automatic sending is implemented.
 
-## Validation and release gate
-- Updated validator covers the native WhatsApp bridge, file provider, invoice creation/repeat-share and outstanding paths.
-- Android CI generates the native plugin after Capacitor sync and must compile the generated Android project.
-- Windows build, backend type-check, source ZIP, handover ZIP and release package must all pass in the latest workflow run.
-- Use only artifacts produced by the latest successful run whose SHA matches the current PR head/merged application commit.
-- Device acceptance required: new invoice, re-share, outstanding PDF, CRM reminder, CRM follow-up and payment confirmation from an Android device with WhatsApp Business signed in as +91 77779 70261.
+## Validation and release gate — automated checks passed
+- Latest verified PR workflow: run 48381367086 — https://github.com/zaid404sec/zaid404sec/actions/runs/48381367086.
+- Workflow source SHA: `e3f8c598330c0a51b9c4c60b7797e363a96566ae` (PR #103 head before the final handover-only doc update).
+- All four jobs passed: Android APK (including generated native plugin compilation), Windows installer, Google Reviews/Booking Edge Function type-check, and source/complete AI handover/full-release packaging.
+- Artifacts are from this exact successful run. Do not substitute older 2.20.0 artifacts.
+- Owner handset acceptance is still required: new invoice, repeat invoice share, outstanding PDF, CRM reminder, CRM follow-up and payment confirmation on the actual Android device with WhatsApp Business signed in as +91 77779 70261. Verify the exact customer's saved number, attached PDF and caption; press Send only for an explicitly consenting test contact.
 
 ## Previous live payroll changes retained
 Effective 1 December 2026: Tushar INR 15,000 monthly; Lalo INR 15,000 monthly; Shiv INR 350 daily. Old base salary fields remain unchanged so November 2026 payroll continues using prior terms. Values were stored in the existing Owner snapshot and read-back verified.
