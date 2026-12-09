@@ -17,6 +17,8 @@ if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filte
 console.log('PASS: historical dashboard and staff/month advance summary');
 if (!html.includes('data-page="crm"') || !html.includes('CRM & follow-ups') || !html.includes('function crmAiDraft(') || !html.includes("googleAiRun('crm-follow-up'") || !html.includes('staff-payroll-mobile') || !html.includes('This month advance') || !html.includes('previousAdvanceBalance')) throw new Error('CRM, responsive payroll or separate carry-forward balances are missing.');
 console.log('PASS: CRM pipeline, mobile payroll cards and period-separated advance balances');
+if(!html.includes('.staff-payroll-mobile{display:none')||!html.includes('.staff-payroll-desktop{display:none!important}')||!html.includes('.staff-payroll-mobile{display:grid}'))throw new Error('Mobile payroll must hide the wide table and display readable staff cards.');
+console.log('PASS: mobile payroll cards replace the wide table on phone screens');
 if (!html.includes("data-action=\"dashboard-refresh\"") ||
     !html.includes("pendingRemotePayload=remote") ||
     !html.includes("return {__cloudSyncDeferred:true};")) {
