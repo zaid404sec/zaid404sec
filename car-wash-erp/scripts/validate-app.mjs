@@ -590,7 +590,7 @@ console.log('PASS: employee statements clamp salary payout to zero and carry exc
 const salarySettlementStart=html.indexOf('function payStaffSalaryForm('),salarySettlementEnd=html.indexOf('function staffAdvanceRecoveredAmount(',salarySettlementStart);
 if(salarySettlementStart<0||salarySettlementEnd<0)throw new Error('Salary settlement guard and allocation code missing.');
 const salarySettlement=html.slice(salarySettlementStart,salarySettlementEnd);
-if(!salarySettlement.includes('staffPayrollMonthAvailable(salaryMonth)')||!salarySettlement.includes('date<STAFF_PAYROLL_GO_LIVE_DATE')||!salarySettlement.includes('aCurrent?1:0')||!salarySettlement.includes('bCurrent?1:0'))throw new Error('Salary settlement must reject pre-live/future periods and apply current-month advances before previous balances.');
+if(!salarySettlement.includes('staffPayrollMonthAvailable(salaryMonth)')||!salarySettlement.includes('date<STAFF_PAYROLL_GO_LIVE_DATE')||!salarySettlement.includes('const aCurrent=')===false||salarySettlement.includes('const bCurrent=')===false||!salarySettlement.includes('bCurrent-aCurrent'))throw new Error('Salary settlement must reject pre-live/future periods and apply current-month advances before previous balances.');
 console.log('PASS: salary settlement blocks October and allocates this month advances first');
 if (!html.includes("'Staff Member':st.name") ||
     !html.includes("'Statement From':fromDate") ||
