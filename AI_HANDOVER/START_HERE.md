@@ -1,29 +1,16 @@
-## CURRENT RELEASE — 2.20.1 WHATSAPP BUSINESS FIX
+## CURRENT HOTFIX — 2.20.2 WHATSAPP PDF HANDOFF
 
-**Status:** merged into `main`; post-merge CI passed on 9 December 2026.
+Owner supplied a screenshot and a 36-second recording showing that 2.20.1 saves invoice/outstanding PDFs, but fails when opening the WhatsApp Business PDF share.
 
-- Pull request #103: https://github.com/zaid404sec/zaid404sec/pull/103
-- Main commit: `048c6a7b0bac5b804c2ec459e5e608d6b52a9bbf`
-- Successful workflow: [48382324963, attempt 2](https://github.com/zaid404sec/zaid404sec/actions/runs/48382324963)
-- All four jobs passed: Android APK/native plugin compile, Windows EXE installer, backend type-check, full source/handover/release packaging.
-- Android package ID: `com.washdesk.carwash.v40`; install beside v39/older app versions.
+**PR #104:** https://github.com/zaid404sec/zaid404sec/pull/104
+**Version:** 2.20.2. Android package ID remains `com.washdesk.carwash.v40`, so it updates the installed 2.20.1 v40 app in place.
 
-**Read these first:** [QUICK_REFERENCE_2.20.1.txt](QUICK_REFERENCE_2.20.1.txt) for the concise AI context and [RELEASE_2.20.1_STATUS.md](RELEASE_2.20.1_STATUS.md) for technical details, root cause, affected buttons, verification evidence and the Owner handset acceptance checklist.
+**Likely cause corrected:** reuse of the generic `androidx.core.content.FileProvider` class for a second provider authority can collide with Capacitor file/camera plugin provider declarations. 2.20.2 uses an isolated `PrimeAutoCareWhatsAppFileProvider` subclass and a dedicated `.primeautocare.whatsapp.fileprovider` authority. The old error handler had hidden the exception's actual stage; the new native handler logs/returns stage + cause.
 
-### WhatsApp Business actions
+Read [RELEASE_2.20.2_STATUS.md](RELEASE_2.20.2_STATUS.md) and [QUICK_REFERENCE_2.20.2.txt](QUICK_REFERENCE_2.20.2.txt) before changing anything.
 
-- Owner sender account: +91 77779 70261, signed into WhatsApp Business (`com.whatsapp.w4b`).
-- Recipient: customer's saved number.
-- New invoice, invoice repeat-share, outstanding PDF, CRM reminders/follow-ups and payment confirmations are wired through the native WhatsApp Business plugin.
-- Text uses explicit Click-to-Chat. PDF uses Android ACTION_SEND/FileProvider and an undocumented WhatsApp `jid` hint; WhatsApp may ignore this hint for a first-ever chat. Owner checks and presses Send.
+CI build and the Owner's physical Android test are both required. Test customer outstanding PDF, invoice new/share/re-share, CRM message/reminder and payment confirmation. If PDF still fails, capture the stage-specific toast plus logcat tag `PACWhatsAppShare`. Do not reset Supabase or clear application data.
 
-### Device acceptance still required
+---
 
-Automated CI builds passed, but the Owner's actual Android handset has not been physically acceptance-tested. Keep the old app, install v40 side-by-side, verify existing cloud records and test all six WhatsApp entry paths with a consenting test customer. Do not reset Supabase or create a new workspace.
-
-### Previous stable 2.20.0 baseline
-
-- December payroll remains: Tushar INR 15,000 monthly; Lalo INR 15,000 monthly; Shiv INR 350 daily from 1 December 2026. November base rates are preserved.
-- Production website and booking page are live: https://prime-auto-care-sigma.vercel.app/ and https://prime-auto-care-sigma.vercel.app/booking/.
-
-Historical notes follow; the release status and quick reference above supersede earlier version/status details wherever they conflict.
+Historical 2.20.1 and earlier notes follow. Newer release/status documents supersede historical notes.
