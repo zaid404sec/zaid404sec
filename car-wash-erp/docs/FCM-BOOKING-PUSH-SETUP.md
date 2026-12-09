@@ -1,4 +1,4 @@
-# Prime Auto Care 2.19.1 — Android booking push setup
+# Prime Auto Care 2.20.0 — Android booking push setup
 
 This release adds the Capacitor Push Notifications client and a server-side Firebase Cloud Messaging (FCM) HTTP v1 sender. Existing in-app notifications, Supabase Realtime, polling and local-notification fallback remain in place.
 
@@ -39,3 +39,7 @@ Do not paste either Firebase file or any secret into chat, source control, the A
 - Without the Firebase Android configuration secret at build time, the app does not invoke native FCM registration. Local/in-app notification fallbacks remain available, but remote push to a backgrounded/closed Android app is not active. The server service-account secret is also required for server-side delivery.
 - This release does not add Windows background Web Push. Existing browser/Electron desktop notifications continue to depend on the manager app running and notification permission being enabled.
 - Android production signing credentials were not supplied. The v38 APK is a side-by-side build; it does not overwrite the existing v37/v35 install.
+
+
+## 2.20.0 status reminder
+The FCM registration gate and server sender remain conditional on the Firebase secrets above. No Firebase credentials are included in this repository or release ZIP. The 2.20.0 build must not be represented as delivering closed-app alerts until the Firebase secrets are configured and the target Android device passes the acceptance test.
