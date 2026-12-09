@@ -1,4 +1,32 @@
-# WashDesk 2.17.0 — Prime Auto Care (9 December 2026)
+# Prime Auto Care / WashDesk 2.19.2 (9 December 2026)\n\n# Prime Auto Care / WashDesk 2.19.2 — Windows Owner access recovery
+
+## Why this update exists
+The Windows installer already contains the complete business-manager interface. When Windows is signed in as a Staff / Member device, the secure role navigation intentionally shows Bookings only. The Bookings screen exposed a device-pairing selector but did not provide a direct route to the existing registered Owner sign-in form, which is located in Business Settings that Members cannot open. This made a valid Owner laptop appear to be a Booking-only application.
+
+## Changes
+- Add a direct **Sign in as Owner** action on Bookings for sessions that are not currently Owner sessions.
+- Open the existing registered Owner email/password sign-in flow from that action.
+- Reuse Supabase Auth and the existing server-side workspace role check. The session is accepted only when the existing account is verified as the workspace Owner.
+- After successful Owner authentication, restore the existing shared cloud workspace and open the full Dashboard/navigation.
+- Keep Staff / Member accounts restricted to Bookings. PAC Owner Code remains limited to booking-device access and cannot promote a device or grant business-management permissions.
+- Detect Electron desktop and preselect **Windows Laptop / Laptop** in the device pairing panel; Android defaults remain mobile-oriented.
+- Replace the obsolete “Offline-first starter edition” sidebar label with accurate Prime Auto Care Business Manager wording.
+- Advance service-worker cache to v44 so older cached app shells are not reused.
+- No database schema, user role, Owner password, customer record, booking, invoice, payment, payroll, stock, or business data is reset or rewritten.
+
+## Owner laptop recovery
+1. Open Prime Auto Care on Windows.
+2. Open Bookings and select **Sign in as Owner**.
+3. Sign in with the existing registered Owner email and its current Supabase password.
+4. Wait for cloud data restoration; the app should open Dashboard with the complete business navigation.
+5. Staff / Member devices must continue using the PAC Owner Code only for explicitly permitted booking access.
+
+## Release and acceptance boundary
+Automated syntax, source regression, Android APK, Windows EXE, backend checks, and package CI must pass. A CI build does not replace testing on the actual Android phone and Windows laptop. Verify Owner login, module access, invoice calculations, existing shared data, synchronization, and staff restrictions on both platforms before treating the release as physically accepted.
+
+## Signing and SSH safety
+The original production Android signing keystore and private SSH key are not part of this repository handover. Do not put a private SSH key, Supabase service-role key, Firebase private key, or Owner password in source, APK, EXE, artifacts, or ZIP files. Use the GitHub connection or a locally held SSH private key; only a public SSH key may be registered with GitHub.
+\n---\n\n# WashDesk 2.17.0 — Prime Auto Care (9 December 2026)
 
 ## 2.17.0 update scope
 
