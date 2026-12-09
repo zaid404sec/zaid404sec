@@ -1,12 +1,33 @@
-## CURRENT VERIFIED STATUS — 9 DECEMBER 2026
+## CURRENT RELEASE — 2.20.1 WHATSAPP BUSINESS FIX
 
-The current version is **Prime Auto Care / WashDesk 2.20.0**, Android package ID com.washdesk.carwash.v39. Pull request [#102](https://github.com/zaid404sec/zaid404sec/pull/102) is merged and [main-branch CI run 48364109514](https://github.com/zaid404sec/zaid404sec/actions/runs/48364109514) passed Android APK, Windows installer, backend type-check and release packaging.
+**Automated release CI passed:** PR #103, workflow run [48381367086](https://github.com/zaid404sec/zaid404sec/actions/runs/48381367086). All four jobs passed: Android APK/native plugin compile, Windows installer, backend type-check and full handover/release packaging. Application source SHA tested: `e3f8c598330c0a51b9c4c60b7797e363a96566ae`.
 
-**Read [RELEASE_2.20.0_STATUS.md](RELEASE_2.20.0_STATUS.md) first.** It documents the live payroll changes effective 1 December 2026: Tushar INR 15,000 monthly, Lalo INR 15,000 monthly, Shiv INR 350 daily. Legacy salary values were preserved so November payroll is not rewritten. It also records the debug-signing warning, notification prerequisites and future AI update steps.
+Android package: `com.washdesk.carwash.v40`, installed alongside v39/older apps. Preserve the old app until same Owner account/cloud data continuity is verified.
 
-Keep older installations until v39 has signed into the existing Owner account and existing cloud records are visible. Do not reset Supabase or create a new workspace. Background/closed-app alerts are not yet configured or verified.
+**Read [RELEASE_2.20.1_STATUS.md](RELEASE_2.20.1_STATUS.md) and [QUICK_REFERENCE_2.20.1.txt](QUICK_REFERENCE_2.20.1.txt).** The status document records the root cause, custom Android plugin, all user-facing paths, PDF-routing limitation, CI evidence, and actual handset acceptance checklist.
 
-Older sections below are historical; the 2.20.0 status document takes precedence wherever details conflict.
+Important: automated CI does not test the Owner's installed WhatsApp Business account or a live customer message. The `jid` PDF routing hint is undocumented and may not preselect first-time chats. Owner must confirm customer, PDF and caption, then press Send.
+
+---
+## CURRENT APPLICATION CANDIDATE — 2.20.1 WHATSAPP BUSINESS FIX
+
+**Candidate version:** Prime Auto Care / WashDesk 2.20.1, Android package ID `com.washdesk.carwash.v40`.
+
+PR #103: https://github.com/zaid404sec/zaid404sec/pull/103
+
+**Read [RELEASE_2.20.1_STATUS.md](RELEASE_2.20.1_STATUS.md) first.** It records the old Capacitor `intent://` handoff defect, new explicit Android WhatsAppBusiness plugin, invoice submit/repeat share, outstanding PDF, CRM and payment wiring, test limits and install safety.
+
+CI and Owner handset tests are required before this candidate is called complete. The candidate installs beside v39. Keep prior working apps and all cloud business data.
+
+### Previous stable 2.20.0 baseline
+
+- PR #102 is merged; its application CI passed.
+- December payroll changes remain active: Tushar INR 15,000/month, Lalo INR 15,000/month, Shiv INR 350/day from 1 December 2026. November historical base values are retained.
+- Production website: https://prime-auto-care-sigma.vercel.app/ (2.20.0 planner/booking update verified).
+
+### WhatsApp design constraint
+
+Text messages open Click-to-Chat for the saved customer number in WhatsApp Business. PDF handoff uses Android ACTION_SEND with a FileProvider URI and a WhatsApp `jid` hint; that hint is undocumented and may be ignored for a first-time conversation. The owner must verify recipient and press Send. Do not promise silent delivery or universal first-chat PDF preselection.
 
 ---
 

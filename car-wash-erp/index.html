@@ -2265,7 +2265,7 @@ async function loadBookingCenter(force=false){
         db.vehicles.push({id:id(),customerId:custId,number,type:vehicleType,make:vehicleName,vehicleName,freeServiceEnabled:true,createdAt:Date.now(),updatedAt:Date.now()});
       }else if(selectedVehicle&&vehicleName){selectedVehicle.vehicleName=vehicleName;selectedVehicle.make=vehicleName;selectedVehicle.updatedAt=Date.now()}
       if(!save()){restoreDatabase(dbBefore);throw new Error('The invoice could not be saved locally. No inventory or invoice changes were kept. Please free storage space and retry.')}
-      billLines=[];setPage('invoices');openInvoice(inv.id);if(loyaltyFreeService)notify('Complimentary 5th visit applied for '+(vehicleName||number)+'.');else if(selectedVehicle&&loyaltyEnabled&&(visitsBefore+1)%5===4)notify('This is visit 4 for this vehicle. The next visit will be complimentary.');if(custId&&cust?.phone){notify('Invoice saved. Opening the customer WhatsApp chat…');openInvoiceCustomerChat(inv.id)}else{notify(custId?'Invoice saved. Add the customer mobile number to open the direct WhatsApp chat.':'Invoice saved. Use Share PDF / WhatsApp when you are ready to share it.')}
+      billLines=[];setPage('invoices');openInvoice(inv.id);if(loyaltyFreeService)notify('Complimentary 5th visit applied for '+(vehicleName||number)+'.');else if(selectedVehicle&&loyaltyEnabled&&(visitsBefore+1)%5===4)notify('This is visit 4 for this vehicle. The next visit will be complimentary.');if(custId&&cust?.phone){notify('Invoice saved. Preparing its PDF and customer message for WhatsApp Business…');void shareInvoice(inv.id)}else{notify(custId?'Invoice saved. Add a valid customer mobile number to share the bill.':'Invoice saved. Add the customer first, then use Share PDF / WhatsApp.')}
     }catch(error){
       console.error('Invoice save failed:',error);
       notify(error?.message||'The invoice could not be saved. Check the data and retry.');
@@ -2715,22 +2715,29 @@ async function loadBookingCenter(force=false){
   }
   function invoiceWhatsAppMessage(invoice,customer){const name=String(customer?.name||invoiceCustomerName(invoice)||'Customer'),vehicle=[invoice.vehicleName||'',invoice.vehicleNumber||''].filter(Boolean).join(' ');return 'Hello '+name+', thank you for visiting '+(invoice.businessSnapshot?.name||db.business.name||'Prime Auto Care')+'. Your bill '+invoice.number+' dated '+invoice.date+' is ready. Total: '+INR(invoice.grandTotal)+'. Paid: '+INR(paid(invoice))+'. Balance: '+INR(invoiceDue(invoice))+'. Vehicle: '+(vehicle||'—')+'. Thank you!';}
   function openInvoiceCustomerChat(invId){
-    const i=db.invoices.find(x=>x.id===invId);if(!i)return;
-    const customer=db.customers.find(c=>c.id===i.customerId);
-    if(!offerPhone(customer?.phone||'')){notify('This customer does not have a valid mobile number. Add it to the customer record first.');return}
-    const message=invoiceWhatsAppMessage(i,customer),launcher=window.PrimeAutoCareLinks?.openWhatsApp;
-    if(typeof launcher!=='function'){notify('WhatsApp opener is not ready. Use the Share bill button.');return}
-    try{const result=launcher(customer.phone,message);if(result&&typeof result.then==='function')result.then(()=>notify('WhatsApp opened. Check the message and press Send.')).catch(error=>notify(error?.message||'Could not open WhatsApp.'));else notify('WhatsApp opened. Check the message and press Send.')}catch(error){notify(error?.message||'Could not open WhatsApp.')}
+    // All invoice WhatsApp entry points use the PDF + caption workflow, including repeat shares.
+    void shareInvoice(invId);
   }
   async function shareInvoice(invId){
-    const i=db.invoices.find(x=>x.id===invId);if(!i)return;const customer=db.customers.find(c=>c.id===i.customerId),customerName=invoiceCustomerName(i),phone=String(customer?.phone||'').trim();
-    if(!offerPhone(phone)){notify('Add a valid customer mobile number to open WhatsApp Business for this invoice.');return}
-    const message=invoiceWhatsAppMessage(i,customer)+' The PDF invoice has been saved in Downloads. Please find it attached.';
-    try{notify('Preparing invoice PDF…');const blob=await makePdfBlob(i),dataUrl=await blobAsDataUrl(blob),filename=invoicePdfName(i);
-      if(window.WashDeskFileSharer?.save){await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:dataUrl,android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Invoices'}});}else downloadInvoiceBlob(blob,filename);
-      const open=window.PrimeAutoCareLinks?.openWhatsApp;if(typeof open!=='function')throw new Error('WhatsApp Business opener is unavailable. The PDF has been saved.');
-      await open(phone,message);notify('Invoice PDF saved. WhatsApp Business opened for '+customerName+' ('+phone+'). Attach the PDF from Downloads and press Send.');
-    }catch(err){if(err?.name==='AbortError'||err?.message==='USER_CANCELLED')return;console.error('Share invoice failed:',err);notify(err?.message||'Could not prepare the invoice or open WhatsApp Business.');}
+    const i=db.invoices.find(x=>x.id===invId);if(!i)return;
+    const customer=db.customers.find(c=>c.id===i.customerId),customerName=invoiceCustomerName(i),phone=String(customer?.phone||'').trim();
+    if(!offerPhone(phone)){notify('Add a valid customer mobile number before sharing this invoice.');return}
+    const message=invoiceWhatsAppMessage(i,customer);
+    try{
+      notify('Preparing invoice PDF and customer message…');
+      const blob=await makePdfBlob(i),dataUrl=await blobAsDataUrl(blob),filename=invoicePdfName(i);
+      if(window.WashDeskFileSharer?.save){
+        await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:dataUrl,android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Invoices'}});
+      }else downloadInvoiceBlob(blob,filename);
+      const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
+      if(typeof share!=='function')throw new Error('The WhatsApp Business PDF sharing bridge is not available. The PDF was saved to Downloads.');
+      await share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
+      notify('Invoice PDF and message opened in WhatsApp Business for '+customerName+' ('+phone+'). Review the customer chat and press Send.');
+    }catch(err){
+      if(err?.name==='AbortError'||err?.message==='USER_CANCELLED')return;
+      console.error('Share invoice failed:',err);
+      notify(err?.message||'Could not open the invoice in WhatsApp Business. The PDF copy remains saved in Downloads.');
+    }
   }
   function printInvoice(invId){const i=db.invoices.find(x=>x.id===invId);if(!i)return;const root=document.getElementById('print-root');root.classList.remove('hide');root.innerHTML=`<div class="print-page">${invoiceHTML(i)}</div>`;window.print();setTimeout(()=>{root.classList.add('hide');root.innerHTML=''},500)}
   function showCustomer(cid){const c=db.customers.find(x=>x.id===cid);if(!c)return;const veh=db.vehicles.filter(v=>v.customerId===cid);const inv=db.invoices.filter(i=>!i.cancelled&&i.customerId===cid).sort((a,b)=>b.createdAt-a.createdAt);openModal(c.name,`<p class="muted" style="font-size:12px">${esc(c.phone||'No phone')} · ${esc(c.city||'')}</p><div class="grid stats" style="grid-template-columns:repeat(2,1fr)">${stat('Total visits',inv.length,'🚗','')}${stat('Outstanding',INR(sum(inv,invoiceDue)),'₹','')}</div><div class='actions' style='margin:12px 0'><button class='btn primary' data-customer-outstanding='${cid}'>Share outstanding bills on WhatsApp</button><button class='btn' data-customer-sms='${cid}' ${c.smsServiceOptIn?'':'disabled'}>Send visit thank-you SMS</button><button class='btn' data-invite-group='${cid}' ${(c.waOptIn||c.waServiceOptIn)&&db.business.whatsappGroupInviteLink?'':'disabled'}>Invite to Prime Auto Care Group</button></div><div class='card' style='margin:12px 0;padding:12px'><b>Communication permissions</b><p class='help'>Change these only after the customer agrees to receive the relevant messages.</p><div class='actions'><button class='btn small' data-consent-toggle-customer='${cid}' data-consent-field='waOptIn'>WhatsApp group/offers: ${c.waOptIn?'Allowed':'Not allowed'}</button><button class='btn small' data-consent-toggle-customer='${cid}' data-consent-field='waServiceOptIn'>WhatsApp service: ${c.waServiceOptIn?'Allowed':'Not allowed'}</button><button class='btn small' data-consent-toggle-customer='${cid}' data-consent-field='smsServiceOptIn'>SMS service: ${c.smsServiceOptIn?'Allowed':'Not allowed'}</button></div></div><div class="card-head"><h3>Vehicles</h3><button class="btn small" data-action="add-vehicle" data-customer-id="${cid}">＋ Add vehicle</button></div>${veh.length?veh.map(v=>{const visits=vehicleVisitCount(v.id,cid,v.number),enabled=v.freeServiceEnabled!==false;return `<div class="stock-alert"><span><b>${esc(v.number)}</b> · ${esc(v.type)}</span><span class="muted">${esc(v.vehicleName||v.make||'')}</span><button class="btn small" data-toggle-vehicle-loyalty="${esc(v.id)}" data-customer-id="${esc(cid)}">4+1 offer: ${enabled?'ON':'OFF'} · ${visits} visit(s)</button></div>`}).join(''):empty('No vehicles linked','Add the customer vehicle registration numbers.')}<div style="height:12px"></div><div class="card-head"><h3>Invoice history</h3></div>${inv.length?`<div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Amount</th><th></th></tr></thead><tbody>${inv.map(i=>`<tr><td>${esc(i.number)}</td><td>${esc(i.date)}</td><td>${INR(i.grandTotal)}</td><td><button class="btn small" data-invoice="${i.id}">View</button></td></tr>`).join('')}</tbody></table></div>`:empty('No invoices','Invoices for this customer will appear here.')}`)}
@@ -2752,8 +2759,11 @@ async function loadBookingCenter(force=false){
       {text:'Opp Narmawala Cottage, Fulwadi Bharimata Cozway Road, Surat, Gujarat 395004, India',fontSize:8,color:'#7c8795',alignment:'center',margin:[0,24,0,0]}
     ]};
     try{const pdfMake=window.pdfMake;if(!pdfMake?.createPdf||!window.__primeAutoCarePdfFontsReady)throw new Error('The PDF engine is not ready. Reopen the app and try again.');const blob=await new Promise((resolve,reject)=>{try{pdfMake.createPdf(doc).getBlob(resolve)}catch(error){reject(error)}});const safe=String(c.name||'Customer').replace(/[^A-Za-z0-9_-]+/g,'-'),filename='Prime-Auto-Care-Outstanding-'+safe+'-'+today()+'.pdf';
-      if(window.WashDeskFileSharer?.save){await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:await blobAsDataUrl(blob),android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Customer Statements'}});}else downloadBlob(blob,filename);
-      const openWhatsApp=window.PrimeAutoCareLinks?.openWhatsApp;if(typeof openWhatsApp!=='function')throw new Error('WhatsApp Business opener is unavailable. The PDF has been saved.');await openWhatsApp(c.phone,message);notify('Outstanding PDF saved. WhatsApp Business opened for '+c.name+' ('+c.phone+'). Attach the PDF from Downloads and press Send.');
+      const dataUrl=await blobAsDataUrl(blob);
+      if(window.WashDeskFileSharer?.save){await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:dataUrl,android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Customer Statements'}});}else downloadBlob(blob,filename);
+      const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;if(typeof share!=='function')throw new Error('WhatsApp Business PDF sharing bridge is unavailable. The PDF was saved.');
+      await share(c.phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
+      notify('Outstanding PDF and message opened in WhatsApp Business for '+c.name+' ('+c.phone+'). Review and press Send.');
     }catch(error){console.error('Customer outstanding PDF:',error);notify(error?.message||'Outstanding statement could not be shared.');}
   }
   function addCustomerForm(){

@@ -1,0 +1,50 @@
+PRIME AUTO CARE / WASHDESK — AI QUICK REFERENCE 2.20.1
+Verified automated CI: 9 December 2026
+
+REPOSITORY
+https://github.com/zaid404sec/zaid404sec
+PR #103: https://github.com/zaid404sec/zaid404sec/pull/103
+Workflow: https://github.com/zaid404sec/zaid404sec/actions/runs/48381367086
+Tested application source SHA: e3f8c598330c0a51b9c4c60b7797e363a96566ae
+Status: Android APK, Windows EXE, backend check, source ZIP, AI handover ZIP and full release package all passed CI.
+
+VERSION / APP ID
+Version 2.20.1
+Android package ID: com.washdesk.carwash.v40 (side-by-side install)
+WhatsApp Business package: com.whatsapp.w4b
+Owner sender account: +91 77779 70261
+Recipient: the customer's saved phone number, not the owner's number.
+
+WHATSAPP ROOT CAUSE
+Previous code sent an intent:// Android Intent URI to Capacitor AppLauncher.openUrl() and ignored its completed:false response. This could report apparent success without WhatsApp Business opening.
+
+FIX
+Dedicated Java Capacitor plugin: car-wash-erp/android-native/WhatsAppBusinessPlugin.java.
+Build registration script: car-wash-erp/scripts/configure-android-whatsapp.mjs.
+JS bridge: car-wash-erp/src/native-links.js.
+Invoice submit: saves bill, builds PDF, opens WhatsApp Business via PDF + caption bridge.
+Invoice repeat-share: same shareInvoice() PDF + caption path.
+Customer outstanding: creates statement PDF and opens same customer's WhatsApp Business PDF share.
+CRM reminder/follow-up and payment confirmation: direct customer WhatsApp Business chat with prepared text.
+
+PDF ROUTING LIMIT
+PDF share uses Android ACTION_SEND, FileProvider content URI, EXTRA_STREAM, EXTRA_TEXT caption and WhatsApp's undocumented `jid` hint to preselect the customer conversation. WhatsApp may ignore the hint for a first-time conversation; no public WhatsApp API guarantees attachment preselection for every arbitrary number. Owner verifies recipient and sends manually. No silent auto-send.
+
+OWNER TEST REQUIRED
+1. Keep old app installed; install v40 APK alongside it.
+2. Open existing Owner account and verify existing cloud records. Do not reset Supabase or create a new workspace.
+3. Ensure WhatsApp Business is installed and signed in with +91 77779 70261.
+4. Save a new test invoice. Confirm exact customer's chat, PDF attachment and invoice caption.
+5. Re-share same invoice; confirm the same result.
+6. Customers > View > Share outstanding; confirm correct customer, PDF and caption.
+7. CRM reminder and CRM follow-up; confirm customer-specific text drafts.
+8. Record a test payment; confirm correct customer's payment message.
+9. Send only to a consenting test customer.
+
+DATA SAFETY
+December payroll history effective 2026-12 remains: Tushar INR 15,000 monthly; Lalo INR 15,000 monthly; Shiv INR 350 daily. November base rates unchanged. Preserve customers, vehicles, invoices, payments, expenses, stock, staff, attendance, advances, bookings and workspace records.
+
+SECURITY
+CI APK is debug-signed unless a protected production signing key is configured. Original production keystore was not provided and is not included. SHA-256 is an integrity fingerprint, not a private signing key. Never store owner passwords, pairing codes, Supabase service-role key, GitHub tokens, Firebase/Meta secrets, OAuth credentials or private keystore files in the handover.
+
+Read AI_HANDOVER/RELEASE_2.20.1_STATUS.md for detailed implementation and test notes.
