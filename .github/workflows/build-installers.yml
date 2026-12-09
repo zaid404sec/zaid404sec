@@ -124,6 +124,18 @@ jobs:
           python scripts/generate-brand-assets.py
       - name: Install Capacitor without desktop-only development dependencies
         run: npm install --omit=dev --no-save esbuild@^0.25.0 @capacitor/core@^8 @capacitor/cli@^8 @capacitor/android@^8
+      - name: Set the Android FCM capability flag before bundling
+        if: runner.os == 'Linux'
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$FIREBASE_GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s\n' 'export const FCM_ANDROID_CONFIGURED = true;' > src/push-config.js
+            echo "FCM registration enabled for this Android build."
+          else
+            printf '%s\n' 'export const FCM_ANDROID_CONFIGURED = false;' > src/push-config.js
+            echo "::warning::Firebase config is absent; native FCM registration is disabled to protect app startup. Local notifications remain enabled."
+          fi
       - name: Prepare local PDF, reports and cloud assets
         run: npm run prepare:assets
       - name: Validate app syntax and business calculations

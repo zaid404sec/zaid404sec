@@ -100,6 +100,13 @@ const bookingApiSource = await readFile(new URL('../supabase/functions/booking-a
 const pushClientSource = await readFile(new URL('../src/local-notifications.js', import.meta.url), 'utf8');
 const pushBookingsSource = await readFile(new URL('../src/bookings.js', import.meta.url), 'utf8');
 const bookingPushMigration = await readFile(new URL('../supabase/migrations/20261209180000_booking_push_tokens.sql', import.meta.url), 'utf8');
+const pushConfigSource = await readFile(new URL('../src/push-config.js', import.meta.url), 'utf8');
+if (!pushConfigSource.includes('FCM_ANDROID_CONFIGURED = false') ||
+    !pushClientSource.includes("if (!FCM_ANDROID_CONFIGURED)") ||
+    !pushClientSource.includes("if (FCM_ANDROID_CONFIGURED && Capacitor.isNativePlatform())")) {
+  throw new Error('Unconfigured Android builds must never invoke native Firebase registration at startup or after notification permission is granted.');
+}
+console.log('PASS: Android startup is protected when Firebase FCM credentials are not configured');
 if (!packageJson.dependencies['@capacitor/push-notifications'] ||
     !pushClientSource.includes('PushNotifications.register()') ||
     !pushClientSource.includes('prime-auto-care-push-token') ||
