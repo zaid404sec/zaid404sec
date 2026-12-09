@@ -12,7 +12,7 @@ Base release: 2.18.0, commit `81c1872a4bfede69198ef0bf8d7170e0e933f70a`.
 - Capacitor Push Notifications token registration and foreground/deep-link event hooks added. Tokens are sent to the booking API only after the existing cloud workspace session is available.
 - Booking API can send FCM HTTP v1 notification messages to the verified workspace Owner and active, authorised booking-alert devices for new, confirmed, rejected and cancelled booking events.
 - Revoking booking-device access also revokes that user's active push tokens. Push receipt itself never changes booking status or decision permissions.
-- New token registry is additive and server-only: `pac_booking_push_tokens`, with RLS enabled and browser/anonymous grants revoked. The migration was applied to the existing Supabase project on 09 December 2026. Existing business, booking, payroll and invoice data were not reset or rewritten.
+- New token registry is additive and server-only: `pac_booking_push_tokens`, with RLS enabled, browser/anonymous grants revoked and an `auth_user_id` foreign-key index. The migration and index were applied to the existing Supabase project on 09 December 2026. Existing business, booking, payroll and invoice data were not reset or rewritten.
 - Offline CRM drafts now use saved customer/invoice facts and deterministic built-in language rules when remote AI is unavailable. The app does not bundle or claim to run a local large language model. Messages remain drafts; a person reviews and sends.
 - Offline shell cache advanced to v42. Validation assertions cover the booking animation, push registration, server-only token storage and offline CRM behaviour.
 
