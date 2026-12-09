@@ -395,7 +395,13 @@ async function sendBookingPushNotifications(admin: any, workspaceId: string, eve
   const { data: devices, error: devicesError } = await admin.from('pac_booking_devices')
     .select('auth_user_id').eq('workspace_id', workspaceId).eq('status', 'active');
   if (devicesError) throw new Error('Authorised push devices could not be loaded.');
-  const allowedUsers = [...new Set((devices || []).map((item: any) => String(item.auth_user_id || '')).filter(Boolean))];
+  const { data: workspace, error: workspaceError } = await admin.from('washdesk_workspaces')
+    .select('owner_auth_user_id').eq('id', workspaceId).maybeSingle();
+  if (workspaceError) throw new Error('Workspace Owner identity could not be verified for push delivery.');
+  const allowedUsers = [...new Set([
+    String(workspace?.owner_auth_user_id || ''),
+    ...(devices || []).map((item: any) => String(item.auth_user_id || ''))
+  ].filter(Boolean))];
   if (!allowedUsers.length) return { configured: true, sent: 0 };
   const { data: registrations, error: tokensError } = await admin.from('pac_booking_push_tokens')
     .select('id,auth_user_id,token').eq('workspace_id', workspaceId).is('revoked_at', null).in('auth_user_id', allowedUsers).limit(25);
