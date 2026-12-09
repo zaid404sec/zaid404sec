@@ -1,5 +1,22 @@
 # Current release — 09 December 2026
 
+Prime Auto Care / WashDesk **2.19.1** is the current merged hotfix release.
+
+- Source repository: `zaid404sec/zaid404sec`, branch `main`.
+- Hotfix PR: [#100](https://github.com/zaid404sec/zaid404sec/pull/100) (merged).
+- Merge commit: `54763fe8a74d4d9b532ac681e86b3f67eae90a46`.
+- PR verification run: [GitHub Actions run #551 — successful](https://github.com/zaid404sec/zaid404sec/actions/runs/48294575079). Android APK, Windows EXE, backend type-check, source archive, complete handover and full release packaging all passed.
+- Android application ID remains `com.washdesk.carwash.v38`; 2.19.1 is a debug-signed side-by-side build. Keep the older production installation until the same shared workspace records are verified and a fresh backup exists.
+- The reported 2.19.0 crash path was caused by FCM registration being attempted both from the Bookings notification opt-in and automatically on startup, despite the CI build not having a Firebase Android configuration. 2.19.1 guards FCM with a build-time validated Firebase configuration and removes automatic startup registration.
+- The 2.19.1 CI log confirms `FIREBASE_GOOGLE_SERVICES_JSON_BASE64` was empty and the FCM build gate was disabled. Local/foreground booking notifications remain available; background/closed-app push is not active until Firebase Android and server service-account credentials are configured.
+- No Supabase business tables, customer records, invoices, payments, staff payroll, advances, Owner identity, booking permissions or status decision rules were changed by this hotfix.
+- Physical handset acceptance (enable Bookings alerts, receive a booking alert, close/reopen app, verify workspace data) remains pending. CI success is not a claim that the user's handset has been tested.
+- Read `AI_HANDOVER/RELEASE_2.19.1_STATUS.md` and `car-wash-erp/docs/BOOKING-NOTIFICATION-CRASH-HOTFIX-2.19.1.md`.
+
+---
+
+# Current release — 09 December 2026
+
 Prime Auto Care / WashDesk **2.19.0** is the current released implementation. The 2.18.0 details below are retained as historical baseline context.
 
 - Source repository: `zaid404sec/zaid404sec`, branch `main`.
