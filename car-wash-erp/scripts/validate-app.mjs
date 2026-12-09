@@ -13,7 +13,7 @@ if (packageJson.version !== '2.20.1') throw new Error('The package version must 
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v40') {
   throw new Error('The 2.20.1 APK must use the v39 application ID for side-by-side installation; the original signing key was not supplied.');
 }
-console.log('PASS: Android 2.20.1 uses the v39 side-by-side application ID; prior app data is preserved.');
+console.log('PASS: Android 2.20.1 uses the v40 side-by-side application ID; prior app data is preserved.');
 if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
 if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('Individual staff statements must calculate salary using the rate effective in each month.');
 if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp actions must use the explicit WhatsApp Business native bridge, direct customer chat and PDF sharing.');
@@ -35,11 +35,15 @@ if (!whatsappScript.includes('registerPlugin(WhatsAppBusinessPlugin.class)') ||
     !whatsappPlugin.includes('"jid"')) {
   throw new Error('Explicit Android WhatsApp Business chat/PDF plugin or Android registration is incomplete.');
 }
+const invoicePdfHandoffs = (html.match(/window\\.PrimeAutoCareLinks\\?\\.shareWhatsAppFile/g) || []).length;
 if (!html.includes('void shareInvoice(inv.id)') ||
-    !html.includes('shareWhatsAppFile(phone,message') ||
-    !html.includes('shareWhatsAppFile(c.phone,message') ||
+    invoicePdfHandoffs < 2 ||
+    !html.includes('await share(phone,message') ||
+    !html.includes('await share(c.phone,message') ||
     !html.includes('function crmWhatsApp(') ||
-    !html.includes('function openPaymentConfirmationWhatsApp(')) {
+    !html.includes('function crmServiceReminderDraft(') ||
+    !html.includes('function openPaymentConfirmationWhatsApp(') ||
+    !html.includes('PrimeAutoCareLinks?.openWhatsApp')) {
   throw new Error('Invoice submit/repeat share, customer outstanding, CRM or payment actions are not wired to the native WhatsApp Business bridge.');
 }
 console.log('PASS: new invoice, repeat invoice, outstanding PDF, CRM and payment use one explicit WhatsApp Business bridge');
