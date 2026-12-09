@@ -24,9 +24,14 @@ async function openWhatsApp(phone, body) {
   if(digits.length<11)throw new Error('Enter a valid customer mobile number.');
   const message=String(body||'').trim();
   if(!message)throw new Error('The WhatsApp message is empty.');
-  const url='https://wa.me/'+digits+'?text='+encodeURIComponent(message);
-  if(Capacitor.isNativePlatform())return AppLauncher.openUrl({url});
-  window.location.href=url;
+  const webUrl='https://wa.me/'+digits+'?text='+encodeURIComponent(message);
+  if(Capacitor.isNativePlatform()){
+    // Prefer WhatsApp Business on Android when installed; fall back to the
+    // standard WhatsApp handler if Business is not available.
+    const businessIntent='intent://send?phone='+digits+'&text='+encodeURIComponent(message)+'#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end';
+    try{return await AppLauncher.openUrl({url:businessIntent})}catch(error){return AppLauncher.openUrl({url:webUrl})}
+  }
+  window.location.href=webUrl;
 }
 
 async function openExternalUrl(value) {
