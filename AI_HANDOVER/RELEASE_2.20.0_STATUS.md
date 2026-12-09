@@ -33,12 +33,19 @@ The payroll resolver uses the latest salaryHistory row whose effectiveMonth is n
 - Interactive vehicle/service planner in the website source and booking completion progress.
 - Business email: primeautoconsult@gmail.com.
 
+## Website deployment — production verified 9 December 2026
+- Production Vercel project: `prime-auto-care` (`prj_TDEAylEd55OPJKN7oXgI7IoEFNAP`).
+- Production deployment: `dpl_2pV8AGvEdqPKRqdvva1b6zGTMuFX`, READY, production target.
+- The tested static pages came from application release commit `c1b6785ee229ccaba1ab2323f38ed5709730df37` and were uploaded directly because the existing Vercel project is not Git-linked.
+- Production alias `prime-auto-care-sigma.vercel.app` was assigned to the 2.20.0 deployment.
+- Post-promotion checks: homepage `https://prime-auto-care-sigma.vercel.app/` returned HTTP 200 and contained the vehicle/service wash planner; booking page `https://prime-auto-care-sigma.vercel.app/booking/` returned HTTP 200 and contained progress and URL-prefill logic.
+- Future release note: repository pushes do not automatically publish these website files because Git integration is not connected. Repeat the reviewed static deployment flow or configure Git integration, then verify both public URLs after each website release.
 ## Notification and deployment limitations
 - Production booking notification channel remains in_app. Closed-app Android push is not active/verified.
 - FCM requires package v39 configuration, GitHub Actions secret FIREBASE_GOOGLE_SERVICES_JSON_BASE64, Supabase FIREBASE_SERVICE_ACCOUNT_JSON and FIREBASE_PROJECT_ID, and real-device tests.
 - Unattended WhatsApp booking alerts require Meta API token/version, Phone Number ID, WABA ID, an approved template, pac_communication_settings, PAC_WORKER_SECRET and a scheduled communications worker/cron. Not configured.
 - Automatic booking email requires a server-side mail credential and verified sender domain.
-- CI success is not a physical Android/Windows test and does not prove the latest source is deployed to Vercel. Verify live website deployment separately.
+- CI success is not a physical Android/Windows test. The website portion of 2.20.0 was separately deployed and both public routes were verified; future pushes do not auto-deploy until Git integration is linked.
 
 ## Acceptance checklist
 1. Keep previous app installed; install v39 side-by-side.
