@@ -1,0 +1,41 @@
+PRIME AUTO CARE / WASHDESK — AI QUICK REFERENCE 2.20.2
+Reason: Owner's installed 2.20.1 APK could save PDFs but failed to open the PDF share in WhatsApp Business.
+
+VERSION / APP ID
+Version: 2.20.2
+Android package: com.washdesk.carwash.v40 (same as v2.20.1 so update in place and preserve data).
+PR #104: https://github.com/zaid404sec/zaid404sec/pull/104
+Branch: fix/2.20.2-dedicated-whatsapp-fileprovider
+
+OWNER'S ERROR
+Both customer outstanding PDF and invoice Share show that PDF is saved in Downloads, but Android fails to open the WhatsApp Business PDF share.
+
+ROOT-CAUSE ASSESSMENT
+2.20.1 registered generic androidx.core.content.FileProvider directly for the WhatsApp PDF authority. Capacitor and camera/share plugins can declare that same provider class under their own authorities, creating manifest/provider collisions. The old catch discarded the underlying stack cause, so exact failing stage was not observable in 2.20.1; this assessment is the likely cause, not a proven diagnosis.
+
+2.20.2 FIX
+Dedicated class: car-wash-erp/android-native/PrimeAutoCareWhatsAppFileProvider.java extends androidx.core.content.FileProvider.
+Dedicated authority suffix: .primeautocare.whatsapp.fileprovider.
+Build script: car-wash-erp/scripts/configure-android-whatsapp.mjs generates the class and manifest entry.
+Native plugin: car-wash-erp/android-native/WhatsAppBusinessPlugin.java opens/verifies the content URI, explicitly grants read permission to com.whatsapp.w4b, then shares PDF+caption.
+Errors now log stage and return original exception class/message (tag PACWhatsAppShare).
+
+WHATSAPP IDENTITY
+Business sender on phone: +91 77779 70261, logged into com.whatsapp.w4b.
+Recipient: customer's selected saved number, not owner number.
+
+ACTIONS
+New invoice save, saved invoice repeat share and customer outstanding PDF all use same native PDF+caption path. CRM reminder/follow-up and payment confirmation use text chat route.
+
+OWNER TEST REQUIRED
+1. Install 2.20.2 over 2.20.1 v40; same app ID must preserve app data. Keep v39 older app and never reset Supabase.
+2. Test customer outstanding PDF, saved invoice Share, repeat Share and new invoice Save.
+3. Test CRM reminder/follow-up and payment confirmation.
+4. Verify selected customer's WhatsApp Business chat, attached PDF and caption; only press Send to consenting test contact.
+5. If it fails, use stage-specific toast and Android logcat PACWhatsAppShare to identify cause.
+
+IMPORTANT
+WhatsApp jid hint is undocumented and may be ignored for first-time chats; recipient picker may appear. No auto-send is implemented. CI pass alone is not physical handset acceptance.
+
+Preserve previous effective-dated payroll: Tushar INR 15,000/month; Lalo INR 15,000/month; Shiv INR 350/day effective 1 Dec 2026; November base rates remain unchanged.
+Never expose Owner passwords, Supabase privileged keys, GitHub tokens, Firebase/Meta secrets or signing keystores.
