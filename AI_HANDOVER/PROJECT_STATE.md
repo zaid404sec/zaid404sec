@@ -1,3 +1,54 @@
+# Current verified state — Prime Auto Care / WashDesk 2.18.0
+
+_Last verified: 9 December 2026 (Asia/Kolkata)_
+
+## Release and source control
+- Repository: https://github.com/zaid404sec/zaid404sec
+- Default branch: `main`
+- Release commit: `81c1872a4bfede69198ef0bf8d7170e0e933f70a`
+- Pull request: #96 — merged.
+- Application version: **2.18.0**
+- Android package ID: `com.washdesk.carwash.v37`
+- GitHub Actions main-branch release run: https://github.com/zaid404sec/zaid404sec/actions/runs/48276616761
+- Verified main-run results: Android APK PASS; Windows x64 installer PASS; Supabase Edge Function type-check PASS; source, complete handover and full release package PASS.
+- APK: 56,701,224 bytes. Windows NSIS installer: 107,666,918 bytes.
+- Full release artifact ID: `16268793177`; project source artifact ID: `16269941834`; complete handover artifact ID: `16269537315`.
+- CI APK is debug-signed and v37 side-by-side. It does not replace the supplied v35/2.16.0 app. Original production signing keystore remains unavailable.
+
+## Verified 2.18.0 changes
+- Android OCR uses Capacitor Camera 8.1+ `takePhoto()` and `chooseFromGallery()`; ML Kit receives a local file URI.
+- Windows Electron packaging includes the booking and vehicle scanner runtime bundles. Electron's main process opens the business-manager `index.html`, not the public customer booking page.
+- CRM includes offline smart WhatsApp drafts if remote free AI is unavailable. If the server-side OpenRouter free key is configured, remote generation is attempted first. Messages are never auto-sent.
+- Customer → View → Share outstanding bills on WhatsApp lists each unpaid bill's number, date, vehicle, bill amount, paid amount and balance, plus total outstanding.
+- Android tries WhatsApp Business first and falls back to the normal WhatsApp handler.
+- Android booking and opening reminder channels use an original generated three-note WAV chime.
+- Offline cache advanced to v41.
+- Existing payroll, inventory mL/L conversion, invoice, customer, staff and business modules remain in the shared app source.
+
+## Website and booking portal — production deployment verified
+- Business website: https://prime-auto-care-sigma.vercel.app/
+- Customer booking: https://prime-auto-care-sigma.vercel.app/booking/
+- Vercel project: `prime-auto-care`, project ID `prj_TDEAylEd55OPJKN7oXgI7IoEFNAP`.
+- Production deployment: `dpl_GfnTbnEzDmYQ4U3nwBpXsBSV7pMu`, state READY.
+- The 2.18.0 commit's public website and booking HTML were deployed to the existing production alias. Vercel build log says "Deployment completed".
+- Both pages retain responsive glass/3D motion. Booking confirmation explicitly says request received and PENDING until Prime Auto Care confirms it; do not misrepresent a request as a confirmed appointment.
+
+## Remaining setup / acceptance items
+- **Closed-app Android booking push is NOT yet operational.** The repository has no Firebase `google-services.json`, FCM sender/service-account credential, or push-token registration. Current app polling/local notifications work only while the app is running. Add FCM using a Firebase project and securely configured credentials before claiming delivery when the app is fully closed.
+- Android custom chime applies to local booking and opening reminder channels. Test it on the actual phone; Android users can mute or change a notification channel in system settings.
+- Windows OCR is not a native ML Kit target in this build; the Windows business manager works, but vehicle number entry remains manual unless a Windows OCR implementation is added.
+- CRM remote AI still needs a server-side OpenRouter free-tier key in Supabase Vault; offline smart draft fallback works without it.
+- Manual acceptance testing remains required for camera/gallery OCR, Windows installer startup/login, WhatsApp Business routing, notification sound, real booking arrival, customer outstanding WhatsApp share, cloud data continuity and backup restore.
+
+## Installation and data safety
+- Keep the existing 2.16.0/v35 app installed.
+- Install v37 side-by-side. Sign in using the existing Owner account `primeautoconsult@gmail.com` and existing password; do not reset Auth or create a new workspace.
+- Confirm invoices, customers, payments, inventory, payroll and staff are present; take a fresh backup before removing any old app.
+- Never put Firebase service-account credentials, Supabase service-role keys, workspace pairing codes, passwords or signing keystores into source, APK, ZIP or chat.
+- Do not reset production Supabase or delete existing business records.
+
+---
+
 ## Current verified state — 21 November 2026
 
 Prime Auto Care 2.14.2 is being prepared with one permanent Owner sign-in.

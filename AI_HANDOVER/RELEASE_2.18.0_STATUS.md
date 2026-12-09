@@ -1,8 +1,8 @@
-# Prime Auto Care / WashDesk 2.18.0 — Release candidate status
+# Prime Auto Care / WashDesk 2.18.0 — Released
 
 Date: 9 December 2026 (Asia/Kolkata)
-Branch: `fix/2.18.0-scanner-desktop-crm-notifications`
-Base: `main` at 2.17.0 commit `f474791eb0e690b838db1586c891d7cf4b42f341`
+Branch: `main`
+Release commit: `81c1872a4bfede69198ef0bf8d7170e0e933f70a` (PR #96 merged)
 
 ## Changes in this candidate
 
@@ -15,11 +15,18 @@ Base: `main` at 2.17.0 commit `f474791eb0e690b838db1586c891d7cf4b42f341`
 - Cache: increment offline shell cache to v41.
 - App version: 2.18.0; Android package ID `com.washdesk.carwash.v37` so the CI debug-signed build installs beside older packages.
 
+## Verified release results
+
+- Main-branch workflow: https://github.com/zaid404sec/zaid404sec/actions/runs/48276616761 — Android APK, Windows installer, backend type-check and complete package all passed.
+- APK: 56,701,224 bytes; Windows NSIS installer: 107,666,918 bytes.
+- Full release package: artifact `16268793177`; SHA-256 checksums verified successfully.
+- Business website and customer booking portal were deployed to Vercel production alias `prime-auto-care-sigma.vercel.app`; deployment `dpl_GfnTbnEzDmYQ4U3nwBpXsBSV7pMu` is READY.
+
 ## Not yet verified / required configuration
 
 - FCM remote push for a fully closed Android app is not configured in the repository or current project state. No Firebase `google-services.json`, FCM service-account credential, or token-registration endpoint exists in the current source. The branded local sound does not solve closed-app push by itself. Do not claim closed-app delivery until Firebase/FCM is configured and tested on the owner's phone.
 - The original Android production signing key was not supplied. The CI APK is debug-signed and uses v37; it is a side-by-side test install, not an in-place upgrade.
-- Vercel direct deployment was previously rate-limited. Website and booking source already contain responsive glass/3D motion and a booking success overlay; public production deployment must be verified separately.
+- Website and booking pages are now deployed to production. Vercel deployment state is READY; real-device visual and booking submission tests remain.
 - Android camera/gallery OCR, WhatsApp Business routing, Windows installer startup/login, desktop notifications, and the sound must be manually tested on real devices after CI succeeds.
 - AI provider is optional: CRM fallback works offline. Remote generation still needs the server-side OpenRouter free-tier key stored in Supabase Vault; do not put keys in the app or source.
 
