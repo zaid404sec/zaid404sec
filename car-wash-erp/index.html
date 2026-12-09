@@ -273,6 +273,24 @@ html[data-theme="light"] body{background:var(--bg)!important}
   @media(max-width:650px){.staff-assignment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-time-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
   @media(max-width:760px){.crm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.crm-fields{grid-template-columns:1fr}.crm-task-row{flex-wrap:wrap}.crm-task-row>div{flex-basis:100%}}
+
+  .staff-payroll-mobile{display:none;grid-template-columns:minmax(0,1fr);gap:12px}
+  .staff-payroll-card{min-width:0;border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--surface,rgba(128,128,128,.035))}
+  .staff-payroll-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+  .staff-payroll-card-head>div{min-width:0}
+  .staff-payroll-card-head b{display:block;font-size:16px;overflow-wrap:anywhere}
+  .staff-payroll-card-head small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+  .staff-payroll-numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+  .staff-payroll-numbers>div{min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px}
+  .staff-payroll-numbers small{display:block;color:var(--muted);font-size:11px;line-height:1.35}
+  .staff-payroll-numbers b{display:block;font-size:14px;margin-top:4px;overflow-wrap:anywhere}
+  .staff-payroll-due{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:11px;margin-top:10px}
+  .staff-payroll-due span{font-size:13px;color:var(--muted)}
+  .staff-payroll-due b{font-size:18px;overflow-wrap:anywhere;text-align:right}
+  .staff-payroll-card .actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  @media(max-width:760px){.staff-payroll-desktop{display:none!important}.staff-payroll-mobile{display:grid}}
+  @media(min-width:761px){.staff-payroll-mobile{display:none!important}}
+
 </style>
 </head>
 <body>
