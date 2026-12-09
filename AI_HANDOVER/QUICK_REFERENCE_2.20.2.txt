@@ -3,9 +3,9 @@ Reason: Owner's installed 2.20.1 APK could save PDFs but failed to open the PDF 
 
 VERSION / APP ID
 Version: 2.20.2
-Android package: com.washdesk.carwash.v40 (same as v2.20.1 so update in place and preserve data).
-PR #104: https://github.com/zaid404sec/zaid404sec/pull/104
-Branch: fix/2.20.2-dedicated-whatsapp-fileprovider
+Android package: com.washdesk.carwash.v41 (side-by-side beside existing v40; keeps old app intact).
+PR #105: https://github.com/zaid404sec/zaid404sec/pull/105 (safe-install follow-up; pending)
+Branch: fix/2.20.2-v41-safe-side-by-side-install
 
 OWNER'S ERROR
 Both customer outstanding PDF and invoice Share show that PDF is saved in Downloads, but Android fails to open the WhatsApp Business PDF share.
@@ -39,3 +39,6 @@ WhatsApp jid hint is undocumented and may be ignored for first-time chats; recip
 
 Preserve previous effective-dated payroll: Tushar INR 15,000/month; Lalo INR 15,000/month; Shiv INR 350/day effective 1 Dec 2026; November base rates remain unchanged.
 Never expose Owner passwords, Supabase privileged keys, GitHub tokens, Firebase/Meta secrets or signing keystores.
+
+SIGNING / DATA WARNING
+CI APK is debug-signed. The original production signing keystore was not supplied, so Android cannot be assumed to accept v41 as an update over v40. v41 intentionally installs side-by-side. Keep v40 installed until v41 has signed into the existing Owner account and all required cloud records have been verified. Unsynced offline-only records do not migrate automatically.

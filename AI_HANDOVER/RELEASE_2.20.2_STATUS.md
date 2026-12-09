@@ -4,9 +4,9 @@ Status: source changes implemented; automated CI running/pending final result; p
 
 ## Release identity
 - Version: 2.20.2.
-- Android application ID: `com.washdesk.carwash.v40` — intentionally unchanged from 2.20.1 so Android updates the installed app in place and preserves local app storage.
-- PR: https://github.com/zaid404sec/zaid404sec/pull/104.
-- Branch: `fix/2.20.2-dedicated-whatsapp-fileprovider`.
+- Android application ID: `com.washdesk.carwash.v41` — a new side-by-side package because the production signing keystore was not supplied and CI debug signatures are not guaranteed to match the existing v40 APK.
+- PR #104: initial FileProvider hotfix, merged. PR #105: v41 safe-install follow-up (pending).
+- Current branch: `fix/2.20.2-v41-safe-side-by-side-install`.
 - WhatsApp Business package: `com.whatsapp.w4b`.
 - Sender account: +91 77779 70261. Recipient: the selected customer's saved mobile number.
 
@@ -28,7 +28,7 @@ To avoid another blind diagnosis, the new native method labels its stages, logs 
 - Payment confirmation: open the invoice customer's saved number with payment details.
 
 ## Compatibility and safety
-Version 2.20.2 keeps Android package ID `com.washdesk.carwash.v40`. It updates the existing 2.20.1 v40 installation instead of creating a new package. Keep older v39 app until v40 sign-in/data continuity has been checked. Do not reset Supabase or clear app data.
+Version 2.20.2 uses Android package ID `com.washdesk.carwash.v41` and installs beside the existing 2.20.1 v40 application. CI APKs are debug-signed and the original production keystore was not supplied, so an in-place update over v40 is not guaranteed. v41 has separate local app storage. Sign into the same Owner account and verify all cloud-synced records and a fresh backup before retiring v40. Unsynced offline-only records in v40 will not automatically migrate. Never reset Supabase or clear app data.
 
 ## Owner handset acceptance required
 1. Install 2.20.2 over the existing 2.20.1 v40 app; confirm Owner sign-in and existing cloud/local records remain.
@@ -54,3 +54,11 @@ December 2026 effective-dated payroll: Tushar INR 15,000 monthly; Lalo INR 15,00
 
 ## Future AI handover
 Read this file, `AI_HANDOVER/QUICK_REFERENCE_2.20.2.txt`, `AI_HANDOVER/SAFE_CHANGE_RULES.md`, and `AI_HANDOVER/PROJECT_INDEX.md` first. Never reset the production database to solve a UI or Android intent issue. Never put passwords, Supabase service-role secrets, GitHub tokens, Firebase/Meta credentials, OAuth secrets or keystore files in source/handover archives.
+
+INSTALL IDENTITY AND SIGNING WARNING
+
+Android application ID: com.washdesk.carwash.v41. This is intentionally a new side-by-side package to avoid uninstalling the existing 2.20.1 app (v40) when the CI debug-signing certificate is not guaranteed to match the previous build.
+
+The CI APK is debug-signed. The production keystore was not supplied. Therefore Android cannot be assumed to accept this APK as an in-place update to v40. Keep v40 installed. Install v41 beside it, sign into the same existing Owner account and confirm all cloud-synced records return. v41 has a separate local app-storage sandbox; any offline-only changes that were never synced to the cloud will not automatically migrate. Do not uninstall v40 until you have verified a current backup and all required business records in v41.
+
+Firebase, when configured, must contain an Android client for com.washdesk.carwash.v41.
