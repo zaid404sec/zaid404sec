@@ -11,49 +11,37 @@ function extractRegistrationCandidates(text) {
   const candidates = new Set();
   const addCandidate = value => {
     const plate = normalizePlate(value);
-    if (/^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{1,4}$/.test(plate) ||
-        /^\d{2}BH\d{4}[A-Z]{0,2}$/.test(plate)) candidates.add(plate);
+    if (/^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{1,4}$/.test(plate) ||
+        /^[0-9]{2}BH[0-9]{4}[A-Z]{0,2}$/.test(plate)) candidates.add(plate);
   };
-
-  // ML Kit may return the registration across two or more visual lines, for
-  // example "GJ 05" on line one and "AV-8-6-6-0" on line two. Keep the raw
-  // line boundaries for diagnostics, but also join alphanumeric plate text.
-  const lines = source.split(/[\r\n]+/).map(line => line.replace(/[^A-Z0-9]/g, '')).filter(Boolean);
-  const compact = source.replace(/[^A-Z0-9]/g, '');
-  const variants = new Set([compact]);
-
-  // Combine neighbouring OCR lines: registration plates are often printed
-  // on two rows, while nearby HSRP/IND text may be recognised separately.
+  const lines = source.split(/[\r\n]+/).map(line => line.trim()).filter(Boolean);
+  const variants = new Set([source.replace(/[\r\n]+/g, ' ')]);
   for (let i = 0; i < lines.length; i++) {
-    let joined = '';
     for (let j = i; j < Math.min(lines.length, i + 4); j++) {
-      joined += lines[j];
-      if (joined.length >= 7 && joined.length <= 14) variants.add(joined);
+      variants.add(lines.slice(i, j + 1).join(' '));
     }
   }
 
-  // OCR occasionally confuses glyphs that look alike. Apply substitutions
-  // only to numeric slots of a candidate, never to the whole OCR document.
   for (const candidateText of variants) {
-    const standard = /([A-Z]{2})([0-9OQD]{1,2})([A-Z0-9]{1,7})/g;
+    const standard = /(?:^|[^A-Z0-9])([A-Z]{2})[\s-]*([0-9OQD]{1,2})[\s-]*([A-Z]{0,3})[\s-]*([0-9OQDILSZB]{1,4})(?=$|[^A-Z0-9])/g;
     let match;
     while ((match = standard.exec(candidateText)) !== null) {
       const state = match[1];
       const district = match[2].replace(/[OQD]/g, ch => ({O:'0',Q:'0',D:'0'}[ch]));
-      const tail = match[3];
-      // Try each legal series/serial boundary. This deliberately preserves
-      // both interpretations when OCR reads a numeric 8 as B (e.g. AVB660):
-      // AV + 8660 and AVB + 660 are both retained for staff confirmation.
-      for (let seriesLength = 0; seriesLength <= 3; seriesLength++) {
-        const series = tail.slice(0, seriesLength);
-        const serialRaw = tail.slice(seriesLength);
-        if (!/^[A-Z]*$/.test(series) || serialRaw.length < 1 || serialRaw.length > 4 ||
-            !/^[0-9OQDILSZB]+$/.test(serialRaw)) continue;
-        const serial = serialRaw.replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
-        addCandidate(state + district + series + serial);
+      const series = match[3];
+      const serialRaw = match[4];
+      const serial = serialRaw.replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
+      addCandidate(state + district + series + serial);
+      // A final B/S/Z/I can be misread as a series letter when it is actually
+      // the first digit of the lower-row serial (e.g. AVB660 => AV8660).
+      if (series && /[BSZI]$/.test(series)) {
+        const shiftedSeries = series.slice(0, -1);
+        const shiftedSerial = series.slice(-1) + serialRaw;
+        const mapped = shiftedSerial.replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
+        addCandidate(state + district + shiftedSeries + mapped);
       }
     }
-    const bharat = /([0-9OQD]{2})BH([0-9OQDILSZB]{4})([A-Z]{0,2})/g;
+    const bharat = /(?:^|[^A-Z0-9])([0-9OQD]{2})[\s-]*BH[\s-]*([0-9OQDILSZB]{4})[\s-]*([A-Z]{0,2})(?=$|[^A-Z0-9])/g;
     while ((match = bharat.exec(candidateText)) !== null) {
       const year = match[1].replace(/[OQD]/g, '0');
       const serial = match[2].replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
