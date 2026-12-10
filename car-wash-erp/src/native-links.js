@@ -55,35 +55,26 @@ async function shareWhatsAppFile(phone, body, file={}) {
   const filename=String(file.filename||'Prime-Auto-Care-Statement.pdf');
   const contentType=String(file.contentType||'application/pdf');
   const base64Data=String(file.base64Data||'');
-  if(!/^application\/pdf$/i.test(contentType))throw new Error('Only PDF attachments are supported by this WhatsApp sharing action.');
-  if(!/^data:application\/pdf;base64,[A-Za-z0-9+/=\r\n]+$/i.test(base64Data))throw new Error('The PDF attachment data is missing or invalid.');
-  if(Capacitor.isNativePlatform()){
-    try{
-      const result=await WhatsAppBusiness.shareFile({phone:digits,message,filename,contentType,base64Data});
-      if(!result?.completed)throw new Error('Android did not confirm that WhatsApp Business opened the PDF share.');
-      return result;
-    }catch(error){
-      const directDetail=String(error?.message||error||'Unknown Android share error');
-      try{
-        await FileSharer.share({
-          filename,
-          contentType,
-          base64Data,
-          title:'Prime Auto Care',
-          text:message,
-          android:{chooserTitle:'Choose WhatsApp Business to send the customer PDF'}
-        });
-        return {completed:true,attachment:true,destination:digits,fallback:'android-file-share-sheet'};
-      }catch(fallbackError){
-        const fallbackDetail=String(fallbackError?.message||fallbackError||'Unknown Android file-share error');
-        throw new Error('WhatsApp Business direct PDF handoff failed and the Android share sheet could not open for customer '+digits+'. The PDF copy is saved in Downloads. Direct error: '+directDetail+'. Share-sheet error: '+fallbackDetail);
-      }
-    }
-  }
-  await openWhatsApp(digits,message+' The PDF has been saved in Downloads and is ready to attach.');
-  return {completed:true,web:true,attachmentRequiresManualSelection:true};
-}
+  if(!/^application\\/pdf$/i.test(contentType))throw new Error('Only PDF attachments are supported by this WhatsApp sharing action.');
+  if(!/^data:application\\/pdf;base64,[A-Za-z0-9+/=\\r\\n]+$/i.test(base64Data))throw new Error('The PDF attachment data is missing or invalid.');
 
+  if(Capacitor.isNativePlatform()){
+    // Do not fall back to a generic Android chooser: it loses the saved
+    // customer recipient and makes staff search for the customer again.
+    // The native bridge uses WhatsApp Business' recipient JID hint together
+    // with the PDF stream and caption. If WhatsApp rejects it, fail visibly
+    // rather than silently opening an unaddressed share sheet.
+    const result=await WhatsAppBusiness.shareFile({phone:digits,message,filename,contentType,base64Data});
+    if(!result?.completed)throw new Error('WhatsApp Business did not confirm the customer PDF handoff.');
+    if(String(result.destination||'')!==digits)throw new Error('WhatsApp Business returned a different recipient than the saved customer number.');
+    return result;
+  }
+
+  // On web, wa.me can open the exact customer chat and prefill the message,
+  // but browsers cannot attach a local PDF to that URL automatically.
+  await openWhatsApp(digits,message+' The PDF is saved in Downloads and ready to attach.');
+  return {completed:true,web:true,attachmentRequiresManualSelection:true,destination:digits};
+}
 async function openExternalUrl(value) {
   const parsed=new URL(String(value||''));
   if(parsed.protocol!=='https:')throw new Error('Only secure HTTPS links can be opened.');
