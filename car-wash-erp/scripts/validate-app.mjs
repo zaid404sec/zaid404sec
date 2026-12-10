@@ -9,9 +9,9 @@ const publicWebsiteHtml = await readFile(new URL('../website/index.html', import
 const nativeLinksSource = await readFile(new URL('../src/native-links.js', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.20.2') throw new Error('The package version must be 2.20.2.');
-if (capacitorConfig.appId !== 'com.washdesk.carwash.v41') {
-  throw new Error('The 2.20.2 APK must use new side-by-side application ID v41 so v40 remains installed.');
+if (packageJson.version !== '2.20.3') throw new Error('The package version must be 2.20.3.');
+if (capacitorConfig.appId !== 'com.washdesk.carwash.v42') {
+  throw new Error('The 2.20.3 APK must use new side-by-side application ID v42 so v41 and older remain installed.');
 }
 console.log('PASS: Android 2.20.2 uses v41 side-by-side; v40 remains installed until data continuity is verified.');
 if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
@@ -36,6 +36,9 @@ if (!whatsappScript.includes('registerPlugin(WhatsAppBusinessPlugin.class)') ||
     !whatsappPlugin.includes('Intent.EXTRA_STREAM') ||
     !whatsappPlugin.includes('grantUriPermission') ||
     !whatsappPlugin.includes('openFileDescriptor(fileUri, "r")') ||
+    !whatsappPlugin.includes('buildPdfShareIntent') ||
+    !whatsappPlugin.includes('open Android PDF share chooser fallback') ||
+    !whatsappPlugin.includes('without recipient hint') ||
     !whatsappPlugin.includes('failed at stage') ||
     !whatsappProviderTemplate.includes('extends FileProvider') ||
     whatsappProviderTemplate.includes('class FileProvider')) {
