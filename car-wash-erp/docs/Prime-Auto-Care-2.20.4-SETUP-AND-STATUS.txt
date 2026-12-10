@@ -13,6 +13,8 @@ The 2.20.3 handoff fix is retained:
 3. If both direct attempts are rejected, open Android's system share chooser with the PDF, caption, ClipData and temporary URI read grant so the Owner can select WhatsApp Business.
 The PDF uses a dedicated PrimeAutoCareWhatsAppFileProvider subclass and a unique app-specific authority. The app validates the content URI and grants temporary read access. Native failures include the stage and exception details in PACWhatsAppShare diagnostics.
 
+Recipient-routing limitation: the WhatsApp `jid` hint is undocumented and can be ignored, especially for a first-time customer chat. In that case WhatsApp may still show a recipient picker. Verify the exact customer before sending. Guaranteed server-addressed automated delivery requires the official Meta WhatsApp Business Cloud API, approved templates and customer opt-in; those production credentials are not configured by this release.
+
 Important: the original screenshot/recording proved PDF creation and saving succeeded but WhatsApp handoff failed. It did not include Android Logcat, so the exact old device exception is not claimed. CI compilation and source validation do not prove the handoff works on the Owner's phone. Complete the handset tests below before treating it as production-verified.
 
 Vehicle plate capture
