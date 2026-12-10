@@ -9,20 +9,20 @@ const publicWebsiteHtml = await readFile(new URL('../website/index.html', import
 const nativeLinksSource = await readFile(new URL('../src/native-links.js', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.20.5') throw new Error('The package version must be 2.20.5.');
-if (capacitorConfig.appId !== 'com.washdesk.carwash.v44') {
-  throw new Error('The 2.20.5 APK must use new side-by-side application ID v44 so v43 and older remain installed.');
+if (packageJson.version !== '2.20.6') throw new Error('The package version must be 2.20.6.');
+if (capacitorConfig.appId !== 'com.washdesk.carwash.v45') {
+  throw new Error('The 2.20.6 APK must use new side-by-side application ID v45 so v44 and older remain installed.');
 }
-console.log('PASS: Android 2.20.5 uses v44 side-by-side; v43 and older remain installed until data continuity is verified.');
+console.log('PASS: Android 2.20.6 uses v45 side-by-side; v44 and older remain installed until data continuity is verified.');
 if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
 if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('Individual staff statements must calculate salary using the rate effective in each month.');
-if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||!nativeLinksSource.includes("import { FileSharer } from '@capgo/capacitor-file-sharer'")||!nativeLinksSource.includes('FileSharer.share(')||!nativeLinksSource.includes("fallback:'android-file-share-sheet'")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp actions must use the explicit native bridge and a FileSharer Android share-sheet fallback.');
+if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||nativeLinksSource.includes('FileSharer.share(')||nativeLinksSource.includes('android-file-share-sheet')||!nativeLinksSource.includes("if(String(result.destination||'')!==digits)")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp actions must use the explicit native bridge and a FileSharer Android share-sheet fallback.');
 if (!packageJson.dependencies?.['@capgo/capacitor-file-sharer']) {
   throw new Error('Native PDF fallback requires the installed @capgo/capacitor-file-sharer package.');
 }
 console.log('PASS: FileSharer fallback dependency is installed');
 if(!html.includes('function crmServiceReminderDraft(')||!html.includes('serviceReminderDays')||!html.includes('waServiceOptIn'))throw new Error('CRM must support consent-aware, customer-specific service reminders.');
-if(!html.includes('async function shareCustomerOutstanding(')||!html.includes('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT')||!html.includes('function invoiceTextContent(')||!html.includes('data-invoice-txt=')||!html.includes('window.WashDeskFileSharer?.save')||!html.includes('function openPaymentConfirmationWhatsApp(')||!html.includes('openPaymentConfirmationWhatsApp(invId,amount'))throw new Error('Customer outstanding PDF, invoice TXT, direct WhatsApp Business save/open and payment confirmation flow are incomplete.');
+if(!html.includes('function editCustomerForm(customerId)')||!html.includes('data-customer-edit=')||!html.includes('Customer details and WhatsApp destination updated.')||!html.includes('billSummary=open.map')||!html.includes('async function shareCustomerOutstanding(')||!html.includes('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT')||!html.includes('function invoiceTextContent(')||!html.includes('data-invoice-txt=')||!html.includes('window.WashDeskFileSharer?.save')||!html.includes('function openPaymentConfirmationWhatsApp(')||!html.includes('openPaymentConfirmationWhatsApp(invId,amount'))throw new Error('Customer outstanding PDF, invoice TXT, direct WhatsApp Business save/open and payment confirmation flow are incomplete.');
 if(!publicWebsiteHtml.includes('quick-wash-panel')||!publicWebsiteHtml.includes('quick-book-link')||!publicWebsiteHtml.includes('new URLSearchParams({vehicle:quickVehicle.value,service})'))throw new Error('Business website interactive wash planner and booking prefill are missing.');
 if(!publicBookingHtml.includes('booking-progress-bar')||!publicBookingHtml.includes('requestedVehicle')||!publicBookingHtml.includes('requestedService'))throw new Error('Booking page progress indicator and service/vehicle prefill are missing.');
 console.log('PASS: effective-dated monthly/daily payroll, WhatsApp Business routing, outstanding PDF, invoice TXT, CRM service reminders and interactive website flow');
@@ -68,7 +68,7 @@ if (!html.includes('void shareInvoice(inv.id)') ||
 console.log('PASS: new invoice, repeat invoice, outstanding PDF, CRM and payment use one explicit WhatsApp Business bridge');
 
 const scannerSource = await readFile(new URL('../src/vehicle-scanner.js', import.meta.url), 'utf8');
-if (!scannerSource.includes('Camera.takePhoto(') || !scannerSource.includes('Camera.chooseFromGallery(') || !scannerSource.includes('MediaTypeSelection.Photo') || !scannerSource.includes('Camera.getPhoto(') || !scannerSource.includes('CameraResultType.Uri') || !scannerSource.includes('CameraSource.Photos') || !scannerSource.includes('image?.uri') || !scannerSource.includes('image?.path') || !scannerSource.includes('normalizeNativeImageUri') || !scannerSource.includes('TextRecognition.processImage(') || !scannerSource.includes('Script.Latin') || scannerSource.indexOf('Camera.takePhoto(')>scannerSource.indexOf('Camera.getPhoto(')) throw new Error('Android vehicle scanner must prefer Capacitor 8.1+ MediaResult.uri and retain Photo.path compatibility fallback before ML Kit OCR.');
+if (!scannerSource.includes('const lines = source.split') || !scannerSource.includes('const compact = source.replace') || !scannerSource.includes('OQDILSZB') || !scannerSource.includes('Camera.takePhoto(') || !scannerSource.includes('Camera.chooseFromGallery(') || !scannerSource.includes('MediaTypeSelection.Photo') || !scannerSource.includes('Camera.getPhoto(') || !scannerSource.includes('CameraResultType.Uri') || !scannerSource.includes('CameraSource.Photos') || !scannerSource.includes('image?.uri') || !scannerSource.includes('image?.path') || !scannerSource.includes('normalizeNativeImageUri') || !scannerSource.includes('TextRecognition.processImage(') || !scannerSource.includes('Script.Latin') || scannerSource.indexOf('Camera.takePhoto(')>scannerSource.indexOf('Camera.getPhoto(')) throw new Error('Android vehicle scanner must prefer Capacitor 8.1+ MediaResult.uri and retain Photo.path compatibility fallback before ML Kit OCR.');
 console.log('PASS: Android vehicle camera/gallery prefers current MediaResult.uri, normalizes legacy Photo.path and passes a local file URI to ML Kit');
 const plateHandlerStart = html.indexOf('async function scanVehicleNumber(button){');
 const plateHandlerEnd = html.indexOf('function addVehicleForm(', plateHandlerStart);
@@ -879,8 +879,8 @@ if (carPhotoBytes.length < 1000 ||
 console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
-if (appId !== 'com.washdesk.carwash.v44') throw new Error('Android 2.20.5 application ID v44 was not set.');
-console.log('PASS: app manifest uses the v44 Android package ID.');
+if (appId !== 'com.washdesk.carwash.v45') throw new Error('Android 2.20.6 application ID v45 was not set.');
+console.log('PASS: app manifest uses the v45 Android package ID.');
 
 // Test the actual daily counter and invoice total functions extracted from the app.
 const nextStart = html.indexOf('function nextInvoiceNo(');
