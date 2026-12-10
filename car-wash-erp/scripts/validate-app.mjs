@@ -57,7 +57,7 @@ if(outstandingDownloadStart<0||outstandingShareStart<0||outstandingEnd<0||
    !outstandingDownloadSource.includes('downloadBlob(blob,filename)')||
    !outstandingDownloadSource.includes('Customer outstanding PDF download failed:')||
    outstandingShareSource.includes('WashDeskFileSharer?.save')||
-   !outstandingShareSource.includes('await share(phone,message')||
+   !outstandingShareSource.includes('await share(phone,message')||!outstandingShareSource.includes('forceShareSheet:true')||
    !outstandingShareSource.includes('THANK YOU FOR CHOOSING PRIME AUTO CARE')||
    !html.includes('downloadCustomerOutstandingPdf(b.dataset.customerOutstandingSave)')||
    !html.includes('shareCustomerOutstanding(b.dataset.customerOutstanding)')) {
@@ -68,7 +68,7 @@ const nativeShareEnd=nativeLinksSource.indexOf('async function openExternalUrl('
 const nativePdfShareSource=nativeLinksSource.slice(nativeShareStart,nativeShareEnd);
 if(nativeShareStart<0||nativeShareEnd<0||
    !nativePdfShareSource.includes('WhatsAppBusiness.shareFile')||
-   !nativePdfShareSource.includes('FileSharer.share')||
+   !nativePdfShareSource.includes('FileSharer.share')||!nativePdfShareSource.includes('if(file.forceShareSheet===true)')||
    !nativePdfShareSource.includes("fallback:'android-share-sheet'")||
    !nativePdfShareSource.includes("text:message")||
    !nativePdfShareSource.includes("chooserTitle:'Share Prime Auto Care outstanding PDF'")) {
