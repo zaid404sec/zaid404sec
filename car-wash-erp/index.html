@@ -3351,7 +3351,7 @@ async function loadBookingCenter(force=false){
   // can intercept the app document and prevent Capacitor from injecting native plugin
   // headers, which produces "<plugin> is not implemented on android" at runtime.
   // Keep PWA caching enabled only for the browser website.
-  const isNativeContainer=Boolean(window.Capacitor?.isNativePlatform?.());
+  const isNativeContainer=location.protocol==='capacitor:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'||Boolean(window.Capacitor?.isNativePlatform?.());
   if(isNativeContainer && 'serviceWorker' in navigator){
     navigator.serviceWorker.getRegistrations()
       .then(registrations=>Promise.all(registrations.map(registration=>registration.unregister())))
