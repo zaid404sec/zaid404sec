@@ -9,20 +9,52 @@ function normalizePlate(value) {
 function extractRegistrationCandidates(text) {
   const source = String(text || '').toUpperCase();
   const candidates = new Set();
-  const standard = /(?:^|[^A-Z0-9])([A-Z]{2})\s*(\d{1,2})\s*([A-Z]{1,3})\s*(\d{1,4})(?=$|[^A-Z0-9])/g;
-  const bharat = /(?:^|[^A-Z0-9])(\d{2})\s*BH\s*(\d{4})\s*([A-Z]{1,2})?(?=$|[^A-Z0-9])/g;
-  let match;
-  while ((match = standard.exec(source)) !== null) {
-    const value = normalizePlate(match.slice(1).join(''));
-    if (/^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{1,4}$/.test(value)) candidates.add(value);
+  const addCandidate = value => {
+    const plate = normalizePlate(value);
+    if (/^[A-Z]{2}\\d{1,2}[A-Z]{0,3}\\d{1,4}$/.test(plate) ||
+        /^\\d{2}BH\\d{4}[A-Z]{0,2}$/.test(plate)) candidates.add(plate);
+  };
+
+  // ML Kit may return the registration across two or more visual lines, for
+  // example "GJ 05" on line one and "AV-8-6-6-0" on line two. Keep the raw
+  // line boundaries for diagnostics, but also join alphanumeric plate text.
+  const lines = source.split(/[\\r\\n]+/).map(line => line.replace(/[^A-Z0-9]/g, '')).filter(Boolean);
+  const compact = source.replace(/[^A-Z0-9]/g, '');
+  const variants = new Set([compact]);
+
+  // Combine neighbouring OCR lines: registration plates are often printed
+  // on two rows, while nearby HSRP/IND text may be recognised separately.
+  for (let i = 0; i < lines.length; i++) {
+    let joined = '';
+    for (let j = i; j < Math.min(lines.length, i + 4); j++) {
+      joined += lines[j];
+      if (joined.length >= 7 && joined.length <= 14) variants.add(joined);
+    }
   }
-  while ((match = bharat.exec(source)) !== null) {
-    const value = normalizePlate(match[1] + 'BH' + match[2] + (match[3] || ''));
-    if (/^\d{2}BH\d{4}[A-Z]{0,2}$/.test(value)) candidates.add(value);
+
+  // OCR occasionally confuses glyphs that look alike. Apply substitutions
+  // only to numeric slots of a candidate, never to the whole OCR document.
+  const patterns = [
+    /([A-Z]{2})([0-9OQD]{1,2})([A-Z]{0,3})([0-9OQDILSZB]{1,4})/g,
+    /([0-9OQD]{2})BH([0-9OQDILSZB]{4})([A-Z]{0,2})/g
+  ];
+  for (const candidateText of variants) {
+    const standard = /([A-Z]{2})[\\s-]*([0-9OQD]{1,2})[\\s-]*([A-Z]{0,3})[\\s-]*([0-9OQDILSZB]{1,4})/g;
+    let match;
+    while ((match = standard.exec(candidateText)) !== null) {
+      const district = match[2].replace(/[OQD]/g, ch => ({O:'0',Q:'0',D:'0'}[ch]));
+      const serial = match[4].replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
+      addCandidate(match[1] + district + match[3] + serial);
+    }
+    const bharat = /([0-9OQD]{2})BH([0-9OQDILSZB]{4})([A-Z]{0,2})/g;
+    while ((match = bharat.exec(candidateText)) !== null) {
+      const year = match[1].replace(/[OQD]/g, '0');
+      const serial = match[2].replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
+      addCandidate(year + 'BH' + serial + match[3]);
+    }
   }
   return [...candidates];
 }
-
 function normalizeNativeImageUri(image) {
   const candidates = [image?.uri, image?.path];
   for (const value of candidates) {
