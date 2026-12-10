@@ -846,14 +846,14 @@ if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || 
 console.log('PASS: Android on-device OCR parser recognizes standard and Bharat series registration formats; UI requires manual confirmation');
 
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!serviceWorkerSource.includes('prime-auto-care-shell-v46') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Browser PWA cache must refresh to v46 and precache the booking bundle.');
+if (!serviceWorkerSource.includes('prime-auto-care-shell-v47') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Browser PWA cache must refresh to v46 and precache the booking bundle.');
 if (!html.includes("const isNativeContainer=location.protocol==='capacitor:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'||Boolean(window.Capacitor?.isNativePlatform?.())") ||
     !html.includes("if(isNativeContainer && 'serviceWorker' in navigator)") ||
     !html.includes('navigator.serviceWorker.getRegistrations()') ||
     !html.includes("else if(!isNativeContainer && 'serviceWorker' in navigator")) {
   throw new Error('Native Capacitor WebViews must unregister/avoid PWA service workers so native plugin headers can be injected; browser PWA caching must remain enabled.');
 }
-console.log('PASS: browser PWA cache refreshes to v46; native Capacitor WebViews disable/unregister service workers');
+console.log('PASS: browser PWA cache refreshes to v47; native Capacitor WebViews disable/unregister service workers');
 if (!html.includes("shareResult?.fallback==='android-file-share-sheet'")) {
   throw new Error('Invoice and customer outstanding PDF actions must explain the Android share-sheet fallback to the Owner.');
 }
@@ -1450,8 +1450,8 @@ if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,pers
   throw new Error('The app is not passing the Staff Advances register to the Excel exporter.');
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v46')) {
-  throw new Error('The offline app cache is missing the original Prime Auto Care branding or v46 cache version.');
+if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v47')) {
+  throw new Error('The offline app cache is missing the original Prime Auto Care branding or v47 cache version.');
 }
 console.log('PASS: staff advances are included in Excel exports and the offline logo cache');
 
