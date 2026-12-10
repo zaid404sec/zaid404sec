@@ -20,9 +20,8 @@
    - Caption contains a bill-by-bill due summary, total outstanding, a request to share proof if already paid, and a thank-you.
    - The PDF itself also includes a thank-you footer.
 3. **Native Android share recovery**
-   - Direct saved-customer WhatsApp Business routing remains the first attempt.
-   - If that attempt fails, use `@capgo/capacitor-file-sharer` native share sheet with the same PDF and caption.
-   - In this fallback the Owner must manually select WhatsApp Business, open the correct customer chat, verify attachment/caption, and press Send.
+   - Outstanding statements use `@capgo/capacitor-file-sharer` Android share sheet as the first route with the same PDF and caption. This avoids relying on WhatsApp's undocumented `jid` hint for a debt statement. The Owner must manually select WhatsApp Business, open the correct customer chat, verify attachment/caption, and press Send.
+   - Normal invoice PDF sharing keeps its direct WhatsApp Business route with share-sheet recovery if that route fails.
 4. **Regression checks**
    - Validate separate click dispatch and independent handlers.
    - Validate Download includes native save plus Blob fallback.
