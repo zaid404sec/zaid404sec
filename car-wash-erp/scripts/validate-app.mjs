@@ -17,10 +17,8 @@ console.log('PASS: Android 2.20.6 uses v45 side-by-side; v44 and older remain in
 if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
 if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('Individual staff statements must calculate salary using the rate effective in each month.');
 if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||nativeLinksSource.includes('FileSharer.share(')||nativeLinksSource.includes('android-file-share-sheet')||!nativeLinksSource.includes("if(String(result.destination||'')!==digits)")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp actions must use the explicit native bridge and a FileSharer Android share-sheet fallback.');
-if (!packageJson.dependencies?.['@capgo/capacitor-file-sharer']) {
-  throw new Error('Native PDF fallback requires the installed @capgo/capacitor-file-sharer package.');
-}
-console.log('PASS: FileSharer fallback dependency is installed');
+console.log('PASS: recipient-bound PDF handoff; generic chooser fallback removed');
+
 if(!html.includes('function crmServiceReminderDraft(')||!html.includes('serviceReminderDays')||!html.includes('waServiceOptIn'))throw new Error('CRM must support consent-aware, customer-specific service reminders.');
 if(!html.includes('function editCustomerForm(customerId)')||!html.includes('data-customer-edit=')||!html.includes('Customer details and WhatsApp destination updated.')||!html.includes('billSummary=open.map')||!html.includes('async function shareCustomerOutstanding(')||!html.includes('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT')||!html.includes('function invoiceTextContent(')||!html.includes('data-invoice-txt=')||!html.includes('window.WashDeskFileSharer?.save')||!html.includes('function openPaymentConfirmationWhatsApp(')||!html.includes('openPaymentConfirmationWhatsApp(invId,amount'))throw new Error('Customer outstanding PDF, invoice TXT, direct WhatsApp Business save/open and payment confirmation flow are incomplete.');
 if(!publicWebsiteHtml.includes('quick-wash-panel')||!publicWebsiteHtml.includes('quick-book-link')||!publicWebsiteHtml.includes('new URLSearchParams({vehicle:quickVehicle.value,service})'))throw new Error('Business website interactive wash planner and booking prefill are missing.');
@@ -47,8 +45,8 @@ if (!whatsappScript.includes('registerPlugin(WhatsAppBusinessPlugin.class)') ||
     !whatsappPlugin.includes('grantUriPermission') ||
     !whatsappPlugin.includes('openFileDescriptor(fileUri, "r")') ||
     !whatsappPlugin.includes('buildPdfShareIntent') ||
-    !whatsappPlugin.includes('open Android PDF share chooser fallback') ||
-    !whatsappPlugin.includes('without recipient hint') ||
+    !whatsappPlugin.includes('whatsapp-business-direct-customer-jid') ||
+    !whatsappPlugin.includes('phone + "@s.whatsapp.net"') ||
     !whatsappPlugin.includes('failed at stage') ||
     !whatsappProviderTemplate.includes('extends FileProvider') ||
     whatsappProviderTemplate.includes('class FileProvider')) {
