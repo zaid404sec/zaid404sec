@@ -1,18 +1,23 @@
 # Current release — 10 December 2026
 
-Prime Auto Care / WashDesk **2.20.4** is the current release candidate in PR #107.
+Prime Auto Care / WashDesk **2.20.5** is the current Android native-bridge recovery patch in review.
 
-- Source repository: `zaid404sec/zaid404sec`, branch `fix/2.20.4-whatsapp-plate-autofill-release-integrity`.
-- Pull request: [#107 — WhatsApp handoff, plate auto-fill and release integrity](https://github.com/zaid404sec/zaid404sec/pull/107).
-- App version: **2.20.4**.
-- Android application ID: `com.washdesk.carwash.v43`; this is a debug-signed side-by-side package. Keep v42/v41 and older installed until workspace/data continuity and a current backup are verified.
-- WhatsApp PDF: retains the dedicated FileProvider, content URI validation, explicit temporary read permission, direct JID attempt, retry without JID, and Android share-chooser fallback. PACWhatsAppShare logs the failing stage and native exception. The actual Owner handset test remains mandatory.
-- Vehicle OCR: Android camera/gallery + ML Kit; Scan Plate is wired in Add Vehicle and New Bill. A single detected registration candidate now fills the input without a second confirmation. Multiple candidates require selection; verify all characters before saving.
-- The original production Android signing keystore was not supplied. CI builds are debug-signed. v43 has a separate local storage sandbox; offline-only unsynced records from older app versions do not migrate automatically.
-- No Supabase business data/schema reset, Owner identity change, role migration or Vercel deployment is part of this release.
-- The Google Review Center's invoice QR/review invitation flow is present, but live Google review sync is not operational until Google Basic API access, OAuth credentials and required webhook/worker setup are completed and verified.
-- Meta WhatsApp automatic outbound messaging remains disabled until WABA/Phone Number IDs, access token, approved templates, customer opt-in and server scheduling are configured. Existing customer WhatsApp actions open a prefilled composer for human review/send.
-- CI validates builds and source contracts; it does not guarantee the live WhatsApp handoff on the Owner's phone. Use `car-wash-erp/docs/Prime-Auto-Care-2.20.4-SETUP-AND-STATUS.txt` for the test sequence.
+- Source repository: zaid404sec/zaid404sec.
+- Branch: fix/2.20.5-android-plugin-bridge-share-fallback-plate-scan.
+- App version: **2.20.5**.
+- Android application ID: com.washdesk.carwash.v44; CI debug-signed side-by-side. Keep v43/v42 and older installed until workspace/data continuity and a current backup are verified.
+- Owner's 2.20.4 screenshots showed the WhatsAppBusiness plugin-not-implemented error for invoice PDF and customer outstanding PDF, and a camera URI failure for Scan Plate.
+- Root-cause assessment: Capacitor's official Android troubleshooting guide says service workers can prevent Capacitor/plugin code injection and cause Plugin Not Implemented. 2.20.5 unregisters and prevents PWA service workers inside native Capacitor containers, while retaining browser PWA caching (cache v46). The original screenshots did not include Logcat, so the exact old registration/runtime exception was not independently logged.
+- Both invoice and customer outstanding PDF actions share one central function. 2.20.5 tries the custom WhatsAppBusiness plugin first, then uses the already-installed @capgo/capacitor-file-sharer native Android share sheet as fallback with the PDF and caption. Staff must verify recipient and press Send. First-time chats may still need a recipient selection; JID is undocumented.
+- Text-only WhatsApp uses the custom native chat first, then AppLauncher opens the HTTPS wa.me customer link if necessary.
+- Vehicle OCR prefers Capacitor Camera 8.1+ takePhoto()/chooseFromGallery() and native MediaResult.uri. Older Camera.getPhoto()/Photo.path remains a fallback. ML Kit Latin OCR supports standard Indian and Bharat registration candidates; one result autofills and multiple candidates require selection.
+- The original production Android signing keystore was not supplied. CI APK is debug-signed. v44 has a separate local storage sandbox; offline-only unsynced records from v43/v42 do not migrate automatically.
+- No Supabase business data/schema reset, Owner identity change, role migration, workspace replacement or Vercel deployment is included.
+- Live Google review sync remains gated on Google Basic API approval, OAuth credentials and required Pub/Sub/worker setup. Automatic Meta WhatsApp outbound remains gated on provider credentials, approved templates, opt-in and server scheduling.
+- CI validates source contracts, Android/Windows builds, backend type checks and artifact packaging; it does not guarantee WhatsApp Business or OCR acceptance on the Owner's handset. Complete the physical tests in car-wash-erp/docs/Prime-Auto-Care-2.20.5-SETUP-AND-STATUS.txt.
+
+---
+
 
 ---
 
