@@ -33,7 +33,23 @@ if(crmReminderStart<0||crmReminderEnd<0||
   throw new Error('CRM must enforce exactly seven days from the last recorded service date and suggest tomorrow when the due date is overdue.');
 }
 console.log('PASS: CRM computes last invoice date + 7 days; overdue messages offer tomorrow; UI and saved interval are fixed at 7 days.');
-if(!html.includes('function editCustomerForm(customerId)')||!html.includes('data-customer-edit=')||!html.includes('Customer details and WhatsApp destination updated.')||!html.includes('billSummary=open.map')||!html.includes('async function shareCustomerOutstanding(cid,saveOnly=false)')||!html.includes('data-customer-outstanding-save=')||!html.includes('if(saveOnly)')||!html.includes('Outstanding PDF could not be generated:')||!html.includes('WhatsApp handoff failed:')||!html.includes('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT')||!html.includes('function invoiceTextContent(')||!html.includes('data-invoice-txt=')||!html.includes('window.WashDeskFileSharer?.save')||!html.includes('function openPaymentConfirmationWhatsApp(')||!html.includes('openPaymentConfirmationWhatsApp(invId,amount'))throw new Error('Customer outstanding PDF must have independent generation/save and WhatsApp actions, invoice TXT, mobile editing and payment confirmation.');
+if(!html.includes('function editCustomerForm(customerId)')||
+   !html.includes('data-customer-edit=')||
+   !html.includes('Customer details and WhatsApp destination updated.')||
+   !html.includes('function customerOutstandingInvoices(customerId){')||
+   !html.includes('async function buildCustomerOutstandingPdf(customerId){')||
+   !html.includes('async function downloadCustomerOutstandingPdf(customerId){')||
+   !html.includes('async function shareCustomerOutstandingPdf(customerId){')||
+   !html.includes('data-customer-outstanding-save=')||
+   !html.includes('data-customer-outstanding=')||
+   !html.includes('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT')||
+   !html.includes('function invoiceTextContent(')||
+   !html.includes('data-invoice-txt=')||
+   !html.includes('window.WashDeskFileSharer?.save')||
+   !html.includes('function openPaymentConfirmationWhatsApp(')||
+   !html.includes('openPaymentConfirmationWhatsApp(invId,amount')) {
+  throw new Error('Customer outstanding PDF must have two visible, separately wired actions, a bill-wise PDF builder and a native file save path.');
+}
 if(!publicWebsiteHtml.includes('quick-wash-panel')||!publicWebsiteHtml.includes('quick-book-link')||!publicWebsiteHtml.includes('new URLSearchParams({vehicle:quickVehicle.value,service})'))throw new Error('Business website interactive wash planner and booking prefill are missing.');
 if(!publicBookingHtml.includes('booking-progress-bar')||!publicBookingHtml.includes('requestedVehicle')||!publicBookingHtml.includes('requestedService'))throw new Error('Booking page progress indicator and service/vehicle prefill are missing.');
 console.log('PASS: effective-dated monthly/daily payroll, WhatsApp Business routing, outstanding PDF, invoice TXT, CRM service reminders and interactive website flow');
