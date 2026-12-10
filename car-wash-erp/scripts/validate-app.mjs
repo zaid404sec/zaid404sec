@@ -846,7 +846,7 @@ if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || 
 console.log('PASS: Android on-device OCR parser recognizes standard and Bharat series registration formats; UI requires manual confirmation');
 
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!serviceWorkerSource.includes('prime-auto-care-shell-v47') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Browser PWA cache must refresh to v46 and precache the booking bundle.');
+if (!serviceWorkerSource.includes('prime-auto-care-shell-v47') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Browser PWA cache must refresh to v47 and precache the booking bundle.');
 if (!html.includes("const isNativeContainer=location.protocol==='capacitor:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'||Boolean(window.Capacitor?.isNativePlatform?.())") ||
     !html.includes("if(isNativeContainer && 'serviceWorker' in navigator)") ||
     !html.includes('navigator.serviceWorker.getRegistrations()') ||
@@ -854,10 +854,8 @@ if (!html.includes("const isNativeContainer=location.protocol==='capacitor:'||lo
   throw new Error('Native Capacitor WebViews must unregister/avoid PWA service workers so native plugin headers can be injected; browser PWA caching must remain enabled.');
 }
 console.log('PASS: browser PWA cache refreshes to v47; native Capacitor WebViews disable/unregister service workers');
-if (!html.includes("shareResult?.fallback==='android-file-share-sheet'")) {
-  throw new Error('Invoice and customer outstanding PDF actions must explain the Android share-sheet fallback to the Owner.');
-}
-console.log('PASS: invoice and customer outstanding PDF flows distinguish direct WhatsApp handoff from Android chooser fallback');
+if (!html.includes('billSummary=open.map') || !html.includes('data-customer-edit=') || !html.includes('Confirm the recipient and press Send.')) throw new Error('Outstanding PDF must include bill-wise details and customer mobile editing must be available.');
+console.log('PASS: outstanding PDF includes bill-wise details and customer mobile is editable');
 const pdfFontsBundle = await readFile(new URL('../pdfmake-vfs.js', import.meta.url), 'utf8');
 if (!pdfFontsBundle.includes('__primeAutoCarePdfFontsReady') || !pdfFontsBundle.includes('addVirtualFileSystem(vfs)')) {
   throw new Error('PDFMake font bundle does not register the virtual font system.');
