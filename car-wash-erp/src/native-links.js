@@ -59,17 +59,32 @@ async function shareWhatsAppFile(phone, body, file={}) {
   if(!/^data:application\/pdf;base64,[A-Za-z0-9+/=\r\n]+$/i.test(base64Data))throw new Error('The PDF attachment data is missing or invalid.');
 
   if(Capacitor.isNativePlatform()){
-    // Do not fall back to a generic Android chooser: it loses the saved
-    // customer recipient and makes staff search for the customer again.
-    // The native bridge uses WhatsApp Business' recipient JID hint together
-    // with the PDF stream and caption. If WhatsApp rejects it, fail visibly
-    // rather than silently opening an unaddressed share sheet.
-    const result=await WhatsAppBusiness.shareFile({phone:digits,message,filename,contentType,base64Data});
-    if(!result?.completed)throw new Error('WhatsApp Business did not confirm the customer PDF handoff.');
-    if(String(result.destination||'')!==digits)throw new Error('WhatsApp Business returned a different recipient than the saved customer number.');
-    return result;
+    try{
+      const result=await WhatsAppBusiness.shareFile({phone:digits,message,filename,contentType,base64Data});
+      if(!result?.completed)throw new Error('WhatsApp Business did not confirm the customer PDF handoff.');
+      if(String(result.destination||'')!==digits)throw new Error('WhatsApp Business returned a different recipient than the saved customer number.');
+      return result;
+    }catch(directError){
+      const directDetail=String(directError?.message||directError||'Direct WhatsApp Business PDF share failed');
+      // Keep a usable recovery route if WhatsApp Business rejects the targeted
+      // JID/URI intent. The chooser preserves the PDF and caption, but the
+      // Owner must select WhatsApp Business and the correct customer manually.
+      try{
+        if(typeof FileSharer?.share!=='function')throw new Error('The Android file-share fallback is unavailable.');
+        await FileSharer.share({
+          filename,
+          contentType,
+          base64Data,
+          title:'Prime Auto Care customer statement',
+          text:message,
+          android:{chooserTitle:'Share Prime Auto Care outstanding PDF'}
+        });
+        return {completed:true,destination:digits,attachment:true,fallback:'android-share-sheet',directError};
+      }catch(fallbackError){
+        throw new Error('Direct WhatsApp Business PDF hand-off failed: '+directDetail+'. Android share-sheet fallback also failed: '+String(fallbackError?.message||fallbackError||'unknown error'));
+      }
+    }
   }
-
   // On web, wa.me can open the exact customer chat and prefill the message,
   // but browsers cannot attach a local PDF to that URL automatically.
   await openWhatsApp(digits,message+' The PDF is saved in Downloads and ready to attach.');
