@@ -79,6 +79,23 @@ if (plateHandlerStart < 0 || plateHandlerEnd < 0 ||
   throw new Error('A single detected vehicle plate must auto-fill the registration field; ambiguous detections must remain selectable.');
 }
 console.log('PASS: one clear plate auto-fills New Bill/Add Vehicle; multiple candidates still require selection');
+const parserStart=scannerSource.indexOf('function extractRegistrationCandidates(text) {');
+const parserEnd=scannerSource.indexOf('\\nfunction normalizeNativeImageUri',parserStart);
+if(parserStart<0||parserEnd<0)throw new Error('Indian plate OCR parser function is missing.');
+const parserContext={normalizePlate:value=>String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'')};
+vm.runInNewContext(scannerSource.slice(parserStart,parserEnd)+';globalThis.__extract=extractRegistrationCandidates;',parserContext);
+const extract=parserContext.__extract;
+for(const [input,expected] of [
+  ['GJ 05\\nAV-8-6-6-0','GJ05AV8660'],
+  ['GJ05 AV 8660','GJ05AV8660'],
+  ['GJ 05\\nAV B660','GJ05AV8660'],
+  ['22 BH 1234 AB','22BH1234AB']
+]){
+  const found=extract(input);
+  if(!found.includes(expected))throw new Error('OCR parser failed split-line / glyph test: '+input+' -> '+found.join(','));
+}
+console.log('PASS: OCR reconstructs Indian plates across two lines, hyphens and common O/I/S/Z/B glyph confusions');
+
 
 
 if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filter') || !html.includes('advance-month-filter') || !html.includes('Advance grand total')) throw new Error('Historical dashboard and staff advance filters are missing.');
