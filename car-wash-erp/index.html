@@ -2883,7 +2883,7 @@ async function loadBookingCenter(force=false){
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The WhatsApp PDF sharing module is not loaded. Reopen the app and retry.');
       const filename=customerOutstandingPdfFilename(c);
-      const shareResult=await share(phone,message,{filename,contentType:'application/pdf',base64Data});
+      const shareResult=await share(phone,message,{filename,contentType:'application/pdf',base64Data,forceShareSheet:true});
       if(!shareResult?.completed)throw new Error('Android did not confirm the outstanding PDF share hand-off.');
       if(shareResult.attachmentRequiresManualSelection){
         notify('Customer chat opened for '+c.name+'. Attach '+filename+' from Downloads, check the thank-you message and press Send. Total due: '+INR(total)+'.');
