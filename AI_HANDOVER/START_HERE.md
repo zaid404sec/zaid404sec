@@ -1,11 +1,30 @@
-## CURRENT HOTFIX — VERSION 2.20.2 WHATSAPP PDF HANDOFF
+# AI handover — start here
 
-Owner supplied a screenshot and screen recording showing the 2.20.1 v40 APK saved invoice/outstanding PDFs to Downloads but failed when opening the WhatsApp Business PDF share.
+## Current release: Prime Auto Care / WashDesk 2.20.4
 
-Initial PR #104 isolates the native PDF FileProvider, grants read permission to WhatsApp Business, verifies the content URI and exposes the stage-specific Android exception. It merged to main.
+The current change set is being built from the branch
+`fix/2.20.4-whatsapp-plate-autofill-release-integrity` for PR #107.
 
-**Safe-install follow-up PR #105:** https://github.com/zaid404sec/zaid404sec/pull/105 (pending). Branch `fix/2.20.2-v41-safe-side-by-side-install` uses Android package ID `com.washdesk.carwash.v41` so the new APK installs beside existing v40.
+- App version: **2.20.4**
+- Android package ID: `com.washdesk.carwash.v43` (side-by-side)
+- Latest scope: layered WhatsApp Business PDF handoff; automatic field insertion for a single clear OCR vehicle-plate result; corrected version/package labels in release packaging.
+- The 2.20.3 WhatsApp fallback sequence is retained: direct share with customer JID hint, retry without the hint, then Android share chooser.
+- The dedicated `PrimeAutoCareWhatsAppFileProvider` subclass uses a unique authority, temporary read permission and stage-specific PACWhatsAppShare logging.
+- Android Scan Plate is available from Add Vehicle and New Bill. A single result inserts immediately; multiple candidates still require selection. Verify the plate before saving.
+- CI cannot prove WhatsApp attachment handoff on the Owner's physical phone. Complete the tests in `car-wash-erp/docs/Prime-Auto-Care-2.20.4-SETUP-AND-STATUS.txt`.
 
-CI APKs are debug-signed and the original production keystore was not supplied; Android cannot be assumed to accept the APK as an in-place update over v40. Keep v40 installed. v41 uses separate local app storage: sign in with the existing Owner account, verify cloud-synced data and backup, and note that unsynced offline-only records do not migrate automatically. Do not reset Supabase or clear v40 app data.
+## Install and data safety
 
-Read [RELEASE_2.20.2_STATUS.md](RELEASE_2.20.2_STATUS.md) and [QUICK_REFERENCE_2.20.2.txt](QUICK_REFERENCE_2.20.2.txt) before making changes. The actual Owner Android handset must still test outstanding PDF, invoice save/share/re-share, CRM and payment paths.
+The original production Android signing keystore was not supplied; CI builds are debug-signed. v43 is a new side-by-side package, not a guaranteed signature-compatible in-place update. Keep all older versions installed. Sign in to the existing Owner account, verify the same cloud workspace and records, and make a fresh backup before retiring an older app. v43 has a separate local app-storage sandbox; offline-only records that never synced do not migrate automatically.
+
+Do not reset Supabase, clear existing app storage, recreate the Owner, or change workspace roles to solve a local installation or WhatsApp intent issue. No production Supabase data/schema change or Vercel deployment is included in 2.20.4.
+
+## Read first
+
+1. [2.20.4 release status](RELEASE_2.20.4_STATUS.md)
+2. [2.20.4 quick reference](QUICK_REFERENCE_2.20.4.txt)
+3. [Safe change rules](SAFE_CHANGE_RULES.md)
+4. [Project index](PROJECT_INDEX.md)
+5. [Detailed owner setup and acceptance](../car-wash-erp/docs/Prime-Auto-Care-2.20.4-SETUP-AND-STATUS.txt)
+
+Older release notes remain as historical context; do not treat their release versions or pending PR status as current.
