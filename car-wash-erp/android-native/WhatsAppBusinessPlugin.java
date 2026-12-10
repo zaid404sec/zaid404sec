@@ -148,7 +148,8 @@ public class WhatsAppBusinessPlugin extends Plugin {
         intent.setType("application/pdf");
         intent.putExtra(Intent.EXTRA_STREAM, fileUri);
         intent.putExtra(Intent.EXTRA_TEXT, message);
-        if (includeJid) intent.putExtra("jid", phone + "@s.whatsapp.net");\n        intent.putExtra(Intent.EXTRA_TITLE, "Prime Auto Care · " + filename);
+        if (includeJid) intent.putExtra("jid", phone + "@s.whatsapp.net");
+        intent.putExtra(Intent.EXTRA_TITLE, "Prime Auto Care · " + filename);
         if (restrictToBusiness) intent.setPackage(WHATSAPP_BUSINESS_PACKAGE);
         intent.setClipData(ClipData.newUri(getContext().getContentResolver(), filename, fileUri));
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
