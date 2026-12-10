@@ -63,9 +63,9 @@ if(outstandingDownloadStart<0||outstandingShareStart<0||outstandingEnd<0||
    !html.includes('shareCustomerOutstanding(b.dataset.customerOutstanding)')) {
   throw new Error('Outstanding PDF download and WhatsApp share must be independent, customer-scoped actions with a bill-wise PDF, thank-you text and distinct event dispatch.');
 }
-const nativeShareStart=nativeLinks.indexOf('async function shareWhatsAppFile(');
-const nativeShareEnd=nativeLinks.indexOf('async function openExternalUrl(',nativeShareStart);
-const nativePdfShareSource=nativeLinks.slice(nativeShareStart,nativeShareEnd);
+const nativeShareStart=nativeLinksSource.indexOf('async function shareWhatsAppFile(');
+const nativeShareEnd=nativeLinksSource.indexOf('async function openExternalUrl(',nativeShareStart);
+const nativePdfShareSource=nativeLinksSource.slice(nativeShareStart,nativeShareEnd);
 if(nativeShareStart<0||nativeShareEnd<0||
    !nativePdfShareSource.includes('WhatsAppBusiness.shareFile')||
    !nativePdfShareSource.includes('FileSharer.share')||
@@ -926,7 +926,7 @@ if (!html.includes("const isNativeContainer=location.protocol==='capacitor:'||lo
   throw new Error('Native Capacitor WebViews must unregister/avoid PWA service workers so native plugin headers can be injected; browser PWA caching must remain enabled.');
 }
 console.log('PASS: browser PWA cache refreshes to v50; native Capacitor WebViews disable/unregister service workers');
-if (!html.includes('const billRows=open.map') || !html.includes('data-customer-edit=') || !html.includes('Check the customer chat and press Send.')) throw new Error('Outstanding PDF must include bill-wise details and customer mobile editing must be available.');
+if (!html.includes('const billRows=open.map') || !html.includes('data-customer-edit=') || !html.includes('Verify the customer chat, PDF and caption, then press Send.')) throw new Error('Outstanding PDF must include bill-wise details and customer mobile editing must be available.');
 console.log('PASS: outstanding PDF includes bill-wise details and customer mobile is editable');
 const pdfFontsBundle = await readFile(new URL('../pdfmake-vfs.js', import.meta.url), 'utf8');
 if (!pdfFontsBundle.includes('__primeAutoCarePdfFontsReady') || !pdfFontsBundle.includes('addVirtualFileSystem(vfs)')) {
