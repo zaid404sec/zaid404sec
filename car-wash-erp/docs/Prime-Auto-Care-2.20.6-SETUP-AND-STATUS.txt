@@ -1,0 +1,28 @@
+PRIME AUTO CARE / WASHDESK 2.20.6 — SETUP AND STATUS
+
+Candidate status: PR #109, CI pending.
+App version: 2.20.6.
+Android package: com.washdesk.carwash.v45 (debug-signed side-by-side).
+
+WHAT CHANGED
+- Customer-specific WhatsApp PDF intent: generic Android share chooser fallback removed from invoice/outstanding PDF sharing.
+- Saved customer JID hint is passed with the PDF URI and personalised caption.
+- Outstanding PDF remains a professional A4 bill-wise statement and WhatsApp caption now lists each bill's due amount plus total outstanding and a thank-you/payment follow-up.
+- Customer profile includes Edit customer details / mobile; duplicate and invalid Indian mobile numbers are rejected.
+- OCR parser joins adjacent lines and normalizes common character confusions in numeric sections.
+- PWA cache v47.
+
+LIMITATION
+WhatsApp JID routing is undocumented and WhatsApp may ignore it, particularly for first-time chats. The app cannot force WhatsApp to deliver or auto-send a PDF. The user must confirm the recipient and press Send. Verify on the owner's Android handset before business use.
+
+INSTALLATION
+This is a debug-signed side-by-side package. Keep v44 and older installations. Sign in to the same existing Owner workspace, verify customer/invoice/payment data and make a fresh backup before retiring any older version. Unsynced offline-only records may not transfer between package IDs.
+
+TESTS REQUIRED
+1. Invoice PDF to a known WhatsApp Business customer.
+2. Repeat invoice PDF.
+3. Customer outstanding PDF with bill-wise due rows.
+4. Edit customer mobile, then verify subsequent chat destination.
+5. OCR for a two-line plate such as GJ 05 / AV-8-6-6-0.
+6. Verify all digits manually before saving.
+7. Windows EXE startup and existing business modules.
