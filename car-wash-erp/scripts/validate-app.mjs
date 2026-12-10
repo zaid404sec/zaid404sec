@@ -859,8 +859,8 @@ if (carPhotoBytes.length < 1000 ||
 console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
-if (appId !== 'com.washdesk.carwash.v42') throw new Error('Android 2.20.3 application ID v42 was not set.');
-console.log('PASS: app manifest uses the v42 Android package ID.');
+if (appId !== 'com.washdesk.carwash.v43') throw new Error('Android 2.20.4 application ID v43 was not set.');
+console.log('PASS: app manifest uses the v43 Android package ID.');
 
 // Test the actual daily counter and invoice total functions extracted from the app.
 const nextStart = html.indexOf('function nextInvoiceNo(');
