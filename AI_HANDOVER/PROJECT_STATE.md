@@ -1,18 +1,19 @@
 # Current release candidate — 10 December 2026
 
-Prime Auto Care / WashDesk **2.20.8** is a corrective candidate based on the verified 2.20.7 main release. This branch is not considered device-accepted until CI and the Owner's Android handset checks pass.
+Prime Auto Care / WashDesk **2.20.9** is the corrective customer-outstanding candidate, based on the verified 2.20.8 main release. It is not device-accepted until CI and the Owner's Android handset checks pass.
 
-- Branch: `fix/2.20.8-independent-pdf-and-share-recovery`.
-- Base commit: `645408b005ebfe072a12d15ca906a1d651f363aa`.
-- App version: **2.20.8**.
-- Android package: `com.washdesk.carwash.v47` (debug-signed, side-by-side).
-- Browser PWA cache: **v49**.
-- Main candidate changes: invoice local PDF save is independent from WhatsApp hand-off; native save failure attempts browser Blob download; Customer > Download outstanding PDF no longer requires a phone number; regression tests cover the flows.
-- The fixed CRM reminder remains exactly **7 days** from the last non-cancelled service invoice date. When overdue, the personalized draft proposes tomorrow. It remains consent-gated and owner-sent.
-- The previous 2.20.6 plugin issue was traced to a missing `registerPlugin(WhatsAppBusinessPlugin.class)` call in the compiled MainActivity. Version 2.20.7 generates the manifest-targeted MainActivity and CI verifies the compiled APK DEX.
-- WhatsApp recipient JID routing is undocumented. A successful build does not prove that WhatsApp Business will honour the recipient hint on every handset. Confirm recipient, PDF and caption before pressing Send.
-- Keep v46/v45 installed while testing v47. v47 has a separate local app sandbox; confirm the same Owner cloud workspace and a fresh backup before retiring older apps. Production signing keystore was not supplied.
-- Read `car-wash-erp/docs/Prime-Auto-Care-2.20.8-SETUP-AND-STATUS.txt`, `AI_HANDOVER/RELEASE_2.20.8_STATUS.md` and `AI_HANDOVER/QUICK_REFERENCE_2.20.8.txt` for scope and acceptance steps.
+- Branch: `fix/2.20.9-customer-outstanding-recovery`.
+- Base commit: `1c478ba94dd852f8fd361c44cf9158096d08ba62` (2.20.8 main).
+- App version: **2.20.9**.
+- Android package: `com.washdesk.carwash.v48` (debug-signed, side-by-side).
+- Browser PWA cache: **v50**.
+- Customer > Download outstanding PDF and Customer > Share outstanding PDF on WhatsApp now use separate handlers and a common bill-wise A4 statement builder. Download does not require a customer mobile number.
+- Native Downloads saving has a second Android file-share recovery path if MediaStore save fails. If direct WhatsApp Business customer routing fails, the app opens the Android file share sheet with the PDF and thank-you/payment caption so WhatsApp Business remains an available recovery target.
+- Direct WhatsApp JID routing remains undocumented. The owner must inspect the actual chat, PDF and caption; a recovery share sheet may require choosing the recipient manually.
+- WhatsApp send is never silent. Customer permissions and owner confirmation remain required.
+- Invoice save/share, 2.20.7 WhatsApp plugin registration/DEX correction, and the exact 7-day CRM service reminder remain in the base.
+- Keep v47 and older installed while testing v48. v48 has a separate local app sandbox; confirm the same Owner cloud workspace and a fresh backup before retiring older apps. Production signing keystore was not supplied.
+- Read `car-wash-erp/docs/Prime-Auto-Care-2.20.9-OUTSTANDING-RECOVERY.txt`, `AI_HANDOVER/RELEASE_2.20.9_STATUS.md` and `AI_HANDOVER/QUICK_REFERENCE_2.20.9.txt` for scope and acceptance.
 - No Supabase reset, Owner credential reset, destructive migration or business-data rewrite is part of this candidate.
 
 # Historical release notes
