@@ -1,44 +1,28 @@
-# CURRENT CANDIDATE — WASHDESK 2.20.6
-
-- PR #109: https://github.com/zaid404sec/zaid404sec/pull/109
-- Candidate branch: fix/customer-whatsapp-ocr-2-20-6
-- App version: 2.20.6; Android package: com.washdesk.carwash.v45 (debug-signed side-by-side).
-- Adds customer-bound WhatsApp PDF handoff, bill-wise outstanding caption, editable customer mobile and stronger split-line Indian plate OCR.
-- Generic Android chooser fallback is removed from invoice/outstanding PDF sharing. WhatsApp JID is undocumented and handset acceptance is mandatory.
-- Read AI_HANDOVER/RELEASE_2.20.6_STATUS.md and AI_HANDOVER/QUICK_REFERENCE_2.20.6.txt first.
-- CI and physical handset acceptance are pending; do not call this a released/verified APK until the main workflow passes.
-
----
 # AI handover — start here
 
-## Current release: Prime Auto Care / WashDesk 2.20.5
+## Current release candidate: Prime Auto Care / WashDesk 2.20.7
 
-The current change set is in branch:
-fix/2.20.5-android-plugin-bridge-share-fallback-plate-scan
+Branch: fix/2.20.7-compiled-whatsapp-plugin-and-outstanding-pdf
 
-- App version: **2.20.5**
-- Android package ID: com.washdesk.carwash.v44 (side-by-side)
-- Owner reproduced 2.20.4 failures: custom WhatsApp plugin not implemented; invoice and outstanding PDFs failed at the same handoff; New Bill Scan Plate returned no usable local image URI.
-- 2.20.5 disables and unregisters PWA service workers inside Capacitor native containers. Capacitor's official Android troubleshooting notes that service workers can block plugin code injection and cause Plugin Not Implemented.
-- The browser website keeps its PWA service worker; cache version is v46.
-- Both invoice PDF and customer outstanding PDF use the same WhatsApp handoff function. Direct WhatsAppBusiness share is attempted first; if unavailable, the already-installed @capgo/capacitor-file-sharer plugin opens Android's share sheet with the PDF and caption.
-- Staff must select WhatsApp Business in the chooser if needed, verify the customer, and press Send. No auto-send is implemented.
-- Text-only WhatsApp chat uses the native chat plugin first and a wa.me AppLauncher fallback.
-- Android Scan Plate now prefers Capacitor Camera 8.1+ takePhoto()/chooseFromGallery() and MediaResult.uri. The older Camera.getPhoto()/Photo.path is the compatibility fallback. ML Kit reads the plate text. One result autofills; multiple candidates still require selection.
-- CI cannot prove WhatsApp attachment handoff or camera/gallery OCR on the Owner's handset. Follow the detailed test plan in car-wash-erp/docs/Prime-Auto-Care-2.20.5-SETUP-AND-STATUS.txt.
-
-## Install and data safety
-
-The original production Android signing keystore was not supplied; CI builds are debug-signed. v44 is a new side-by-side package, not a guaranteed signature-compatible in-place update. Keep v43/v42 and older versions installed. Sign in with the existing Owner account, verify the same cloud workspace and records, and make a fresh backup before retiring an older app. v44 has a separate local app-storage sandbox; offline-only records that never synced do not migrate automatically.
-
-Do not reset Supabase, clear older app storage, recreate the Owner, or change workspace roles to solve a local installation or native intent issue. No production Supabase data/schema change or Vercel deployment is part of this patch.
+- App version: 2.20.7.
+- Android application ID: com.washdesk.carwash.v46 (debug-signed side-by-side candidate).
+- Main scope: fix WhatsAppBusiness native plugin registration in generated Android MainActivity; inspect compiled APK DEX to verify registration; separate outstanding PDF save/download from WhatsApp handoff; fix CRM wash interval to exactly seven days from the last service invoice date.
+- The 2.20.6 APK was inspected directly: the WhatsAppBusinessPlugin Java class was present but compiled MainActivity contained no onCreate() registration call. This caused the user-reported "WhatsAppBusiness plugin is not implemented on android" runtime error.
+- 2.20.7 configures an exact package-path MainActivity.java with registerPlugin(WhatsAppBusinessPlugin.class) before super.onCreate(savedInstanceState).
+- The Android job checks the generated APK's application ID and version, and decompiles MainActivity.onCreate from DEX. The build must fail unless the compiled method references both registerPlugin and WhatsAppBusinessPlugin.
+- Customer profile exposes independent Download outstanding PDF and Share outstanding PDF on WhatsApp actions. PDF generation, file saving and WhatsApp handoff have separate error handling.
+- Outstanding A4 PDF contains customer/mobile, vehicle account, invoice/date/vehicle, bill amount, paid amount, due amount, total due and payment instructions. WhatsApp caption contains bill-wise due summary and personalised payment follow-up.
+- CRM UI is read-only at 7 days; persistence forces 7. Reminder due date = most recent non-cancelled service invoice date + 7 days. If overdue, draft proposes tomorrow based on the local current date.
+- Existing customer WhatsApp consent gate remains.
+- WhatsApp JID routing is undocumented. Successful Android intent launch does not guarantee WhatsApp Business honours a recipient hint. Owner handset acceptance is required; no silent sending.
+- v46 is debug-signed and uses a separate local app sandbox. Keep v45 and older installed; verify same cloud workspace and fresh backup before retiring old versions. The production signing keystore was not supplied.
 
 ## Read first
 
-1. RELEASE_2.20.5_STATUS.md
-2. QUICK_REFERENCE_2.20.5.txt
-3. car-wash-erp/docs/Prime-Auto-Care-2.20.5-SETUP-AND-STATUS.txt
-4. SAFE_CHANGE_RULES.md
-5. PROJECT_INDEX.md
+1. car-wash-erp/docs/Prime-Auto-Care-2.20.7-SETUP-AND-STATUS.txt
+2. AI_HANDOVER/RELEASE_2.20.7_STATUS.md
+3. AI_HANDOVER/QUICK_REFERENCE_2.20.7.txt
+4. AI_HANDOVER/SAFE_CHANGE_RULES.md
+5. AI_HANDOVER/PROJECT_INDEX.md
 
-Older release notes are historical context; do not treat their version/status as current.
+No Supabase reset, Owner identity/role change, destructive data migration or Vercel deployment is included.
