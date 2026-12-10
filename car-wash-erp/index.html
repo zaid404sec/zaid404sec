@@ -2800,82 +2800,142 @@ async function loadBookingCenter(force=false){
   }
   function printInvoice(invId){const i=db.invoices.find(x=>x.id===invId);if(!i)return;const root=document.getElementById('print-root');root.classList.remove('hide');root.innerHTML=`<div class="print-page">${invoiceHTML(i)}</div>`;window.print();setTimeout(()=>{root.classList.add('hide');root.innerHTML=''},500)}
   function showCustomer(cid){const c=db.customers.find(x=>x.id===cid);if(!c)return;const veh=db.vehicles.filter(v=>v.customerId===cid);const inv=db.invoices.filter(i=>!i.cancelled&&i.customerId===cid).sort((a,b)=>b.createdAt-a.createdAt);openModal(c.name,`<p class="muted" style="font-size:12px">${esc(c.phone||'No phone')} · ${esc(c.city||'')}</p><div class="actions" style="margin:8px 0"><button class="btn small" data-customer-edit="${cid}">Edit customer details / mobile</button></div><div class="grid stats" style="grid-template-columns:repeat(2,1fr)">${stat('Total visits',inv.length,'🚗','')}${stat('Outstanding',INR(sum(inv,invoiceDue)),'₹','')}</div><div class='actions' style='margin:12px 0'><button class='btn' data-customer-outstanding-save='${cid}'>Download outstanding PDF</button><button class='btn primary' data-customer-outstanding='${cid}'>Share outstanding PDF on WhatsApp</button><button class='btn' data-customer-sms='${cid}' ${c.smsServiceOptIn?'':'disabled'}>Send visit thank-you SMS</button><button class='btn' data-invite-group='${cid}' ${(c.waOptIn||c.waServiceOptIn)&&db.business.whatsappGroupInviteLink?'':'disabled'}>Invite to Prime Auto Care Group</button></div><div class='card' style='margin:12px 0;padding:12px'><b>Communication permissions</b><p class='help'>Change these only after the customer agrees to receive the relevant messages.</p><div class='actions'><button class='btn small' data-consent-toggle-customer='${cid}' data-consent-field='waOptIn'>WhatsApp group/offers: ${c.waOptIn?'Allowed':'Not allowed'}</button><button class='btn small' data-consent-toggle-customer='${cid}' data-consent-field='waServiceOptIn'>WhatsApp service: ${c.waServiceOptIn?'Allowed':'Not allowed'}</button><button class='btn small' data-consent-toggle-customer='${cid}' data-consent-field='smsServiceOptIn'>SMS service: ${c.smsServiceOptIn?'Allowed':'Not allowed'}</button></div></div><div class="card-head"><h3>Vehicles</h3><button class="btn small" data-action="add-vehicle" data-customer-id="${cid}">＋ Add vehicle</button></div>${veh.length?veh.map(v=>{const visits=vehicleVisitCount(v.id,cid,v.number),enabled=v.freeServiceEnabled!==false;return `<div class="stock-alert"><span><b>${esc(v.number)}</b> · ${esc(v.type)}</span><span class="muted">${esc(v.vehicleName||v.make||'')}</span><button class="btn small" data-toggle-vehicle-loyalty="${esc(v.id)}" data-customer-id="${esc(cid)}">4+1 offer: ${enabled?'ON':'OFF'} · ${visits} visit(s)</button></div>`}).join(''):empty('No vehicles linked','Add the customer vehicle registration numbers.')}<div style="height:12px"></div><div class="card-head"><h3>Invoice history</h3></div>${inv.length?`<div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Amount</th><th></th></tr></thead><tbody>${inv.map(i=>`<tr><td>${esc(i.number)}</td><td>${esc(i.date)}</td><td>${INR(i.grandTotal)}</td><td><button class="btn small" data-invoice="${i.id}">View</button></td></tr>`).join('')}</tbody></table></div>`:empty('No invoices','Invoices for this customer will appear here.')}`)}
-  async function shareCustomerOutstanding(cid,saveOnly=false){
-    const c=db.customers.find(x=>x.id===cid);if(!c)return;
-    const open=db.invoices.filter(i=>!i.cancelled&&!i.complimentary&&i.customerId===cid&&invoiceDue(i)>0.009).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-    if(!open.length){notify('No pending bill balance for this customer.');return}
-    const phone=offerPhone(c.phone||'');if(!saveOnly&&phone.length<11){notify('Add a valid customer mobile number before sharing on WhatsApp.');return}
-    const total=sum(open,invoiceDue),billSummary=open.map(i=>(i.number||'Bill')+' ('+(i.date||'date unavailable')+'): '+INR(invoiceDue(i))+' due').join('; '),message='Hello '+c.name+', greetings from Prime Auto Care. Thank you for choosing us. Your bill-wise outstanding statement is attached. '+billSummary+'. Total outstanding: '+INR(total)+'. If you have already paid, please share the payment details so we can update our records. Thank you for your trust.';
-    const billRows=open.map(i=>[String(i.number||'—'),String(i.date||'—'),String(i.vehicleNumber||'—'),INR(i.grandTotal),INR(paid(i)),INR(invoiceDue(i))]);
-    const doc={pageSize:'A4',pageMargins:[34,42,34,42],defaultStyle:{font:'Roboto',fontSize:9,color:'#27313d'},content:[
-      {text:'PRIME AUTO CARE',fontSize:22,bold:true,color:'#202a36',characterSpacing:1.2,alignment:'center'},
-      {text:'CUSTOMER ACCOUNT · OUTSTANDING STATEMENT',fontSize:10,bold:true,color:'#b0833c',alignment:'center',margin:[0,5,0,18]},
-      {columns:[[{text:'CUSTOMER',fontSize:8,bold:true,color:'#9a7b48'},{text:c.name||'Customer',fontSize:14,bold:true},{text:'Mobile: '+(c.phone||'—')},{text:'Vehicle account: '+(db.vehicles.filter(v=>v.customerId===cid).map(v=>v.number).join(', ')||'—')}],[{text:'PREPARED BY',fontSize:8,bold:true,color:'#9a7b48'},{text:'Prime Auto Care',fontSize:12,bold:true},{text:'+91 77779 70261'},{text:'primeautoconsult@gmail.com'}]],columnGap:22,margin:[0,0,0,18]},
-      {text:'Bill-wise pending balances',fontSize:12,bold:true,color:'#253344',margin:[0,0,0,8]},
-      {table:{headerRows:1,widths:['*','auto','auto','auto','auto','auto'],body:[[{text:'Bill no.',bold:true},{text:'Date',bold:true},{text:'Vehicle',bold:true},{text:'Bill',bold:true,alignment:'right'},{text:'Paid',bold:true,alignment:'right'},{text:'Due',bold:true,alignment:'right'}],...billRows.map(row=>[row[0],row[1],row[2],{text:row[3],alignment:'right'},{text:row[4],alignment:'right'},{text:row[5],alignment:'right',bold:true}])]},layout:{fillColor:(row)=>row===0?'#202a36':row%2===0?'#f1f4f7':null,hLineColor:'#d7dee6',vLineColor:'#e5eaf0',paddingTop:7,paddingBottom:7}},
-      {columns:[{text:'TOTAL OUTSTANDING',bold:true,color:'#fff',fillColor:'#202a36',margin:[10,12,0,12]},{text:INR(total),bold:true,fontSize:17,color:'#f3d7a1',fillColor:'#202a36',alignment:'right',margin:[0,9,10,9]}],margin:[0,12,0,12]},
-      {text:'If any amount has already been paid, please share the payment details so we can verify and update the ledger. Thank you for choosing Prime Auto Care.',fontSize:9,color:'#566273',margin:[0,12,0,0]},
-      {text:'Opp Narmawala Cottage, Fulwadi Bharimata Cozway Road, Surat, Gujarat 395004, India',fontSize:8,color:'#7c8795',alignment:'center',margin:[0,24,0,0]}
-    ]};
-
-    let blob;
-    try{
-      const pdfMake=window.pdfMake;
-      if(!pdfMake?.createPdf||!window.__primeAutoCarePdfFontsReady)throw new Error('The PDF engine or its Roboto font bundle is not ready. Reopen Prime Auto Care and retry.');
-      const pdf=pdfMake.createPdf(doc);
-      blob=await new Promise((resolve,reject)=>{
-        try{
-          pdf.getBlob(result=>{
-            if(!(result instanceof Blob)||result.size<500){reject(new Error('The PDF generator returned an empty statement.'));return}
-            resolve(result);
-          });
-        }catch(error){reject(error)}
-      });
-    }catch(error){
-      console.error('Customer outstanding PDF generation failed:',error);
-      notify('Outstanding PDF could not be generated: '+String(error?.message||error));
-      return;
-    }
-
-    const safe=String(c.name||'Customer').replace(/[^A-Za-z0-9_-]+/g,'-');
-    const filename='Prime-Auto-Care-Outstanding-'+safe+'-'+today()+'-'+Date.now()+'.pdf';
+  function customerOutstandingInvoices(customerId){
+    return db.invoices
+      .filter(invoice=>!invoice.cancelled&&!invoice.complimentary&&invoice.customerId===customerId&&invoiceDue(invoice)>0.009)
+      .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+  }
+  function customerOutstandingMessage(customer,invoices,total){
+    const lines=invoices.map(invoice=>(invoice.number||'Bill')+' ('+(invoice.date||'date unavailable')+'): '+INR(invoiceDue(invoice))+' due').join('; ');
+    return 'Hello '+customer.name+', greetings from Prime Auto Care. Thank you for choosing us. Your bill-wise outstanding statement is attached. '+lines+'. Total outstanding: '+INR(total)+'. If you have already paid, please share the payment details so we can update our records. Thank you for your trust.';
+  }
+  async function buildCustomerOutstandingPdf(customerId){
+    const customer=db.customers.find(row=>row.id===customerId);
+    if(!customer)throw new Error('Customer record could not be found. Close this window, refresh Customers and open the customer again.');
+    const invoices=customerOutstandingInvoices(customerId);
+    if(!invoices.length)throw new Error('No pending invoice balance was found for '+customer.name+'. Refresh the customer profile and check the Outstanding amount.');
+    const total=sum(invoices,invoiceDue);
+    const billRows=invoices.map(invoice=>[
+      String(invoice.number||'—'),
+      String(invoice.date||'—'),
+      String(invoice.vehicleNumber||'—'),
+      INR(invoice.grandTotal),
+      INR(paid(invoice)),
+      INR(invoiceDue(invoice))
+    ]);
+    const doc={
+      pageSize:'A4',
+      pageMargins:[34,42,34,42],
+      defaultStyle:{font:'Roboto',fontSize:9,color:'#27313d'},
+      content:[
+        {text:'PRIME AUTO CARE',fontSize:22,bold:true,color:'#202a36',characterSpacing:1.2,alignment:'center'},
+        {text:'CUSTOMER ACCOUNT · OUTSTANDING STATEMENT',fontSize:10,bold:true,color:'#b0833c',alignment:'center',margin:[0,5,0,18]},
+        {columns:[
+          [{text:'CUSTOMER',fontSize:8,bold:true,color:'#9a7b48'},{text:customer.name||'Customer',fontSize:14,bold:true},{text:'Mobile: '+(customer.phone||'—')},{text:'Vehicle account: '+(db.vehicles.filter(vehicle=>vehicle.customerId===customerId).map(vehicle=>vehicle.number).join(', ')||'—')}],
+          [{text:'PREPARED BY',fontSize:8,bold:true,color:'#9a7b48'},{text:'Prime Auto Care',fontSize:12,bold:true},{text:'+91 77779 70261'},{text:'primeautoconsult@gmail.com'}]
+        ],columnGap:22,margin:[0,0,0,18]},
+        {text:'Bill-wise pending balances',fontSize:12,bold:true,color:'#253344',margin:[0,0,0,8]},
+        {table:{
+          headerRows:1,
+          widths:['*','auto','auto','auto','auto','auto'],
+          body:[
+            [{text:'Bill no.',bold:true},{text:'Date',bold:true},{text:'Vehicle',bold:true},{text:'Bill',bold:true,alignment:'right'},{text:'Paid',bold:true,alignment:'right'},{text:'Due',bold:true,alignment:'right'}],
+            ...billRows.map(row=>[row[0],row[1],row[2],{text:row[3],alignment:'right'},{text:row[4],alignment:'right'},{text:row[5],alignment:'right',bold:true}])
+          ]
+        },layout:{fillColor:row=>row===0?'#202a36':row%2===0?'#f1f4f7':null,hLineColor:'#d7dee6',vLineColor:'#e5eaf0',paddingTop:7,paddingBottom:7}},
+        {columns:[
+          {text:'TOTAL OUTSTANDING',bold:true,color:'#fff',fillColor:'#202a36',margin:[10,12,0,12]},
+          {text:INR(total),bold:true,fontSize:17,color:'#f3d7a1',fillColor:'#202a36',alignment:'right',margin:[0,9,10,9]}
+        ],margin:[0,12,0,12]},
+        {text:'If any amount has already been paid, please share the payment details so we can verify and update the ledger. Thank you for choosing Prime Auto Care. We appreciate your trust and look forward to serving you again.',fontSize:9,color:'#566273',margin:[0,12,0,0]},
+        {text:'Opp Narmawala Cottage, Fulwadi Bharimata Cozway Road, Surat, Gujarat 395004, India',fontSize:8,color:'#7c8795',alignment:'center',margin:[0,24,0,0]}
+      ]
+    };
+    const pdfMake=window.pdfMake;
+    if(!pdfMake?.createPdf||!window.__primeAutoCarePdfFontsReady)throw new Error('The PDF engine or Roboto font bundle is not ready. Close and reopen Prime Auto Care, then retry.');
+    const blob=await new Promise((resolve,reject)=>{
+      try{
+        pdfMake.createPdf(doc).getBlob(result=>{
+          if(!(result instanceof Blob)||result.size<500){reject(new Error('The PDF generator returned an empty statement.'));return;}
+          resolve(result);
+        });
+      }catch(error){reject(error)}
+    });
+    const safeName=String(customer.name||'Customer').normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||'Customer';
+    const filename='Prime-Auto-Care-Outstanding-'+safeName+'-'+today()+'.pdf';
     let dataUrl='';
-    try{dataUrl=await blobAsDataUrl(blob)}catch(error){console.error('Outstanding PDF conversion failed:',error)}
-    let saved=false,saveProblem='';
+    try{dataUrl=await blobAsDataUrl(blob)}catch(error){console.error('Outstanding PDF data conversion failed:',error)}
+    return {customer,invoices,total,message:customerOutstandingMessage(customer,invoices,total),blob,dataUrl,filename,phone:offerPhone(customer.phone||'')};
+  }
+  async function downloadCustomerOutstandingPdf(customerId){
+    notify('Preparing the bill-wise outstanding PDF…');
     try{
-      if(!dataUrl)throw new Error('Could not convert the generated statement to a downloadable PDF.');
+      const statement=await buildCustomerOutstandingPdf(customerId);
       if(window.WashDeskFileSharer?.save){
-        await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:dataUrl,android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Customer Statements'}});
-        saved=true;
+        if(!statement.dataUrl)throw new Error('The PDF was generated, but its file data could not be prepared for Downloads.');
+        const result=await window.WashDeskFileSharer.save({
+          filename:statement.filename,
+          contentType:'application/pdf',
+          base64Data:statement.dataUrl,
+          android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Customer Statements'}
+        });
+        notify('Outstanding PDF saved in Downloads / Prime Auto Care / Customer Statements. Total due: '+INR(statement.total)+(result?.uri?' · File ready.':''));
+        return;
+      }
+      if(window.Capacitor?.isNativePlatform?.())throw new Error('The Android Downloads service is not available in this app build. Update Prime Auto Care and reopen it.');
+      downloadBlob(statement.blob,statement.filename);
+      notify('Outstanding PDF download started. Check your browser Downloads folder. Total due: '+INR(statement.total));
+    }catch(error){
+      console.error('Download customer outstanding PDF failed:',error);
+      notify('Outstanding PDF download failed: '+String(error?.message||error||'Unknown error'));
+    }
+  }
+  async function shareCustomerOutstandingPdf(customerId){
+    notify('Preparing the customer outstanding PDF and WhatsApp message…');
+    let statement=null,saved=false,saveNote='';
+    try{
+      statement=await buildCustomerOutstandingPdf(customerId);
+      if(statement.phone.length<11)throw new Error('Add a valid customer mobile number to this customer record before sharing on WhatsApp. The outstanding PDF can still be downloaded without a mobile number.');
+      try{
+        if(window.WashDeskFileSharer?.save){
+          if(!statement.dataUrl)throw new Error('The generated PDF data could not be prepared for Downloads.');
+          await window.WashDeskFileSharer.save({
+            filename:statement.filename,
+            contentType:'application/pdf',
+            base64Data:statement.dataUrl,
+            android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Customer Statements'}
+          });
+          saved=true;
+        }else if(!window.Capacitor?.isNativePlatform?.()){
+          downloadBlob(statement.blob,statement.filename);
+          saved=true;
+        }
+      }catch(saveError){
+        saveNote=' The PDF was generated, but saving a local copy failed: '+String(saveError?.message||saveError||'unknown error')+'.';
+        console.error('Outstanding PDF local save failed; continuing to WhatsApp:',saveError);
+      }
+      if(!statement.dataUrl)throw new Error('The PDF was generated, but WhatsApp attachment data could not be prepared. Try Download outstanding PDF separately.');
+      const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
+      if(typeof share!=='function')throw new Error('The WhatsApp PDF sharing bridge is not loaded. Update the Android app and reopen it.');
+      const shareResult=await share(statement.phone,statement.message,{
+        filename:statement.filename,
+        contentType:'application/pdf',
+        base64Data:statement.dataUrl
+      });
+      if(!shareResult?.completed)throw new Error('WhatsApp Business did not confirm that the PDF share composer opened.');
+      if(shareResult.recipientSelectionRequired){
+        notify('The PDF and thank-you message are ready in Android sharing. Select WhatsApp Business, choose '+statement.customer.name+' ('+statement.customer.phone+'), check the attachment and press Send.'+saveNote);
       }else{
-        downloadBlob(blob,filename);
-        saved=true;
+        notify('Outstanding PDF and personalised payment reminder opened for '+statement.customer.name+' ('+statement.customer.phone+'). Check the recipient and PDF, then press Send.'+(saved?' A copy is also in Downloads.':'')+saveNote);
       }
     }catch(error){
-      saveProblem=String(error?.message||error||'Unknown file-save error');
-      console.error('Customer outstanding PDF save failed:',error);
-      try{downloadBlob(blob,filename);saved=true;saveProblem='Native Downloads save failed; browser download was started.'}catch(downloadError){saveProblem+='; browser download failed: '+String(downloadError?.message||downloadError||'unknown')}
+      console.error('Share customer outstanding PDF failed:',error);
+      notify((saved?'PDF saved in Downloads. ':'')+'Outstanding WhatsApp share failed: '+String(error?.message||error||'Unknown error')+saveNote);
     }
-
-    if(saveOnly){
-      notify(saved?'Outstanding statement PDF saved: '+filename+'. Total due: '+INR(total):'Outstanding PDF could not be saved: '+saveProblem);
-      return;
-    }
-
-    if(!dataUrl){
-      notify((saved?'PDF saved, but ':'')+'WhatsApp attachment could not be prepared because the PDF data conversion failed.');
-      return;
-    }
-    try{
-      const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
-      if(typeof share!=='function')throw new Error('The WhatsApp PDF sharing module is not loaded.');
-      const shareResult=await share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
-      if(!shareResult?.completed)throw new Error('WhatsApp Business did not confirm the PDF hand-off.');
-      notify('Outstanding PDF '+(saved?'saved and ':'')+'opened for '+c.name+' ('+c.phone+'). Check the customer chat and press Send.');
-    }catch(error){
-      console.error('Customer outstanding WhatsApp handoff failed:',error);
-      notify((saved?'PDF saved in Downloads. ':'PDF save could not be confirmed. ')+ 'WhatsApp handoff failed: '+String(error?.message||error));
-    }
+  }
+  async function shareCustomerOutstanding(customerId,saveOnly=false){
+    if(saveOnly)return downloadCustomerOutstandingPdf(customerId);
+    return shareCustomerOutstandingPdf(customerId);
   }
   function editCustomerForm(customerId){
     const c=db.customers.find(x=>x.id===customerId);if(!c)return;
