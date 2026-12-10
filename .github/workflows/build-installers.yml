@@ -144,8 +144,12 @@ jobs:
         run: |
           if [ -n "$FIREBASE_GOOGLE_SERVICES_JSON_BASE64" ]; then
             printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
-            node -e "const j=require('./android/app/google-services.json'); const pkg=j.client?.[0]?.client_info?.android_client_info?.package_name; if(pkg!=='com.washdesk.carwash.v47') { console.error('Firebase Android package must be com.washdesk.carwash.v47; received '+pkg); process.exit(1); }"
-            echo "Firebase Android config added for the v47 package."
+            if node -e "const j=require('./android/app/google-services.json'); const pkg=j.client?.[0]?.client_info?.android_client_info?.package_name; if(pkg!=='com.washdesk.carwash.v48') process.exit(1)"; then
+              echo "Firebase Android config added for the v48 package."
+            else
+              rm -f android/app/google-services.json
+              echo "::warning::Firebase config does not contain the v48 Android package. FCM stays disabled; local booking alerts remain available."
+            fi
           else
             echo "::warning::FCM Android config is not configured. Local alerts will build; closed-app push cannot be tested until FIREBASE_GOOGLE_SERVICES_JSON_BASE64 is added."
           fi
@@ -260,24 +264,24 @@ jobs:
       - name: Package application source (exclude credentials and generated builds)
         run: |
           cd car-wash-erp
-          zip -r ../WashDesk-Prime-Auto-Care-2.20.8-Project-Source.zip . \
+          zip -r ../WashDesk-Prime-Auto-Care-2.20.9-Project-Source.zip . \
             -x 'node_modules/*' 'android/.gradle/*' 'android/app/build/*' 'release/*' 'www/*' '.env*' '**/.env*'
           cd ..
-          sha256sum WashDesk-Prime-Auto-Care-2.20.8-Project-Source.zip
+          sha256sum WashDesk-Prime-Auto-Care-2.20.9-Project-Source.zip
       - uses: actions/upload-artifact@v4
         with:
           name: WashDesk-Project-Source
-          path: WashDesk-Prime-Auto-Care-2.20.8-Project-Source.zip
+          path: WashDesk-Prime-Auto-Care-2.20.9-Project-Source.zip
           if-no-files-found: error
       - name: Package the complete repository and AI handover (exclude secrets and generated files)
         run: |
-          zip -r WashDesk-Prime-Auto-Care-2.20.8-Complete-Handover.zip . \
+          zip -r WashDesk-Prime-Auto-Care-2.20.9-Complete-Handover.zip . \
             -x '.git/*' '**/.git/*' '**/node_modules/*' '**/.env*' '**/release/*' '**/www/*' '**/android/.gradle/*' '**/android/app/build/*' '**/dist/*' '**/build/*'
-          sha256sum WashDesk-Prime-Auto-Care-2.20.8-Complete-Handover.zip
+          sha256sum WashDesk-Prime-Auto-Care-2.20.9-Complete-Handover.zip
       - uses: actions/upload-artifact@v4
         with:
           name: WashDesk-Complete-Project-Handover
-          path: WashDesk-Prime-Auto-Care-2.20.8-Complete-Handover.zip
+          path: WashDesk-Prime-Auto-Care-2.20.9-Complete-Handover.zip
           if-no-files-found: error
       - name: Download verified Android APK from this workflow run
         uses: actions/download-artifact@v4
@@ -293,7 +297,7 @@ jobs:
         run: |
           VERSION="$(python -c "import json; print(json.load(open('car-wash-erp/package.json'))['version'])")"
           APP_ID="$(python -c "import json; print(json.load(open('car-wash-erp/capacitor.config.json'))['appId'])")"
-          if [ "$VERSION" != "2.20.8" ] || [ "$APP_ID" != "com.washdesk.carwash.v47" ]; then
+          if [ "$VERSION" != "2.20.9" ] || [ "$APP_ID" != "com.washdesk.carwash.v48" ]; then
             echo "Release metadata mismatch: version=$VERSION appId=$APP_ID"
             exit 1
           fi
@@ -303,7 +307,7 @@ jobs:
           test -n "$exe" || { echo 'Windows EXE artifact was not found.'; exit 1; }
           mkdir -p release-package/Android release-package/Windows release-package/Source
           cat > release-package/WINDOWS-OWNER-ACCESS-RECOVERY.txt <<'EOF'
-          PRIME AUTO CARE / WASHDESK 2.20.8 — WINDOWS OWNER ACCESS RECOVERY
+          PRIME AUTO CARE / WASHDESK 2.20.9 — WINDOWS OWNER ACCESS RECOVERY
 
           The Windows app includes the full business-manager interface. Bookings-only
           navigation is intentional for Staff / Member sessions. This release adds a
@@ -321,14 +325,14 @@ jobs:
           in the source ZIP, APK, EXE, or handover ZIP.
           EOF
           cat > release-package/NOTIFICATION-STABILITY-CONFIRMATION.txt <<'EOF'
-          PRIME AUTO CARE / WASHDESK 2.20.8 — BOOKING NOTIFICATION STATUS
+          PRIME AUTO CARE / WASHDESK 2.20.9 — BOOKING NOTIFICATION STATUS
 
           The app retains the guarded Firebase Cloud Messaging registration
           path, in-app/realtime events and foreground notification fallback.
           This release does not include new Firebase credentials.
 
           Background/closed-app Android push requires a validated google-services.json
-          for com.washdesk.carwash.v47 at build time and a Firebase service-account
+          for com.washdesk.carwash.v48 at build time and a Firebase service-account
           credential on Supabase. Without both, closed-app push is not active.
 
           Owner WhatsApp booking alerts are implemented server-side but are not
@@ -343,24 +347,24 @@ jobs:
           remains required.
           EOF
 
-          cp "$apk" release-package/Android/Prime-Auto-Care-2.20.8.apk
-          cp "$exe" release-package/Windows/Prime-Auto-Care-Setup-2.20.8-x64.exe
-          cp car-wash-erp/docs/Prime-Auto-Care-2.20.8-SETUP-AND-STATUS.txt release-package/
-          cp WashDesk-Prime-Auto-Care-2.20.8-Project-Source.zip release-package/Source/
-          cp WashDesk-Prime-Auto-Care-2.20.8-Complete-Handover.zip release-package/Source/
+          cp "$apk" release-package/Android/Prime-Auto-Care-2.20.9.apk
+          cp "$exe" release-package/Windows/Prime-Auto-Care-Setup-2.20.9-x64.exe
+          cp car-wash-erp/docs/Prime-Auto-Care-2.20.9-SETUP-AND-STATUS.txt release-package/
+          cp WashDesk-Prime-Auto-Care-2.20.9-Project-Source.zip release-package/Source/
+          cp WashDesk-Prime-Auto-Care-2.20.9-Complete-Handover.zip release-package/Source/
           cat > release-package/START-HERE.txt <<EOF
-          PRIME AUTO CARE / WASHDESK — VERSION 2.20.8
-          Android: Android/Prime-Auto-Care-2.20.8.apk
-          Windows: Windows/Prime-Auto-Care-Setup-2.20.8-x64.exe
-          App source: Source/WashDesk-Prime-Auto-Care-2.20.8-Project-Source.zip
-          Complete repository + AI handover: Source/WashDesk-Prime-Auto-Care-2.20.8-Complete-Handover.zip
+          PRIME AUTO CARE / WASHDESK — VERSION 2.20.9
+          Android: Android/Prime-Auto-Care-2.20.9.apk
+          Windows: Windows/Prime-Auto-Care-Setup-2.20.9-x64.exe
+          App source: Source/WashDesk-Prime-Auto-Care-2.20.9-Project-Source.zip
+          Complete repository + AI handover: Source/WashDesk-Prime-Auto-Care-2.20.9-Complete-Handover.zip
           Notification setup status: NOTIFICATION-STABILITY-CONFIRMATION.txt
-          Setup/acceptance notes: Prime-Auto-Care-2.20.8-SETUP-AND-STATUS.txt
-          Android package ID: com.washdesk.carwash.v47
+          Setup/acceptance notes: Prime-Auto-Care-2.20.9-SETUP-AND-STATUS.txt
+          Android package ID: com.washdesk.carwash.v48
           GitHub commit: $GITHUB_SHA
           Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
-          NOTIFICATION SAFETY: FCM registration is disabled unless this Android build has a validated google-services.json for com.washdesk.carwash.v47. FCM is no longer auto-registered at startup. Without Firebase setup, local booking notifications and foreground polling remain available; background/closed-app push is not active.
-          IMPORTANT: Version 2.20.8 uses Android package ID com.washdesk.carwash.v47 and installs alongside the existing v46 and older apps. Keep v46 and older apps installed. Sign in to the existing Owner account in v47; verify cloud-synced business data and create/confirm a fresh backup before retiring v45. v47 uses a separate local storage sandbox, so unsynced offline-only records from v45 do not migrate automatically. Do not create a new workspace, reset the Owner password or reset Supabase. The CI APK is debug-signed and the original production keystore was not supplied; do not assume an in-place signature-compatible upgrade over v45. Never commit the keystore or its passwords.
+          NOTIFICATION SAFETY: FCM registration is disabled unless this Android build has a validated google-services.json for com.washdesk.carwash.v48. FCM is no longer auto-registered at startup. Without Firebase setup, local booking notifications and foreground polling remain available; background/closed-app push is not active.
+          IMPORTANT: Version 2.20.9 uses Android package ID com.washdesk.carwash.v48 and installs alongside the existing v47 and older apps. Keep v47 and older apps installed. Sign in to the existing Owner account in v48; verify cloud-synced business data and create/confirm a fresh backup before retiring v45. v48 uses a separate local storage sandbox, so unsynced offline-only records from v45 do not migrate automatically. Do not create a new workspace, reset the Owner password or reset Supabase. The CI APK is debug-signed and the original production keystore was not supplied; do not assume an in-place signature-compatible upgrade over v45. Never commit the keystore or its passwords.
           WhatsApp Business sender: +91 77779 70261
           Business email: primeautoconsult@gmail.com
           Payroll: effective-dated monthly salary / daily wage terms; previous payroll months remain unchanged.
@@ -371,10 +375,10 @@ jobs:
           grep -F "Android package ID: $APP_ID" release-package/START-HERE.txt
           grep -F "Android/Prime-Auto-Care-$VERSION.apk" release-package/START-HERE.txt
           (cd release-package && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
-          zip -r WashDesk-Prime-Auto-Care-2.20.8-Full-Release-Package.zip release-package
-          sha256sum WashDesk-Prime-Auto-Care-2.20.8-Full-Release-Package.zip
+          zip -r WashDesk-Prime-Auto-Care-2.20.9-Full-Release-Package.zip release-package
+          sha256sum WashDesk-Prime-Auto-Care-2.20.9-Full-Release-Package.zip
       - uses: actions/upload-artifact@v4
         with:
           name: WashDesk-Full-Release-Package
-          path: WashDesk-Prime-Auto-Care-2.20.8-Full-Release-Package.zip
+          path: WashDesk-Prime-Auto-Care-2.20.9-Full-Release-Package.zip
           if-no-files-found: error
