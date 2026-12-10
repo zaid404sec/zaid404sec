@@ -56,8 +56,8 @@ async function shareWhatsAppFile(phone, body, file={}) {
   const contentType=String(file.contentType||'application/pdf');
   const base64Data=String(file.base64Data||'');
   const title=String(file.title||'Prime Auto Care · Customer statement');
-  if(!/^application\\/pdf$/i.test(contentType))throw new Error('Only PDF attachments are supported by this WhatsApp sharing action.');
-  if(!/^data:application\\/pdf;base64,[A-Za-z0-9+/=\\r\\n]+$/i.test(base64Data))throw new Error('The PDF attachment data is missing or invalid.');
+  if(!/^application\/pdf$/i.test(contentType))throw new Error('Only PDF attachments are supported by this WhatsApp sharing action.');
+  if(!/^data:application\/pdf;base64,[A-Za-z0-9+/=\r\n]+$/i.test(base64Data))throw new Error('The PDF attachment data is missing or invalid.');
 
   if(Capacitor.isNativePlatform()){
     let directError=null;
