@@ -55,23 +55,51 @@ async function shareWhatsAppFile(phone, body, file={}) {
   const filename=String(file.filename||'Prime-Auto-Care-Statement.pdf');
   const contentType=String(file.contentType||'application/pdf');
   const base64Data=String(file.base64Data||'');
+  const title=String(file.title||'Prime Auto Care · Customer statement');
   if(!/^application\/pdf$/i.test(contentType))throw new Error('Only PDF attachments are supported by this WhatsApp sharing action.');
   if(!/^data:application\/pdf;base64,[A-Za-z0-9+/=\r\n]+$/i.test(base64Data))throw new Error('The PDF attachment data is missing or invalid.');
 
   if(Capacitor.isNativePlatform()){
-    // Do not fall back to a generic Android chooser: it loses the saved
-    // customer recipient and makes staff search for the customer again.
-    // The native bridge uses WhatsApp Business' recipient JID hint together
-    // with the PDF stream and caption. If WhatsApp rejects it, fail visibly
-    // rather than silently opening an unaddressed share sheet.
-    const result=await WhatsAppBusiness.shareFile({phone:digits,message,filename,contentType,base64Data});
-    if(!result?.completed)throw new Error('WhatsApp Business did not confirm the customer PDF handoff.');
-    if(String(result.destination||'')!==digits)throw new Error('WhatsApp Business returned a different recipient than the saved customer number.');
-    return result;
+    let directError=null;
+    try{
+      // Preferred path: open WhatsApp Business with the saved customer's JID
+      // hint and the PDF stream/caption in one native intent.
+      const result=await WhatsAppBusiness.shareFile({phone:digits,message,filename,contentType,base64Data});
+      if(!result?.completed)throw new Error('WhatsApp Business did not confirm the customer PDF handoff.');
+      if(String(result.destination||'')!==digits)throw new Error('WhatsApp Business returned a different recipient than the saved customer number.');
+      return result;
+    }catch(error){
+      directError=error;
+      console.error('Direct WhatsApp Business PDF recipient handoff failed; opening native file-share recovery:',error);
+    }
+
+    // Recovery path: keep the PDF and caption intact in Android's native
+    // share sheet. The owner can select WhatsApp Business and then the target
+    // customer if this WhatsApp version ignores/rejects the undocumented JID.
+    try{
+      await FileSharer.share({
+        filename,
+        contentType,
+        base64Data,
+        title,
+        text:message,
+        android:{chooserTitle:'Share Prime Auto Care statement with '+digits}
+      });
+      return {
+        completed:true,
+        destination:digits,
+        filename,
+        fallback:'android-file-share-sheet',
+        recipientSelectionRequired:true,
+        directError:String(directError?.message||directError||'direct customer intent failed')
+      };
+    }catch(fallbackError){
+      throw new Error('Direct WhatsApp Business sharing failed for '+digits+': '+String(directError?.message||directError||'unknown error')+'. Android PDF share recovery also failed: '+String(fallbackError?.message||fallbackError||'unknown error')+'. The saved PDF remains available in Downloads when the save step succeeded.');
+    }
   }
 
-  // On web, wa.me can open the exact customer chat and prefill the message,
-  // but browsers cannot attach a local PDF to that URL automatically.
+  // On web, wa.me opens the exact customer chat and pre-fills the caption,
+  // but browser security prevents automatic attachment of a local PDF.
   await openWhatsApp(digits,message+' The PDF is saved in Downloads and ready to attach.');
   return {completed:true,web:true,attachmentRequiresManualSelection:true,destination:digits};
 }
