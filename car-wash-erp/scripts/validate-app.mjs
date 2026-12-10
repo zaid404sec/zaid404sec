@@ -80,15 +80,15 @@ if (plateHandlerStart < 0 || plateHandlerEnd < 0 ||
 }
 console.log('PASS: one clear plate auto-fills New Bill/Add Vehicle; multiple candidates still require selection');
 const parserStart=scannerSource.indexOf('function extractRegistrationCandidates(text) {');
-const parserEnd=scannerSource.indexOf('\\nfunction normalizeNativeImageUri',parserStart);
+const parserEnd=scannerSource.indexOf('\nfunction normalizeNativeImageUri',parserStart);
 if(parserStart<0||parserEnd<0)throw new Error('Indian plate OCR parser function is missing.');
 const parserContext={normalizePlate:value=>String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'')};
 vm.runInNewContext(scannerSource.slice(parserStart,parserEnd)+';globalThis.__extract=extractRegistrationCandidates;',parserContext);
 const extract=parserContext.__extract;
 for(const [input,expected] of [
-  ['GJ 05\\nAV-8-6-6-0','GJ05AV8660'],
+  ['GJ 05\nAV-8-6-6-0','GJ05AV8660'],
   ['GJ05 AV 8660','GJ05AV8660'],
-  ['GJ 05\\nAV B660','GJ05AV8660'],
+  ['GJ 05\nAV B660','GJ05AV8660'],
   ['22 BH 1234 AB','22BH1234AB']
 ]){
   const found=extract(input);
