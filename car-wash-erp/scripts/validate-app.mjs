@@ -71,7 +71,7 @@ if(nativeShareStart<0||nativeShareEnd<0||
    !nativePdfShareSource.includes('FileSharer.share')||!nativePdfShareSource.includes('if(file.forceShareSheet===true)')||
    !nativePdfShareSource.includes("fallback:'android-share-sheet'")||
    !nativePdfShareSource.includes("text:message")||
-   !nativePdfShareSource.includes("chooserTitle:'Share Prime Auto Care outstanding PDF'")) {
+   !nativePdfShareSource.includes("chooserTitle:'Share Prime Auto Care outstanding PDF'")||!nativePdfShareSource.includes('await FileSharer.share({filename,contentType,base64Data')||!nativePdfShareSource.includes('downloadStarted=true')||!nativePdfShareSource.includes('await openWhatsApp(digits,message+')) {
   throw new Error('Native PDF share must retain direct WhatsApp Business routing and a caption-preserving Android chooser recovery path.');
 }
 console.log('PASS: customer outstanding PDF download is isolated from WhatsApp; WhatsApp PDF share is isolated from Downloads saving and has an Android chooser fallback.');
