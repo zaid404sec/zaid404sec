@@ -65,11 +65,9 @@ public class MainActivity extends BridgeActivity {
 await writeFile(mainPath, mainSource, 'utf8');
 
 const writtenMain = await readFile(mainPath, 'utf8');
-const activityRegex = new RegExp('<activity\\\\b(?=[^>]*android:name=["\\\\'](?:\\\\.MainActivity|' + packageName.replaceAll('.', '\\\\.') + '\\\\.MainActivity)["\\\\'])[^>]*>[\\\\s\\\\S]*?<\\\\/activity>');
 const manifestHasLauncherActivity =
   manifest.includes('android:name=".MainActivity"') ||
-  manifest.includes('android:name="' + packageName + '.MainActivity"') ||
-  activityRegex.test(manifest);
+  manifest.includes('android:name="' + packageName + '.MainActivity"');
 if (!manifestHasLauncherActivity ||
     !writtenMain.includes('public class MainActivity extends BridgeActivity') ||
     !writtenMain.includes('public void onCreate(Bundle savedInstanceState)') ||
