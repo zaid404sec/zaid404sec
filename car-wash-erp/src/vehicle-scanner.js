@@ -34,10 +34,6 @@ function extractRegistrationCandidates(text) {
 
   // OCR occasionally confuses glyphs that look alike. Apply substitutions
   // only to numeric slots of a candidate, never to the whole OCR document.
-  const patterns = [
-    /([A-Z]{2})([0-9OQD]{1,2})([A-Z]{0,3})([0-9OQDILSZB]{1,4})/g,
-    /([0-9OQD]{2})BH([0-9OQDILSZB]{4})([A-Z]{0,2})/g
-  ];
   for (const candidateText of variants) {
     const standard = /([A-Z]{2})[\\s-]*([0-9OQD]{1,2})[\\s-]*([A-Z]{0,3})[\\s-]*([0-9OQDILSZB]{1,4})/g;
     let match;
