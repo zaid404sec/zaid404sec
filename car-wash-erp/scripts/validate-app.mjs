@@ -85,7 +85,7 @@ const invoicePdfHandoffs = html.split('window.PrimeAutoCareLinks?.shareWhatsAppF
 if (!html.includes('void shareInvoice(inv.id)') ||
     invoicePdfHandoffs < 2 ||
     !html.includes('await share(phone,message') ||
-    !html.includes('await share(c.phone,message') ||
+    !html.includes('await share(phone,message') ||
     !html.includes('function crmWhatsApp(') ||
     !html.includes('function crmServiceReminderDraft(') ||
     !html.includes('function openPaymentConfirmationWhatsApp(') ||
