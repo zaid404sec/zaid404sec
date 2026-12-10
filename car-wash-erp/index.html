@@ -2669,7 +2669,41 @@ async function loadBookingCenter(force=false){
   }
   function blobAsDataUrl(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error||new Error('Could not prepare the PDF file.'));reader.readAsDataURL(blob)})}
   function downloadInvoiceBlob(blob,filename){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
-  async function saveInvoicePdf(invId){const i=db.invoices.find(x=>x.id===invId);if(!i)return;try{notify('Preparing your invoice PDF…');const blob=await makePdfBlob(i);const dataUrl=await blobAsDataUrl(blob);const filename=invoicePdfName(i);if(window.WashDeskFileSharer?.save){await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:dataUrl,android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care'}});notify('Invoice PDF saved in your phone’s Downloads / Prime Auto Care folder.')}else{downloadInvoiceBlob(blob,filename);notify('Invoice PDF download started.')}if(window.PrimeAutoCareGoogleReviews?.logInvitation)void window.PrimeAutoCareGoogleReviews.logInvitation({channel:'invoice_pdf',status:'prepared',invoice_id:i.id,invoice_number:i.number}).catch(()=>{})}catch(err){console.error('Save invoice PDF failed:',err);notify(err?.message||'Could not save the invoice PDF. Please retry.')}}
+  async function saveInvoicePdf(invId){
+    const i=db.invoices.find(x=>x.id===invId);if(!i)return;
+    try{
+      notify('Preparing your invoice PDF…');
+      const blob=await makePdfBlob(i),filename=invoicePdfName(i);
+      let dataUrl='',dataProblem='';
+      try{dataUrl=await blobAsDataUrl(blob)}catch(error){dataProblem=String(error?.message||error||'PDF conversion failed');console.error('Invoice PDF data conversion failed:',error)}
+      let saved=false,saveProblem='';
+      try{
+        if(window.WashDeskFileSharer?.save){
+          if(!dataUrl)throw new Error(dataProblem||'Could not prepare the PDF for the native Downloads saver.');
+          await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:dataUrl,android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care'}});
+        }else{
+          downloadInvoiceBlob(blob,filename);
+        }
+        saved=true;
+      }catch(saveError){
+        saveProblem=String(saveError?.message||saveError||'Native PDF save failed');
+        console.error('Native invoice PDF save failed; trying browser download:',saveError);
+        try{
+          downloadInvoiceBlob(blob,filename);
+          saved=true;
+          saveProblem='Native Downloads save failed; browser download was started.';
+        }catch(downloadError){
+          saveProblem+='; browser download failed: '+String(downloadError?.message||downloadError||'unknown');
+        }
+      }
+      if(saved)notify('Invoice PDF saved / download started. Check your Downloads / Prime Auto Care folder: '+filename+'. '+saveProblem);
+      else notify('Invoice PDF could not be saved: '+saveProblem);
+      if(window.PrimeAutoCareGoogleReviews?.logInvitation)void window.PrimeAutoCareGoogleReviews.logInvitation({channel:'invoice_pdf',status:saved?'prepared':'save_failed',invoice_id:i.id,invoice_number:i.number}).catch(()=>{});
+    }catch(err){
+      console.error('Save invoice PDF failed:',err);
+      notify(err?.message||'Could not generate the invoice PDF. Please retry.');
+    }
+  }
   async function openPhoneSmsComposer(phone,message,context){
     const normalized=offerPhone(phone);
     if(normalized.length<11){notify('This customer does not have a valid mobile number.');return}
@@ -2721,22 +2755,47 @@ async function loadBookingCenter(force=false){
   async function shareInvoice(invId){
     const i=db.invoices.find(x=>x.id===invId);if(!i)return;
     const customer=db.customers.find(c=>c.id===i.customerId),customerName=invoiceCustomerName(i),phone=String(customer?.phone||'').trim();
-    if(!offerPhone(phone)){notify('Add a valid customer mobile number before sharing this invoice.');return}
+    if(offerPhone(phone).length<11){notify('Add a valid customer mobile number before sharing this invoice.');return}
     const message=invoiceWhatsAppMessage(i,customer);
+    let saved=false,saveProblem='';
     try{
       notify('Preparing invoice PDF and customer message…');
-      const blob=await makePdfBlob(i),dataUrl=await blobAsDataUrl(blob),filename=invoicePdfName(i);
-      if(window.WashDeskFileSharer?.save){
-        await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:dataUrl,android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Invoices'}});
-      }else downloadInvoiceBlob(blob,filename);
+      const blob=await makePdfBlob(i),filename=invoicePdfName(i);
+      let dataUrl='',dataProblem='';
+      try{dataUrl=await blobAsDataUrl(blob)}catch(error){dataProblem=String(error?.message||error||'PDF conversion failed');console.error('Invoice PDF conversion failed:',error)}
+      // Saving locally is independent from the WhatsApp hand-off. A failure
+      // here must not prevent the generated PDF from being sent to WhatsApp.
+      try{
+        if(window.WashDeskFileSharer?.save){
+          if(!dataUrl)throw new Error(dataProblem||'Could not prepare the PDF for the native Downloads saver.');
+          await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:dataUrl,android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Invoices'}});
+        }else{
+          downloadInvoiceBlob(blob,filename);
+        }
+        saved=true;
+      }catch(saveError){
+        saveProblem=String(saveError?.message||saveError||'Native Downloads save failed');
+        console.error('Invoice PDF local save failed; trying browser download:',saveError);
+        try{
+          downloadInvoiceBlob(blob,filename);
+          saved=true;
+          saveProblem='Native Downloads save failed; browser download was started.';
+        }catch(downloadError){
+          saveProblem+='; browser download failed: '+String(downloadError?.message||downloadError||'unknown');
+        }
+      }
+      // The PDF share needs base64 bytes; the independent local Blob download
+      // remains available even if FileReader could not create the data URL.
+      if(!dataUrl)throw new Error('The invoice PDF was generated, but WhatsApp attachment preparation failed: '+(dataProblem||'PDF data URL unavailable'));
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
-      if(typeof share!=='function')throw new Error('The WhatsApp Business PDF sharing bridge is not available. The PDF was saved to Downloads.');
+      if(typeof share!=='function')throw new Error('The WhatsApp Business PDF sharing bridge is not available.');
       const shareResult=await share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
-      notify('Invoice PDF and personalised thank-you message opened for '+customerName+' ('+phone+'). Confirm the recipient and press Send.');
+      if(!shareResult?.completed)throw new Error('WhatsApp Business did not confirm the invoice PDF hand-off.');
+      notify((saved?'Invoice PDF saved / download started. ':'WhatsApp attachment opened; local PDF save could not be confirmed. ')+'Personalised thank-you message opened for '+customerName+' ('+phone+'). Confirm the recipient and press Send.'+(saveProblem?' '+saveProblem:''));
     }catch(err){
       if(err?.name==='AbortError'||err?.message==='USER_CANCELLED')return;
       console.error('Share invoice failed:',err);
-      notify(err?.message||'Could not open the invoice in WhatsApp Business. The PDF copy remains saved in Downloads.');
+      notify((saved?'Invoice PDF saved / download was started. ':'Invoice PDF local save could not be confirmed. ')+'WhatsApp hand-off failed: '+String(err?.message||err));
     }
   }
   function printInvoice(invId){const i=db.invoices.find(x=>x.id===invId);if(!i)return;const root=document.getElementById('print-root');root.classList.remove('hide');root.innerHTML=`<div class="print-page">${invoiceHTML(i)}</div>`;window.print();setTimeout(()=>{root.classList.add('hide');root.innerHTML=''},500)}
@@ -2745,7 +2804,7 @@ async function loadBookingCenter(force=false){
     const c=db.customers.find(x=>x.id===cid);if(!c)return;
     const open=db.invoices.filter(i=>!i.cancelled&&!i.complimentary&&i.customerId===cid&&invoiceDue(i)>0.009).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
     if(!open.length){notify('No pending bill balance for this customer.');return}
-    if(!offerPhone(c.phone||'')){notify('Add a valid customer mobile number before sharing.');return}
+    const phone=offerPhone(c.phone||'');if(!saveOnly&&phone.length<11){notify('Add a valid customer mobile number before sharing on WhatsApp.');return}
     const total=sum(open,invoiceDue),billSummary=open.map(i=>(i.number||'Bill')+' ('+(i.date||'date unavailable')+'): '+INR(invoiceDue(i))+' due').join('; '),message='Hello '+c.name+', greetings from Prime Auto Care. Thank you for choosing us. Your bill-wise outstanding statement is attached. '+billSummary+'. Total outstanding: '+INR(total)+'. If you have already paid, please share the payment details so we can update our records. Thank you for your trust.';
     const billRows=open.map(i=>[String(i.number||'—'),String(i.date||'—'),String(i.vehicleNumber||'—'),INR(i.grandTotal),INR(paid(i)),INR(invoiceDue(i))]);
     const doc={pageSize:'A4',pageMargins:[34,42,34,42],defaultStyle:{font:'Roboto',fontSize:9,color:'#27313d'},content:[
@@ -2810,7 +2869,7 @@ async function loadBookingCenter(force=false){
     try{
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The WhatsApp PDF sharing module is not loaded.');
-      const shareResult=await share(c.phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
+      const shareResult=await share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
       if(!shareResult?.completed)throw new Error('WhatsApp Business did not confirm the PDF hand-off.');
       notify('Outstanding PDF '+(saved?'saved and ':'')+'opened for '+c.name+' ('+c.phone+'). Check the customer chat and press Send.');
     }catch(error){

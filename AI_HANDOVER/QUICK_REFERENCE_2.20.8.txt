@@ -1,0 +1,26 @@
+PRIME AUTO CARE / WASHDESK — QUICK REFERENCE 2.20.8
+
+VERSION
+- App: 2.20.8
+- Android package: com.washdesk.carwash.v47 (debug-signed side-by-side)
+- Browser PWA cache: v49
+- Keep v46/v45 installed until Owner sign-in, cloud data and backup are checked.
+
+FIXES
+- Invoice Save PDF: native Downloads save errors fall back to a browser Blob download.
+- Invoice PDF + WhatsApp: local save failure no longer aborts the WhatsApp PDF/caption hand-off.
+- Customer outstanding: Download outstanding PDF no longer requires a customer mobile number; only WhatsApp share requires a valid number.
+- Outstanding PDF template: A4, bill-wise invoice/date/vehicle/bill/paid/due rows and total.
+- Android plugin registration correction from 2.20.7 remains: generated MainActivity registers WhatsAppBusinessPlugin before BridgeActivity startup; CI inspects compiled APK DEX.
+- CRM interval remains fixed at exactly 7 days from last recorded service; overdue draft offers tomorrow.
+
+LIMITATIONS
+- WhatsApp jid routing is undocumented; verify exact recipient, attached PDF and caption before Send.
+- The browser PWA cannot automatically attach a local PDF to wa.me. Use the native Android APK for PDF hand-off.
+- CI success does not replace physical Android handset acceptance.
+
+SAFE INSTALL
+- Install v47 alongside v46/v45; do not uninstall old versions yet.
+- Sign in to the existing Owner account, confirm the same cloud workspace and fresh backup.
+- v47 has a separate local storage sandbox; unsynced offline-only records are not automatically copied.
+- Debug APK signature is not guaranteed compatible with the production keystore.
