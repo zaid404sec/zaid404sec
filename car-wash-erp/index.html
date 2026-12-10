@@ -2731,8 +2731,12 @@ async function loadBookingCenter(force=false){
       }else downloadInvoiceBlob(blob,filename);
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The WhatsApp Business PDF sharing bridge is not available. The PDF was saved to Downloads.');
-      await share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
-      notify('Invoice PDF and message opened in WhatsApp Business for '+customerName+' ('+phone+'). Review the customer chat and press Send.');
+      const shareResult=await share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
+      if(shareResult?.fallback==='android-file-share-sheet'){
+        notify('Android share sheet opened. Choose WhatsApp Business, verify '+customerName+' ('+phone+'), and press Send.');
+      }else{
+        notify('Invoice PDF and message opened in WhatsApp Business for '+customerName+' ('+phone+'). Review the customer chat and press Send.');
+      }
     }catch(err){
       if(err?.name==='AbortError'||err?.message==='USER_CANCELLED')return;
       console.error('Share invoice failed:',err);
@@ -2762,8 +2766,12 @@ async function loadBookingCenter(force=false){
       const dataUrl=await blobAsDataUrl(blob);
       if(window.WashDeskFileSharer?.save){await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:dataUrl,android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Customer Statements'}});}else downloadBlob(blob,filename);
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;if(typeof share!=='function')throw new Error('WhatsApp Business PDF sharing bridge is unavailable. The PDF was saved.');
-      await share(c.phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
-      notify('Outstanding PDF and message opened in WhatsApp Business for '+c.name+' ('+c.phone+'). Review and press Send.');
+      const shareResult=await share(c.phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
+      if(shareResult?.fallback==='android-file-share-sheet'){
+        notify('Android share sheet opened. Choose WhatsApp Business, verify '+c.name+' ('+c.phone+'), and press Send.');
+      }else{
+        notify('Outstanding PDF and message opened in WhatsApp Business for '+c.name+' ('+c.phone+'). Review and press Send.');
+      }
     }catch(error){console.error('Customer outstanding PDF:',error);notify(error?.message||'Outstanding statement could not be shared.');}
   }
   function addCustomerForm(){
