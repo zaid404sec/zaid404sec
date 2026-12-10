@@ -2807,7 +2807,7 @@ async function loadBookingCenter(force=false){
     if(!open.length){notify('No pending bill balance was found for this customer. Refresh cloud data and check the invoice payments.');return null}
     const total=sum(open,invoiceDue);
     const phone=offerPhone(c.phone||'');
-    const message='Hello '+c.name+', greetings from Prime Auto Care. Thank you for choosing us. Your bill-wise outstanding statement is attached. Total pending amount: '+INR(total)+' across '+open.length+' bill(s). If you have already paid, please share the payment details so we can update our records. Thank you for your trust.';
+    const billSummary=open.map(i=>(i.number||'Bill')+' ('+(i.date||'date unavailable')+'): '+INR(invoiceDue(i))+' due').join('; '),message='Hello '+c.name+', greetings from Prime Auto Care. Thank you for choosing us. Your bill-wise outstanding statement is attached. Pending bills: '+billSummary+'. Total pending amount: '+INR(total)+' across '+open.length+' bill(s). If you have already paid, please share the payment details so we can update our records. Thank you for your trust.';
     const billRows=open.map(i=>[String(i.number||'—'),String(i.date||'—'),String(i.vehicleNumber||'—'),INR(i.grandTotal),INR(paid(i)),INR(invoiceDue(i))]);
     return {c,open,total,phone,message,billRows};
   }
