@@ -1,0 +1,79 @@
+PRIME AUTO CARE / WASHDESK 2.20.9 — CUSTOMER OUTSTANDING PDF RECOVERY
+
+Release candidate: 2.20.9
+Android application ID: com.washdesk.carwash.v48
+Browser PWA cache: v50
+Branch: fix/2.20.9-customer-outstanding-recovery
+Base main commit: 1c478ba94dd852f8fd361c44cf9158096d08ba62
+
+USER-REPORTED PRIORITY
+Customers with pending invoices could see an outstanding balance in the customer profile but the Download outstanding PDF and Share outstanding PDF on WhatsApp actions were unreliable. The business needs bill-wise recovery messages for customers with unpaid balances.
+
+ROOT CAUSE / DESIGN WEAKNESSES IDENTIFIED IN 2.20.8
+- The UI had two buttons, but both were routed through one boolean-controlled function, so download and share error paths were not independently isolated.
+- Customer statement generation, local save and WhatsApp share were coupled in one function. The old save fallback used a browser Blob URL, which is not a dependable Android WebView download route.
+- The native WhatsApp flow had only a direct WhatsAppBusiness intent. If that direct app/recipient intent failed, JavaScript had no native FileSharer recovery route to preserve the PDF and caption.
+- Existing CI assertions mainly checked that function names/strings existed; they did not verify separate button actions and recovery paths independently.
+
+2.20.9 CUSTOMER OUTSTANDING FLOW
+A. Download outstanding PDF
+- Separate handler: downloadCustomerOutstandingPdf(customerId).
+- Uses the common customerOutstandingInvoices() filter and buildCustomerOutstandingPdf() builder.
+- Does not validate or require a customer phone number.
+- Saves to Downloads/Prime Auto Care/Customer Statements using @capgo/capacitor-file-sharer.save.
+- If MediaStore save fails, opens the native FileSharer.share recovery sheet with the PDF. The owner can choose Files or another storage destination.
+- Browser download fallback is used only outside the native Capacitor app.
+
+B. Share outstanding PDF on WhatsApp
+- Separate handler: shareCustomerOutstandingPdf(customerId).
+- Requires a valid customer mobile number, but the PDF can still be downloaded without one.
+- Attempts a local Downloads copy first; a local-save error does not abort PDF WhatsApp sharing.
+- Sends the bill-wise payment follow-up caption and generated PDF through the native WhatsApp Business bridge.
+- If the direct WhatsApp Business customer/JID intent fails, shareWhatsAppFile() falls back to @capgo/capacitor-file-sharer's native Android share sheet, passing the same PDF and caption as EXTRA_TEXT.
+- The owner selects WhatsApp Business and the customer in the fallback route, then reviews and presses Send.
+- The result indicates recipientSelectionRequired so the app does not falsely claim that a particular customer chat was auto-selected.
+
+PDF CONTENT
+- Customer name and mobile.
+- Linked vehicle registrations.
+- One line per pending bill: bill number, date, vehicle, bill total, paid amount and due amount.
+- Total outstanding.
+- Clear request to share payment details if already paid.
+- Prime Auto Care contact details and a polite thank-you close.
+
+MESSAGES / THANK-YOU
+- WhatsApp caption: personalised by customer name, bill-wise due breakdown, total outstanding, polite payment recovery request and thank-you.
+- PDF footer/closing also includes a thank-you note.
+- No automatic or silent send. Customer consent and owner confirmation remain required.
+
+REGRESSION CHECKS ADDED
+- Verify both visible customer-profile buttons remain in the UI.
+- Verify the save button delegates only to the download action.
+- Verify the share button delegates only to the WhatsApp action.
+- Verify download path contains no mobile-number requirement.
+- Verify WhatsApp path checks a valid customer number.
+- Verify the PDF builder creates bill rows and total outstanding.
+- Verify the direct WhatsApp bridge and FileSharer fallback both preserve the caption.
+- Verify the fallback reports recipientSelectionRequired and does not claim the customer is already selected.
+
+ANDROID ACCEPTANCE REQUIRED
+1. Install v48 alongside v47/v46. Keep older versions installed.
+2. Sign in with the existing Owner account and verify existing customers, invoices, payments and outstanding balances from the same cloud workspace.
+3. Make or confirm a fresh backup before replacing any old install.
+4. Open one customer profile whose Outstanding figure is non-zero. Press Download outstanding PDF. Confirm a non-empty PDF appears in Downloads/Prime Auto Care/Customer Statements.
+5. Repeat Download with a test customer that has no mobile number but has a pending invoice. The download must still work.
+6. Press Share outstanding PDF on a customer with a valid number. Confirm the PDF includes all pending bills and the caption includes the customer's name, bill-wise dues, total due and thank-you text.
+7. Verify the direct WhatsApp Business route. If the app displays the recovery share sheet, choose WhatsApp Business and then the intended customer. Check the actual recipient and attachment before pressing Send.
+8. Test at least one customer with multiple unpaid invoices and compare the PDF rows and total with the customer profile Outstanding figure.
+9. Test a fully paid customer: the app must show that no pending bill balance exists and must not create an empty statement.
+10. Test a customer whose mobile is blank: Download must work; Share must explain that a valid mobile number is required.
+11. Test Windows separately for statement PDF generation/download. Android WhatsApp routing is not a Windows test.
+
+DATA SAFETY
+- No Supabase reset, database migration, customer/invoice/payment rewrite, Owner password reset or business-data deletion is part of this patch.
+- v48 is debug-signed and uses a separate local storage sandbox. Unsynced offline-only data from v47/v46 is not migrated automatically.
+- Keep v47 and older apps installed until the same cloud workspace is confirmed and a fresh backup exists.
+- The original production signing keystore was not supplied; signature-compatible in-place upgrade is not guaranteed.
+
+WHATSAPP ROUTING LIMIT
+The WhatsApp JID parameter is undocumented. The direct customer-chat intent may work, may be ignored, or may fail on a given WhatsApp Business version. The native share-sheet recovery preserves the PDF and caption but can require manual choice of WhatsApp Business and customer. Do not claim guaranteed preselected-recipient behaviour or automatic sending. Official WhatsApp Business Platform delivery would require separately configured Meta Cloud API credentials, approved templates and customer opt-in.
