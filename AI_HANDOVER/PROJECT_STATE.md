@@ -1,23 +1,19 @@
 # Current release candidate — 10 December 2026
 
-Prime Auto Care / WashDesk **2.20.7** is the current corrective release candidate. PR and CI status are tracked in GitHub.
+Prime Auto Care / WashDesk **2.20.8** is a corrective candidate based on the verified 2.20.7 main release. This branch is not considered device-accepted until CI and the Owner's Android handset checks pass.
 
-- Repository: zaid404sec/zaid404sec.
-- Branch: fix/2.20.7-compiled-whatsapp-plugin-and-outstanding-pdf.
-- App version: **2.20.7**.
-- Android package: com.washdesk.carwash.v46 (debug-signed, side-by-side).
-- Root cause established from the actual 2.20.6 APK: WhatsAppBusinessPlugin class was present, but compiled MainActivity had only its constructor and no onCreate registerPlugin call. The previous script's substring PASS check was inadequate.
-- 2.20.7 generates MainActivity.java in the exact application package and calls registerPlugin(WhatsAppBusinessPlugin.class) before BridgeActivity super.onCreate.
-- Android CI runs a compiled APK inspection after Gradle assembleDebug; it checks application ID/version and DEX MainActivity.onCreate for registerPlugin and WhatsAppBusinessPlugin reference.
-- Outstanding customer statement now has separate Download outstanding PDF and Share outstanding PDF on WhatsApp actions. Generation, Downloads saving and WhatsApp handoff are isolated so WhatsApp failure does not block a PDF save. The existing A4 statement remains bill-wise with customer details, invoice/date/vehicle, bill, paid, due and total.
-- WhatsApp invoice/outstanding native share is still customer-number/JID-bound with no generic chooser. JID routing is undocumented and may be ignored by WhatsApp. The Owner verifies the chat and presses Send.
-- CRM wash reminder interval is enforced at exactly 7 days from the last non-cancelled service invoice date. Overdue reminders propose tomorrow. Customer WhatsApp service consent remains required.
-- Browser PWA cache: v48.
-- No Supabase data/schema reset, role/Owner identity change, destructive customer/invoice/payment rewrite or Vercel deployment.
-- v46 is debug-signed and separate from v45 local storage. Keep old app installed, check same cloud workspace and fresh backup before retiring older version. Production signing keystore not supplied.
-- Read car-wash-erp/docs/Prime-Auto-Care-2.20.7-SETUP-AND-STATUS.txt for exact scope and physical acceptance. Do not claim handset acceptance from CI alone.
-
----
+- Branch: `fix/2.20.8-independent-pdf-and-share-recovery`.
+- Base commit: `645408b005ebfe072a12d15ca906a1d651f363aa`.
+- App version: **2.20.8**.
+- Android package: `com.washdesk.carwash.v47` (debug-signed, side-by-side).
+- Browser PWA cache: **v49**.
+- Main candidate changes: invoice local PDF save is independent from WhatsApp hand-off; native save failure attempts browser Blob download; Customer > Download outstanding PDF no longer requires a phone number; regression tests cover the flows.
+- The fixed CRM reminder remains exactly **7 days** from the last non-cancelled service invoice date. When overdue, the personalized draft proposes tomorrow. It remains consent-gated and owner-sent.
+- The previous 2.20.6 plugin issue was traced to a missing `registerPlugin(WhatsAppBusinessPlugin.class)` call in the compiled MainActivity. Version 2.20.7 generates the manifest-targeted MainActivity and CI verifies the compiled APK DEX.
+- WhatsApp recipient JID routing is undocumented. A successful build does not prove that WhatsApp Business will honour the recipient hint on every handset. Confirm recipient, PDF and caption before pressing Send.
+- Keep v46/v45 installed while testing v47. v47 has a separate local app sandbox; confirm the same Owner cloud workspace and a fresh backup before retiring older apps. Production signing keystore was not supplied.
+- Read `car-wash-erp/docs/Prime-Auto-Care-2.20.8-SETUP-AND-STATUS.txt`, `AI_HANDOVER/RELEASE_2.20.8_STATUS.md` and `AI_HANDOVER/QUICK_REFERENCE_2.20.8.txt` for scope and acceptance steps.
+- No Supabase reset, Owner credential reset, destructive migration or business-data rewrite is part of this candidate.
 
 # Historical release notes
 # Current release — 09 December 2026
