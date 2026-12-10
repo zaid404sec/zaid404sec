@@ -10,7 +10,7 @@ OUTSTANDING RECOVERY
 - Customer > Download outstanding PDF uses its own build/save handler. It does not start WhatsApp.
 - Native Downloads save failure attempts a browser Blob download.
 - Customer > Share outstanding PDF builds the PDF and starts WhatsApp directly; it does not wait for a Downloads save.
-- Direct WhatsApp Business PDF hand-off is attempted first. On failure, Android's share sheet carries the PDF and caption.
+- Outstanding PDF share opens Android's share sheet first with the PDF and caption; invoice PDF share keeps its direct WhatsApp route and chooser fallback.
 - The A4 statement contains bill-wise invoice/date/vehicle/bill/paid/due values and total.
 - WhatsApp caption contains bill-wise due amounts, aggregate due, payment-verification request and thank-you.
 - In the share-sheet fallback, manually select WhatsApp Business and the correct customer. Verify recipient + PDF + caption before pressing Send.
