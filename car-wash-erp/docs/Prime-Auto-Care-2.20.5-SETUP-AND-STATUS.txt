@@ -1,0 +1,78 @@
+Prime Auto Care / WashDesk 2.20.5 — Android Native Bridge Recovery
+
+Release identity
+- App version: 2.20.5.
+- Android application ID: com.washdesk.carwash.v44.
+- v44 is a debug-signed side-by-side app. Keep v43, v42 and older apps installed until the Owner verifies the existing cloud workspace and a fresh backup.
+- The original production Android signing keystore was not supplied; do not assume an in-place signature-compatible update.
+
+Owner's reproduced 2.20.4 failures (10 December 2026)
+1. Invoice PDF handoff: PDF saved in Downloads, then error "WhatsAppBusiness" plugin is not implemented on android.
+2. Customer outstanding PDF: same PDF-sharing route and same native bridge error.
+3. New Bill > Scan Plate: Android did not return a local image file after selecting/capturing the photo.
+These reports supersede the earlier 2.20.4 CI-only acceptance. Do not describe 2.20.4 as handset-fixed.
+
+Root-cause assessment and correction
+The exact Plugin Not Implemented error is documented by Capacitor as occurring when a plugin cannot be found or its code cannot be injected into the WebView. Capacitor specifically lists service workers as a cause that prevents plugin code injection.
+2.20.4's index.html registered a PWA service worker inside the native Capacitor WebView because its URL uses HTTPS localhost. 2.20.5 identifies native containers by Capacitor URL/localhost host and:
+- Unregisters service-worker registrations in native WebViews.
+- Does not register the PWA service worker on native Android/Electron containers.
+- Retains the offline service worker only for the normal browser website.
+- Bumps the browser PWA cache to v46.
+This is the evidence-based correction for the plugin bridge failure. The screenshot did not include Android Logcat, so the exact old WebView registration state or underlying exception was not independently logged.
+
+WhatsApp PDF sharing
+Both invoice sharing and customer outstanding sharing call the same shareWhatsAppFile function. 2.20.5 retains the dedicated custom WhatsAppBusiness plugin and adds a separate native share path through the already-installed @capgo/capacitor-file-sharer plugin.
+1. Try direct WhatsApp Business PDF sharing with the selected customer's number and message.
+2. If the custom native plugin is not available or rejects the handoff, invoke FileSharer.share() with PDF filename, application/pdf MIME type, base64 PDF and caption. This opens Android's native share sheet.
+3. The UI tells staff to choose WhatsApp Business, verify the exact customer, and press Send.
+Customer outstanding PDF uses the same fallback. It is not a second, independent implementation.
+For text-only WhatsApp actions, the native direct chat path now falls back to AppLauncher opening the HTTPS wa.me customer link.
+The WhatsApp jid routing hint remains undocumented; a first-time customer chat may still require recipient selection. The release never sends silently.
+
+Vehicle plate scanner
+- Android uses Capacitor Camera 8.1+ takePhoto()/chooseFromGallery() first.
+- It normalizes the native MediaResult.uri for ML Kit.
+- If the new API is unavailable or returns no native file path, it falls back to the older Camera.getPhoto() URI result and its Photo.path.
+- It accepts file:// and content:// URIs, native absolute paths and the Capacitor localhost /_capacitor_file_/ bridge path. It does not pass arbitrary remote URLs to ML Kit.
+- ML Kit Latin recognition extracts standard Indian and Bharat-series registration candidates.
+- One unambiguous result fills the number field automatically; multiple results still require selection.
+- The field remains editable. Check the physical registration before saving.
+- This feature fills the vehicle number only; it does not add a vehicle photograph to the invoice.
+- Windows/web retain manual vehicle-number entry.
+
+Regression scope
+- New invoice PDF and repeat invoice PDF use one central shareWhatsAppFile handler.
+- Customer > outstanding statement uses that same handler.
+- CRM and payment text actions use openWhatsApp.
+- Native Android service workers remain disabled while browser PWA caching remains enabled.
+- Vehicle OCR uses current MediaResult.uri and legacy Photo.path compatibility.
+- Validator now checks FileSharer dependency presence, custom MainActivity plugin registration order, native/Web service-worker separation, both PDF handoff UI paths, and current Camera API preference.
+
+Install and data protection
+- v44 has a separate local app-storage sandbox. Keep v43/v42 and older installed. Do not uninstall an older app, clear its data or reset Supabase.
+- Sign in using the existing Owner account; verify customers, vehicles, invoices, payments, staff/payroll and bookings are present from the same cloud workspace.
+- Verify a fresh backup before retiring old installations. Offline-only records that never synced may not migrate to v44 automatically.
+- No Supabase schema/data reset, Owner identity or role change, workspace replacement or Vercel deployment is included.
+- No customer data is bundled in the APK, source ZIP or handover archive.
+- Never include passwords, Supabase service-role keys, Meta/Firebase credentials, OAuth secrets, private SSH keys or signing keystores.
+- SHA-256 values are integrity checksums, not signing keys.
+
+Required Owner phone acceptance
+1. Keep v43 and older apps installed. Install v44 alongside them.
+2. Sign into the existing Owner account; verify the same workspace and business records.
+3. Confirm WhatsApp Business is installed and signed into the Prime Auto Care sender account.
+4. From Invoices, create a consenting test-customer bill and share the PDF.
+5. Share the same saved invoice a second time.
+6. From Customers, open the same test customer and share outstanding bills.
+7. If Android's share sheet appears, choose WhatsApp Business, confirm the customer, PDF and caption, then press Send.
+8. Try CRM reminder/follow-up and payment confirmation.
+9. From New Bill, scan one clear plate using the camera and one from gallery; confirm the registration input is populated. Repeat under Add Vehicle.
+10. Check a multi-text image and confirm multiple candidates require selection.
+11. If a plugin still reports not implemented, capture Android Logcat filtered by Capacitor, PACWhatsAppShare and Capacitor/Console; include the exact on-screen message. No screenshot alone can prove the plugin registration state.
+
+CI acceptance boundary
+GitHub Actions validates the source and builds Android, Windows, backend type-check, source archive and release package. It cannot verify WhatsApp Business on the Owner's physical handset. Do not describe PDF sharing or camera OCR as handset-verified until steps 4–10 pass on the device.
+
+Release scope
+This patch focuses on native bridge injection, robust PDF handoff, and camera image URI recovery. It does not change billing calculations, prices, payroll, roles, customer data, database schema or website content.
