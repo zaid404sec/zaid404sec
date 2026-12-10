@@ -35,12 +35,23 @@ function extractRegistrationCandidates(text) {
   // OCR occasionally confuses glyphs that look alike. Apply substitutions
   // only to numeric slots of a candidate, never to the whole OCR document.
   for (const candidateText of variants) {
-    const standard = /([A-Z]{2})[\s-]*([0-9OQD]{1,2})[\s-]*([A-Z]{0,3})[\s-]*([0-9OQDILSZB]{1,4})/g;
+    const standard = /([A-Z]{2})([0-9OQD]{1,2})([A-Z0-9]{1,7})/g;
     let match;
     while ((match = standard.exec(candidateText)) !== null) {
+      const state = match[1];
       const district = match[2].replace(/[OQD]/g, ch => ({O:'0',Q:'0',D:'0'}[ch]));
-      const serial = match[4].replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
-      addCandidate(match[1] + district + match[3] + serial);
+      const tail = match[3];
+      // Try each legal series/serial boundary. This deliberately preserves
+      // both interpretations when OCR reads a numeric 8 as B (e.g. AVB660):
+      // AV + 8660 and AVB + 660 are both retained for staff confirmation.
+      for (let seriesLength = 0; seriesLength <= 3; seriesLength++) {
+        const series = tail.slice(0, seriesLength);
+        const serialRaw = tail.slice(seriesLength);
+        if (!/^[A-Z]*$/.test(series) || serialRaw.length < 1 || serialRaw.length > 4 ||
+            !/^[0-9OQDILSZB]+$/.test(serialRaw)) continue;
+        const serial = serialRaw.replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
+        addCandidate(state + district + series + serial);
+      }
     }
     const bharat = /([0-9OQD]{2})BH([0-9OQDILSZB]{4})([A-Z]{0,2})/g;
     while ((match = bharat.exec(candidateText)) !== null) {
