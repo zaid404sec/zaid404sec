@@ -55,7 +55,8 @@ async function shareWhatsAppFile(phone, body, file={}) {
       if(!result?.completed)throw new Error('Android did not confirm that WhatsApp Business opened the PDF share.');
       return result;
     }catch(error){
-      throw new Error('WhatsApp Business could not open the PDF share for customer '+digits+'. The saved PDF remains in Downloads. '+(error?.message||''));
+      const detail=String(error?.message||error||'Unknown Android share error');
+      throw new Error('WhatsApp Business PDF handoff failed for customer '+digits+'. The PDF copy is saved in Downloads. Android detail: '+detail);
     }
   }
   await openWhatsApp(digits,message+' The PDF has been saved in Downloads and is ready to attach.');

@@ -1,0 +1,42 @@
+PRIME AUTO CARE / WASHDESK — AI QUICK REFERENCE 2.20.3
+Date: 10 December 2026
+
+INCIDENT
+Owner supplied screenshot + 35.9s video. Invoice PDF is generated/saved in Downloads, but app reports WhatsApp Business could not open the PDF share. Video shows customer with outstanding, invoices list and invoice preview. No Logcat supplied, so exact Android exception is not known.
+
+ROOT CAUSE CLASS
+Previous bridge had only one PDF ACTION_SEND attempt restricted to com.whatsapp.w4b and included undocumented "jid" hint. If that intent was rejected, there was no fallback; JS showed a generic error hiding stage/exception. Do not invent an exact underlying Android exception.
+
+2.20.3 FIX
+- Try package-restricted WhatsApp Business ACTION_SEND with customer JID hint.
+- Retry package-restricted ACTION_SEND without JID.
+- If both fail, launch Android system share chooser with PDF, caption, ClipData and URI read grant; owner selects WhatsApp Business.
+- Log stage + exception and surface diagnostic in UI.
+- Dedicated FileProvider retained.
+- App version 2.20.3; Android package com.washdesk.carwash.v42 (side-by-side install, keep v41 and older).
+
+FILES
+car-wash-erp/android-native/WhatsAppBusinessPlugin.java
+car-wash-erp/src/native-links.js
+car-wash-erp/scripts/configure-android-whatsapp.mjs
+car-wash-erp/scripts/validate-app.mjs
+car-wash-erp/package.json
+car-wash-erp/capacitor.config.json
+
+USER FLOWS
+New invoice, invoice repeat-share and customer outstanding PDF use shareWhatsAppFile.
+CRM reminder/follow-up and payment confirmation use openWhatsApp text chat.
+
+OWNER ACCEPTANCE
+1 Keep old app; install v42 beside v41.
+2 Sign in to existing workspace; verify cloud data continuity.
+3 Confirm WhatsApp Business (com.whatsapp.w4b) signed in as +91 77779 70261.
+4 Test new invoice PDF, repeat invoice PDF, customer outstanding PDF.
+5 If direct route fails, verify system chooser appears; select WhatsApp Business.
+6 Verify recipient, PDF and caption before Send.
+7 Test CRM reminder, follow-up and payment confirmation separately.
+8 If still failing, capture Android Logcat filter PACWhatsAppShare. Do not claim handset success from CI alone.
+
+SECURITY
+Do not reset Supabase or clear app data. Do not include passwords, privileged keys, tokens, signing keystores or private credentials in release archives. SHA-256 is a checksum, not a signing key.
+Read car-wash-erp/docs/WHATSAPP-PDF-SHARE-2.20.3.md for details.
