@@ -1,3 +1,14 @@
+# Prime Auto Care / WashDesk 2.20.6 — candidate update
+
+PR #109 is open: https://github.com/zaid404sec/zaid404sec/pull/109
+
+- App version 2.20.6; Android package com.washdesk.carwash.v45 (debug-signed side-by-side).
+- Invoice/outstanding PDF handoff is kept bound to the saved customer number; generic chooser fallback removed.
+- Outstanding PDF caption includes bill-wise due amounts and total outstanding; customer mobile can be edited from the customer profile.
+- Indian plate OCR now joins adjacent lines and handles common OCR glyph confusions in numeric segments.
+- CI and physical Android acceptance are pending. Read docs/Prime-Auto-Care-2.20.6-SETUP-AND-STATUS.txt and ../AI_HANDOVER/RELEASE_2.20.6_STATUS.md.
+
+---
 # Prime Auto Care / WashDesk 2.20.2 — WhatsApp PDF FileProvider hotfix
 
 Initial PR #104 (dedicated FileProvider collision fix) is merged. Safe-install follow-up PR #105 is pending: the Android package ID is `com.washdesk.carwash.v41`, so this build can be installed beside the currently installed v40 app.

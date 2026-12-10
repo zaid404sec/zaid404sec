@@ -1,0 +1,31 @@
+PRIME AUTO CARE / WASHDESK — QUICK REFERENCE 2.20.6 CANDIDATE
+
+RELEASE
+- Version: 2.20.6
+- Android package: com.washdesk.carwash.v45 (debug-signed side-by-side)
+- PR #109: https://github.com/zaid404sec/zaid404sec/pull/109
+- Keep v44 and older installed until cloud data continuity and a fresh backup are confirmed.
+
+WHATSAPP PDF
+- Invoice and customer outstanding PDFs use the saved customer mobile.
+- Generic Android chooser fallback is removed because it loses the recipient.
+- Native PDF intent includes WhatsApp Business package, customer JID hint, PDF URI and caption.
+- WhatsApp JID routing is undocumented; verify the exact customer chat on the handset. User must press Send; no auto-send.
+
+OUTSTANDING STATEMENT
+- Professional A4 bill-wise PDF: invoice, date, vehicle, bill amount, paid amount, due amount, total outstanding.
+- Caption includes bill-wise due details and personalised Prime Auto Care thank-you/payment follow-up.
+
+CUSTOMER PHONE
+- Customer profile > Edit customer details / mobile.
+- Validates 10-digit Indian mobile and duplicate number.
+- Preserves customer ID and invoice/payment links.
+
+VEHICLE OCR
+- Joins adjacent OCR lines, strips hyphens/spaces, supports common OCR confusions in numeric slots.
+- Regression samples: GJ 05 + AV-8-6-6-0; Bharat series.
+- Always verify every detected character before saving.
+
+DATA SAFETY
+- No Supabase reset/schema migration or destructive business data change in this release.
+- CI and real-device acceptance remain pending until PR #109 completes.

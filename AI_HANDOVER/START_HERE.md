@@ -1,3 +1,14 @@
+# CURRENT CANDIDATE — WASHDESK 2.20.6
+
+- PR #109: https://github.com/zaid404sec/zaid404sec/pull/109
+- Candidate branch: fix/customer-whatsapp-ocr-2-20-6
+- App version: 2.20.6; Android package: com.washdesk.carwash.v45 (debug-signed side-by-side).
+- Adds customer-bound WhatsApp PDF handoff, bill-wise outstanding caption, editable customer mobile and stronger split-line Indian plate OCR.
+- Generic Android chooser fallback is removed from invoice/outstanding PDF sharing. WhatsApp JID is undocumented and handset acceptance is mandatory.
+- Read AI_HANDOVER/RELEASE_2.20.6_STATUS.md and AI_HANDOVER/QUICK_REFERENCE_2.20.6.txt first.
+- CI and physical handset acceptance are pending; do not call this a released/verified APK until the main workflow passes.
+
+---
 # AI handover — start here
 
 ## Current release: Prime Auto Care / WashDesk 2.20.5
