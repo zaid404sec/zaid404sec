@@ -1,0 +1,64 @@
+PRIME AUTO CARE / WASHDESK 2.20.7 — ANDROID PLUGIN AND OUTSTANDING PDF RECOVERY
+
+Release candidate: 2.20.7
+Android application ID: com.washdesk.carwash.v46
+PWA cache: v48
+Branch: fix/2.20.7-compiled-whatsapp-plugin-and-outstanding-pdf
+
+OWNER-REPORTED 2.20.6 REGRESSIONS
+- Open customer WhatsApp and invoice sharing both showed: "WhatsAppBusiness plugin is not implemented on android".
+- Customers > Outstanding did not reliably open, save or share the statement PDF.
+- CRM Wash reminder interval UI allowed up to 365 days although the requested interval is exactly seven days.
+
+ROOT CAUSE FOUND IN THE ACTUAL 2.20.6 APK
+The WhatsAppBusinessPlugin Java class was packaged, but the compiled MainActivity DEX contained only its constructor and no onCreate() method registering WhatsAppBusinessPlugin. Therefore the JavaScript registerPlugin('WhatsAppBusiness') bridge had no corresponding registered native plugin at runtime. The previous build script's source substring check printed PASS but did not verify the generated activity or compiled APK.
+
+2.20.7 CORRECTION
+- Android configure script writes the exact package's MainActivity.java at the package path targeted by the Android manifest.
+- MainActivity.onCreate(Bundle) calls registerPlugin(WhatsAppBusinessPlugin.class) before super.onCreate(savedInstanceState).
+- The existing plugin, dedicated FileProvider, package visibility and direct customer intent are retained.
+- After Gradle assembleDebug, CI runs scripts/validate-android-whatsapp-apk.mjs. It reads the compiled APK manifest and DEX and fails unless app ID, app version, MainActivity.onCreate, registerPlugin and WhatsAppBusinessPlugin reference are present.
+- This is intended to catch the exact regression in the generated binary, not merely in source text.
+
+CUSTOMER OUTSTANDING PDF
+- Existing A4 statement template is retained: customer name/mobile, vehicle account, each invoice number/date/vehicle, bill total, paid amount, due amount, total outstanding, and Prime Auto Care footer.
+- Customer profile has two independent actions:
+  1. Download outstanding PDF — generate and save/download without invoking WhatsApp.
+  2. Share outstanding PDF on WhatsApp — create the PDF, attempt to save it, then attempt the saved customer's WhatsApp Business hand-off.
+- PDF generation, PDF saving and WhatsApp hand-off have separate error handling. A WhatsApp error must not prevent the PDF from being created or the Save/Download action from working.
+- Download fallback is attempted if native Downloads saving fails; toast reports whether native save or browser download was used.
+- WhatsApp uses the saved customer's current mobile number and native custom plugin. The generic chooser fallback is not used because it loses recipient context.
+- The A4 PDF contains the bill-wise information; WhatsApp caption includes the bill-wise due summary, total outstanding and polite payment follow-up.
+- No silent message sending; owner verifies the recipient/chat and presses Send.
+
+CRM WASH REMINDER
+- Wash reminder interval is fixed at exactly 7 days: read-only UI input min=7, max=7, value=7.
+- Save path stores serviceReminderDays=7.
+- Reminder due date is calculated from the latest non-cancelled customer invoice/service date plus seven days, not from the message-send date.
+- If that date has passed, the message says the seven-day interval has passed and proposes a booking for tomorrow (current local date + 1 day).
+- Customer WhatsApp service consent is still required before opening the reminder draft.
+
+INSTALLATION AND DATA SAFETY
+- v46 is a new side-by-side debug-signed app. Keep v45 and older installed.
+- Sign in to the existing Owner account in v46. Check the same cloud workspace and business records and make a fresh backup before retiring v45.
+- v46 has its own local storage sandbox. Offline-only unsynced records from v45 do not automatically migrate.
+- Original production signing keystore was not supplied; do not assume signature-compatible in-place upgrade.
+- No Supabase reset, destructive data migration, customer/invoice/payment rewrite, Owner role change or Vercel deployment is included.
+
+ACCEPTANCE REQUIRED ON THE OWNER'S PHONE
+1. Install v46 alongside v45 and sign in to the same Owner workspace.
+2. From a saved customer profile, press Open customer WhatsApp. Check that WhatsApp Business opens the intended customer chat and the message is prefilled.
+3. Create a test invoice and use Share PDF on WhatsApp. Verify recipient, PDF attachment and thank-you message before pressing Send.
+4. Open an existing invoice and repeat PDF share.
+5. From Customers, press Download outstanding PDF. Confirm that a non-empty PDF is saved to Downloads (or browser download fallback).
+6. Press Share outstanding PDF on WhatsApp. Confirm the same saved PDF, bill-wise rows, total due and payment reminder caption.
+7. Edit a customer's mobile and verify the next WhatsApp action uses the updated number.
+8. In CRM, confirm the wash interval displays 7 and cannot be changed; save and reopen.
+9. Test a customer with last service 7+ days ago and confirm the message references the last invoice date and proposes tomorrow.
+10. Launch Windows EXE and verify normal billing, customer, payroll and reports.
+
+CI ACCEPTANCE
+The CI Android build includes a compiled APK DEX check for MainActivity.onCreate registration, added specifically because 2.20.6's source-level validation passed while the generated APK omitted the method. CI success proves the plugin registration code is in the generated APK, but physical WhatsApp routing and PDF content/permission behaviour must still be tested on the Owner's device.
+
+WHATSAPP ROUTING LIMIT
+WhatsApp's jid intent extra is undocumented and may be ignored by some WhatsApp Business versions or first-time chats. The app can launch an explicit WhatsApp Business share intent with the saved customer's JID hint and the PDF stream/caption, but it cannot guarantee WhatsApp will honour that hint. No external app can honestly promise silent send. If WhatsApp ignores the JID, a customer selection step may remain. Meta WhatsApp Business Cloud API with valid credentials, approved templates and customer opt-in is the supported route for server-addressed automated delivery; it is not configured in this hotfix.
