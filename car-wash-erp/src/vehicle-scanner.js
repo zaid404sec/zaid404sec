@@ -23,13 +23,13 @@ function extractRegistrationCandidates(text) {
   }
 
   for (const candidateText of variants) {
-    const standard = /(?:^|[^A-Z0-9])([A-Z]{2})[\s-]*([0-9OQD]{1,2})[\s-]*([A-Z]{0,3})[\s-]*([0-9OQDILSZB]{1,4})(?=$|[^A-Z0-9])/g;
+    const standard = /(?:^|[^A-Z0-9])([A-Z]{2})[\s-]*([0-9OQD]{1,2})[\s-]*([A-Z]{0,3})[\s-]*([0-9OQDILSZB](?:[\\s-]*[0-9OQDILSZB]){0,3})(?=$|[^A-Z0-9])/g;
     let match;
     while ((match = standard.exec(candidateText)) !== null) {
       const state = match[1];
       const district = match[2].replace(/[OQD]/g, ch => ({O:'0',Q:'0',D:'0'}[ch]));
       const series = match[3];
-      const serialRaw = match[4];
+      const serialRaw = match[4].replace(/[^A-Z0-9]/g, '');
       const serial = serialRaw.replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
       addCandidate(state + district + series + serial);
       // A final B/S/Z/I can be misread as a series letter when it is actually
@@ -44,7 +44,7 @@ function extractRegistrationCandidates(text) {
     const bharat = /(?:^|[^A-Z0-9])([0-9OQD]{2})[\s-]*BH[\s-]*([0-9OQDILSZB]{4})[\s-]*([A-Z]{0,2})(?=$|[^A-Z0-9])/g;
     while ((match = bharat.exec(candidateText)) !== null) {
       const year = match[1].replace(/[OQD]/g, '0');
-      const serial = match[2].replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
+      const serial = match[2].replace(/[^A-Z0-9]/g, '').replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
       addCandidate(year + 'BH' + serial + match[3]);
     }
   }
