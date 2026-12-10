@@ -9,14 +9,14 @@ const publicWebsiteHtml = await readFile(new URL('../website/index.html', import
 const nativeLinksSource = await readFile(new URL('../src/native-links.js', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.20.8') throw new Error('The package version must be 2.20.8.');
-if (capacitorConfig.appId !== 'com.washdesk.carwash.v47') {
-  throw new Error('The 2.20.8 APK must use new side-by-side application ID v47 so v46 and older remain installed.');
+if (packageJson.version !== '2.20.9') throw new Error('The package version must be 2.20.9.');
+if (capacitorConfig.appId !== 'com.washdesk.carwash.v48') {
+  throw new Error('The 2.20.9 APK must use new side-by-side application ID v48 so v47 and older remain installed.');
 }
-console.log('PASS: Android 2.20.8 uses v47 side-by-side; v46 and older remain installed until data continuity is verified.');
+console.log('PASS: Android 2.20.9 uses v48 side-by-side; v47 and older remain installed until data continuity is verified.');
 if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
 if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('Individual staff statements must calculate salary using the rate effective in each month.');
-if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||nativeLinksSource.includes('FileSharer.share(')||nativeLinksSource.includes('android-file-share-sheet')||!nativeLinksSource.includes("if(String(result.destination||'')!==digits)")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp actions must use the explicit native bridge and a FileSharer Android share-sheet fallback.');
+if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||!nativeLinksSource.includes('await FileSharer.share(')||!nativeLinksSource.includes("fallback:'android-file-share-sheet'")||!nativeLinksSource.includes('recipientSelectionRequired:true')||!nativeLinksSource.includes('text:message')||!nativeLinksSource.includes("if(String(result.destination||'')!==digits)")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp must retain direct customer routing and provide a caption-preserving native PDF share-sheet recovery.');
 console.log('PASS: recipient-bound PDF handoff; generic chooser fallback removed');
 
 const crmReminderStart=html.indexOf('function crmServiceReminderDraft(customerId){');
@@ -45,11 +45,24 @@ const invoiceShareStart=html.indexOf('async function shareInvoice(invId){');
 const invoiceShareEnd=html.indexOf('function printInvoice(',invoiceShareStart);
 const invoiceShareSource=html.slice(invoiceShareStart,invoiceShareEnd);
 if(invoiceShareStart<0||invoiceShareEnd<0||!invoiceShareSource.includes('let saved=false,saveProblem=')||!invoiceShareSource.includes('catch(saveError)')||!invoiceShareSource.includes('await share(phone,message')||!invoiceShareSource.includes('WhatsApp attachment opened; local PDF save could not be confirmed.'))throw new Error('Invoice WhatsApp hand-off must continue independently after a local PDF save failure.');
-const outstandingStart=html.indexOf('async function shareCustomerOutstanding(cid,saveOnly=false){');
+const outstandingStart=html.indexOf('function customerOutstandingInvoices(customerId){');
 const outstandingEnd=html.indexOf('function editCustomerForm(',outstandingStart);
 const outstandingSource=html.slice(outstandingStart,outstandingEnd);
-if(outstandingStart<0||outstandingEnd<0||!outstandingSource.includes('const phone=offerPhone(c.phone||\'\');if(!saveOnly&&phone.length<11)')||!outstandingSource.includes('if(saveOnly)')||!outstandingSource.includes('await share(phone,message'))throw new Error('Outstanding PDF download-only action must work without a customer mobile number; only WhatsApp share requires one.');
-console.log('PASS: invoice native-save fallback, independent WhatsApp hand-off, and outstanding download without customer phone');
+if(outstandingStart<0||outstandingEnd<0||
+   !outstandingSource.includes('async function buildCustomerOutstandingPdf(customerId)')||
+   !outstandingSource.includes('async function downloadCustomerOutstandingPdf(customerId)')||
+   !outstandingSource.includes('async function shareCustomerOutstandingPdf(customerId)')||
+   !outstandingSource.includes('if(saveOnly)return downloadCustomerOutstandingPdf(customerId)')||
+   !outstandingSource.includes('if(statement.phone.length<11)')||
+   !outstandingSource.includes('await share(statement.phone,statement.message')||
+   !outstandingSource.includes('We appreciate your trust and look forward to serving you again.')||
+   !outstandingSource.includes('Outstanding PDF download failed:')||
+   !outstandingSource.includes('Outstanding WhatsApp share failed:')||
+   !html.includes("if(b.dataset.customerOutstandingSave)void shareCustomerOutstanding(b.dataset.customerOutstandingSave,true)")||
+   !html.includes("if(b.dataset.customerOutstanding)void shareCustomerOutstanding(b.dataset.customerOutstanding,false)")) {
+  throw new Error('Customer outstanding must have two separately wired actions, a bill-wise PDF builder, download without phone validation, and a recoverable WhatsApp share with thank-you caption.');
+}
+console.log('PASS: customer outstanding has separate download/share handlers, phone-independent download and bill-wise statement generation');
 
 const whatsappScript = await readFile(new URL('../scripts/configure-android-whatsapp.mjs', import.meta.url), 'utf8');
 const whatsappPlugin = await readFile(new URL('../android-native/WhatsAppBusinessPlugin.java', import.meta.url), 'utf8');
@@ -892,7 +905,7 @@ if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || 
 console.log('PASS: Android on-device OCR parser recognizes standard and Bharat series registration formats; UI requires manual confirmation');
 
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!serviceWorkerSource.includes('prime-auto-care-shell-v49') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Browser PWA cache must refresh to v49 and precache the booking bundle.');
+if (!serviceWorkerSource.includes('prime-auto-care-shell-v50') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Browser PWA cache must refresh to v49 and precache the booking bundle.');
 if (!html.includes("const isNativeContainer=location.protocol==='capacitor:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'||Boolean(window.Capacitor?.isNativePlatform?.())") ||
     !html.includes("if(isNativeContainer && 'serviceWorker' in navigator)") ||
     !html.includes('navigator.serviceWorker.getRegistrations()') ||
@@ -921,8 +934,8 @@ if (carPhotoBytes.length < 1000 ||
 console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
-if (appId !== 'com.washdesk.carwash.v47') throw new Error('Android 2.20.8 application ID v47 was not set.');
-console.log('PASS: app manifest uses the v47 Android package ID.');
+if (appId !== 'com.washdesk.carwash.v48') throw new Error('Android 2.20.9 application ID v48 was not set.');
+console.log('PASS: app manifest uses the v48 Android package ID.');
 
 // Test the actual daily counter and invoice total functions extracted from the app.
 const nextStart = html.indexOf('function nextInvoiceNo(');
@@ -1494,7 +1507,7 @@ if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,pers
   throw new Error('The app is not passing the Staff Advances register to the Excel exporter.');
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v49')) {
+if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v50')) {
   throw new Error('The offline app cache is missing the original Prime Auto Care branding or v49 cache version.');
 }
 console.log('PASS: staff advances are included in Excel exports and the offline logo cache');
