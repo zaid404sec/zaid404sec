@@ -2872,17 +2872,31 @@ async function loadBookingCenter(force=false){
     try{
       const statement=await buildCustomerOutstandingPdf(customerId);
       if(window.WashDeskFileSharer?.save){
-        if(!statement.dataUrl)throw new Error('The PDF was generated, but its file data could not be prepared for Downloads.');
-        const result=await window.WashDeskFileSharer.save({
-          filename:statement.filename,
-          contentType:'application/pdf',
-          base64Data:statement.dataUrl,
-          android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Customer Statements'}
-        });
-        notify('Outstanding PDF saved in Downloads / Prime Auto Care / Customer Statements. Total due: '+INR(statement.total)+(result?.uri?' · File ready.':''));
-        return;
+        try{
+          const result=await window.WashDeskFileSharer.save({
+            filename:statement.filename,
+            contentType:'application/pdf',
+            base64Data:statement.dataUrl,
+            android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Customer Statements'}
+          });
+          notify('Outstanding PDF saved in Downloads / Prime Auto Care / Customer Statements. Total due: '+INR(statement.total)+(result?.uri?' · File ready.':''));
+          return;
+        }catch(nativeSaveError){
+          console.error('Native Downloads save failed; opening the native file-save recovery sheet:',nativeSaveError);
+          if(!statement.dataUrl||typeof window.WashDeskFileSharer.share!=='function')throw nativeSaveError;
+          await window.WashDeskFileSharer.share({
+            filename:statement.filename,
+            contentType:'application/pdf',
+            base64Data:statement.dataUrl,
+            title:'Prime Auto Care · Outstanding statement',
+            text:'Save the attached customer outstanding statement for '+statement.customer.name+'. Total due: '+INR(statement.total)+'.',
+            android:{chooserTitle:'Save outstanding PDF for '+statement.customer.name}
+          });
+          notify('Automatic Downloads saving failed. Android file-sharing opened; choose Files or another storage app to save the outstanding PDF. Total due: '+INR(statement.total));
+          return;
+        }
       }
-      if(window.Capacitor?.isNativePlatform?.())throw new Error('The Android Downloads service is not available in this app build. Update Prime Auto Care and reopen it.');
+      if(window.Capacitor?.isNativePlatform?.())throw new Error('The Android file-saving service is not available in this app build. Update Prime Auto Care and reopen it.');
       downloadBlob(statement.blob,statement.filename);
       notify('Outstanding PDF download started. Check your browser Downloads folder. Total due: '+INR(statement.total));
     }catch(error){
@@ -2920,7 +2934,8 @@ async function loadBookingCenter(force=false){
       const shareResult=await share(statement.phone,statement.message,{
         filename:statement.filename,
         contentType:'application/pdf',
-        base64Data:statement.dataUrl
+        base64Data:statement.dataUrl,
+        title:'Prime Auto Care · Outstanding statement for '+statement.customer.name
       });
       if(!shareResult?.completed)throw new Error('WhatsApp Business did not confirm that the PDF share composer opened.');
       if(shareResult.recipientSelectionRequired){
