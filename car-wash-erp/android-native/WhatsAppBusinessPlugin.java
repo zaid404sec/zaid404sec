@@ -122,42 +122,36 @@ public class WhatsAppBusinessPlugin extends Plugin {
                 if (descriptor == null) throw new IllegalStateException("The PDF content URI could not be opened by the app.");
             }
 
-            stage = "prepare WhatsApp Business PDF intent";
-            Intent intent = new Intent(Intent.ACTION_SEND);
-            intent.setType("application/pdf");
-            intent.putExtra(Intent.EXTRA_STREAM, fileUri);
-            intent.putExtra(Intent.EXTRA_TEXT, message);
-            // WhatsApp uses this undocumented hint to preselect an existing conversation.
-            intent.putExtra("jid", phone + "@s.whatsapp.net");
-            intent.setPackage(WHATSAPP_BUSINESS_PACKAGE);
-            intent.setClipData(ClipData.newUri(getContext().getContentResolver(), safeName, fileUri));
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-
             stage = "grant WhatsApp Business temporary PDF access";
-            getContext().grantUriPermission(
-                    WHATSAPP_BUSINESS_PACKAGE,
-                    fileUri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-            );
+            getContext().grantUriPermission(WHATSAPP_BUSINESS_PACKAGE, fileUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-            stage = "resolve WhatsApp Business PDF handler";
-            if (intent.resolveActivity(getContext().getPackageManager()) == null) {
-                getContext().revokeUriPermission(fileUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                call.reject("WhatsApp Business is installed, but no PDF share handler is available for application/pdf.");
+            stage = "open WhatsApp Business PDF composer (direct customer)";
+            Intent directIntent = buildPdfShareIntent(fileUri, safeName, message, phone, true, true);
+            try {
+                getActivity().startActivity(directIntent);
+                resolvePdfShare(call, phone, safeName, authority, "direct-customer-hint");
                 return;
+            } catch (android.content.ActivityNotFoundException | SecurityException directError) {
+                Log.w(TAG, "Direct WhatsApp Business PDF handoff failed; retrying without JID hint.", directError);
             }
 
-            stage = "open WhatsApp Business PDF composer";
-            getActivity().startActivity(intent);
+            stage = "open WhatsApp Business PDF composer (without recipient hint)";
+            Intent packageIntent = buildPdfShareIntent(fileUri, safeName, message, phone, false, true);
+            try {
+                getActivity().startActivity(packageIntent);
+                resolvePdfShare(call, phone, safeName, authority, "whatsapp-business-share");
+                return;
+            } catch (android.content.ActivityNotFoundException | SecurityException packageError) {
+                Log.w(TAG, "Package-restricted WhatsApp Business PDF handoff failed; opening Android share chooser.", packageError);
+            }
 
-            JSObject result = new JSObject();
-            result.put("completed", true);
-            result.put("destination", phone);
-            result.put("filename", safeName);
-            result.put("packageName", WHATSAPP_BUSINESS_PACKAGE);
-            result.put("attachment", true);
-            result.put("fileProviderAuthority", authority);
-            call.resolve(result);
+            stage = "open Android PDF share chooser fallback";
+            Intent chooserTarget = buildPdfShareIntent(fileUri, safeName, message, phone, false, false);
+            Intent chooser = Intent.createChooser(chooserTarget, "Select WhatsApp Business to share the PDF");
+            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            chooser.setClipData(ClipData.newUri(getContext().getContentResolver(), safeName, fileUri));
+            getActivity().startActivity(chooser);
+            resolvePdfShare(call, phone, safeName, authority, "android-share-chooser-fallback");
         } catch (Exception error) {
             Log.e(TAG, "WhatsApp PDF share failed at stage [" + stage + "] for customer " + phone, error);
             String detail = error.getClass().getSimpleName() + ": " + String.valueOf(error.getMessage());
@@ -171,4 +165,30 @@ public class WhatsAppBusinessPlugin extends Plugin {
         String digits = phone.replaceAll("[^0-9]", "");
         return digits.length() >= 11 && digits.length() <= 15;
     }
+    private Intent buildPdfShareIntent(Uri fileUri, String filename, String message,
+                                       String phone, boolean includeJid, boolean restrictToBusiness) {
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType("application/pdf");
+        intent.putExtra(Intent.EXTRA_STREAM, fileUri);
+        intent.putExtra(Intent.EXTRA_TEXT, message);
+        if (includeJid) intent.putExtra("jid", phone + "@s.whatsapp.net");
+        if (restrictToBusiness) intent.setPackage(WHATSAPP_BUSINESS_PACKAGE);
+        intent.setClipData(ClipData.newUri(getContext().getContentResolver(), filename, fileUri));
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        return intent;
+    }
+
+    private void resolvePdfShare(PluginCall call, String phone, String filename,
+                                 String authority, String strategy) {
+        JSObject result = new JSObject();
+        result.put("completed", true);
+        result.put("destination", phone);
+        result.put("filename", filename);
+        result.put("packageName", WHATSAPP_BUSINESS_PACKAGE);
+        result.put("attachment", true);
+        result.put("fileProviderAuthority", authority);
+        result.put("strategy", strategy);
+        call.resolve(result);
+    }
+
 }
