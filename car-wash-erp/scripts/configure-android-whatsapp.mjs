@@ -43,22 +43,45 @@ const providerTemplate=await readFile(path.join(root,'android-native/PrimeAutoCa
 await writeFile(path.join(javaDir,'WhatsAppBusinessPlugin.java'),pluginTemplate.replace('__APP_PACKAGE__',packageName),'utf8');
 await writeFile(path.join(javaDir,'PrimeAutoCareWhatsAppFileProvider.java'),providerTemplate.replace('__APP_PACKAGE__',packageName),'utf8');
 
-async function findMainActivity(dir){
-  for(const entry of await readdir(dir,{withFileTypes:true})){
-    const child=path.join(dir,entry.name);
-    if(entry.isDirectory()){const found=await findMainActivity(child);if(found)return found;}
-    else if(entry.name==='MainActivity.java')return child;
-  }
-  return null;
+// Generate the exact MainActivity class that the manifest launches. Do not
+// rely on a loose recursive search or on a substring check: the previous
+// script could print PASS while the compiled APK still contained an empty
+// MainActivity with no onCreate() plugin registration.
+const mainPath = path.join(javaDir, 'MainActivity.java');
+const mainSource = `package ${packageName};
+
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        // Capacitor requires custom plugins to be registered before super.
+        registerPlugin(WhatsAppBusinessPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
 }
-const mainPath=await findMainActivity(path.join(root,'android/app/src/main/java'));
-if(!mainPath)throw new Error('Capacitor MainActivity.java was not generated.');
-let main=await readFile(mainPath,'utf8');
-if(!main.includes('import android.os.Bundle;'))main=main.replace(/(package [^;]+;)/,'$1\n\nimport android.os.Bundle;');
-const classMatch=main.match(/public class MainActivity extends BridgeActivity\s*\{/);
-if(!classMatch)throw new Error('Unexpected generated MainActivity; cannot register WhatsAppBusinessPlugin safely.');
-if(!main.includes('WhatsAppBusinessPlugin.class')){
-  main=main.replace(classMatch[0],classMatch[0]+'\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(WhatsAppBusinessPlugin.class);\n        super.onCreate(savedInstanceState);\n    }\n');
+`;
+await writeFile(mainPath, mainSource, 'utf8');
+
+const writtenMain = await readFile(mainPath, 'utf8');
+const activityRegex = new RegExp('<activity\\\\b(?=[^>]*android:name=["\\\\'](?:\\\\.MainActivity|' + packageName.replaceAll('.', '\\\\.') + '\\\\.MainActivity)["\\\\'])[^>]*>[\\\\s\\\\S]*?<\\\\/activity>');
+const manifestHasLauncherActivity =
+  manifest.includes('android:name=".MainActivity"') ||
+  manifest.includes('android:name="' + packageName + '.MainActivity"') ||
+  activityRegex.test(manifest);
+if (!manifestHasLauncherActivity ||
+    !writtenMain.includes('public class MainActivity extends BridgeActivity') ||
+    !writtenMain.includes('public void onCreate(Bundle savedInstanceState)') ||
+    !writtenMain.includes('registerPlugin(WhatsAppBusinessPlugin.class);') ||
+    writtenMain.indexOf('registerPlugin(WhatsAppBusinessPlugin.class);') > writtenMain.indexOf('super.onCreate(savedInstanceState);')) {
+  throw new Error('Generated MainActivity does not register WhatsAppBusinessPlugin before Capacitor bridge startup.');
 }
-if(!manifest.includes('com.whatsapp.w4b')||!manifest.includes('PrimeAutoCareWhatsAppFileProvider')||!manifest.includes('primeautocare.whatsapp.fileprovider')||!main.includes('WhatsAppBusinessPlugin.class'))throw new Error('WhatsApp Business native configuration did not complete.');
+if (!manifest.includes('com.whatsapp.w4b') ||
+    !manifest.includes('PrimeAutoCareWhatsAppFileProvider') ||
+    !manifest.includes('primeautocare.whatsapp.fileprovider')) {
+  throw new Error('WhatsApp Business package visibility or dedicated FileProvider configuration is missing.');
+}
+console.log('PASS: generated ' + mainPath + ' explicitly registers WhatsAppBusinessPlugin before BridgeActivity.onCreate; package=' + packageName + '.');
+console.log('PASS: manifest contains WhatsApp Business package visibility and the isolated PDF FileProvider.');
 console.log('PASS: WhatsApp plugin registered with an isolated FileProvider subclass and unique authority '+packageName+authoritySuffix+'.');
