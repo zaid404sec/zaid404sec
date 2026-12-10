@@ -16,7 +16,7 @@ CORRECTION IN 2.20.9
 - Download attempts the native Downloads save; if it fails, it attempts browser Blob download. It does not require a customer phone number.
 - WhatsApp share requires a valid customer number, builds the statement and calls the native WhatsApp PDF handoff immediately, without calling the Downloads saver.
 - The WhatsApp caption includes each pending bill/date/amount, total pending amount, payment-verification request and thank-you. The PDF itself includes a thank-you footer.
-- Native share first attempts the direct customer WhatsApp Business intent. If Android/WhatsApp Business rejects it, FileSharer.share opens Android’s system share sheet with the PDF and same caption. Select WhatsApp Business and the right customer manually.
+- Outstanding-statement share opens Android’s system share sheet first with the PDF and same caption. This intentionally avoids relying on WhatsApp’s undocumented JID hint. Select WhatsApp Business and the right customer manually. Invoice PDF shares retain direct WhatsApp Business routing with chooser recovery if needed.
 - If the browser PWA is used, it opens wa.me with text only; the PDF must be attached manually from Downloads. The native Android APK is required for automatic attachment hand-off.
 
 STATEMENT CONTENT
@@ -28,7 +28,7 @@ SAFE DEVICE ACCEPTANCE
 3. Choose a test customer with a saved phone and an outstanding balance. Verify amounts in the app before testing.
 4. Tap Download outstanding PDF. Confirm a valid non-empty PDF exists in Downloads / Prime Auto Care / Customer Statements or appears as browser download.
 5. Tap Share outstanding PDF on WhatsApp. Confirm PDF attachment and thank-you caption are present.
-6. If WhatsApp Business direct route opens the intended customer, verify the chat and attached PDF. If Android share sheet appears, select WhatsApp Business and search/select the intended customer manually.
+6. Android share sheet opens for outstanding statements. Select WhatsApp Business, search/select the intended customer manually, and verify the chat, PDF and thank-you caption.
 7. Check the customer's number and PDF contents before pressing Send. No message is sent automatically.
 8. Test one already-paid/no-outstanding customer; app should state there is no pending bill balance rather than generate an empty statement.
 9. Verify invoice PDF and caption separately. The 2.20.8 invoice path is preserved.
@@ -36,6 +36,6 @@ SAFE DEVICE ACCEPTANCE
 
 BUILD / LIMITATIONS
 Static checks and CI can verify source, compile, package and DEX registration. They cannot verify WhatsApp Business runtime behaviour on the Owner's OPPO. The actual device test remains mandatory.
-WhatsApp recipient JID is undocumented. Do not claim the direct intent guarantees the saved customer is selected. The chooser fallback requires human selection and review.
+WhatsApp recipient JID is undocumented. Outstanding-statement sharing intentionally uses the chooser instead of trusting that hint. Human selection and review of the customer chat, PDF and caption are mandatory.
 The v48 CI APK is debug-signed and the original production keystore is not in this repository. v48 uses a new package ID and separate local sandbox; old app data is not automatically copied. Keep older app versions until cloud records and backup are verified.
 No Supabase data reset or customer/invoice/payment migration is involved.
