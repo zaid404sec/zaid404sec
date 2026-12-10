@@ -1,0 +1,41 @@
+PRIME AUTO CARE / WASHDESK — AI QUICK REFERENCE 2.20.5
+Date: 10 December 2026
+
+RELEASE
+- App version: 2.20.5.
+- Android package: com.washdesk.carwash.v44 (debug-signed side-by-side).
+- Keep v43/v42/older apps installed until same Owner workspace and fresh backup are verified. v44 has separate local storage; offline-only records may not migrate automatically.
+
+USER-REPORTED 2.20.4 FAILURES
+- Invoice PDF saved to Downloads, then "WhatsAppBusiness" plugin is not implemented on android.
+- Customer outstanding PDF shares the same function and failed the same way.
+- New Bill Scan Plate failed because the old code did not receive/use a local image URI.
+
+PRIMARY PLUGIN-INJECTION FIX
+- 2.20.4 registered a PWA service worker in the Android Capacitor WebView at HTTPS localhost.
+- Capacitor's official Android troubleshooting guide says service workers can prevent native plugin code injection and cause Plugin Not Implemented.
+- 2.20.5 detects Capacitor/native localhost independently of plugin readiness, unregisters service-worker registrations and never registers the PWA worker in the native container.
+- Web browser PWA caching remains enabled, with cache version v46.
+
+WHATSAPP PDF
+- Both invoice/re-share and customer outstanding call the same shareWhatsAppFile handler.
+- Try custom WhatsAppBusiness.shareFile first.
+- On native bridge failure, @capgo/capacitor-file-sharer FileSharer.share() opens Android share sheet with the PDF + caption.
+- UI tells owner to select WhatsApp Business, verify customer, and press Send.
+- Text-only chat action falls back to AppLauncher HTTPS wa.me link.
+- JID hint is undocumented; first-time chat may require recipient selection. No auto-send.
+
+VEHICLE OCR
+- Capacitor 8.1+ Camera.takePhoto()/chooseFromGallery() is primary.
+- Use MediaResult.uri for native ML Kit.
+- Camera.getPhoto() Photo.path is compatibility fallback.
+- Normalizes file://, content://, absolute local paths and localhost /_capacitor_file_/ URLs; no arbitrary remote URL.
+- ML Kit Latin OCR; a single plate candidate autofills. Multiple candidates remain selectable. Staff must verify characters.
+- Scan Plate fills number field only; no invoice photo attachment.
+- Windows/web manual entry remains available.
+
+DATA SAFETY
+No Supabase reset/schema change, Owner role change, workspace replacement or Vercel deployment. Keep old APKs installed until v44 workspace and backup are verified. Never put passwords, tokens, private keys or signing keystores in release archives.
+
+ACCEPTANCE
+Read car-wash-erp/docs/Prime-Auto-Care-2.20.5-SETUP-AND-STATUS.txt. Physical tests required: new invoice, repeat invoice share, customer outstanding PDF, CRM/payment text actions, camera and gallery OCR in New Bill and Add Vehicle.

@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { AppLauncher } from '@capacitor/app-launcher';
 import { Share } from '@capacitor/share';
+import { FileSharer } from '@capgo/capacitor-file-sharer';
 
 const WHATSAPP_BUSINESS_NUMBER='917777970261';
 const WHATSAPP_BUSINESS_PACKAGE='com.whatsapp.w4b';
@@ -32,7 +33,14 @@ async function openWhatsApp(phone, body) {
       if(!result?.completed)throw new Error('Android did not confirm that WhatsApp Business opened.');
       return result;
     }catch(error){
-      throw new Error('Could not open WhatsApp Business for customer '+digits+'. Check that WhatsApp Business is installed and signed in with the Prime Auto Care sender account +91 77779 70261. No message was sent. '+(error?.message||''));
+      const directDetail=String(error?.message||error||'Native WhatsApp bridge unavailable');
+      try{
+        const fallback=await AppLauncher.openUrl({url:'https://wa.me/'+digits+'?text='+encodeURIComponent(message)});
+        if(fallback?.completed===false)throw new Error('Android did not open the customer chat link.');
+        return {completed:true,fallback:'wa.me-app-link',destination:digits};
+      }catch(fallbackError){
+        throw new Error('Direct WhatsApp Business opening failed for customer '+digits+'. The secure customer chat-link fallback also failed. Check WhatsApp Business installation and the Prime Auto Care sender account. Direct error: '+directDetail+'; fallback error: '+String(fallbackError?.message||fallbackError||'unknown'));
+      }
     }
   }
   const url='https://wa.me/'+digits+'?text='+encodeURIComponent(message);
@@ -55,8 +63,21 @@ async function shareWhatsAppFile(phone, body, file={}) {
       if(!result?.completed)throw new Error('Android did not confirm that WhatsApp Business opened the PDF share.');
       return result;
     }catch(error){
-      const detail=String(error?.message||error||'Unknown Android share error');
-      throw new Error('WhatsApp Business PDF handoff failed for customer '+digits+'. The PDF copy is saved in Downloads. Android detail: '+detail);
+      const directDetail=String(error?.message||error||'Unknown Android share error');
+      try{
+        await FileSharer.share({
+          filename,
+          contentType,
+          base64Data,
+          title:'Prime Auto Care',
+          text:message,
+          android:{chooserTitle:'Choose WhatsApp Business to send the customer PDF'}
+        });
+        return {completed:true,attachment:true,destination:digits,fallback:'android-file-share-sheet'};
+      }catch(fallbackError){
+        const fallbackDetail=String(fallbackError?.message||fallbackError||'Unknown Android file-share error');
+        throw new Error('WhatsApp Business direct PDF handoff failed and the Android share sheet could not open for customer '+digits+'. The PDF copy is saved in Downloads. Direct error: '+directDetail+'. Share-sheet error: '+fallbackDetail);
+      }
     }
   }
   await openWhatsApp(digits,message+' The PDF has been saved in Downloads and is ready to attach.');

@@ -2731,8 +2731,12 @@ async function loadBookingCenter(force=false){
       }else downloadInvoiceBlob(blob,filename);
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The WhatsApp Business PDF sharing bridge is not available. The PDF was saved to Downloads.');
-      await share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
-      notify('Invoice PDF and message opened in WhatsApp Business for '+customerName+' ('+phone+'). Review the customer chat and press Send.');
+      const shareResult=await share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
+      if(shareResult?.fallback==='android-file-share-sheet'){
+        notify('Android share sheet opened. Choose WhatsApp Business, verify '+customerName+' ('+phone+'), and press Send.');
+      }else{
+        notify('Invoice PDF and message opened in WhatsApp Business for '+customerName+' ('+phone+'). Review the customer chat and press Send.');
+      }
     }catch(err){
       if(err?.name==='AbortError'||err?.message==='USER_CANCELLED')return;
       console.error('Share invoice failed:',err);
@@ -2762,8 +2766,12 @@ async function loadBookingCenter(force=false){
       const dataUrl=await blobAsDataUrl(blob);
       if(window.WashDeskFileSharer?.save){await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:dataUrl,android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Customer Statements'}});}else downloadBlob(blob,filename);
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;if(typeof share!=='function')throw new Error('WhatsApp Business PDF sharing bridge is unavailable. The PDF was saved.');
-      await share(c.phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
-      notify('Outstanding PDF and message opened in WhatsApp Business for '+c.name+' ('+c.phone+'). Review and press Send.');
+      const shareResult=await share(c.phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl});
+      if(shareResult?.fallback==='android-file-share-sheet'){
+        notify('Android share sheet opened. Choose WhatsApp Business, verify '+c.name+' ('+c.phone+'), and press Send.');
+      }else{
+        notify('Outstanding PDF and message opened in WhatsApp Business for '+c.name+' ('+c.phone+'). Review and press Send.');
+      }
     }catch(error){console.error('Customer outstanding PDF:',error);notify(error?.message||'Outstanding statement could not be shared.');}
   }
   function addCustomerForm(){
@@ -3339,7 +3347,18 @@ async function loadBookingCenter(force=false){
   render();
   if(deviceReminder.enabled)void updateOpeningReminder(false).then(result=>{if(result?.permissionDenied)console.warn('Prime Auto Care notification permission is not granted. Enable it in Android settings.');if(page==='settings')void updateReminderStatusUI()}).catch(e=>console.warn('Prime Auto Care opening reminder restore:',e));
   window.WashDeskCloud?.resume?.({getLocal:()=>db,onRemote:receiveCloudData}).then(()=>{if(page==='settings')render()}).catch(e=>console.warn('Cloud sync resume:',e));
-  if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  // Service workers are disabled inside native Capacitor WebViews. On Android they
+  // can intercept the app document and prevent Capacitor from injecting native plugin
+  // headers, which produces "<plugin> is not implemented on android" at runtime.
+  // Keep PWA caching enabled only for the browser website.
+  const isNativeContainer=location.protocol==='capacitor:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'||Boolean(window.Capacitor?.isNativePlatform?.());
+  if(isNativeContainer && 'serviceWorker' in navigator){
+    navigator.serviceWorker.getRegistrations()
+      .then(registrations=>Promise.all(registrations.map(registration=>registration.unregister())))
+      .catch(error=>console.warn('Could not unregister native WebView service workers:',error));
+  }else if(!isNativeContainer && 'serviceWorker' in navigator && location.protocol.startsWith('http')){
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
 })();
   void pollBookingNotifications();
   setInterval(()=>{void pollBookingNotifications()},25000);

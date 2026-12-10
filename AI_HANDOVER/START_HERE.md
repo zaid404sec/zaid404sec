@@ -1,30 +1,33 @@
 # AI handover — start here
 
-## Current release: Prime Auto Care / WashDesk 2.20.4
+## Current release: Prime Auto Care / WashDesk 2.20.5
 
-The current change set is being built from the branch
-`fix/2.20.4-whatsapp-plate-autofill-release-integrity` for PR #107.
+The current change set is in branch:
+fix/2.20.5-android-plugin-bridge-share-fallback-plate-scan
 
-- App version: **2.20.4**
-- Android package ID: `com.washdesk.carwash.v43` (side-by-side)
-- Latest scope: layered WhatsApp Business PDF handoff; automatic field insertion for a single clear OCR vehicle-plate result; corrected version/package labels in release packaging.
-- The 2.20.3 WhatsApp fallback sequence is retained: direct share with customer JID hint, retry without the hint, then Android share chooser.
-- The dedicated `PrimeAutoCareWhatsAppFileProvider` subclass uses a unique authority, temporary read permission and stage-specific PACWhatsAppShare logging.
-- Android Scan Plate is available from Add Vehicle and New Bill. A single result inserts immediately; multiple candidates still require selection. Verify the plate before saving.
-- CI cannot prove WhatsApp attachment handoff on the Owner's physical phone. Complete the tests in `car-wash-erp/docs/Prime-Auto-Care-2.20.4-SETUP-AND-STATUS.txt`.
+- App version: **2.20.5**
+- Android package ID: com.washdesk.carwash.v44 (side-by-side)
+- Owner reproduced 2.20.4 failures: custom WhatsApp plugin not implemented; invoice and outstanding PDFs failed at the same handoff; New Bill Scan Plate returned no usable local image URI.
+- 2.20.5 disables and unregisters PWA service workers inside Capacitor native containers. Capacitor's official Android troubleshooting notes that service workers can block plugin code injection and cause Plugin Not Implemented.
+- The browser website keeps its PWA service worker; cache version is v46.
+- Both invoice PDF and customer outstanding PDF use the same WhatsApp handoff function. Direct WhatsAppBusiness share is attempted first; if unavailable, the already-installed @capgo/capacitor-file-sharer plugin opens Android's share sheet with the PDF and caption.
+- Staff must select WhatsApp Business in the chooser if needed, verify the customer, and press Send. No auto-send is implemented.
+- Text-only WhatsApp chat uses the native chat plugin first and a wa.me AppLauncher fallback.
+- Android Scan Plate now prefers Capacitor Camera 8.1+ takePhoto()/chooseFromGallery() and MediaResult.uri. The older Camera.getPhoto()/Photo.path is the compatibility fallback. ML Kit reads the plate text. One result autofills; multiple candidates still require selection.
+- CI cannot prove WhatsApp attachment handoff or camera/gallery OCR on the Owner's handset. Follow the detailed test plan in car-wash-erp/docs/Prime-Auto-Care-2.20.5-SETUP-AND-STATUS.txt.
 
 ## Install and data safety
 
-The original production Android signing keystore was not supplied; CI builds are debug-signed. v43 is a new side-by-side package, not a guaranteed signature-compatible in-place update. Keep all older versions installed. Sign in to the existing Owner account, verify the same cloud workspace and records, and make a fresh backup before retiring an older app. v43 has a separate local app-storage sandbox; offline-only records that never synced do not migrate automatically.
+The original production Android signing keystore was not supplied; CI builds are debug-signed. v44 is a new side-by-side package, not a guaranteed signature-compatible in-place update. Keep v43/v42 and older versions installed. Sign in with the existing Owner account, verify the same cloud workspace and records, and make a fresh backup before retiring an older app. v44 has a separate local app-storage sandbox; offline-only records that never synced do not migrate automatically.
 
-Do not reset Supabase, clear existing app storage, recreate the Owner, or change workspace roles to solve a local installation or WhatsApp intent issue. No production Supabase data/schema change or Vercel deployment is included in 2.20.4.
+Do not reset Supabase, clear older app storage, recreate the Owner, or change workspace roles to solve a local installation or native intent issue. No production Supabase data/schema change or Vercel deployment is part of this patch.
 
 ## Read first
 
-1. [2.20.4 release status](RELEASE_2.20.4_STATUS.md)
-2. [2.20.4 quick reference](QUICK_REFERENCE_2.20.4.txt)
-3. [Safe change rules](SAFE_CHANGE_RULES.md)
-4. [Project index](PROJECT_INDEX.md)
-5. [Detailed owner setup and acceptance](../car-wash-erp/docs/Prime-Auto-Care-2.20.4-SETUP-AND-STATUS.txt)
+1. RELEASE_2.20.5_STATUS.md
+2. QUICK_REFERENCE_2.20.5.txt
+3. car-wash-erp/docs/Prime-Auto-Care-2.20.5-SETUP-AND-STATUS.txt
+4. SAFE_CHANGE_RULES.md
+5. PROJECT_INDEX.md
 
-Older release notes remain as historical context; do not treat their release versions or pending PR status as current.
+Older release notes are historical context; do not treat their version/status as current.
