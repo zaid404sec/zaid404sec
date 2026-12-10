@@ -71,10 +71,9 @@ async function scan() {
   const useCamera = window.confirm('Take a new vehicle photo? Press OK for camera, or Cancel to choose an image from your gallery.');
   let image;
   let imagePath = '';
-  let primaryError = '';
+  let currentApiError = '';
 
-  // Use the current Capacitor 8.1+ MediaResult API first.
-  // Native MediaResult.uri is the full file URI required by ML Kit.
+  // Primary path: Capacitor Camera 8.1+ returns MediaResult.uri on native Android.
   try {
     if (useCamera) {
       image = await Camera.takePhoto({
@@ -94,13 +93,15 @@ async function scan() {
       if (!image) throw new Error('No vehicle photograph was selected.');
     }
     imagePath = normalizeNativeImageUri(image);
+    if (!imagePath) {
+      const fields = image && typeof image === 'object' ? Object.keys(image).join(', ') : 'no image result';
+      throw new Error('Camera returned no local URI. Result fields: '+fields);
+    }
   } catch (error) {
-    primaryError = String(error?.message || error || 'Capacitor Camera 8.1 API failed');
+    currentApiError = String(error?.message || error || 'Camera 8.1 API failed');
   }
 
-  // Compatibility fallback for Android camera providers where only the
-  // deprecated Photo.path result is returned. This is a fallback, not the
-  // primary API, and its path is normalized using the same URI checks.
+  // Compatibility path: older Camera.getPhoto() returns Photo.path for Uri results.
   if (!imagePath) {
     try {
       image = await Camera.getPhoto({
@@ -112,39 +113,14 @@ async function scan() {
         correctOrientation: true,
       });
       imagePath = normalizeNativeImageUri(image);
-    } catch (error) {
-      const secondary = String(error?.message || error || 'Legacy Camera API failed');
-      throw new Error('Both Android camera APIs failed. Current Camera API: '+primaryError+'. Legacy Camera API: '+secondary);
-    }
-  }
-
-  if (!imagePath) {
-    try {
-      if (useCamera) {
-        image = await Camera.takePhoto({
-          quality: 94,
-          cameraDirection: CameraDirection.Rear,
-          saveToGallery: false,
-          includeMetadata: true,
-        });
-      } else {
-        const selection = await Camera.chooseFromGallery({
-          quality: 94,
-          mediaType: 0,
-          allowMultipleSelection: false,
-        });
-        image = selection?.results?.[0];
+      if (!imagePath) {
+        const fields = image && typeof image === 'object' ? Object.keys(image).join(', ') : 'no image result';
+        throw new Error('Legacy Camera returned no Photo.path. Result fields: '+fields);
       }
-      imagePath = normalizeNativeImageUri(image);
     } catch (error) {
-      const secondary = String(error?.message || error || 'New camera API failed');
-      throw new Error('The camera/gallery could not provide a local image for plate recognition. '+(primaryError?'Legacy camera: '+primaryError+'. ':'')+'New camera: '+secondary);
+      const legacyError = String(error?.message || error || 'Legacy Camera API failed');
+      throw new Error('Unable to obtain a local vehicle photo for plate recognition. Current Camera API: '+currentApiError+'. Legacy Camera API: '+legacyError);
     }
-  }
-
-  if (!imagePath) {
-    const keys = image && typeof image === 'object' ? Object.keys(image).join(', ') : 'no image result';
-    throw new Error('The camera returned an image without a usable local file URI. Returned fields: '+keys+'. Retake the photo or choose the original image from the gallery.');
   }
 
   const text = await readRecognizedText(imagePath);
