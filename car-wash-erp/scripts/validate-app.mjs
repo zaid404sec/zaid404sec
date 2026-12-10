@@ -20,12 +20,7 @@ if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLin
 if (!packageJson.dependencies?.['@capgo/capacitor-file-sharer']) {
   throw new Error('Native PDF fallback requires the installed @capgo/capacitor-file-sharer package.');
 }
-const whatsappRegistrationStart = whatsappScript.indexOf('registerPlugin(WhatsAppBusinessPlugin.class)');
-const whatsappSuperStart = whatsappScript.indexOf('super.onCreate(savedInstanceState)');
-if (whatsappRegistrationStart < 0 || whatsappSuperStart < 0 || whatsappRegistrationStart > whatsappSuperStart) {
-  throw new Error('The custom WhatsApp Android plugin must be registered in MainActivity before BridgeActivity onCreate.');
-}
-console.log('PASS: FileSharer fallback dependency is installed and custom WhatsApp plugin registration precedes BridgeActivity startup');
+console.log('PASS: FileSharer fallback dependency is installed');
 if(!html.includes('function crmServiceReminderDraft(')||!html.includes('serviceReminderDays')||!html.includes('waServiceOptIn'))throw new Error('CRM must support consent-aware, customer-specific service reminders.');
 if(!html.includes('async function shareCustomerOutstanding(')||!html.includes('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT')||!html.includes('function invoiceTextContent(')||!html.includes('data-invoice-txt=')||!html.includes('window.WashDeskFileSharer?.save')||!html.includes('function openPaymentConfirmationWhatsApp(')||!html.includes('openPaymentConfirmationWhatsApp(invId,amount'))throw new Error('Customer outstanding PDF, invoice TXT, direct WhatsApp Business save/open and payment confirmation flow are incomplete.');
 if(!publicWebsiteHtml.includes('quick-wash-panel')||!publicWebsiteHtml.includes('quick-book-link')||!publicWebsiteHtml.includes('new URLSearchParams({vehicle:quickVehicle.value,service})'))throw new Error('Business website interactive wash planner and booking prefill are missing.');
@@ -35,6 +30,12 @@ console.log('PASS: effective-dated monthly/daily payroll, WhatsApp Business rout
 const whatsappScript = await readFile(new URL('../scripts/configure-android-whatsapp.mjs', import.meta.url), 'utf8');
 const whatsappPlugin = await readFile(new URL('../android-native/WhatsAppBusinessPlugin.java', import.meta.url), 'utf8');
 const whatsappProviderTemplate = await readFile(new URL('../android-native/PrimeAutoCareWhatsAppFileProvider.java', import.meta.url), 'utf8');
+const whatsappRegistrationStart = whatsappScript.indexOf('registerPlugin(WhatsAppBusinessPlugin.class)');
+const whatsappSuperStart = whatsappScript.indexOf('super.onCreate(savedInstanceState)');
+if (whatsappRegistrationStart < 0 || whatsappSuperStart < 0 || whatsappRegistrationStart > whatsappSuperStart) {
+  throw new Error('The custom WhatsApp Android plugin must be registered in MainActivity before BridgeActivity onCreate.');
+}
+console.log('PASS: custom WhatsApp plugin registration precedes BridgeActivity startup');
 if (!whatsappScript.includes('registerPlugin(WhatsAppBusinessPlugin.class)') ||
     !whatsappScript.includes('com.whatsapp.w4b') ||
     !whatsappScript.includes('PrimeAutoCareWhatsAppFileProvider') ||
