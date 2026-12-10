@@ -1,19 +1,19 @@
-PRIME AUTO CARE / WASHDESK — QUICK REFERENCE 2.20.6 CANDIDATE
+PRIME AUTO CARE / WASHDESK — QUICK REFERENCE 2.20.6
 
 RELEASE
 - Version: 2.20.6
 - Android package: com.washdesk.carwash.v45 (debug-signed side-by-side)
-- PR #109: https://github.com/zaid404sec/zaid404sec/pull/109
-- Keep v44 and older installed until cloud data continuity and a fresh backup are confirmed.
+- Main commit: 370cc65ccefb57fb48892510568028dd583ac9f6
+- Main build #621: https://github.com/zaid404sec/zaid404sec/actions/runs/48485546547
+- CI passed. Keep v44 and older installed until cloud data continuity and a fresh backup are confirmed.
 
 WHATSAPP PDF
-- Invoice and customer outstanding PDFs use the saved customer mobile.
+- Invoice and customer outstanding PDF actions attempt the saved customer's WhatsApp Business JID with PDF URI and caption.
 - Generic Android chooser fallback is removed because it loses the recipient.
-- Native PDF intent includes WhatsApp Business package, customer JID hint, PDF URI and caption.
-- WhatsApp JID routing is undocumented; verify the exact customer chat on the handset. User must press Send; no auto-send.
+- JID routing is undocumented; Android intent launch does not prove the correct chat was selected. Verify the chat and PDF, then press Send. No auto-send.
 
 OUTSTANDING STATEMENT
-- Professional A4 bill-wise PDF: invoice, date, vehicle, bill amount, paid amount, due amount, total outstanding.
+- Professional A4 bill-wise PDF: invoice, date, vehicle, bill amount, paid amount, due amount and total outstanding.
 - Caption includes bill-wise due details and personalised Prime Auto Care thank-you/payment follow-up.
 
 CUSTOMER PHONE
@@ -22,10 +22,11 @@ CUSTOMER PHONE
 - Preserves customer ID and invoice/payment links.
 
 VEHICLE OCR
-- Joins adjacent OCR lines, strips hyphens/spaces, supports common OCR confusions in numeric slots.
+- Joins adjacent OCR lines, strips hyphens/spaces, handles common glyph confusions in numeric slots.
 - Regression samples: GJ 05 + AV-8-6-6-0; Bharat series.
 - Always verify every detected character before saving.
 
 DATA SAFETY
-- No Supabase reset/schema migration or destructive business data change in this release.
-- CI and real-device acceptance remain pending until PR #109 completes.
+- No Supabase reset/schema migration or destructive business-data change.
+- CI passed; physical Android/WhatsApp/OCR acceptance remains required.
+- APK is debug-signed and installs side-by-side as v45. Keep old app and back up first.
