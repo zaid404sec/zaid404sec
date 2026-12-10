@@ -1,28 +1,32 @@
-PRIME AUTO CARE / WASHDESK 2.20.6 — SETUP AND STATUS
+PRIME AUTO CARE / WASHDESK 2.20.6 — RELEASE STATUS
 
-Candidate status: PR #109, CI pending.
+Status: MERGED to main; GitHub Actions main run #621 PASSED.
+Main commit: 370cc65ccefb57fb48892510568028dd583ac9f6
 App version: 2.20.6.
 Android package: com.washdesk.carwash.v45 (debug-signed side-by-side).
+Main build: https://github.com/zaid404sec/zaid404sec/actions/runs/48485546547
 
 WHAT CHANGED
-- Customer-specific WhatsApp PDF intent: generic Android share chooser fallback removed from invoice/outstanding PDF sharing.
-- Saved customer JID hint is passed with the PDF URI and personalised caption.
-- Outstanding PDF remains a professional A4 bill-wise statement and WhatsApp caption now lists each bill's due amount plus total outstanding and a thank-you/payment follow-up.
-- Customer profile includes Edit customer details / mobile; duplicate and invalid Indian mobile numbers are rejected.
-- OCR parser joins adjacent lines and normalizes common character confusions in numeric sections.
+- Invoice and customer outstanding PDF actions now attempt the saved customer's WhatsApp Business recipient JID with the PDF URI and personalised caption. Generic chooser fallback was removed because it loses recipient context.
+- Outstanding statement uses the existing professional A4 bill-wise PDF template with invoice/date/vehicle, bill amount, paid amount, due amount and total outstanding. Caption includes bill-wise due details and a personalised thank-you/payment follow-up.
+- Customer profile includes Edit customer details / mobile; invalid and duplicate Indian mobile numbers are rejected. Existing customer ID and invoice/payment relationships are preserved.
+- Plate OCR joins adjacent lines and normalizes common OCR glyph confusions in numeric positions. Regression tests cover GJ 05 + AV-8-6-6-0 and Bharat-series formats.
 - PWA cache v47.
+- No Supabase reset, destructive data migration, account/role change or customer/invoice/payment rewrite.
 
-LIMITATION
-WhatsApp JID routing is undocumented and WhatsApp may ignore it, particularly for first-time chats. The app cannot force WhatsApp to deliver or auto-send a PDF. The user must confirm the recipient and press Send. Verify on the owner's Android handset before business use.
+IMPORTANT WHATSAPP LIMITATION
+WhatsApp JID routing is undocumented and may be ignored by WhatsApp, especially for first-time chats. Android confirms only that the intent was launched; it cannot prove that WhatsApp selected the requested customer. The owner must verify the chat and press Send. No message is auto-sent. Physical WhatsApp Business acceptance is still pending.
 
-INSTALLATION
-This is a debug-signed side-by-side package. Keep v44 and older installations. Sign in to the same existing Owner workspace, verify customer/invoice/payment data and make a fresh backup before retiring any older version. Unsynced offline-only records may not transfer between package IDs.
+INSTALLATION AND DATA SAFETY
+This APK is debug-signed and uses package ID com.washdesk.carwash.v45, so it installs side-by-side. Keep v44 and older installations. Sign in to the same Owner workspace, verify cloud-synced customers/invoices/payments and create a fresh backup before retiring older versions. Unsynced offline-only records may not transfer between package IDs. The original production signing keystore was not supplied.
 
-TESTS REQUIRED
-1. Invoice PDF to a known WhatsApp Business customer.
-2. Repeat invoice PDF.
-3. Customer outstanding PDF with bill-wise due rows.
-4. Edit customer mobile, then verify subsequent chat destination.
-5. OCR for a two-line plate such as GJ 05 / AV-8-6-6-0.
-6. Verify all digits manually before saving.
-7. Windows EXE startup and existing business modules.
+DEVICE ACCEPTANCE STILL REQUIRED
+1. Share a new invoice PDF to a known WhatsApp Business customer.
+2. Repeat-share an existing invoice.
+3. Share a customer outstanding PDF and inspect bill-wise rows and total.
+4. Edit a customer's mobile, then verify the next WhatsApp destination.
+5. Scan a two-line plate such as GJ 05 / AV-8-6-6-0 and confirm every character.
+6. Test Bharat-series OCR.
+7. Launch the Windows EXE and verify existing business modules.
+
+CI PASSED: app validator, Android APK, Windows EXE, backend type-check, source ZIP, complete handover ZIP and full release packaging. CI does not replace real-device acceptance.
