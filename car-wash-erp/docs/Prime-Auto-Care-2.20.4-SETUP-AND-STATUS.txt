@@ -49,5 +49,10 @@ Windows acceptance
 - Verify Owner login, dashboard, customer search, invoice preview/PDF save, invoice share handoff and CRM navigation.
 - Vehicle number entry remains manual on Windows in this release.
 
+CRM and customer-review configuration
+- Existing CRM service reminders and follow-up drafts remain available, and invoice/customer outstanding flows retain the WhatsApp handoff.
+- The Google Review Center includes the supplied review link/QR and a prefilled manual WhatsApp invitation. Live Business Profile review sync is not active until Google Basic API access, OAuth credentials, Pub/Sub and worker secrets are configured and verified.
+- Automatic outbound WhatsApp messages are not enabled. They require the business WABA/Phone Number IDs, an access token, approved templates, customer opt-in and a secure server-side schedule. Current WhatsApp actions open a composer for staff review; they do not silently send.
+
 Release scope
-This release focuses on the critical WhatsApp PDF handoff and the one-tap single-result plate auto-fill. Existing CRM service reminders, customer follow-ups, invoice TXT export, customer outstanding statement, Google Review workflow and public booking website are retained. No unrelated module or database rewrite was introduced.
+This release focuses on the critical WhatsApp PDF handoff and the one-tap single-result plate auto-fill. Existing CRM service reminders, customer follow-ups, invoice TXT export, customer outstanding statement, review invitation and public booking website are retained. No unrelated module or database rewrite was introduced.
