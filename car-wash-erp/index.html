@@ -3339,7 +3339,18 @@ async function loadBookingCenter(force=false){
   render();
   if(deviceReminder.enabled)void updateOpeningReminder(false).then(result=>{if(result?.permissionDenied)console.warn('Prime Auto Care notification permission is not granted. Enable it in Android settings.');if(page==='settings')void updateReminderStatusUI()}).catch(e=>console.warn('Prime Auto Care opening reminder restore:',e));
   window.WashDeskCloud?.resume?.({getLocal:()=>db,onRemote:receiveCloudData}).then(()=>{if(page==='settings')render()}).catch(e=>console.warn('Cloud sync resume:',e));
-  if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  // Service workers are disabled inside native Capacitor WebViews. On Android they
+  // can intercept the app document and prevent Capacitor from injecting native plugin
+  // headers, which produces "<plugin> is not implemented on android" at runtime.
+  // Keep PWA caching enabled only for the browser website.
+  const isNativeContainer=Boolean(window.Capacitor?.isNativePlatform?.());
+  if(isNativeContainer && 'serviceWorker' in navigator){
+    navigator.serviceWorker.getRegistrations()
+      .then(registrations=>Promise.all(registrations.map(registration=>registration.unregister())))
+      .catch(error=>console.warn('Could not unregister native WebView service workers:',error));
+  }else if(!isNativeContainer && 'serviceWorker' in navigator && location.protocol.startsWith('http')){
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
 })();
   void pollBookingNotifications();
   setInterval(()=>{void pollBookingNotifications()},25000);
