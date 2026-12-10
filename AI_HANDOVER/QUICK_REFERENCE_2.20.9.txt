@@ -1,0 +1,32 @@
+PRIME AUTO CARE / WASHDESK — QUICK REFERENCE 2.20.9
+
+- Version: 2.20.9
+- Android package: com.washdesk.carwash.v48 (debug-signed side-by-side)
+- PWA cache: v50
+- Branch: fix/2.20.9-customer-outstanding-recovery
+
+CUSTOMER OUTSTANDING FIX
+- Download outstanding PDF and Share outstanding PDF on WhatsApp are separate handlers.
+- Download does not require a customer mobile number.
+- PDF includes customer, vehicle, bill/date, bill total, paid, due, total outstanding and thank-you close.
+- Downloads path: Download/Prime Auto Care/Customer Statements.
+- If Android Downloads saving fails, the app opens native file-sharing so owner can save via Files or another destination.
+- Share tries direct WhatsApp Business customer JID first.
+- If direct intent fails, native Android file-sharing opens with the PDF and caption. Choose WhatsApp Business and customer manually if needed.
+- WhatsApp caption contains customer name, bill-wise due summary, total outstanding, payment request and thank-you.
+- Owner always checks recipient and presses Send. No silent sending.
+
+TESTS REQUIRED
+1. Download for customer with valid mobile and pending balance.
+2. Download for customer with NO mobile but pending balance.
+3. Share to test customer with one pending invoice.
+4. Share to test customer with multiple pending invoices and compare totals.
+5. Fully paid customer must show no pending balance.
+6. Verify direct route and share-sheet recovery route separately.
+
+SAFE INSTALL
+- Keep v47/v46 and older installed.
+- Install v48, sign in to existing Owner, verify the same cloud workspace and fresh backup.
+- v48 local sandbox is separate; unsynced offline-only records do not automatically migrate.
+- Do not reset Supabase or Owner credentials.
+- CI passing does not replace real Android handset acceptance.
