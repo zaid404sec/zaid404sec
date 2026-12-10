@@ -100,10 +100,19 @@ async function shareWhatsAppFile(phone, body, file={}) {
       }
     }
   }
-  // On web, wa.me can open the exact customer chat and prefill the message,
-  // but browsers cannot attach a local PDF to that URL automatically.
-  await openWhatsApp(digits,message+' The PDF is saved in Downloads and ready to attach.');
-  return {completed:true,web:true,attachmentRequiresManualSelection:true,destination:digits};
+  // On web, first download the statement through the plugin's browser
+  // implementation, then open the exact customer chat with the caption.
+  // Browsers cannot attach a local file to a wa.me URL automatically.
+  let downloadStarted=false,downloadError='';
+  try{
+    await FileSharer.share({filename,contentType,base64Data,title:'Prime Auto Care customer statement',text:message});
+    downloadStarted=true;
+  }catch(error){
+    downloadError=String(error?.message||error||'Browser PDF download failed');
+    console.error('Outstanding PDF browser download failed:',error);
+  }
+  await openWhatsApp(digits,message+(downloadStarted?' The PDF has been downloaded; please attach it from Downloads before sending.':' The PDF could not be downloaded automatically. Please use Download outstanding PDF, then attach it before sending.'));
+  return {completed:true,web:true,attachmentRequiresManualSelection:true,downloadStarted,downloadError,destination:digits};
 }
 async function openExternalUrl(value) {
   const parsed=new URL(String(value||''));
