@@ -2885,8 +2885,10 @@ async function loadBookingCenter(force=false){
       const filename=customerOutstandingPdfFilename(c);
       const shareResult=await share(phone,message,{filename,contentType:'application/pdf',base64Data,forceShareSheet:true});
       if(!shareResult?.completed)throw new Error('Android did not confirm the outstanding PDF share hand-off.');
-      if(shareResult.attachmentRequiresManualSelection){
-        notify('Customer chat opened for '+c.name+'. Attach '+filename+' from Downloads, check the thank-you message and press Send. Total due: '+INR(total)+'.');
+      if(shareResult.web&&shareResult.downloadStarted===false){
+        notify('Customer chat opened for '+c.name+' with the thank-you message. PDF download failed: '+String(shareResult.downloadError||'unknown error')+'. Use Download outstanding PDF, then attach it before Send. Total due: '+INR(total)+'.');
+      }else if(shareResult.attachmentRequiresManualSelection){
+        notify('Customer chat/share sheet opened for '+c.name+'. Attach or verify '+filename+', check the thank-you message and press Send. Total due: '+INR(total)+'.');
       }else if(shareResult.fallback==='android-share-sheet'){
         notify('Android share sheet opened for '+c.name+'. Select WhatsApp Business, choose the correct customer, check the PDF and thank-you caption, then press Send. Total due: '+INR(total)+'.');
       }else{
