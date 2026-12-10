@@ -1,37 +1,42 @@
-# Prime Auto Care / WashDesk 2.20.6 — Customer WhatsApp and OCR follow-up
+# Prime Auto Care / WashDesk 2.20.6 — Release status
 
-**Status:** Candidate — PR #109; CI and physical Android acceptance pending  
+**Status:** Merged to main; GitHub Actions main run #621 passed. Physical Android/WhatsApp/OCR acceptance remains pending.  
 **App version:** 2.20.6  
 **Android package:** com.washdesk.carwash.v45 (debug-signed side-by-side)  
-**Branch:** fix/customer-whatsapp-ocr-2-20-6
+**Main commit:** 370cc65ccefb57fb48892510568028dd583ac9f6  
+**Main build:** https://github.com/zaid404sec/zaid404sec/actions/runs/48485546547
 
-## Requested fixes
-- Invoice and customer outstanding PDF share no longer falls back to a generic Android share chooser. That chooser loses the selected recipient and forces staff to search manually.
-- Native PDF sharing uses the saved customer phone and the WhatsApp Business JID hint with the PDF content URI and caption. The user must verify and press Send; no auto-send is performed.
-- The WhatsApp JID parameter is undocumented and can be ignored by WhatsApp on some versions or first-time chats. A successful intent launch is not proof of recipient selection; handset testing is required.
-- Outstanding statement uses a professional A4 bill-wise PDF with invoice number, date, vehicle, bill total, paid and due columns, plus total outstanding. WhatsApp caption now lists bill-wise due amounts and total due with a personalised thank-you/payment follow-up.
-- Customer profile has Edit customer details / mobile. New number validation prevents duplicate 10-digit Indian mobile numbers. Customer ID and existing invoice/payment relations remain unchanged.
-- OCR combines adjacent OCR lines and handles hyphenated registration text plus common O/Q/D, I/L, S, Z and B confusions in numeric positions. Regression inputs include GJ 05 + AV-8-6-6-0 and Bharat-series format.
-- Browser cache advances to v47.
+## Implemented
+- Invoice and customer outstanding PDF actions attempt WhatsApp Business using the saved customer's JID hint, PDF content URI and personalised caption. The generic Android chooser fallback was removed because it loses the selected recipient.
+- Outstanding statement retains the professional A4 bill-wise template: invoice number, date, vehicle, bill total, paid amount, due amount and total outstanding. The WhatsApp caption includes bill-wise due details and a personalised thank-you/payment follow-up.
+- Customer profile supports Edit customer details / mobile. Invalid and duplicate Indian mobile numbers are rejected; customer ID and invoice/payment relationships are preserved.
+- OCR joins adjacent text lines and normalizes common O/Q/D, I/L, S, Z and B confusions in numeric positions. Regression tests cover GJ 05 + AV-8-6-6-0 and Bharat-series formats.
+- Browser PWA cache is v47.
+- No Supabase reset/schema migration, destructive SQL, account/role change, customer-ID rewrite, invoice rewrite or payment rewrite.
 
-## Files changed
-- car-wash-erp/src/vehicle-scanner.js
-- car-wash-erp/src/native-links.js
-- car-wash-erp/android-native/WhatsAppBusinessPlugin.java
-- car-wash-erp/index.html
-- car-wash-erp/scripts/validate-app.mjs
-- car-wash-erp/package.json
-- car-wash-erp/capacitor.config.json
-- car-wash-erp/sw.js
-- .github/workflows/build-installers.yml
+## WhatsApp limitation — do not overstate
+WhatsApp's JID routing parameter is undocumented and may be ignored, especially for first-time chats. The native Android intent returning successfully proves only that the intent launched; it does not prove WhatsApp selected the requested customer or attached the PDF. The owner must verify the destination and press Send. The app does not auto-send. Real-device acceptance remains mandatory.
 
-## Data safety
-No Supabase schema migration, reset, destructive SQL, account/role change, customer-ID rewrite, invoice rewrite or payment rewrite is included.
+## Release files and build
+Main-branch GitHub Actions run #621 passed:
+- Android APK
+- Windows x64 EXE installer
+- Backend type check
+- App/source validation
+- Project source archive
+- Complete AI handover archive
+- Full release package
 
-## Release acceptance
-1. CI: app validator, Android APK, Windows EXE, backend checks and complete source/handover package must pass.
-2. Android handset: test WhatsApp Business with a known customer contact and confirm the exact customer chat opens with PDF and caption attached; confirm the user still controls Send.
-3. Test invoice share, repeat invoice share, customer outstanding statement, edited customer mobile destination, split-line plate OCR and Bharat-series OCR.
-4. Confirm existing cloud workspace records and create a fresh backup before retiring v44 or older installations.
+## Data safety and installation
+The CI APK is debug-signed and uses package ID com.washdesk.carwash.v45, so it installs side-by-side. Keep v44 and older installed. Sign in to the existing Owner workspace, verify cloud-synced business data, and create a fresh backup before retiring older packages. Unsynced offline-only data may not migrate between package IDs. The original production signing keystore was not supplied.
 
-CI success does not prove WhatsApp's undocumented JID routing or camera OCR on the owner's phone.
+## Physical acceptance checklist
+1. Invoice PDF to a known WhatsApp Business customer.
+2. Repeat invoice PDF share.
+3. Customer outstanding PDF with bill-wise due rows.
+4. Edit customer mobile and verify next destination.
+5. OCR a two-line GJ registration such as GJ 05 / AV-8-6-6-0.
+6. Test Bharat-series OCR and manually verify digits.
+7. Windows EXE startup and existing business modules.
+
+CI success is not proof of WhatsApp JID routing or camera OCR on the owner's handset.
