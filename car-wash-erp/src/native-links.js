@@ -59,6 +59,21 @@ async function shareWhatsAppFile(phone, body, file={}) {
   if(!/^data:application\/pdf;base64,[A-Za-z0-9+/=\r\n]+$/i.test(base64Data))throw new Error('The PDF attachment data is missing or invalid.');
 
   if(Capacitor.isNativePlatform()){
+    // For debt/outstanding statements use the Android chooser every time.
+    // This avoids silently relying on WhatsApp's undocumented "jid" extra.
+    // The chooser receives the real PDF bytes plus EXTRA_TEXT caption; the
+    // Owner selects WhatsApp Business and the intended customer explicitly.
+    if(file.forceShareSheet===true){
+      await FileSharer.share({
+        filename,
+        contentType,
+        base64Data,
+        title:'Prime Auto Care customer statement',
+        text:message,
+        android:{chooserTitle:'Share Prime Auto Care outstanding PDF'}
+      });
+      return {completed:true,destination:digits,attachment:true,fallback:'android-share-sheet'};
+    }
     try{
       const result=await WhatsAppBusiness.shareFile({phone:digits,message,filename,contentType,base64Data});
       if(!result?.completed)throw new Error('WhatsApp Business did not confirm the customer PDF handoff.');
