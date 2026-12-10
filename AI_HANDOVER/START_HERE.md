@@ -10,7 +10,7 @@ Branch: `fix/2.20.9-outstanding-pdf-download-share`
 - Base: main commit `1c478ba94dd852f8fd361c44cf9158096d08ba62` (2.20.8).
 - Customer > Download outstanding PDF and Customer > Share outstanding PDF now use separate handlers; downloading does not call WhatsApp, and WhatsApp sharing does not wait for Downloads saving.
 - The bill-wise A4 PDF keeps invoice/date/vehicle/bill/paid/due details and total outstanding. The WhatsApp caption now includes bill-wise amounts, the total, a payment-verification request and a thank-you.
-- Direct WhatsApp Business PDF routing remains the first attempt. If that Android intent fails, a native Android share-sheet fallback carries the PDF and caption; the Owner must select WhatsApp Business and verify the correct recipient manually.
+- Outstanding statements use Android's native share sheet first, carrying the PDF and thank-you caption. The Owner selects WhatsApp Business and the correct customer manually. This avoids relying on the undocumented WhatsApp recipient JID hint. Invoice PDF shares retain direct routing plus a share-sheet fallback.
 - The invoice PDF path from 2.20.8 is preserved.
 - CRM wash interval remains exactly seven days from the last recorded service invoice; overdue drafts suggest tomorrow.
 - The compiled MainActivity plugin-registration correction from 2.20.7 remains in place.
