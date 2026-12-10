@@ -11,14 +11,14 @@ function extractRegistrationCandidates(text) {
   const candidates = new Set();
   const addCandidate = value => {
     const plate = normalizePlate(value);
-    if (/^[A-Z]{2}\\d{1,2}[A-Z]{0,3}\\d{1,4}$/.test(plate) ||
-        /^\\d{2}BH\\d{4}[A-Z]{0,2}$/.test(plate)) candidates.add(plate);
+    if (/^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{1,4}$/.test(plate) ||
+        /^\d{2}BH\d{4}[A-Z]{0,2}$/.test(plate)) candidates.add(plate);
   };
 
   // ML Kit may return the registration across two or more visual lines, for
   // example "GJ 05" on line one and "AV-8-6-6-0" on line two. Keep the raw
   // line boundaries for diagnostics, but also join alphanumeric plate text.
-  const lines = source.split(/[\\r\\n]+/).map(line => line.replace(/[^A-Z0-9]/g, '')).filter(Boolean);
+  const lines = source.split(/[\r\n]+/).map(line => line.replace(/[^A-Z0-9]/g, '')).filter(Boolean);
   const compact = source.replace(/[^A-Z0-9]/g, '');
   const variants = new Set([compact]);
 
@@ -35,7 +35,7 @@ function extractRegistrationCandidates(text) {
   // OCR occasionally confuses glyphs that look alike. Apply substitutions
   // only to numeric slots of a candidate, never to the whole OCR document.
   for (const candidateText of variants) {
-    const standard = /([A-Z]{2})[\\s-]*([0-9OQD]{1,2})[\\s-]*([A-Z]{0,3})[\\s-]*([0-9OQDILSZB]{1,4})/g;
+    const standard = /([A-Z]{2})[\s-]*([0-9OQD]{1,2})[\s-]*([A-Z]{0,3})[\s-]*([0-9OQDILSZB]{1,4})/g;
     let match;
     while ((match = standard.exec(candidateText)) !== null) {
       const district = match[2].replace(/[OQD]/g, ch => ({O:'0',Q:'0',D:'0'}[ch]));
