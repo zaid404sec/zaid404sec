@@ -1,0 +1,35 @@
+PRIME AUTO CARE / WASHDESK — AI QUICK REFERENCE 2.20.4
+Date: 10 December 2026
+
+RELEASE IDENTITY
+Version 2.20.4
+Android application ID: com.washdesk.carwash.v43
+Side-by-side install. Keep v42/v41 and older installed until the Owner verifies the v43 workspace and backup.
+CI APK is debug-signed because the original production keystore was not supplied. Do not claim an in-place upgrade signature match.
+
+WHATSAPP PDF
+- Retains dedicated PrimeAutoCareWhatsAppFileProvider and unique app-specific authority.
+- Attempt 1: direct WhatsApp Business PDF share with customer JID hint.
+- Attempt 2: retry package-targeted share without JID.
+- Attempt 3: Android system share chooser with the PDF, caption and temporary read grant.
+- Native error stages are logged under PACWhatsAppShare and surfaced to the app.
+- The JID recipient hint is undocumented and may be ignored for first-time chats; a recipient picker may still appear. Review the exact recipient before sending.
+- Automatic API delivery requires Meta Cloud API credentials, approved templates and customer opt-in; it is not enabled.
+- CI cannot verify the real handset. Test new invoice, repeat share and customer outstanding PDF; verify recipient/PDF/caption before the Owner presses Send.
+
+VEHICLE NUMBER OCR
+- Android camera/gallery plus ML Kit Latin text recognition.
+- Available from Add Vehicle and New Bill.
+- A single unambiguous plate candidate is inserted automatically into the registration field.
+- Multiple candidates still require selection; the field remains editable.
+- Verify characters before saving. Windows/web manual entry remains available.
+- The vehicle photo is not added to invoice PDFs.
+
+DATA SAFETY
+No Supabase schema/data reset, Owner role change, workspace replacement or Vercel deployment is part of this release. Preserve existing business records. v43 uses a separate local app sandbox; offline-only local records from older apps will not migrate automatically. Confirm cloud data and backup before retiring any older app.
+
+SECURITY
+Do not include owner passwords, Supabase service-role keys, Meta/Firebase credentials, OAuth secrets, private SSH keys or Android keystores in release ZIPs. SHA-256 is a checksum, not a signing key.
+
+DETAILED ACCEPTANCE
+Read car-wash-erp/docs/Prime-Auto-Care-2.20.4-SETUP-AND-STATUS.txt.

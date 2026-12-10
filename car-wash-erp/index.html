@@ -3302,9 +3302,7 @@ async function loadBookingCenter(force=false){
         return;
       }
       let selected=candidates[0];
-      if(candidates.length===1){
-        if(!window.confirm('Detected vehicle number: '+selected+'\\n\\nInsert this number? Please check it against the physical number plate.'))return;
-      }else{
+      if(candidates.length>1){
         const answer=window.prompt('More than one registration-like text was detected:\\n'+candidates.join('\\n')+'\\n\\nType the correct number exactly: ',selected);
         if(answer===null)return;
         selected=String(answer).toUpperCase().replace(/[^A-Z0-9]/g,'');

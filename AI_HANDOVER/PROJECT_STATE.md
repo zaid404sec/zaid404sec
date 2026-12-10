@@ -1,19 +1,21 @@
-# Current release — 09 December 2026
+# Current release — 10 December 2026
 
-Prime Auto Care / WashDesk **2.19.1** is the current merged hotfix release.
+Prime Auto Care / WashDesk **2.20.4** is the current release candidate in PR #107.
 
-- Source repository: `zaid404sec/zaid404sec`, branch `main`.
-- Hotfix PR: [#100](https://github.com/zaid404sec/zaid404sec/pull/100) (merged).
-- Merge commit: `54763fe8a74d4d9b532ac681e86b3f67eae90a46`.
-- PR verification run: [GitHub Actions run #551 — successful](https://github.com/zaid404sec/zaid404sec/actions/runs/48294575079). Android APK, Windows EXE, backend type-check, source archive, complete handover and full release packaging all passed.
-- Android application ID remains `com.washdesk.carwash.v38`; 2.19.1 is a debug-signed side-by-side build. Keep the older production installation until the same shared workspace records are verified and a fresh backup exists.
-- The reported 2.19.0 crash path was caused by FCM registration being attempted both from the Bookings notification opt-in and automatically on startup, despite the CI build not having a Firebase Android configuration. 2.19.1 guards FCM with a build-time validated Firebase configuration and removes automatic startup registration.
-- The 2.19.1 CI log confirms `FIREBASE_GOOGLE_SERVICES_JSON_BASE64` was empty and the FCM build gate was disabled. Local/foreground booking notifications remain available; background/closed-app push is not active until Firebase Android and server service-account credentials are configured.
-- No Supabase business tables, customer records, invoices, payments, staff payroll, advances, Owner identity, booking permissions or status decision rules were changed by this hotfix.
-- Physical handset acceptance (enable Bookings alerts, receive a booking alert, close/reopen app, verify workspace data) remains pending. CI success is not a claim that the user's handset has been tested.
-- Read `AI_HANDOVER/RELEASE_2.19.1_STATUS.md` and `car-wash-erp/docs/BOOKING-NOTIFICATION-CRASH-HOTFIX-2.19.1.md`.
+- Source repository: `zaid404sec/zaid404sec`, branch `fix/2.20.4-whatsapp-plate-autofill-release-integrity`.
+- Pull request: [#107 — WhatsApp handoff, plate auto-fill and release integrity](https://github.com/zaid404sec/zaid404sec/pull/107).
+- App version: **2.20.4**.
+- Android application ID: `com.washdesk.carwash.v43`; this is a debug-signed side-by-side package. Keep v42/v41 and older installed until workspace/data continuity and a current backup are verified.
+- WhatsApp PDF: retains the dedicated FileProvider, content URI validation, explicit temporary read permission, direct JID attempt, retry without JID, and Android share-chooser fallback. PACWhatsAppShare logs the failing stage and native exception. The actual Owner handset test remains mandatory.
+- Vehicle OCR: Android camera/gallery + ML Kit; Scan Plate is wired in Add Vehicle and New Bill. A single detected registration candidate now fills the input without a second confirmation. Multiple candidates require selection; verify all characters before saving.
+- The original production Android signing keystore was not supplied. CI builds are debug-signed. v43 has a separate local storage sandbox; offline-only unsynced records from older app versions do not migrate automatically.
+- No Supabase business data/schema reset, Owner identity change, role migration or Vercel deployment is part of this release.
+- The Google Review Center's invoice QR/review invitation flow is present, but live Google review sync is not operational until Google Basic API access, OAuth credentials and required webhook/worker setup are completed and verified.
+- Meta WhatsApp automatic outbound messaging remains disabled until WABA/Phone Number IDs, access token, approved templates, customer opt-in and server scheduling are configured. Existing customer WhatsApp actions open a prefilled composer for human review/send.
+- CI validates builds and source contracts; it does not guarantee the live WhatsApp handoff on the Owner's phone. Use `car-wash-erp/docs/Prime-Auto-Care-2.20.4-SETUP-AND-STATUS.txt` for the test sequence.
 
 ---
+
 
 # Current release — 09 December 2026
 
