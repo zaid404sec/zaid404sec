@@ -13,6 +13,8 @@ WHATSAPP PDF
 - Attempt 2: retry package-targeted share without JID.
 - Attempt 3: Android system share chooser with the PDF, caption and temporary read grant.
 - Native error stages are logged under PACWhatsAppShare and surfaced to the app.
+- The JID recipient hint is undocumented and may be ignored for first-time chats; a recipient picker may still appear. Review the exact recipient before sending.
+- Automatic API delivery requires Meta Cloud API credentials, approved templates and customer opt-in; it is not enabled.
 - CI cannot verify the real handset. Test new invoice, repeat share and customer outstanding PDF; verify recipient/PDF/caption before the Owner presses Send.
 
 VEHICLE NUMBER OCR
