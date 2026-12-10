@@ -928,9 +928,9 @@ if (!html.includes("const isNativeContainer=location.protocol==='capacitor:'||lo
     !html.includes("else if(!isNativeContainer && 'serviceWorker' in navigator")) {
   throw new Error('Native Capacitor WebViews must unregister/avoid PWA service workers so native plugin headers can be injected; browser PWA caching must remain enabled.');
 }
-console.log('PASS: browser PWA cache refreshes to v49; native Capacitor WebViews disable/unregister service workers');
-if (!html.includes('billSummary=open.map') || !html.includes('data-customer-edit=') || !html.includes('Check the customer chat and press Send.')) throw new Error('Outstanding PDF must include bill-wise details and customer mobile editing must be available.');
-console.log('PASS: outstanding PDF includes bill-wise details and customer mobile is editable');
+console.log('PASS: browser PWA cache refreshes to v50; native Capacitor WebViews disable/unregister service workers');
+if (!html.includes('Bill-wise pending balances') || !html.includes('invoices.map(invoice=>') || !html.includes('data-customer-edit=') || !html.includes('Check the recipient and PDF, then press Send.')) throw new Error('Outstanding PDF must include bill-wise details, total due and customer mobile editing.');
+console.log('PASS: customer outstanding statement includes bill-wise details and customer mobile is editable');
 const pdfFontsBundle = await readFile(new URL('../pdfmake-vfs.js', import.meta.url), 'utf8');
 if (!pdfFontsBundle.includes('__primeAutoCarePdfFontsReady') || !pdfFontsBundle.includes('addVirtualFileSystem(vfs)')) {
   throw new Error('PDFMake font bundle does not register the virtual font system.');
