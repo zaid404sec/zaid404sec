@@ -9,7 +9,7 @@ Prime Auto Care / WashDesk **2.20.9** is a corrective candidate based on main co
 - Browser PWA cache: **v50**.
 - Outstanding statement download and WhatsApp share are now independent actions. Download uses native Downloads save with a browser Blob fallback; WhatsApp share builds the statement and hands it directly to the native WhatsApp bridge without waiting for Downloads.
 - The PDF remains A4 and bill-wise (invoice/date/vehicle/bill/paid/due/total). The WhatsApp caption carries each open bill and amount, the aggregate outstanding, a payment-verification request and a thank-you.
-- If direct WhatsApp Business PDF hand-off fails, the app opens Android's native share sheet with the PDF and caption. The Owner must select WhatsApp Business and the correct customer and manually confirm before Send.
+- Outstanding PDF sharing opens Android's native share sheet first with the PDF and bill-wise thank-you caption; the Owner selects WhatsApp Business and the correct customer manually. This avoids relying on the undocumented WhatsApp JID recipient hint. Invoice PDF share keeps direct routing plus chooser fallback.
 - The 2.20.8 invoice local-save fallback and independent invoice PDF-to-WhatsApp sequence are retained.
 - CRM reminder remains exactly **7 days** from the last non-cancelled service invoice; overdue draft proposes tomorrow, requires service consent and is owner-sent.
 - The 2.20.7 generated MainActivity / compiled DEX registration check for WhatsAppBusinessPlugin remains.
