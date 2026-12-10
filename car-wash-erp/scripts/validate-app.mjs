@@ -17,6 +17,15 @@ console.log('PASS: Android 2.20.5 uses v44 side-by-side; v43 and older remain in
 if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
 if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('Individual staff statements must calculate salary using the rate effective in each month.');
 if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||!nativeLinksSource.includes("import { FileSharer } from '@capgo/capacitor-file-sharer'")||!nativeLinksSource.includes('FileSharer.share(')||!nativeLinksSource.includes("fallback:'android-file-share-sheet'")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp actions must use the explicit native bridge and a FileSharer Android share-sheet fallback.');
+if (!packageJson.dependencies?.['@capgo/capacitor-file-sharer']) {
+  throw new Error('Native PDF fallback requires the installed @capgo/capacitor-file-sharer package.');
+}
+const whatsappRegistrationStart = whatsappScript.indexOf('registerPlugin(WhatsAppBusinessPlugin.class)');
+const whatsappSuperStart = whatsappScript.indexOf('super.onCreate(savedInstanceState)');
+if (whatsappRegistrationStart < 0 || whatsappSuperStart < 0 || whatsappRegistrationStart > whatsappSuperStart) {
+  throw new Error('The custom WhatsApp Android plugin must be registered in MainActivity before BridgeActivity onCreate.');
+}
+console.log('PASS: FileSharer fallback dependency is installed and custom WhatsApp plugin registration precedes BridgeActivity startup');
 if(!html.includes('function crmServiceReminderDraft(')||!html.includes('serviceReminderDays')||!html.includes('waServiceOptIn'))throw new Error('CRM must support consent-aware, customer-specific service reminders.');
 if(!html.includes('async function shareCustomerOutstanding(')||!html.includes('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT')||!html.includes('function invoiceTextContent(')||!html.includes('data-invoice-txt=')||!html.includes('window.WashDeskFileSharer?.save')||!html.includes('function openPaymentConfirmationWhatsApp(')||!html.includes('openPaymentConfirmationWhatsApp(invId,amount'))throw new Error('Customer outstanding PDF, invoice TXT, direct WhatsApp Business save/open and payment confirmation flow are incomplete.');
 if(!publicWebsiteHtml.includes('quick-wash-panel')||!publicWebsiteHtml.includes('quick-book-link')||!publicWebsiteHtml.includes('new URLSearchParams({vehicle:quickVehicle.value,service})'))throw new Error('Business website interactive wash planner and booking prefill are missing.');
@@ -58,8 +67,8 @@ if (!html.includes('void shareInvoice(inv.id)') ||
 console.log('PASS: new invoice, repeat invoice, outstanding PDF, CRM and payment use one explicit WhatsApp Business bridge');
 
 const scannerSource = await readFile(new URL('../src/vehicle-scanner.js', import.meta.url), 'utf8');
-if (!scannerSource.includes('Camera.getPhoto(') || !scannerSource.includes('Camera.takePhoto(') || !scannerSource.includes('Camera.chooseFromGallery(') || !scannerSource.includes('CameraResultType.Uri') || !scannerSource.includes('CameraSource.Photos') || !scannerSource.includes('image?.uri') || !scannerSource.includes('image?.path') || !scannerSource.includes('normalizeNativeImageUri') || !scannerSource.includes('TextRecognition.processImage(') || !scannerSource.includes('Script.Latin')) throw new Error('Android vehicle scanner must support legacy and modern Camera URI results and provide a local URI to ML Kit OCR.');
-console.log('PASS: Android vehicle camera/gallery uses URI/path normalization and legacy/modern Camera APIs before ML Kit OCR');
+if (!scannerSource.includes('Camera.takePhoto(') || !scannerSource.includes('Camera.chooseFromGallery(') || !scannerSource.includes('MediaTypeSelection.Photo') || !scannerSource.includes('Camera.getPhoto(') || !scannerSource.includes('CameraResultType.Uri') || !scannerSource.includes('CameraSource.Photos') || !scannerSource.includes('image?.uri') || !scannerSource.includes('image?.path') || !scannerSource.includes('normalizeNativeImageUri') || !scannerSource.includes('TextRecognition.processImage(') || !scannerSource.includes('Script.Latin') || scannerSource.indexOf('Camera.takePhoto(')>scannerSource.indexOf('Camera.getPhoto(')) throw new Error('Android vehicle scanner must prefer Capacitor 8.1+ MediaResult.uri and retain Photo.path compatibility fallback before ML Kit OCR.');
+console.log('PASS: Android vehicle camera/gallery prefers current MediaResult.uri, normalizes legacy Photo.path and passes a local file URI to ML Kit');
 const plateHandlerStart = html.indexOf('async function scanVehicleNumber(button){');
 const plateHandlerEnd = html.indexOf('function addVehicleForm(', plateHandlerStart);
 const plateHandler = html.slice(plateHandlerStart, plateHandlerEnd);
@@ -839,7 +848,7 @@ console.log('PASS: Android on-device OCR parser recognizes standard and Bharat s
 
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 if (!serviceWorkerSource.includes('prime-auto-care-shell-v46') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Browser PWA cache must refresh to v46 and precache the booking bundle.');
-if (!html.includes('const isNativeContainer=Boolean(window.Capacitor?.isNativePlatform?.())') ||
+if (!html.includes("const isNativeContainer=location.protocol==='capacitor:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'||Boolean(window.Capacitor?.isNativePlatform?.())") ||
     !html.includes("if(isNativeContainer && 'serviceWorker' in navigator)") ||
     !html.includes('navigator.serviceWorker.getRegistrations()') ||
     !html.includes("else if(!isNativeContainer && 'serviceWorker' in navigator")) {
