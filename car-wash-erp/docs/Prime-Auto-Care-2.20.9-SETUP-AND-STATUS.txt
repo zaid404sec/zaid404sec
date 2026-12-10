@@ -1,0 +1,41 @@
+PRIME AUTO CARE / WASHDESK 2.20.9 — OUTSTANDING PDF RECOVERY
+
+Release candidate: 2.20.9
+Android application ID: com.washdesk.carwash.v48
+PWA cache: v50
+Branch: fix/2.20.9-outstanding-pdf-download-share
+Base main commit: 1c478ba94dd852f8fd361c44cf9158096d08ba62
+
+ROOT CAUSE IN 2.20.8
+Customer > Download outstanding PDF and Customer > Share outstanding PDF on WhatsApp both called one shared shareCustomerOutstanding(cid, saveOnly) routine. The routine awaited the local Downloads saver before continuing to WhatsApp, coupling two actions that should have been independent. If native saving failed or stalled, WhatsApp was not attempted. The native PDF share route also had no system chooser fallback after its single direct WhatsApp Business intent failed.
+
+CORRECTION IN 2.20.9
+- Download outstanding PDF now calls downloadCustomerOutstandingPdf(cid).
+- Share outstanding PDF now calls shareCustomerOutstanding(cid).
+- Common logic only prepares the customer’s bill-wise balance data and A4 PDF. Neither action waits on the other.
+- Download attempts the native Downloads save; if it fails, it attempts browser Blob download. It does not require a customer phone number.
+- WhatsApp share requires a valid customer number, builds the statement and calls the native WhatsApp PDF handoff immediately, without calling the Downloads saver.
+- The WhatsApp caption includes each pending bill/date/amount, total pending amount, payment-verification request and thank-you. The PDF itself includes a thank-you footer.
+- Outstanding-statement share opens Android’s system share sheet first with the PDF and same caption. This intentionally avoids relying on WhatsApp’s undocumented JID hint. Select WhatsApp Business and the right customer manually. Invoice PDF shares retain direct WhatsApp Business routing with chooser recovery if needed.
+- If the browser PWA is used, it opens wa.me with text only; the PDF must be attached manually from Downloads. The native Android APK is required for automatic attachment hand-off.
+
+STATEMENT CONTENT
+A4 bill-wise report with customer details, linked vehicle account, invoice number, date, vehicle registration, bill total, amount paid, amount due, aggregate outstanding, Prime Auto Care contact details and thank-you footer.
+
+SAFE DEVICE ACCEPTANCE
+1. Keep v47/v46/v45 installed. Install v48 alongside them.
+2. Sign into the existing Owner account. Confirm same cloud workspace, customers, vehicles, invoices, payment history and balances. Create/confirm a fresh backup.
+3. Choose a test customer with a saved phone and an outstanding balance. Verify amounts in the app before testing.
+4. Tap Download outstanding PDF. Confirm a valid non-empty PDF exists in Downloads / Prime Auto Care / Customer Statements or appears as browser download.
+5. Tap Share outstanding PDF on WhatsApp. Confirm PDF attachment and thank-you caption are present.
+6. Android share sheet opens for outstanding statements. Select WhatsApp Business, search/select the intended customer manually, and verify the chat, PDF and thank-you caption.
+7. Check the customer's number and PDF contents before pressing Send. No message is sent automatically.
+8. Test one already-paid/no-outstanding customer; app should state there is no pending bill balance rather than generate an empty statement.
+9. Verify invoice PDF and caption separately. The 2.20.8 invoice path is preserved.
+10. Verify CRM seven-day service reminders are unchanged.
+
+BUILD / LIMITATIONS
+Static checks and CI can verify source, compile, package and DEX registration. They cannot verify WhatsApp Business runtime behaviour on the Owner's OPPO. The actual device test remains mandatory.
+WhatsApp recipient JID is undocumented. Outstanding-statement sharing intentionally uses the chooser instead of trusting that hint. Human selection and review of the customer chat, PDF and caption are mandatory.
+The v48 CI APK is debug-signed and the original production keystore is not in this repository. v48 uses a new package ID and separate local sandbox; old app data is not automatically copied. Keep older app versions until cloud records and backup are verified.
+No Supabase data reset or customer/invoice/payment migration is involved.

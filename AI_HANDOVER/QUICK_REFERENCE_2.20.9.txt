@@ -1,0 +1,29 @@
+PRIME AUTO CARE / WASHDESK — QUICK REFERENCE 2.20.9
+
+VERSION
+- App: 2.20.9
+- Android package: com.washdesk.carwash.v48 (debug-signed side-by-side)
+- Browser PWA cache: v50
+- Keep v47/v46/v45 installed until existing Owner sign-in, cloud data and backup are checked.
+
+OUTSTANDING RECOVERY
+- Customer > Download outstanding PDF uses its own build/save handler. It does not start WhatsApp.
+- Native Downloads save failure attempts a browser Blob download.
+- Customer > Share outstanding PDF builds the PDF and starts WhatsApp directly; it does not wait for a Downloads save.
+- Outstanding PDF share opens Android's share sheet first with the PDF and caption; invoice PDF share keeps its direct WhatsApp route and chooser fallback.
+- The A4 statement contains bill-wise invoice/date/vehicle/bill/paid/due values and total.
+- WhatsApp caption contains bill-wise due amounts, aggregate due, payment-verification request and thank-you.
+- In the share-sheet fallback, manually select WhatsApp Business and the correct customer. Verify recipient + PDF + caption before pressing Send.
+
+LIMITATIONS
+- The WhatsApp JID routing extra is undocumented; exact customer routing cannot be guaranteed. Never send before checking the chat.
+- Browser PWA cannot automatically attach a local PDF to wa.me. Use the native Android APK for integrated attachment.
+- No automatic or silent sending. Owner presses Send.
+- Successful CI is not physical handset acceptance.
+
+SAFE INSTALL
+- Install v48 alongside v47/v46/v45; do not uninstall the older apps yet.
+- Sign in to the existing Owner account; verify the same cloud workspace/customers/invoices/payments and create a fresh backup.
+- v48 has a separate local storage sandbox; unsynced offline-only records do not copy automatically.
+- Debug APK signature is not guaranteed compatible with production signing keystore.
+- Firebase push config may target the old package; if it does not match v48, native FCM stays disabled and local reminders remain available.
