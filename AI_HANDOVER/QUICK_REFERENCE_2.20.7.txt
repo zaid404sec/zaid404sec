@@ -1,0 +1,29 @@
+PRIME AUTO CARE / WASHDESK — QUICK REFERENCE 2.20.7
+
+VERSION
+- App: 2.20.7
+- Android package: com.washdesk.carwash.v46 (debug-signed side-by-side)
+- Browser PWA cache: v48
+- Keep v45 and older installed; v46 uses a separate local sandbox.
+
+WHATSAPP ROOT CAUSE
+- 2.20.6 APK contained WhatsAppBusinessPlugin but its compiled MainActivity had no onCreate() registerPlugin call.
+- 2.20.7 generates exact MainActivity.java and registers WhatsAppBusinessPlugin before BridgeActivity onCreate.
+- CI checks actual APK manifest + DEX bytecode for app ID/version and MainActivity registerPlugin/WhatsAppBusinessPlugin.
+
+OUTSTANDING PDF
+- A4 bill-wise statement includes customer, vehicle account, invoice/date, bill/paid/due, total outstanding and contact details.
+- Two independent actions: Download outstanding PDF; Share outstanding PDF on WhatsApp.
+- PDF creation and saving happen independently of WhatsApp. Native Downloads save has browser download fallback.
+- WhatsApp caption includes invoice-level due amounts, total and polite payment follow-up.
+- Direct recipient JID is undocumented; verify exact recipient, PDF and caption, then press Send.
+
+CRM
+- Wash interval is fixed/read-only at 7 days.
+- Due date is last recorded service invoice + 7 days.
+- Overdue draft suggests tomorrow (today + 1 day).
+- Customer must have WhatsApp service consent.
+
+INSTALL
+- Keep v45 installed, install v46 alongside, sign in to same Owner workspace, verify cloud records and fresh backup.
+- Original production keystore not supplied; no in-place signature compatibility guarantee.
