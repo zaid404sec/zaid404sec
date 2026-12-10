@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { Camera, CameraDirection } from '@capacitor/camera';
+import { Camera, CameraDirection, CameraResultType, CameraSource } from '@capacitor/camera';
 import { Script, TextRecognition } from '@capacitor-mlkit/text-recognition';
 
 function normalizePlate(value) {
@@ -23,33 +23,102 @@ function extractRegistrationCandidates(text) {
   return [...candidates];
 }
 
-async function scan() {
-  if (!Capacitor.isNativePlatform()) {
-    throw new Error('Automatic plate reading is available in the Android app. On Windows or the website, enter the registration manually.');
+function normalizeNativeImageUri(image) {
+  const candidates = [image?.uri, image?.path];
+  for (const value of candidates) {
+    const raw = String(value || '').trim();
+    if (!raw) continue;
+    if (/^(file:|content:)/i.test(raw)) return raw;
+    // Some Android camera providers return an absolute app-local path instead of a URI.
+    if (raw.startsWith('/')) return 'file://' + raw;
   }
-  // Capacitor Camera 8.1+ uses takePhoto() and chooseFromGallery().
-  // ML Kit requires the native local file URI, not a remote/web URL.
-  const useCamera = window.confirm('Take a new vehicle photo? Press OK for camera, or Cancel to choose an image from your gallery.');
-  let image;
-  if (useCamera) {
-    image = await Camera.takePhoto({
-      quality: 92,
-      cameraDirection: CameraDirection.Rear,
-      saveToGallery: false,
-    });
-  } else {
-    const selection = await Camera.chooseFromGallery({ quality: 92, limit: 1 });
-    image = selection?.results?.[0];
+
+  // Capacitor webPath is a WebView URL. Only unwrap the local-file bridge URL;
+  // never pass an arbitrary remote HTTP URL to ML Kit.
+  const webPath = String(image?.webPath || '').trim();
+  if (webPath) {
+    try {
+      const parsed = new URL(webPath);
+      if ((parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') &&
+          /^https?:$/.test(parsed.protocol)) {
+        const marker = '/_capacitor_file_/';
+        const markerIndex = parsed.pathname.indexOf(marker);
+        if (markerIndex >= 0) {
+          const localPath = decodeURIComponent(parsed.pathname.slice(markerIndex + marker.length));
+          if (localPath.startsWith('/')) return 'file://' + localPath;
+        }
+      }
+    } catch (_) {
+      // A malformed preview URL is ignored; the explicit URI/path checks below decide.
+    }
   }
-  const imagePath = String(image?.uri || '').trim();
-  if (!imagePath || !/^(file:|content:)/i.test(imagePath)) {
-    throw new Error('Android did not return a local image file. Please take a new photo or choose the original image from your gallery.');
-  }
+  return '';
+}
+
+async function readRecognizedText(imagePath) {
   const result = await TextRecognition.processImage({
     path: imagePath,
     script: Script.Latin,
   });
-  const text = String(result?.text || '');
+  return String(result?.text || '');
+}
+
+async function scan() {
+  if (!Capacitor.isNativePlatform()) {
+    throw new Error('Automatic plate reading is available in the Android app. On Windows or the website, enter the registration manually.');
+  }
+
+  const useCamera = window.confirm('Take a new vehicle photo? Press OK for camera, or Cancel to choose an image from your gallery.');
+  let image;
+  let imagePath = '';
+  let primaryError = '';
+
+  // Prefer the stable URI-result API first. The newer MediaResult API remains
+  // a fallback for Android builds/providers that only return uri/webPath.
+  try {
+    image = await Camera.getPhoto({
+      quality: 94,
+      source: useCamera ? CameraSource.Camera : CameraSource.Photos,
+      resultType: CameraResultType.Uri,
+      direction: CameraDirection.Rear,
+      saveToGallery: false,
+      correctOrientation: true,
+    });
+    imagePath = normalizeNativeImageUri(image);
+  } catch (error) {
+    primaryError = String(error?.message || error || 'Legacy camera API failed');
+  }
+
+  if (!imagePath) {
+    try {
+      if (useCamera) {
+        image = await Camera.takePhoto({
+          quality: 94,
+          cameraDirection: CameraDirection.Rear,
+          saveToGallery: false,
+          includeMetadata: true,
+        });
+      } else {
+        const selection = await Camera.chooseFromGallery({
+          quality: 94,
+          mediaType: 0,
+          allowMultipleSelection: false,
+        });
+        image = selection?.results?.[0];
+      }
+      imagePath = normalizeNativeImageUri(image);
+    } catch (error) {
+      const secondary = String(error?.message || error || 'New camera API failed');
+      throw new Error('The camera/gallery could not provide a local image for plate recognition. '+(primaryError?'Legacy camera: '+primaryError+'. ':'')+'New camera: '+secondary);
+    }
+  }
+
+  if (!imagePath) {
+    const keys = image && typeof image === 'object' ? Object.keys(image).join(', ') : 'no image result';
+    throw new Error('The camera returned an image without a usable local file URI. Returned fields: '+keys+'. Retake the photo or choose the original image from the gallery.');
+  }
+
+  const text = await readRecognizedText(imagePath);
   return { text, candidates: extractRegistrationCandidates(text) };
 }
 
