@@ -145,7 +145,7 @@ jobs:
           if [ -n "$FIREBASE_GOOGLE_SERVICES_JSON_BASE64" ]; then
             printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
             node -e "const j=require('./android/app/google-services.json'); const pkg=j.client?.[0]?.client_info?.android_client_info?.package_name; if(pkg!=='com.washdesk.carwash.v44') { console.error('Firebase Android package must be com.washdesk.carwash.v44; received '+pkg); process.exit(1); }"
-            echo "Firebase Android config added for the v43 package."
+            echo "Firebase Android config added for the v44 package."
           else
             echo "::warning::FCM Android config is not configured. Local alerts will build; closed-app push cannot be tested until FIREBASE_GOOGLE_SERVICES_JSON_BASE64 is added."
           fi
@@ -358,7 +358,7 @@ jobs:
           GitHub commit: $GITHUB_SHA
           Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
           NOTIFICATION SAFETY: FCM registration is disabled unless this Android build has a validated google-services.json for com.washdesk.carwash.v44. FCM is no longer auto-registered at startup. Without Firebase setup, local booking notifications and foreground polling remain available; background/closed-app push is not active.
-          IMPORTANT: Version 2.20.5 uses Android package ID com.washdesk.carwash.v44 and installs alongside the existing v43 app. Keep v43 and older apps installed. Sign in to the existing Owner account in v44; verify cloud-synced business data and create/confirm a fresh backup before retiring v43. v44 uses a separate local storage sandbox, so unsynced offline-only records from v42 do not migrate automatically. Do not create a new workspace, reset the Owner password or reset Supabase. The CI APK is debug-signed and the original production keystore was not supplied; do not assume an in-place signature-compatible upgrade over v43. Never commit the keystore or its passwords.
+          IMPORTANT: Version 2.20.5 uses Android package ID com.washdesk.carwash.v44 and installs alongside the existing v43 app. Keep v43 and older apps installed. Sign in to the existing Owner account in v44; verify cloud-synced business data and create/confirm a fresh backup before retiring v43. v44 uses a separate local storage sandbox, so unsynced offline-only records from v43 do not migrate automatically. Do not create a new workspace, reset the Owner password or reset Supabase. The CI APK is debug-signed and the original production keystore was not supplied; do not assume an in-place signature-compatible upgrade over v43. Never commit the keystore or its passwords.
           WhatsApp Business sender: +91 77779 70261
           Business email: primeautoconsult@gmail.com
           Payroll: effective-dated monthly salary / daily wage terms; previous payroll months remain unchanged.
