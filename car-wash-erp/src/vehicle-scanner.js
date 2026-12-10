@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { Camera, CameraDirection, CameraResultType, CameraSource } from '@capacitor/camera';
+import { Camera, CameraDirection, CameraResultType, CameraSource, MediaTypeSelection } from '@capacitor/camera';
 import { Script, TextRecognition } from '@capacitor-mlkit/text-recognition';
 
 function normalizePlate(value) {
@@ -73,20 +73,49 @@ async function scan() {
   let imagePath = '';
   let primaryError = '';
 
-  // Prefer the stable URI-result API first. The newer MediaResult API remains
-  // a fallback for Android builds/providers that only return uri/webPath.
+  // Use the current Capacitor 8.1+ MediaResult API first.
+  // Native MediaResult.uri is the full file URI required by ML Kit.
   try {
-    image = await Camera.getPhoto({
-      quality: 94,
-      source: useCamera ? CameraSource.Camera : CameraSource.Photos,
-      resultType: CameraResultType.Uri,
-      direction: CameraDirection.Rear,
-      saveToGallery: false,
-      correctOrientation: true,
-    });
+    if (useCamera) {
+      image = await Camera.takePhoto({
+        quality: 94,
+        cameraDirection: CameraDirection.Rear,
+        saveToGallery: false,
+        includeMetadata: true,
+      });
+    } else {
+      const selection = await Camera.chooseFromGallery({
+        quality: 94,
+        mediaType: MediaTypeSelection.Photo,
+        allowMultipleSelection: false,
+        includeMetadata: true,
+      });
+      image = selection?.results?.[0];
+      if (!image) throw new Error('No vehicle photograph was selected.');
+    }
     imagePath = normalizeNativeImageUri(image);
   } catch (error) {
-    primaryError = String(error?.message || error || 'Legacy camera API failed');
+    primaryError = String(error?.message || error || 'Capacitor Camera 8.1 API failed');
+  }
+
+  // Compatibility fallback for Android camera providers where only the
+  // deprecated Photo.path result is returned. This is a fallback, not the
+  // primary API, and its path is normalized using the same URI checks.
+  if (!imagePath) {
+    try {
+      image = await Camera.getPhoto({
+        quality: 94,
+        source: useCamera ? CameraSource.Camera : CameraSource.Photos,
+        resultType: CameraResultType.Uri,
+        direction: CameraDirection.Rear,
+        saveToGallery: false,
+        correctOrientation: true,
+      });
+      imagePath = normalizeNativeImageUri(image);
+    } catch (error) {
+      const secondary = String(error?.message || error || 'Legacy Camera API failed');
+      throw new Error('Both Android camera APIs failed. Current Camera API: '+primaryError+'. Legacy Camera API: '+secondary);
+    }
   }
 
   if (!imagePath) {
