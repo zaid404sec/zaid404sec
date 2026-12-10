@@ -1,0 +1,76 @@
+PRIME AUTO CARE / WASHDESK 2.20.8 — PDF SAVE AND WHATSAPP HAND-OFF RECOVERY
+
+Release candidate: 2.20.8
+Android application ID: com.washdesk.carwash.v47
+PWA cache: v49
+Branch: fix/2.20.8-independent-pdf-and-share-recovery
+Base commit: 645408b005ebfe072a12d15ca906a1d651f363aa
+
+SCOPE
+This patch addresses the reported Android WhatsApp Business bridge error, PDF download/save failures, outstanding-statement download/share flow, and the fixed seven-day CRM wash reminder. It builds on the 2.20.7 compiled-plugin registration correction.
+
+2.20.6 ROOT CAUSE AND 2.20.7 CORRECTION
+- The 2.20.6 compiled APK included WhatsAppBusinessPlugin but its launched MainActivity DEX did not register that plugin. Source-only assertions had missed the problem.
+- 2.20.7 generates the exact manifest-targeted MainActivity.java and registers WhatsAppBusinessPlugin before BridgeActivity.onCreate.
+- CI validates the compiled APK manifest and DEX bytecode for the app ID, app version, MainActivity.onCreate, registerPlugin and WhatsAppBusinessPlugin reference.
+- The 2.20.7 main build's compiled-APK check passed. This is build-level evidence of plugin registration, not proof that WhatsApp on a specific handset accepts the PDF intent.
+
+2.20.8 PDF FLOW CORRECTIONS
+1. Invoice PDF download:
+   - PDF blob generation is separate from DataURL conversion and native Downloads saving.
+   - If the native Downloads save fails or cannot prepare the DataURL, the app attempts a browser Blob download.
+   - The result message distinguishes a saved/download-started file from a failed save.
+
+2. Invoice PDF + WhatsApp:
+   - A local Downloads save failure no longer aborts the WhatsApp hand-off.
+   - The app retains the generated PDF bytes and attempts the customer-specific WhatsApp Business hand-off independently.
+   - If PDF DataURL preparation itself fails, the app reports that the attachment could not be prepared; any Blob download fallback is still attempted.
+   - WhatsApp remains owner-confirmed: review the recipient, caption and PDF, then press Send.
+
+3. Customer outstanding:
+   - The A4 bill-wise statement template remains in place: customer/mobile, linked vehicles, invoice numbers/dates, bill totals, paid amounts, due amounts, total outstanding and business contact details.
+   - “Download outstanding PDF” no longer requires a customer mobile number. It generates/saves the statement without opening WhatsApp.
+   - “Share outstanding PDF on WhatsApp” still requires a valid customer mobile number, saves the PDF first where possible, then attempts WhatsApp independently.
+   - If native Downloads saving fails, browser Blob download is attempted. WhatsApp hand-off errors are reported separately from PDF saving.
+
+4. Native WhatsApp Business bridge:
+   - The 2.20.7 MainActivity generation and compiled APK DEX verification remain enabled.
+   - The native plugin creates a content:// FileProvider URI, grants WhatsApp Business read access, and sends the PDF stream, caption and saved customer JID hint to com.whatsapp.w4b.
+   - WhatsApp's jid extra is undocumented. WhatsApp Business may ignore it, particularly for some versions or first-time chats. The app cannot guarantee a particular chat will always be preselected.
+   - The native bridge is available in the Android APK. A browser/PWA session cannot automatically attach a local PDF to a wa.me URL; use the native APK for the intended PDF-to-WhatsApp workflow.
+
+CRM WASH REMINDER
+- The interval is fixed at exactly 7 days: read-only control with min=7, max=7, value=7.
+- Save logic stores serviceReminderDays=7.
+- Due date is the last recorded non-cancelled service invoice date + 7 days.
+- Once that due date is reached/passed, the personalized draft references the last service date and proposes a booking for tomorrow (today + 1 day).
+- Customer WhatsApp service consent is required. The reminder is a draft; the owner reviews it and presses Send. It is not silently auto-sent.
+
+INSTALLATION AND DATA SAFETY
+- Version 2.20.8 uses new Android package ID com.washdesk.carwash.v47 and is intended to install alongside v46/v45.
+- Keep all existing versions installed until v47 is installed, the existing Owner account signs in, cloud data is verified and a fresh backup is confirmed.
+- v47 has a separate local Android storage sandbox. Unsynced offline-only data from v46/v45 does not automatically migrate.
+- The CI APK is debug-signed. The original production signing keystore was not supplied, so signature-compatible in-place update is not guaranteed.
+- Do not reset Supabase, create a new workspace, reset Owner credentials, or delete older app versions as part of this test.
+- No customer, invoice, payment, payroll, inventory or business data migration is intended by this patch.
+
+ACCEPTANCE REQUIRED ON THE OWNER'S ANDROID PHONE
+1. Confirm v47 is installed (Prime Auto Care app info should show package version 2.20.8; do not test through the browser PWA).
+2. Sign in with the existing Owner account and verify the same cloud workspace, customer list, invoices and balances. Make/confirm a backup.
+3. On a test customer with a saved number, open the customer profile and use “Open customer WhatsApp”. Check that WhatsApp Business opens and pre-fills the expected text.
+4. Create a test invoice. Use “Save PDF” and confirm the file appears in Downloads / Prime Auto Care.
+5. Use “Share PDF / WhatsApp”. Verify the PDF is attached, caption is correct and intended customer is selected. Do not send until verified.
+6. Temporarily test a device where the native save operation fails/unavailable if possible; confirm the WhatsApp attachment attempt still proceeds and the browser download fallback is attempted.
+7. Open a customer profile whose mobile field is blank (with outstanding invoices). Use “Download outstanding PDF”; confirm the download works without requiring a phone. Add a valid number only when testing WhatsApp share.
+8. Use “Share outstanding PDF on WhatsApp” for a valid test customer. Confirm every bill row, paid/due amounts, total and caption; verify the intended recipient before pressing Send.
+9. Edit a test customer's number and verify the next WhatsApp operation uses the updated saved number.
+10. In CRM, verify the interval displays 7 and cannot be changed. Use a customer whose last service was at least 7 days ago; verify the message cites the last invoice date and offers tomorrow.
+11. Run the same checks in Windows only for PDF generation / downloads; Android WhatsApp recipient routing is not applicable to Windows.
+
+CI ACCEPTANCE
+- The Android CI workflow must pass source validation, Gradle assembleDebug, and the compiled APK DEX registration verifier.
+- Windows build, backend type checks and all source/handover/release packaging jobs must pass.
+- A successful CI build verifies build and static/regression checks. It does not replace the physical Android tests above.
+
+WHATSAPP ROUTING LIMIT
+The app invokes an explicit WhatsApp Business ACTION_SEND PDF intent with a saved customer JID hint and PDF caption. The JID hint is not a documented public guarantee. WhatsApp may open a general recipient selection surface or ignore the hint. No outside app can guarantee silent delivery. The owner must verify the customer and press Send. Fully server-addressed delivery would require the official WhatsApp Business Platform/Cloud API, approved templates, configured credentials and customer consent; that service is not configured by this patch.
