@@ -1,22 +1,21 @@
-# Current release — 10 December 2026
+# Current release candidate — 10 December 2026
 
-Prime Auto Care / WashDesk **2.20.6** is merged to main. Main-branch GitHub Actions run #621 passed all release jobs.
+Prime Auto Care / WashDesk **2.20.7** is the current corrective release candidate. PR and CI status are tracked in GitHub.
 
-- Source repository: zaid404sec/zaid404sec.
-- Release PR: [#109](https://github.com/zaid404sec/zaid404sec/pull/109) (merged).
-- Main commit: 370cc65ccefb57fb48892510568028dd583ac9f6.
-- App version: **2.20.6**.
-- Android application ID: com.washdesk.carwash.v45; CI debug-signed side-by-side. Keep v44 and older installed until workspace/data continuity and a current backup are verified.
-- Main build run #621: https://github.com/zaid404sec/zaid404sec/actions/runs/48485546547. Android APK, Windows EXE, backend type check, source, complete handover and full release package all passed.
-- Invoice and customer outstanding PDF actions attempt the saved customer's WhatsApp Business JID hint with PDF URI and personalised caption; generic Android chooser fallback is removed. WhatsApp JID routing is undocumented and can be ignored; successful Android intent launch does not prove recipient selection. Physical handset verification remains mandatory; user presses Send.
-- Outstanding statement uses a professional A4 bill-wise PDF with invoice/date/vehicle, bill amount, paid amount, due amount and total outstanding. WhatsApp caption includes bill-wise due details and a personalised thank-you/payment follow-up.
-- Customer profile supports Edit customer details / mobile; invalid and duplicate Indian mobile numbers are rejected. Customer IDs and existing invoice/payment relationships are preserved.
-- OCR joins adjacent lines, strips plate separators and corrects common glyph confusions in numeric slots; regression coverage includes split-line GJ registrations and Bharat-series plates. Camera/ML Kit still requires handset testing.
-- Browser PWA cache v47.
-- The original production Android signing keystore was not supplied. CI APK is debug-signed. v45 has a separate local storage sandbox; offline-only unsynced records from older packages do not migrate automatically.
-- No Supabase business data/schema reset, Owner identity change, role migration, workspace replacement or Vercel deployment is included.
-- Live Google review sync remains gated on Google Basic API approval, OAuth credentials and required Pub/Sub/worker setup. Automatic Meta WhatsApp outbound remains gated on provider credentials, approved templates, opt-in and server scheduling.
-- CI validates source contracts, Android/Windows builds, backend type checks and artifact packaging; it does not guarantee WhatsApp Business JID routing or OCR acceptance on the Owner's handset. Complete the physical tests in car-wash-erp/docs/Prime-Auto-Care-2.20.6-SETUP-AND-STATUS.txt.
+- Repository: zaid404sec/zaid404sec.
+- Branch: fix/2.20.7-compiled-whatsapp-plugin-and-outstanding-pdf.
+- App version: **2.20.7**.
+- Android package: com.washdesk.carwash.v46 (debug-signed, side-by-side).
+- Root cause established from the actual 2.20.6 APK: WhatsAppBusinessPlugin class was present, but compiled MainActivity had only its constructor and no onCreate registerPlugin call. The previous script's substring PASS check was inadequate.
+- 2.20.7 generates MainActivity.java in the exact application package and calls registerPlugin(WhatsAppBusinessPlugin.class) before BridgeActivity super.onCreate.
+- Android CI runs a compiled APK inspection after Gradle assembleDebug; it checks application ID/version and DEX MainActivity.onCreate for registerPlugin and WhatsAppBusinessPlugin reference.
+- Outstanding customer statement now has separate Download outstanding PDF and Share outstanding PDF on WhatsApp actions. Generation, Downloads saving and WhatsApp handoff are isolated so WhatsApp failure does not block a PDF save. The existing A4 statement remains bill-wise with customer details, invoice/date/vehicle, bill, paid, due and total.
+- WhatsApp invoice/outstanding native share is still customer-number/JID-bound with no generic chooser. JID routing is undocumented and may be ignored by WhatsApp. The Owner verifies the chat and presses Send.
+- CRM wash reminder interval is enforced at exactly 7 days from the last non-cancelled service invoice date. Overdue reminders propose tomorrow. Customer WhatsApp service consent remains required.
+- Browser PWA cache: v48.
+- No Supabase data/schema reset, role/Owner identity change, destructive customer/invoice/payment rewrite or Vercel deployment.
+- v46 is debug-signed and separate from v45 local storage. Keep old app installed, check same cloud workspace and fresh backup before retiring older version. Production signing keystore not supplied.
+- Read car-wash-erp/docs/Prime-Auto-Care-2.20.7-SETUP-AND-STATUS.txt for exact scope and physical acceptance. Do not claim handset acceptance from CI alone.
 
 ---
 
