@@ -2696,7 +2696,7 @@ async function loadBookingCenter(force=false){
           saveProblem+='; browser download failed: '+String(downloadError?.message||downloadError||'unknown');
         }
       }
-      if(saved)notify('Invoice PDF saved / download started: '+filename+'. '+saveProblem);
+      if(saved)notify('Invoice PDF saved / download started. Check your Downloads / Prime Auto Care folder: '+filename+'. '+saveProblem);
       else notify('Invoice PDF could not be saved: '+saveProblem);
       if(window.PrimeAutoCareGoogleReviews?.logInvitation)void window.PrimeAutoCareGoogleReviews.logInvitation({channel:'invoice_pdf',status:saved?'prepared':'save_failed',invoice_id:i.id,invoice_number:i.number}).catch(()=>{});
     }catch(err){
