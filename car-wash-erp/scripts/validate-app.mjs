@@ -45,11 +45,37 @@ const invoiceShareStart=html.indexOf('async function shareInvoice(invId){');
 const invoiceShareEnd=html.indexOf('function printInvoice(',invoiceShareStart);
 const invoiceShareSource=html.slice(invoiceShareStart,invoiceShareEnd);
 if(invoiceShareStart<0||invoiceShareEnd<0||!invoiceShareSource.includes('let saved=false,saveProblem=')||!invoiceShareSource.includes('catch(saveError)')||!invoiceShareSource.includes('await share(phone,message')||!invoiceShareSource.includes('WhatsApp attachment opened; local PDF save could not be confirmed.'))throw new Error('Invoice WhatsApp hand-off must continue independently after a local PDF save failure.');
-const outstandingStart=html.indexOf('async function shareCustomerOutstanding(cid,saveOnly=false){');
-const outstandingEnd=html.indexOf('function editCustomerForm(',outstandingStart);
-const outstandingSource=html.slice(outstandingStart,outstandingEnd);
-if(outstandingStart<0||outstandingEnd<0||!outstandingSource.includes('const phone=offerPhone(c.phone||\'\');if(!saveOnly&&phone.length<11)')||!outstandingSource.includes('if(saveOnly)')||!outstandingSource.includes('await share(phone,message'))throw new Error('Outstanding PDF download-only action must work without a customer mobile number; only WhatsApp share requires one.');
-console.log('PASS: invoice native-save fallback, independent WhatsApp hand-off, and outstanding download without customer phone');
+const outstandingDownloadStart=html.indexOf('async function downloadCustomerOutstandingPdf(cid){');
+const outstandingShareStart=html.indexOf('async function shareCustomerOutstanding(cid){');
+const outstandingEnd=html.indexOf('function editCustomerForm(',outstandingShareStart);
+const outstandingDownloadSource=html.slice(outstandingDownloadStart,outstandingShareStart);
+const outstandingShareSource=html.slice(outstandingShareStart,outstandingEnd);
+if(outstandingDownloadStart<0||outstandingShareStart<0||outstandingEnd<0||
+   !html.includes('function getCustomerOutstandingData(cid)')||
+   !html.includes('function buildCustomerOutstandingPdf(data)')||
+   !outstandingDownloadSource.includes('WashDeskFileSharer?.save')||
+   !outstandingDownloadSource.includes('downloadBlob(blob,filename)')||
+   !outstandingDownloadSource.includes('Customer outstanding PDF download failed:')||
+   outstandingShareSource.includes('WashDeskFileSharer?.save')||
+   !outstandingShareSource.includes('await share(phone,message')||
+   !outstandingShareSource.includes('THANK YOU FOR CHOOSING PRIME AUTO CARE')||
+   !html.includes('downloadCustomerOutstandingPdf(b.dataset.customerOutstandingSave)')||
+   !html.includes('shareCustomerOutstanding(b.dataset.customerOutstanding)')) {
+  throw new Error('Outstanding PDF download and WhatsApp share must be independent, customer-scoped actions with a bill-wise PDF, thank-you text and distinct event dispatch.');
+}
+const nativeShareStart=nativeLinks.indexOf('async function shareWhatsAppFile(');
+const nativeShareEnd=nativeLinks.indexOf('async function openExternalUrl(',nativeShareStart);
+const nativePdfShareSource=nativeLinks.slice(nativeShareStart,nativeShareEnd);
+if(nativeShareStart<0||nativeShareEnd<0||
+   !nativePdfShareSource.includes('WhatsAppBusiness.shareFile')||
+   !nativePdfShareSource.includes('FileSharer.share')||
+   !nativePdfShareSource.includes("fallback:'android-share-sheet'")||
+   !nativePdfShareSource.includes("text:message")||
+   !nativePdfShareSource.includes("chooserTitle:'Share Prime Auto Care outstanding PDF'")) {
+  throw new Error('Native PDF share must retain direct WhatsApp Business routing and a caption-preserving Android chooser recovery path.');
+}
+console.log('PASS: customer outstanding PDF download is isolated from WhatsApp; WhatsApp PDF share is isolated from Downloads saving and has an Android chooser fallback.');
+
 
 const whatsappScript = await readFile(new URL('../scripts/configure-android-whatsapp.mjs', import.meta.url), 'utf8');
 const whatsappPlugin = await readFile(new URL('../android-native/WhatsAppBusinessPlugin.java', import.meta.url), 'utf8');
