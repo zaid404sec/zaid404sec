@@ -2768,8 +2768,8 @@ async function loadBookingCenter(force=false){
   async function saveGeneratedPdfToDownloads(blob,filename,relativePath,label){
     await validatePdfBlob(blob,label);
     if(window.WashDeskFileSharer?.save){
-      const base64Data=await withPdfTimeout(blobAsDataUrl(blob),30000,label+' PDF conversion');
-      const result=await withPdfTimeout(window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data,android:{saveDirectory:'downloads',relativePath}}),30000,label+' Downloads save');
+      const base64Data=await withPdfTimeout(blobAsDataUrl(blob),15000,label+' PDF conversion');
+      const result=await withPdfTimeout(window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data,android:{saveDirectory:'downloads',relativePath}}),20000,label+' Downloads save');
       if(!result||typeof result!=='object'||result.saved===false||result.success===false||result.completed===false)throw new Error(label+' PDF saver reported that the file was not saved. The file was not confirmed in Downloads.');
       const uri=typeof result.uri==='string'?result.uri:(typeof result.path==='string'?result.path:'');
       if(!uri)throw new Error(label+' PDF saver returned no saved file URI/path. The file was not confirmed in Downloads.');
@@ -2873,10 +2873,10 @@ async function loadBookingCenter(force=false){
     let saved=false,saveProblem='';
     try{
       notify('Preparing invoice PDF and customer message…');
-      const blob=await withPdfTimeout(makePdfBlob(i),30000,'Invoice PDF generation'),filename=invoicePdfName(i);
+      const blob=await withPdfTimeout(makePdfBlob(i),15000,'Invoice PDF generation'),filename=invoicePdfName(i);
       await validatePdfBlob(blob,'Invoice');
       let dataUrl='',dataProblem='';
-      try{dataUrl=await withPdfTimeout(blobAsDataUrl(blob),30000,'Invoice PDF attachment conversion')}catch(error){dataProblem=String(error?.message||error||'PDF conversion failed');console.error('Invoice PDF conversion failed:',error)}
+      try{dataUrl=await withPdfTimeout(blobAsDataUrl(blob),15000,'Invoice PDF attachment conversion')}catch(error){dataProblem=String(error?.message||error||'PDF conversion failed');console.error('Invoice PDF conversion failed:',error)}
       try{
         const result=await saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Auto Care/Invoices','Invoice');
         saved=Boolean(result.saved);
@@ -2888,7 +2888,7 @@ async function loadBookingCenter(force=false){
       if(!dataUrl)throw new Error('Invoice PDF was generated, but WhatsApp attachment preparation failed: '+(dataProblem||'PDF data URL unavailable'));
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The WhatsApp Business PDF sharing bridge is not available.');
-      const shareResult=await withPdfTimeout(share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl}),30000,'Invoice WhatsApp PDF handoff');
+      const shareResult=await withPdfTimeout(share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl}),15000,'Invoice WhatsApp PDF handoff');
       if(!shareResult?.completed)throw new Error('Android did not confirm that the invoice PDF share handoff opened.');
       notify((saved?'Invoice PDF saved in Downloads. ':'Invoice PDF local save was not confirmed. ')+(shareResult.fallback==='android-share-sheet'?'Android share sheet opened. ':'WhatsApp Business handoff opened. ')+'The caption includes payment received and remaining balance. Verify the correct customer, PDF attachment and caption, then press Send.'+(saveProblem?' '+saveProblem:''));
     }catch(err){
@@ -2907,7 +2907,7 @@ async function loadBookingCenter(force=false){
     const total=sum(open,invoiceDue);
     const phone=offerPhone(c.phone||'');
     const billSummary=open.map(i=>(i.number||'Bill')+' ('+(i.date||'date unavailable')+'): '+INR(invoiceDue(i))+' due').join('; '),message='Hello '+c.name+', greetings from Prime Auto Care. Thank you for choosing us. Your bill-wise outstanding statement is attached. Pending bills: '+billSummary+'. Total pending amount: '+INR(total)+' across '+open.length+' bill(s). If you have already paid, please share the payment details so we can update our records. Thank you for your trust.';
-    const billRows=open.map(i=>[String(i.number||'—'),String(i.date||'—'),String(i.vehicleNumber||'—'),INR(i.grandTotal),INR(paid(i)),INR(invoiceDue(i))]);
+    const billRows=open.map(i=>[String(i.number||'—'),String(i.date||'—'),String([i.vehicleName||i.vehicleType||'',i.vehicleNumber||''].filter(Boolean).join(' · ')||'—'),INR(i.grandTotal),INR(paid(i)),INR(invoiceDue(i))]);
     return {c,open,total,phone,message,billRows};
   }
   async function buildCustomerOutstandingPdf(data){
@@ -2946,7 +2946,7 @@ async function loadBookingCenter(force=false){
     activePdfActions.add(key);
     try{
       notify('Preparing outstanding statement PDF for '+data.c.name+'…');
-      const blob=await withPdfTimeout(buildCustomerOutstandingPdf(data),30000,'Outstanding PDF generation');
+      const blob=await withPdfTimeout(buildCustomerOutstandingPdf(data),15000,'Outstanding PDF generation');
       const result=await saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Auto Care/Customer Statements','Outstanding statement');
       if(result.saved)notify('SUCCESS: Outstanding PDF saved in Downloads / Prime Auto Care / Customer Statements. File: '+filename+'. Total due: '+INR(data.total)+'.');
       else notify('Download started for '+filename+'. Check your browser Downloads. Total due: '+INR(data.total)+'.');
@@ -2964,13 +2964,13 @@ async function loadBookingCenter(force=false){
     activePdfActions.add(key);
     try{
       notify('Preparing '+c.name+' outstanding PDF for WhatsApp…');
-      const blob=await withPdfTimeout(buildCustomerOutstandingPdf(data),30000,'Outstanding PDF generation');
+      const blob=await withPdfTimeout(buildCustomerOutstandingPdf(data),15000,'Outstanding PDF generation');
       await validatePdfBlob(blob,'Outstanding statement');
-      const base64Data=await withPdfTimeout(blobAsDataUrl(blob),30000,'Outstanding PDF attachment conversion');
+      const base64Data=await withPdfTimeout(blobAsDataUrl(blob),15000,'Outstanding PDF attachment conversion');
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The WhatsApp PDF sharing module is not loaded. Reopen the latest app and retry.');
       const filename=customerOutstandingPdfFilename(c);
-      const shareResult=await withPdfTimeout(share(phone,message,{filename,contentType:'application/pdf',base64Data}),30000,'Android WhatsApp share-sheet handoff');
+      const shareResult=await withPdfTimeout(share(phone,message,{filename,contentType:'application/pdf',base64Data}),15000,'Android WhatsApp share handoff');
       if(!shareResult?.completed)throw new Error('Android did not confirm that the share sheet opened.');
       if(shareResult.fallback==='android-share-sheet'){
         notify('SHARE SHEET OPENED: '+filename+' with the bill-wise outstanding message. Select WhatsApp Business, choose '+c.name+' manually, verify the PDF and caption, then press Send. Total due: '+INR(total)+'.');
