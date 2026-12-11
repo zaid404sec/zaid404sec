@@ -433,7 +433,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
   function snapshotDatabase(){return JSON.stringify(db)}
   function restoreDatabase(snapshot){db=reconcileStockLedger(JSON.parse(snapshot))}
   function save(){let previousRaw=null;try{previousRaw=localStorage.getItem(STORE)||'{}';const previous=JSON.parse(previousRaw);reconcileStockLedger(db);['customers','vehicles','services','invoices','products','stockMovements','purchases','expenses','staff','staffAdvances','attendance','payments','messageRecipients'].forEach(k=>{const oldMap=new Map((previous[k]||[]).map(x=>[x.id,x]));(db[k]||[]).forEach(x=>{const old=oldMap.get(x.id);if(!old||JSON.stringify(old)!==JSON.stringify(x))x.updatedAt=Date.now()})});if(!previous.business||JSON.stringify(previous.business)!==JSON.stringify(db.business))db.business.updatedAt=Date.now();if(JSON.stringify(previous.settings||{})!==JSON.stringify(db.settings||{}))db.settings.updatedAt=Date.now();db.meta={...(db.meta||{}),stockLedgerVersion:1};db._deletedIds=db._deletedIds||{};localStorage.setItem(STORE,JSON.stringify(db));window.WashDeskCloud?.schedulePush?.(db);return true}catch(e){if(previousRaw!==null){try{db=reconcileStockLedger(Object.assign(blank(),JSON.parse(previousRaw)))}catch(restoreError){console.error('Prime Auto Care local rollback failed:',restoreError)}}notify('Storage is full. The failed change was rolled back. Export a backup and remove old records before retrying.');return false}}
-  function notify(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),5200)}
+  function notify(s,duration=5200){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);if(duration>0)toastTimer=setTimeout(()=>t.classList.remove('show'),duration)}
   window.addEventListener('washdesk-cloud-conflict',e=>{const message=String(e.detail||'');if(message)notify(message)});
   window.addEventListener('prime-auto-care-opening-reminder',()=>{offerDraft=openingAnnouncementMessage();setPage('offers');notify('Opening announcement prepared. Review it and choose WhatsApp Business or SMS to share.')});
   function setSidebarOpen(open){const sidebar=document.getElementById('sidebar'),backdrop=document.getElementById('sidebar-backdrop');if(!sidebar)return;const visible=Boolean(open&&window.matchMedia('(max-width:760px)').matches);sidebar.classList.toggle('open',visible);backdrop?.classList.toggle('active',visible);document.body.classList.toggle('sidebar-open',visible);document.getElementById('hamb')?.setAttribute('aria-expanded',String(visible))}
@@ -1449,7 +1449,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
       if(!navigator.share){notify('Open Prime Auto Care on your Android phone to use the share menu.');return}
       await navigator.share({title:`${db.business.name||'Prime Auto Care'} opening announcement`,text:message});
       notify(via==='sms'?'Choose your SMS app, select the recipient and press Send.':'Choose WhatsApp Business, review the message and press Send.');
-    }catch(err){if(err?.name==='AbortError'||err?.message==='USER_CANCELLED')return;console.error('Opening announcement share failed:',err);notify(err?.message||'Could not open the share menu.')}
+    }catch(err){if(err?.name==='AbortError'||err?.message==='USER_CANCELLED'){notify('WhatsApp sharing cancelled. No message was sent.');return;}console.error('Opening announcement share failed:',err);notify(err?.message||'Could not open the share menu.')}
   }
   function previewOpeningAnnouncement(){
     const text=openingAnnouncementMessage();
@@ -2872,7 +2872,7 @@ async function loadBookingCenter(force=false){
     activePdfActions.add(actionKey);
     let saved=false,saveProblem='';
     try{
-      notify('Preparing invoice PDF and customer message…');
+      notify('Preparing invoice PDF and customer message…',0);
       const blob=await withPdfTimeout(makePdfBlob(i),15000,'Invoice PDF generation'),filename=invoicePdfName(i);
       await validatePdfBlob(blob,'Invoice');
       let dataUrl='',dataProblem='';
@@ -2945,7 +2945,7 @@ async function loadBookingCenter(force=false){
     const filename=customerOutstandingPdfFilename(data.c);
     activePdfActions.add(key);
     try{
-      notify('Preparing outstanding statement PDF for '+data.c.name+'…');
+      notify('Preparing outstanding statement PDF for '+data.c.name+'…',0);
       const blob=await withPdfTimeout(buildCustomerOutstandingPdf(data),15000,'Outstanding PDF generation');
       const result=await saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Auto Care/Customer Statements','Outstanding statement');
       if(result.saved)notify('SUCCESS: Outstanding PDF saved in Downloads / Prime Auto Care / Customer Statements. File: '+filename+'. Total due: '+INR(data.total)+'.');
@@ -2963,7 +2963,7 @@ async function loadBookingCenter(force=false){
     if(phone.length<11){notify('Add a valid customer mobile number before sharing this outstanding PDF on WhatsApp.');return}
     activePdfActions.add(key);
     try{
-      notify('Preparing '+c.name+' outstanding PDF for WhatsApp…');
+      notify('Preparing '+c.name+' outstanding PDF for WhatsApp…',0);
       const blob=await withPdfTimeout(buildCustomerOutstandingPdf(data),15000,'Outstanding PDF generation');
       await validatePdfBlob(blob,'Outstanding statement');
       const base64Data=await withPdfTimeout(blobAsDataUrl(blob),15000,'Outstanding PDF attachment conversion');
