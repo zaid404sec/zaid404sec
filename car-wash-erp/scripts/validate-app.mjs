@@ -11,9 +11,9 @@ const packageJson = JSON.parse(await readFile(new URL('../package.json', import.
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
 if (packageJson.version !== '2.20.10') throw new Error('The package version must be 2.20.10.');
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v49') {
-  throw new Error('The 2.20.9 APK must use new side-by-side application ID v48 so v47 and older remain installed.');
+  throw new Error('The 2.20.10 APK must use new side-by-side application ID v49 so v48 and older remain installed.');
 }
-console.log('PASS: Android 2.20.9 uses v48 side-by-side; v47 and older remain installed until data continuity is verified.');
+console.log('PASS: Android 2.20.10 uses v49 side-by-side; v48 and older remain installed until data continuity is verified.');
 if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
 if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('Individual staff statements must calculate salary using the rate effective in each month.');
 if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||!nativeLinksSource.includes('FileSharer.share(')||!nativeLinksSource.includes("fallback:'android-share-sheet'")||!nativeLinksSource.includes("if(String(result.destination||'')!==digits)")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp actions must use direct customer routing and a caption-preserving Android share-sheet fallback.');
@@ -697,7 +697,7 @@ if (!html.includes('whatsappGroupInviteLink') ||
 }
 if (html.includes('window.PrimeAutoCareMessaging?.sendInvoice') ||
     !html.includes('function openInvoiceCustomerChat(invId)') ||
-    !html.includes('function invoiceWhatsAppMessage(invoice,customer)') || !html.includes('Thank you for your payment.') || !html.includes('Remaining balance due: ') ||
+    !html.includes('function invoiceWhatsAppMessage(invoice,customer)') || !html.includes('Thank you for your payment.') || !html.includes('Remaining balance due: ') || !html.includes('Thank you for your payment.') || !html.includes('Remaining balance due: ') ||
     !html.includes('window.PrimeAutoCareLinks?.openWhatsApp') ||
     !html.includes("void shareInvoice(inv.id)") ||
     !html.includes('async function shareInvoice(invId)') ||
@@ -947,8 +947,8 @@ if (carPhotoBytes.length < 1000 ||
 console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
-if (appId !== 'com.washdesk.carwash.v49') throw new Error('Android 2.20.9 application ID v48 was not set.');
-console.log('PASS: app manifest uses the v48 Android package ID.');
+if (appId !== 'com.washdesk.carwash.v49') throw new Error('Android 2.20.10 application ID v49 was not set.');
+console.log('PASS: app manifest uses the v49 Android package ID.');
 
 // Test the actual daily counter and invoice total functions extracted from the app.
 const nextStart = html.indexOf('function nextInvoiceNo(');
