@@ -1,12 +1,12 @@
 # Current release candidate — 10 December 2026
 
-Prime Auto Care / WashDesk **2.20.9** is a corrective candidate based on main commit `1c478ba94dd852f8fd361c44cf9158096d08ba62` (2.20.8). It is not considered device-accepted until CI and the Owner's Android handset checks pass.
+Prime Auto Care / WashDesk **2.20.10** is a corrective candidate based on main commit `1c478ba94dd852f8fd361c44cf9158096d08ba62` (2.20.8). It is not considered device-accepted until CI and the Owner's Android handset checks pass.
 
-- Branch: `fix/2.20.9-outstanding-pdf-download-share`.
+- Branch: `fix/2.20.10-outstanding-pdf-download-share`.
 - Base: main commit `1c478ba94dd852f8fd361c44cf9158096d08ba62`.
-- App version: **2.20.9**.
-- Android package: `com.washdesk.carwash.v48` (debug-signed, side-by-side).
-- Browser PWA cache: **v50**.
+- App version: **2.20.10**.
+- Android package: `com.washdesk.carwash.v49` (debug-signed, side-by-side).
+- Browser PWA cache: **v51**.
 - Outstanding statement download and WhatsApp share are now independent actions. Download uses native Downloads save with a browser Blob fallback; WhatsApp share builds the statement and hands it directly to the native WhatsApp bridge without waiting for Downloads.
 - The PDF remains A4 and bill-wise (invoice/date/vehicle/bill/paid/due/total). The WhatsApp caption carries each open bill and amount, the aggregate outstanding, a payment-verification request and a thank-you.
 - Outstanding PDF sharing opens Android's native share sheet first with the PDF and bill-wise thank-you caption; the Owner selects WhatsApp Business and the correct customer manually. This avoids relying on the undocumented WhatsApp JID recipient hint. Invoice PDF share keeps direct routing plus chooser fallback.
@@ -14,10 +14,10 @@ Prime Auto Care / WashDesk **2.20.9** is a corrective candidate based on main co
 - CRM reminder remains exactly **7 days** from the last non-cancelled service invoice; overdue draft proposes tomorrow, requires service consent and is owner-sent.
 - The 2.20.7 generated MainActivity / compiled DEX registration check for WhatsAppBusinessPlugin remains.
 - Physical handset acceptance is still required. CI can verify code compilation, APK DEX and static tests, but cannot verify how WhatsApp Business on the Owner's OPPO handles the intent.
-- Keep v47/v46/v45 installed while testing v48. v48 has a separate local sandbox; sign into the existing Owner cloud workspace, confirm all customer/invoice/payment data and create a fresh backup before retiring old apps. Unsynced offline-only records do not migrate automatically.
+- Keep v48/v47/v46/v45 installed while testing v48. v49 has a separate local sandbox; sign into the existing Owner cloud workspace, confirm all customer/invoice/payment data and create a fresh backup before retiring old apps. Unsynced offline-only records do not migrate automatically.
 - The CI APK is debug-signed and the original production keystore was not supplied; do not assume an in-place signature-compatible update.
-- Existing Firebase configuration may be tied to a previous package. The v48 build now safely leaves FCM disabled when the supplied config does not contain v48; local notifications remain. Closed-app push is not claimed active.
-- Read `car-wash-erp/docs/Prime-Auto-Care-2.20.9-SETUP-AND-STATUS.txt`, `AI_HANDOVER/RELEASE_2.20.9_STATUS.md` and `AI_HANDOVER/QUICK_REFERENCE_2.20.9.txt`.
+- Existing Firebase configuration may be tied to a previous package. The v49 build now safely leaves FCM disabled when the supplied config does not contain v48; local notifications remain. Closed-app push is not claimed active.
+- Read `car-wash-erp/docs/Prime-Auto-Care-2.20.10-SETUP-AND-STATUS.txt`, `AI_HANDOVER/RELEASE_2.20.10_STATUS.md` and `AI_HANDOVER/QUICK_REFERENCE_2.20.10.txt`.
 - No Supabase reset, Owner credential reset, destructive migration or rewrite of customer, invoice, payment, payroll, inventory or business data is part of this source patch.
 
 # Historical release notes
