@@ -110,8 +110,8 @@ if (!whatsappScript.includes('registerPlugin(WhatsAppBusinessPlugin.class)') ||
 const invoicePdfHandoffs = html.split('window.PrimeAutoCareLinks?.shareWhatsAppFile').length - 1;
 if (!html.includes('void shareInvoice(inv.id)') ||
     invoicePdfHandoffs < 2 ||
-    !html.includes('await share(phone,message') ||
-    !html.includes('await share(phone,message') ||
+    !html.includes('withPdfTimeout(share(phone,message') ||
+    !html.includes('withPdfTimeout(share(phone,message') ||
     !html.includes('function crmWhatsApp(') ||
     !html.includes('function crmServiceReminderDraft(') ||
     !html.includes('function openPaymentConfirmationWhatsApp(') ||
