@@ -9,7 +9,7 @@ Base: main commit 8b72c9b7c606dd6393b260b287da23ab0494e2f2
 WHAT WAS FOUND IN 2.20.9 SOURCE
 1. Outstanding download had no timeout around PDF generation, DataURL conversion or native save. If a plugin promise stalled, the UI could remain at “Preparing…” without a final result.
 2. The download path treated the browser anchor click as a completed save without a verifiable result. The shared Blob helper revoked its object URL after only 1.5 seconds, which can be too early for Android WebView download handling.
-3. The save result was not checked for a saved-file URI. The app could not distinguish “save promise returned” from a confirmed file destination.
+3. The save result was not checked for a successful native save result. The app could not distinguish “save promise returned” from a confirmed file destination.
 4. The PDF generator checked minimum size, but the action did not independently validate the PDF file signature before saving/sharing.
 5. The app's toast auto-hides after about 5.2 seconds. A delayed operation could outlive the visible progress message.
 6. The Android FileSharer share API resolves after the Android chooser opens; it does NOT confirm the user selected WhatsApp Business, that WhatsApp accepted the attachment/caption, or that the user pressed Send.
@@ -18,10 +18,10 @@ WHAT WAS FOUND IN 2.20.9 SOURCE
 2.20.10 CHANGES
 - Add a 30-second timeout to PDF generation, PDF-to-DataURL conversion, native Downloads save and share-sheet handoff. A timeout is reported as failure, not silent success.
 - Validate every generated invoice/outstanding PDF is a non-empty Blob with the %PDF- signature before save/share.
-- Add a common native Downloads helper. Android success requires a non-empty saved-file URI from FileSharer.save; missing URI is treated as unconfirmed/failure.
+- Add a common native Downloads helper. Android success requires a non-empty successful native save result from FileSharer.save; missing URI is treated as unconfirmed/failure.
 - Browser download fallback keeps the object URL alive for 60 seconds and is reported as “download started”, not “saved”.
 - Outstanding Download and Share remain separate operations. Duplicate taps for the same action/customer are locked while the operation is running; lock is released in finally on success or failure.
-- Success/failure notifications are explicit. Download success is only claimed after the native save returns a saved-file URI; browser fallback is described as a started download.
+- Success/failure notifications are explicit. Download success is only claimed after the native save returns a successful native save result; browser fallback is described as a started download.
 - Outstanding share keeps the PDF + bill-wise amount caption in the Android share sheet. The Owner must choose WhatsApp Business and the correct customer, inspect the attachment and caption, and press Send manually.
 - Invoice WhatsApp caption now explicitly includes payment received, thank-you for payment, remaining balance due or full-payment confirmation.
 - Invoice local save failure does not block the WhatsApp attachment handoff.
