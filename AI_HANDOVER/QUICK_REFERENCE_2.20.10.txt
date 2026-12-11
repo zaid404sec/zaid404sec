@@ -9,7 +9,7 @@ VERSION
 PDF / WHATSAPP FIXES
 - 30-second timeout on PDF generation, DataURL conversion, Downloads save and share handoff.
 - Validate generated PDF is non-empty and begins with %PDF-.
-- Android Downloads success requires returned saved-file URI.
+- Android Downloads success requires successful save completion result.
 - Browser fallback URL retained 60 seconds; message says “download started”, not “saved”.
 - Duplicate clicks blocked per customer/action; lock always clears on failure.
 - Outstanding Download and Share are independent.
