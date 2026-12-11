@@ -947,6 +947,7 @@ if (carPhotoBytes.length < 1000 ||
 }
 console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
+if(!(await readFile(new URL('../scripts/configure-push-build.mjs',import.meta.url),'utf8')).includes("const expectedPackage = 'com.washdesk.carwash.v51';"))throw new Error('Firebase build gate must target the exact v51 Android application ID.');
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
 if (appId !== 'com.washdesk.carwash.v51') throw new Error('Android 2.20.12 application ID v51 was not set.');
 console.log('PASS: app manifest uses the v51 Android package ID.');
