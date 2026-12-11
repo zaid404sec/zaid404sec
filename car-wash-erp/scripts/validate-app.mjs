@@ -44,7 +44,7 @@ if(invoiceSaveStart<0||invoiceSaveEnd<0||!invoiceSaveSource.includes('catch(save
 const invoiceShareStart=html.indexOf('async function shareInvoice(invId){');
 const invoiceShareEnd=html.indexOf('function printInvoice(',invoiceShareStart);
 const invoiceShareSource=html.slice(invoiceShareStart,invoiceShareEnd);
-if(invoiceShareStart<0||invoiceShareEnd<0||!invoiceShareSource.includes('let saved=false,saveProblem=')||!invoiceShareSource.includes('catch(saveError)')||!invoiceShareSource.includes('withPdfTimeout(share(phone,message')||!invoiceShareSource.includes('forceShareSheet:true')||!invoiceShareSource.includes('The caption includes payment received and remaining balance.'))throw new Error('Invoice WhatsApp hand-off must continue independently after a local PDF save failure.');
+if(invoiceShareStart<0||invoiceShareEnd<0||!invoiceShareSource.includes('let saved=false,saveProblem=')||!invoiceShareSource.includes('catch(saveError)')||!invoiceShareSource.includes('withPdfTimeout(share(phone,message')||invoiceShareSource.includes('forceShareSheet:true')||!invoiceShareSource.includes('The caption includes payment received and remaining balance.'))throw new Error('Invoice WhatsApp hand-off must continue independently after a local PDF save failure.');
 const outstandingDownloadStart=html.indexOf('async function downloadCustomerOutstandingPdf(cid){');
 const outstandingShareStart=html.indexOf('async function shareCustomerOutstanding(cid){');
 const outstandingEnd=html.indexOf('function editCustomerForm(',outstandingShareStart);
@@ -52,12 +52,12 @@ const outstandingDownloadSource=html.slice(outstandingDownloadStart,outstandingS
 const outstandingShareSource=html.slice(outstandingShareStart,outstandingEnd);
 if(outstandingDownloadStart<0||outstandingShareStart<0||outstandingEnd<0||
    !html.includes('function getCustomerOutstandingData(cid)')||
-   !html.includes('function buildCustomerOutstandingPdf(data)')||!html.includes('async function saveGeneratedPdfToDownloads(')||!html.includes("signature!=='%PDF-'")||!html.includes('PDF saver returned no completion result')||!html.includes('withPdfTimeout(')||
+   !html.includes('function buildCustomerOutstandingPdf(data)')||!html.includes('async function saveGeneratedPdfToDownloads(')||!html.includes("signature!=='%PDF-'")||!html.includes('PDF saver returned no saved file URI/path')||!html.includes('withPdfTimeout(')||
    !outstandingDownloadSource.includes('saveGeneratedPdfToDownloads(blob,filename')||!outstandingDownloadSource.includes('withPdfTimeout(buildCustomerOutstandingPdf(data),30000')||
    !outstandingDownloadSource.includes('SUCCESS: Outstanding PDF saved in Downloads')||!outstandingDownloadSource.includes('FAILED: Outstanding PDF was not confirmed in Downloads')||
    !outstandingDownloadSource.includes('Customer outstanding PDF download failed:')||
    outstandingShareSource.includes('WashDeskFileSharer?.save')||
-   !outstandingShareSource.includes('withPdfTimeout(share(phone,message')||!outstandingShareSource.includes('forceShareSheet:true')||!outstandingShareSource.includes('withPdfTimeout(blobAsDataUrl(blob),30000')||
+   !outstandingShareSource.includes('withPdfTimeout(share(phone,message')||outstandingShareSource.includes('forceShareSheet:true')||!outstandingShareSource.includes('withPdfTimeout(blobAsDataUrl(blob),30000')||
    !html.includes('THANK YOU FOR CHOOSING PRIME AUTO CARE')||!html.includes('const activePdfActions=new Set()')||!html.includes("Pending bills: '+billSummary+'. Total pending amount: '")||!html.includes('Thank you for your trust.')||
    !html.includes('downloadCustomerOutstandingPdf(b.dataset.customerOutstandingSave)')||
    !html.includes('shareCustomerOutstanding(b.dataset.customerOutstanding)')) {
@@ -74,7 +74,8 @@ if(nativeShareStart<0||nativeShareEnd<0||
    !nativePdfShareSource.includes("chooserTitle:'Share Prime Auto Care outstanding PDF'")||!nativePdfShareSource.includes('await FileSharer.share({filename,contentType,base64Data')||!nativePdfShareSource.includes('downloadStarted=true')||!nativePdfShareSource.includes('await openWhatsApp(digits,message+')) {
   throw new Error('Native PDF share must retain direct WhatsApp Business routing and a caption-preserving Android chooser recovery path.');
 }
-console.log('PASS: customer outstanding PDF download is isolated from WhatsApp; WhatsApp PDF share is isolated from Downloads saving and has an Android chooser fallback.');
+if(!invoiceShareSource.includes('share(phone,message,{filename,contentType:\'application/pdf\',base64Data:dataUrl})')||!outstandingShareSource.includes('share(phone,message,{filename,contentType:\'application/pdf\',base64Data})'))throw new Error('Invoice and outstanding PDF actions must attempt the saved customer WhatsApp Business destination before the Android chooser fallback.');
+console.log('PASS: invoice and outstanding PDF attempt direct customer WhatsApp Business routing first, with chooser recovery only when direct routing fails.');
 
 
 const whatsappScript = await readFile(new URL('../scripts/configure-android-whatsapp.mjs', import.meta.url), 'utf8');
