@@ -22,7 +22,7 @@ WHAT WAS FOUND IN 2.20.9 SOURCE
 - Browser download fallback keeps the object URL alive for 60 seconds and is reported as “download started”, not “saved”.
 - Outstanding Download and Share remain separate operations. Duplicate taps for the same action/customer are locked while the operation is running; lock is released in finally on success or failure.
 - Success/failure notifications are explicit. Download success is only claimed after the native save returns a successful native save result; browser fallback is described as a started download.
-- Outstanding share keeps the PDF + bill-wise amount caption in the Android share sheet. The Owner must choose WhatsApp Business and the correct customer, inspect the attachment and caption, and press Send manually.
+- Outstanding share keeps the PDF + bill-wise amount caption in the Android share sheet. Invoice and outstanding PDF sharing first attempts the saved customer WhatsApp Business chat with the PDF and caption. If the direct WhatsApp intent is rejected by the installed WhatsApp version, the Android share chooser is the recovery path; select WhatsApp Business and the correct customer, inspect the attachment and caption, and press Send manually.
 - Invoice WhatsApp caption now explicitly includes payment received, thank-you for payment, remaining balance due or full-payment confirmation.
 - Invoice local save failure does not block the WhatsApp attachment handoff.
 - App version 2.20.11, Android package v50, PWA cache v52. Keep v48 and older packages installed until the existing cloud data and a fresh backup are verified.
