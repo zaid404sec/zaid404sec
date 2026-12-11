@@ -2676,8 +2676,8 @@ async function loadBookingCenter(force=false){
     if(window.WashDeskFileSharer?.save){
       const base64Data=await withPdfTimeout(blobAsDataUrl(blob),30000,label+' PDF conversion');
       const result=await withPdfTimeout(window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data,android:{saveDirectory:'downloads',relativePath}}),30000,label+' Downloads save');
-      if(!result||typeof result.uri!=='string'||!result.uri.trim())throw new Error(label+' PDF saver returned no saved-file URI. The file was not confirmed in Downloads.');
-      return {saved:true,uri:result.uri};
+      if(!result||typeof result!=='object')throw new Error(label+' PDF saver returned no completion result. The file was not confirmed in Downloads.');
+      return {saved:true,uri:typeof result.uri==='string'?result.uri:''};
     }
     if(window.Capacitor?.isNativePlatform?.())throw new Error('Android Downloads plugin is unavailable. Reopen the latest Prime Auto Care APK and retry.');
     downloadBlob(blob,filename);
@@ -2792,7 +2792,7 @@ async function loadBookingCenter(force=false){
       if(!dataUrl)throw new Error('Invoice PDF was generated, but WhatsApp attachment preparation failed: '+(dataProblem||'PDF data URL unavailable'));
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The WhatsApp Business PDF sharing bridge is not available.');
-      const shareResult=await withPdfTimeout(share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl}),30000,'Invoice WhatsApp PDF handoff');
+      const shareResult=await withPdfTimeout(share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl,forceShareSheet:true}),30000,'Invoice WhatsApp PDF handoff');
       if(!shareResult?.completed)throw new Error('Android did not confirm that the invoice PDF share handoff opened.');
       notify((saved?'Invoice PDF saved in Downloads. ':'Invoice PDF local save was not confirmed. ')+(shareResult.fallback==='android-share-sheet'?'Android share sheet opened. ':'WhatsApp Business handoff opened. ')+'The caption includes payment received and remaining balance. Verify the correct customer, PDF attachment and caption, then press Send.'+(saveProblem?' '+saveProblem:''));
     }catch(err){
