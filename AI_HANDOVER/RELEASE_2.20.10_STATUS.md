@@ -5,7 +5,7 @@
 ## Source findings
 - The outstanding PDF save path had no timeouts around PDF generation, base64 conversion or native save.
 - Browser fallback reported success after a synthetic anchor click and the shared Blob URL was revoked after 1.5 seconds, too soon for some Android WebView download flows.
-- The native save result was not checked for a returned saved-file URI.
+- The native save result was not checked for a successful save completion result.
 - Generated PDF signature was not checked at the final action boundary.
 - The generic Android file-share plugin resolves when the share chooser opens; that does not prove WhatsApp accepted the PDF/caption or that a message was sent.
 - Invoice caption showed paid/balance values but did not explicitly say “Payment received” and “Thank you for your payment.”
@@ -13,7 +13,7 @@
 ## 2.20.10 changes
 - Add 30-second timeouts to PDF generation, DataURL conversion, Downloads save and share handoff.
 - Validate non-empty PDF Blob and %PDF- signature before save/share.
-- Require a returned native saved-file URI before claiming Android Downloads success.
+- Require a native save completion result before claiming Android Downloads success.
 - Extend browser Blob URL lifetime to 60 seconds; distinguish “download started” from “saved”.
 - Add duplicate-action locks released in finally.
 - Explicit success/failure messages for outstanding download/share.
