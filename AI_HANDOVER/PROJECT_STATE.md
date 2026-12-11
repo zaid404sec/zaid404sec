@@ -1,11 +1,11 @@
 # Current release candidate — 11 December 2026
 
-Prime Auto Care / WashDesk 2.20.10 is a corrective candidate based on merged main commit 8b72c9b7c606dd6393b260b287da23ab0494e2f2 (2.20.9). Device acceptance is pending the actual Owner OPPO test.
+Prime Auto Care / WashDesk 2.20.11 is a corrective candidate based on merged main commit 8b72c9b7c606dd6393b260b287da23ab0494e2f2 (2.20.9). Device acceptance is pending the actual Owner OPPO test.
 
-- Branch: fix/2.20.10-pdf-save-share-completion.
-- App version: 2.20.10.
-- Android package: com.washdesk.carwash.v49 (debug-signed, side-by-side).
-- Browser PWA cache: v51.
+- Branch: fix/2.20.11-pdf-save-share-completion.
+- App version: 2.20.11.
+- Android package: com.washdesk.carwash.v50 (debug-signed, side-by-side).
+- Browser PWA cache: v52.
 - Outstanding PDF download now times out after 30 seconds per generation/conversion/save stage, validates the PDF signature, and only reports Android save success when FileSharer returns a successful native save result.
 - Browser fallback keeps its object URL alive for 60 seconds and is reported as download-started, not saved.
 - Outstanding PDF download and share are independent; per-action duplicate locks clear in finally.
@@ -14,10 +14,10 @@ Prime Auto Care / WashDesk 2.20.10 is a corrective candidate based on merged mai
 - The Android share plugin resolves when the chooser opens; it cannot confirm WhatsApp acceptance or final message delivery.
 - CRM reminder remains exactly 7 days from the last non-cancelled service invoice; overdue draft proposes tomorrow, requires service consent and is owner-sent.
 - Physical handset acceptance is required. CI cannot verify WhatsApp Business runtime behavior on the OPPO.
-- Keep v48/v47/v46/v45 installed while testing v49. v49 has a separate local sandbox; sign into the existing Owner cloud workspace, confirm all customer/invoice/payment data and create a fresh backup before retiring older apps. Unsynced offline-only records do not migrate automatically.
+- Keep v48/v47/v46/v45 installed while testing v50. v50 has a separate local sandbox; sign into the existing Owner cloud workspace, confirm all customer/invoice/payment data and create a fresh backup before retiring older apps. Unsynced offline-only records do not migrate automatically.
 - CI APK is debug-signed and original production keystore was not supplied; do not assume in-place signature-compatible update.
-- Firebase configuration may target an earlier package. v49 FCM stays disabled unless matching google-services.json is present; local notifications remain.
-- Read car-wash-erp/docs/Prime-Auto-Care-2.20.10-SETUP-AND-STATUS.txt, AI_HANDOVER/RELEASE_2.20.10_STATUS.md and AI_HANDOVER/QUICK_REFERENCE_2.20.10.txt.
+- Firebase configuration may target an earlier package. v50 FCM stays disabled unless matching google-services.json is present; local notifications remain.
+- Read car-wash-erp/docs/Prime-Auto-Care-2.20.11-SETUP-AND-STATUS.txt, AI_HANDOVER/RELEASE_2.20.11_STATUS.md and AI_HANDOVER/QUICK_REFERENCE_2.20.11.txt.
 - No Supabase reset, Owner credential reset, destructive migration or rewrite of customer/invoice/payment/payroll/inventory/business data is part of this patch.
 
 # Historical release notes
