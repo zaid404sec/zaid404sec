@@ -1936,3 +1936,5 @@ if(!html.includes('The PDF action was cancelled; no download/share success is re
 console.log('PASS: payment references are recorded, editable and shown on customer outstanding statements; PDF timeout diagnostics are stage-specific.');
 
 const paymentEditStart=html.indexOf('function editInvoicePayment('),paymentEditEnd=html.indexOf('function deleteInvoicePayment(',paymentEditStart);if(paymentEditStart<0||paymentEditEnd<0||!html.slice(paymentEditStart,paymentEditEnd).includes('!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)'))throw new Error('Edit Payment must validate ISO payment dates correctly.');
+
+if(!html.includes('function customerTable(rows){')||!html.includes('customer-mobile-list')||!html.includes('customer-mobile-card')||!html.includes('customer-mobile-metrics')||!html.includes('customer-table-desktop'))throw new Error('Customer list must render mobile-friendly customer cards and retain the desktop table.');
