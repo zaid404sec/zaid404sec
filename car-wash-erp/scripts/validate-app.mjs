@@ -19,6 +19,22 @@ if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('I
 if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||!nativeLinksSource.includes('FileSharer.share(')||!nativeLinksSource.includes('FileSharer.save(')||!nativeLinksSource.includes('text:message')||!nativeLinksSource.includes("fallback:'saved-and-chat'")||!nativeLinksSource.includes('did not respond within 20 seconds')||nativeLinksSource.includes('WhatsAppBusiness.shareFile('))throw new Error('PDF sharing must use the documented file share sheet with EXTRA_TEXT caption and save-and-chat recovery, not the intermittent direct WhatsApp intent.');
 console.log('PASS: every invoice/outstanding PDF uses the documented native file share sheet with caption; save-and-chat fallback is bounded by timeouts');
 
+const timeoutHelperStart=html.indexOf('function withTimeout(operation,ms,message){');
+const timeoutHelperEnd=html.indexOf('function pdfMakeBlobWithTimeout(',timeoutHelperStart);
+if(timeoutHelperStart<0||timeoutHelperEnd<0)throw new Error('Bounded PDF operation helper is missing.');
+const timeoutHelperSource=html.slice(timeoutHelperStart,timeoutHelperEnd);
+if(!timeoutHelperSource.includes('Promise.race')||!timeoutHelperSource.includes('setTimeout')||!html.includes('function loadPdfImageData(')||!html.includes('using the built-in fallback')||!html.includes('pdfMakeBlobWithTimeout(pdfMake.createPdf(docDefinition)')||!html.includes('pdfMakeBlobWithTimeout(pdfMake.createPdf(doc)'))throw new Error('PDF image loading and PDFMake callbacks must have bounded waits and fallback handling.');
+const timeoutRuntime=vm.runInNewContext(`(async()=>{
+  const fast=await withTimeout(Promise.resolve('ok'),100,'timeout');
+  let timedOut=false;
+  try{await withTimeout(new Promise(()=>{}),5,'expected timeout')}catch(error){timedOut=error.message==='expected timeout'}
+  return {fast,timedOut};
+})()`,{setTimeout,clearTimeout});
+const timeoutResult=await timeoutRuntime;
+if(timeoutResult.fast!=='ok'||!timeoutResult.timedOut)throw new Error('PDF timeout helper did not resolve success or reject a stalled promise correctly.');
+console.log('PASS: PDF promise timeout helper resolves success, rejects stalled operations, and image loading has a fallback deadline.');
+
+
 const crmReminderStart=html.indexOf('function crmServiceReminderDraft(customerId){');
 const crmReminderEnd=html.indexOf('async function crmAiDraft(',crmReminderStart);
 const crmReminderSource=html.slice(crmReminderStart,crmReminderEnd);
@@ -44,7 +60,7 @@ if(invoiceSaveStart<0||invoiceSaveEnd<0||!invoiceSaveSource.includes('catch(save
 const invoiceShareStart=html.indexOf('async function shareInvoice(invId){');
 const invoiceShareEnd=html.indexOf('function printInvoice(',invoiceShareStart);
 const invoiceShareSource=html.slice(invoiceShareStart,invoiceShareEnd);
-if(invoiceShareStart<0||invoiceShareEnd<0||invoiceShareSource.includes('WashDeskFileSharer?.save')||!invoiceShareSource.includes('await share(phone,message')||!invoiceShareSource.includes('invoiceWhatsAppMessage(i,customer)')||!invoiceShareSource.includes('payment thank-you message')||!invoiceShareSource.includes('activePdfActions.add(actionKey)')||!invoiceShareSource.includes('finally{activePdfActions.delete(actionKey)}'))throw new Error('Invoice PDF sharing must not wait for Downloads saving and must send a payment thank-you caption through the shared PDF chooser.');
+if(invoiceShareStart<0||invoiceShareEnd<0||invoiceShareSource.includes('WashDeskFileSharer?.save')||!invoiceShareSource.includes('share(phone,message,')||!invoiceShareSource.includes('invoiceWhatsAppMessage(i,customer)')||!invoiceShareSource.includes('payment thank-you message')||!invoiceShareSource.includes('activePdfActions.add(actionKey)')||!invoiceShareSource.includes('finally{activePdfActions.delete(actionKey)}'))throw new Error('Invoice PDF sharing must not wait for Downloads saving and must send a payment thank-you caption through the shared PDF chooser.');
 const outstandingDownloadStart=html.indexOf('async function downloadCustomerOutstandingPdf(cid){');
 const outstandingShareStart=html.indexOf('async function shareCustomerOutstanding(cid){');
 const outstandingEnd=html.indexOf('function editCustomerForm(',outstandingShareStart);
@@ -57,7 +73,7 @@ if(outstandingDownloadStart<0||outstandingShareStart<0||outstandingEnd<0||
    !outstandingDownloadSource.includes('downloadInvoiceBlob(blob,filename)')||
    !outstandingDownloadSource.includes('Customer outstanding PDF download failed:')||
    outstandingShareSource.includes('WashDeskFileSharer?.save')||
-   !outstandingShareSource.includes('await share(phone,message')||!outstandingShareSource.includes('forceShareSheet:true')||!outstandingShareSource.includes('Android share sheet')||
+   !outstandingShareSource.includes('share(phone,message,')||!outstandingShareSource.includes('forceShareSheet:true')||!outstandingShareSource.includes('OUTSTANDING PDF SHARE MENU OPENED')||
    !html.includes('THANK YOU FOR CHOOSING PRIME AUTO CARE')||!html.includes("Pending bills: '+billSummary+'. Total pending amount: '")||!html.includes('Thank you for your trust.')||
    !html.includes('downloadCustomerOutstandingPdf(b.dataset.customerOutstandingSave)')||
    !html.includes('shareCustomerOutstanding(b.dataset.customerOutstanding)')) {
@@ -76,7 +92,6 @@ if(nativeShareStart<0||nativeShareEnd<0||
   throw new Error('Native PDF share must use the documented file share sheet with caption and a Downloads/chat fallback.');
 }
 console.log('PASS: invoice and outstanding PDFs share through the same native FileSharer API with text caption and bounded save-and-chat recovery.');
- WhatsApp PDF share is isolated from Downloads saving and has an Android chooser fallback.');
 
 
 const whatsappScript = await readFile(new URL('../scripts/configure-android-whatsapp.mjs', import.meta.url), 'utf8');
@@ -112,7 +127,7 @@ if (!whatsappScript.includes('registerPlugin(WhatsAppBusinessPlugin.class)') ||
 const invoicePdfHandoffs = html.split('window.PrimeAutoCareLinks?.shareWhatsAppFile').length - 1;
 if (!html.includes('void shareInvoice(inv.id)') ||
     invoicePdfHandoffs < 2 ||
-    !html.includes('await share(phone,message') ||
+    !html.includes('share(phone,message,') ||
     !html.includes('await share(phone,message') ||
     !html.includes('function crmWhatsApp(') ||
     !html.includes('function crmServiceReminderDraft(') ||
