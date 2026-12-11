@@ -1922,3 +1922,5 @@ if(!html.includes('function taxiRateCampaignHtml(')||!html.includes('function ge
 if(!html.includes('कच्चे माल की लागत')||!html.includes('કાચા માલની કિંમત')||!html.includes('raw-material costs and labour charges'))throw new Error('Taxi rate notice must support Hindi, Gujarati and English.');
 if(!publicBookingHtml.includes('bookingSuccessRevealTimer=setTimeout(reveal,650)'))throw new Error('Booking success confirmation should be revealed promptly.');
 console.log('PASS: CRM vehicle segmentation, consent-filtered Taxi rate notice in three languages, and prompt booking confirmation.');
+
+const taxiNoticeStart=html.indexOf('async function generateTaxiRateNotice('),taxiNoticeEnd=html.indexOf('async function openNextTaxiRateNotice(',taxiNoticeStart);if(taxiNoticeStart<0||taxiNoticeEnd<0||!html.slice(taxiNoticeStart,taxiNoticeEnd).includes('await loadGoogleReviewCenter(true)'))throw new Error('Taxi rate AI must refresh the existing CRM AI configuration before generating a server-side draft.');
