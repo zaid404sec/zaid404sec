@@ -24,7 +24,8 @@ const timeoutHelperEnd=html.indexOf('function pdfMakeBlobWithTimeout(',timeoutHe
 if(timeoutHelperStart<0||timeoutHelperEnd<0)throw new Error('Bounded PDF operation helper is missing.');
 const timeoutHelperSource=html.slice(timeoutHelperStart,timeoutHelperEnd);
 if(!timeoutHelperSource.includes('Promise.race')||!timeoutHelperSource.includes('setTimeout')||!html.includes('function loadPdfImageData(')||!html.includes('using the built-in fallback')||!html.includes('pdfMakeBlobWithTimeout(pdfMake.createPdf(docDefinition)')||!html.includes('pdfMakeBlobWithTimeout(pdfMake.createPdf(doc)'))throw new Error('PDF image loading and PDFMake callbacks must have bounded waits and fallback handling.');
-const timeoutRuntime=vm.runInNewContext(`(async()=>{
+const timeoutRuntime=vm.runInNewContext(`${timeoutHelperSource}
+(async()=>{
   const fast=await withTimeout(Promise.resolve('ok'),100,'timeout');
   let timedOut=false;
   try{await withTimeout(new Promise(()=>{}),5,'expected timeout')}catch(error){timedOut=error.message==='expected timeout'}
