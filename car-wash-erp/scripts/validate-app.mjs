@@ -53,11 +53,11 @@ const outstandingShareSource=html.slice(outstandingShareStart,outstandingEnd);
 if(outstandingDownloadStart<0||outstandingShareStart<0||outstandingEnd<0||
    !html.includes('function getCustomerOutstandingData(cid)')||
    !html.includes('function buildCustomerOutstandingPdf(data)')||!html.includes('async function saveGeneratedPdfToDownloads(')||!html.includes("signature!=='%PDF-'")||!html.includes('PDF saver returned no saved file URI/path')||!html.includes('withPdfTimeout(')||
-   !outstandingDownloadSource.includes('saveGeneratedPdfToDownloads(blob,filename')||!outstandingDownloadSource.includes('withPdfTimeout(buildCustomerOutstandingPdf(data),30000')||
+   !outstandingDownloadSource.includes('saveGeneratedPdfToDownloads(blob,filename')||!outstandingDownloadSource.includes('withPdfTimeout(buildCustomerOutstandingPdf(data),15000')||
    !outstandingDownloadSource.includes('SUCCESS: Outstanding PDF saved in Downloads')||!outstandingDownloadSource.includes('FAILED: Outstanding PDF was not confirmed in Downloads')||
    !outstandingDownloadSource.includes('Customer outstanding PDF download failed:')||
    outstandingShareSource.includes('WashDeskFileSharer?.save')||
-   !outstandingShareSource.includes('withPdfTimeout(share(phone,message')||outstandingShareSource.includes('forceShareSheet:true')||!outstandingShareSource.includes('withPdfTimeout(blobAsDataUrl(blob),30000')||
+   !outstandingShareSource.includes('withPdfTimeout(share(phone,message')||outstandingShareSource.includes('forceShareSheet:true')||!outstandingShareSource.includes('withPdfTimeout(blobAsDataUrl(blob),15000')||
    !html.includes('THANK YOU FOR CHOOSING PRIME AUTO CARE')||!html.includes('const activePdfActions=new Set()')||!html.includes("Pending bills: '+billSummary+'. Total pending amount: '")||!html.includes('Thank you for your trust.')||
    !html.includes('downloadCustomerOutstandingPdf(b.dataset.customerOutstandingSave)')||
    !html.includes('shareCustomerOutstanding(b.dataset.customerOutstanding)')) {
