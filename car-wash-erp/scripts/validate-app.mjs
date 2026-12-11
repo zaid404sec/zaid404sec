@@ -1927,3 +1927,5 @@ console.log('PASS: CRM vehicle segmentation, consent-filtered Taxi rate notice i
 const taxiNoticeStart=html.indexOf('async function generateTaxiRateNotice('),taxiNoticeEnd=html.indexOf('async function openNextTaxiRateNotice(',taxiNoticeStart);if(taxiNoticeStart<0||taxiNoticeEnd<0||!html.slice(taxiNoticeStart,taxiNoticeEnd).includes('await loadGoogleReviewCenter(true)'))throw new Error('Taxi rate AI must refresh the existing CRM AI configuration before generating a server-side draft.');
 
 if(!html.includes("saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Auto Care/Invoices','Invoice',dataUrl)"))throw new Error('Invoice PDF share must reuse the prepared PDF data URL instead of converting the same PDF twice.');
+
+if(!html.includes('function notify(s,duration=5200)')||!html.includes("notify('Preparing invoice PDF and customer message…',0)")||!html.includes("notify('Preparing outstanding statement PDF for '+data.c.name+'…',0)")||!html.includes("notify('Preparing '+c.name+' outstanding PDF for WhatsApp…',0)"))throw new Error('PDF progress must remain visible until each action returns a success, failure or cancellation result.');
