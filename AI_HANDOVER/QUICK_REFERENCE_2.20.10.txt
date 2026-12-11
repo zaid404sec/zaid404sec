@@ -1,0 +1,32 @@
+PRIME AUTO CARE / WASHDESK — QUICK REFERENCE 2.20.10
+
+VERSION
+- App 2.20.10
+- Android package com.washdesk.carwash.v49 (debug-signed side-by-side)
+- PWA cache v51
+- Keep v48/v47/v46/v45 installed; verify Owner cloud data and backup first.
+
+PDF / WHATSAPP FIXES
+- 30-second timeout on PDF generation, DataURL conversion, Downloads save and share handoff.
+- Validate generated PDF is non-empty and begins with %PDF-.
+- Android Downloads success requires returned saved-file URI.
+- Browser fallback URL retained 60 seconds; message says “download started”, not “saved”.
+- Duplicate clicks blocked per customer/action; lock always clears on failure.
+- Outstanding Download and Share are independent.
+- Outstanding PDF share carries bill-wise due details + total + thank-you caption in Android share sheet.
+- Invoice WhatsApp caption explicitly says Payment received + Thank you for your payment, and remaining due/full-payment status.
+- Share-sheet opened is NOT the same as message sent. Select correct customer, verify PDF and caption, then press Send manually.
+
+TEST
+1. Install v49 side-by-side.
+2. Sign in existing Owner account; verify workspace/customer/invoice/payment data and fresh backup.
+3. Test one customer with unpaid bills: download, open PDF, check each bill and total.
+4. Share statement; select WhatsApp Business; verify recipient + PDF + caption.
+5. Test paid invoice; verify “Payment received” caption.
+6. Send only after manual review.
+
+LIMITS
+- CI validates source/build; actual OPPO + WhatsApp Business test is mandatory.
+- WhatsApp may handle document captions differently by version; verify in composer.
+- v49 uses separate local sandbox; no automatic copy of unsynced old local data.
+- CI APK debug-signed; production keystore not supplied.
