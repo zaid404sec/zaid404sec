@@ -16,7 +16,7 @@ WHAT WAS FOUND IN 2.20.9 SOURCE
 7. The invoice WhatsApp caption mentioned paid/balance numbers but did not explicitly say “Payment received” or “Thank you for your payment.”
 
 2.20.11 CHANGES
-- Add a 30-second timeout to PDF generation, PDF-to-DataURL conversion, native Downloads save and share-sheet handoff. A timeout is reported as failure, not silent success.
+- Add short stage timeouts: 15 seconds for PDF generation/conversion/share handoff and 20 seconds for native Downloads save. The invoice share reuses one prepared PDF data URL instead of converting the same PDF twice. PDFs larger than 18 MB are rejected before base64/native handoff to stay below the native bridge's 24 MiB encoded payload limit. A timeout is reported as failure, not silent success.
 - Validate every generated invoice/outstanding PDF is a non-empty Blob with the %PDF- signature before save/share.
 - Add a common native Downloads helper. Android success requires a non-empty successful native save result from FileSharer.save; missing URI is treated as unconfirmed/failure.
 - Browser download fallback keeps the object URL alive for 60 seconds and is reported as “download started”, not “saved”.
