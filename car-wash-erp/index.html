@@ -1152,6 +1152,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
     if(!effectiveDate||effectiveDate<today()){notify('Choose a valid future or current effective date.');return}
     const facts={businessName:db.business?.name||'Prime Auto Care',service,oldRate,newRate,effectiveDate,language};
     let message='',source='Offline verified template';
+    if(navigator.onLine!==false){try{await loadGoogleReviewCenter(true)}catch(error){console.warn('Could not refresh AI configuration; using local Taxi notice template:',error?.message||error)}}
     if(navigator.onLine!==false&&googleAiKey()){
       try{
         const languageName=language==='hi'?'Hindi':language==='gu'?'Gujarati':'English';
