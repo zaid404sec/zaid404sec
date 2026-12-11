@@ -52,7 +52,7 @@ const outstandingDownloadSource=html.slice(outstandingDownloadStart,outstandingS
 const outstandingShareSource=html.slice(outstandingShareStart,outstandingEnd);
 if(outstandingDownloadStart<0||outstandingShareStart<0||outstandingEnd<0||
    !html.includes('function getCustomerOutstandingData(cid)')||
-   !html.includes('function buildCustomerOutstandingPdf(data)')||!html.includes('async function saveGeneratedPdfToDownloads(')||!html.includes("signature!=='%PDF-'")||!html.includes('PDF saver returned no saved file URI/path')||!html.includes('withPdfTimeout(')||
+   !html.includes('function buildCustomerOutstandingPdf(data)')||!html.includes('async function saveGeneratedPdfToDownloads(')||!html.includes("signature!=='%PDF-'")||!html.includes('blob.size>18*1024*1024')||!html.includes('PDF saver returned no saved file URI/path')||!html.includes('withPdfTimeout(')||
    !outstandingDownloadSource.includes('saveGeneratedPdfToDownloads(blob,filename')||!outstandingDownloadSource.includes('withPdfTimeout(buildCustomerOutstandingPdf(data),15000')||
    !outstandingDownloadSource.includes('SUCCESS: Outstanding PDF saved in Downloads')||!outstandingDownloadSource.includes('FAILED: Outstanding PDF was not confirmed in Downloads')||
    !outstandingDownloadSource.includes('Customer outstanding PDF download failed:')||
@@ -1925,3 +1925,5 @@ if(!publicBookingHtml.includes('bookingSuccessRevealTimer=setTimeout(reveal,650)
 console.log('PASS: CRM vehicle segmentation, consent-filtered Taxi rate notice in three languages, and prompt booking confirmation.');
 
 const taxiNoticeStart=html.indexOf('async function generateTaxiRateNotice('),taxiNoticeEnd=html.indexOf('async function openNextTaxiRateNotice(',taxiNoticeStart);if(taxiNoticeStart<0||taxiNoticeEnd<0||!html.slice(taxiNoticeStart,taxiNoticeEnd).includes('await loadGoogleReviewCenter(true)'))throw new Error('Taxi rate AI must refresh the existing CRM AI configuration before generating a server-side draft.');
+
+if(!html.includes("saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Auto Care/Invoices','Invoice',dataUrl)"))throw new Error('Invoice PDF share must reuse the prepared PDF data URL instead of converting the same PDF twice.');
