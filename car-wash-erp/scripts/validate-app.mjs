@@ -1934,3 +1934,5 @@ if(!html.includes('function notify(s,duration=5200)')||!html.includes("notify('P
 if(!html.includes("name=\"reference\"")||!html.includes("Payment reference / UTR")||!html.includes("Payment reference / UTR',bold:true")||!html.includes("p.reference||p.transactionReference||p.utr"))throw new Error('Payment reference / UTR must be captured, editable and included in the outstanding statement.');
 if(!html.includes('The PDF action was cancelled; no download/share success is recorded.'))throw new Error('PDF timeout diagnostics must identify the timed-out stage and avoid blaming Downloads permissions during generation.');
 console.log('PASS: payment references are recorded, editable and shown on customer outstanding statements; PDF timeout diagnostics are stage-specific.');
+
+const paymentEditStart=html.indexOf('function editInvoicePayment('),paymentEditEnd=html.indexOf('function deleteInvoicePayment(',paymentEditStart);if(paymentEditStart<0||paymentEditEnd<0||!html.slice(paymentEditStart,paymentEditEnd).includes('!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)'))throw new Error('Edit Payment must validate ISO payment dates correctly.');
