@@ -1544,8 +1544,8 @@ if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-
 console.log('PASS: staff advances are included in Excel exports and the offline logo cache');
 
 if (!html.includes("Files → Downloads → Prime Auto Care") ||
-    !html.includes("relativePath:'Download/Prime Auto Care/Invoices'") ||
-    !html.includes("relativePath:'Download/Prime Auto Care/Customer Statements'") ||
+    !html.includes("savePdfBlobToDownloads(blob,filename,'Download/Prime Auto Care/Invoices')") ||
+    !html.includes("savePdfBlobToDownloads(blob,filename,'Download/Prime Auto Care/Customer Statements')") ||
     !html.includes('Downloads / Prime Auto Care / Invoices') ||
     !html.includes('Downloads / Prime Auto Care / Customer Statements')) {
   throw new Error('Prime Auto Care backup, invoice PDF and customer statement Downloads locations are inconsistent.');
