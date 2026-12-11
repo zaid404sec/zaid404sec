@@ -6,7 +6,7 @@ Prime Auto Care / WashDesk 2.20.10 is a corrective candidate based on merged mai
 - App version: 2.20.10.
 - Android package: com.washdesk.carwash.v49 (debug-signed, side-by-side).
 - Browser PWA cache: v51.
-- Outstanding PDF download now times out after 30 seconds per generation/conversion/save stage, validates the PDF signature, and only reports Android save success when FileSharer returns a saved-file URI.
+- Outstanding PDF download now times out after 30 seconds per generation/conversion/save stage, validates the PDF signature, and only reports Android save success when FileSharer returns a successful native save result.
 - Browser fallback keeps its object URL alive for 60 seconds and is reported as download-started, not saved.
 - Outstanding PDF download and share are independent; per-action duplicate locks clear in finally.
 - Outstanding share sends the A4 bill-wise PDF and caption through the Android share sheet. Owner selects WhatsApp Business and the correct customer, then verifies the PDF and caption before manually sending.
