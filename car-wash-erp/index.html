@@ -2771,47 +2771,35 @@ async function loadBookingCenter(force=false){
     const i=db.invoices.find(x=>x.id===invId);if(!i)return;
     const customer=db.customers.find(c=>c.id===i.customerId),customerName=invoiceCustomerName(i),phone=String(customer?.phone||'').trim();
     if(offerPhone(phone).length<11){notify('Add a valid customer mobile number before sharing this invoice.');return}
-    const message=invoiceWhatsAppMessage(i,customer),actionKey='invoice-share:'+String(invId);\n    if(activePdfActions.has(actionKey)){notify('This invoice PDF is already being prepared. Please wait.');return}\n    activePdfActions.add(actionKey);
+    const message=invoiceWhatsAppMessage(i,customer),actionKey='invoice-share:'+String(invId);
+    if(activePdfActions.has(actionKey)){notify('This invoice PDF is already being prepared. Please wait.');return}
+    activePdfActions.add(actionKey);
     let saved=false,saveProblem='';
     try{
       notify('Preparing invoice PDF and customer message…');
-      const blob=await withPdfTimeout(makePdfBlob(i),30000,'Invoice PDF generation'),filename=invoicePdfName(i);\n      await validatePdfBlob(blob,'Invoice');
+      const blob=await withPdfTimeout(makePdfBlob(i),30000,'Invoice PDF generation'),filename=invoicePdfName(i);
+      await validatePdfBlob(blob,'Invoice');
       let dataUrl='',dataProblem='';
-      try{dataUrl=await blobAsDataUrl(blob)}catch(error){dataProblem=String(error?.message||error||'PDF conversion failed');console.error('Invoice PDF conversion failed:',error)}
-      // Saving locally is independent from the WhatsApp hand-off. A failure
-      // here must not prevent the generated PDF from being sent to WhatsApp.
+      try{dataUrl=await withPdfTimeout(blobAsDataUrl(blob),30000,'Invoice PDF attachment conversion')}catch(error){dataProblem=String(error?.message||error||'PDF conversion failed');console.error('Invoice PDF conversion failed:',error)}
       try{
-        if(window.WashDeskFileSharer?.save){
-          if(!dataUrl)throw new Error(dataProblem||'Could not prepare the PDF for the native Downloads saver.');
-          await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:dataUrl,android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Invoices'}});
-        }else{
-          downloadInvoiceBlob(blob,filename);
-        }
-        saved=true;
+        const result=await saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Auto Care/Invoices','Invoice');
+        saved=Boolean(result.saved);
+        if(!saved)saveProblem='Browser download was started; check the Downloads list.';
       }catch(saveError){
-        saveProblem=String(saveError?.message||saveError||'Native Downloads save failed');
-        console.error('Invoice PDF local save failed; trying browser download:',saveError);
-        try{
-          downloadInvoiceBlob(blob,filename);
-          saved=true;
-          saveProblem='Native Downloads save failed; browser download was started.';
-        }catch(downloadError){
-          saveProblem+='; browser download failed: '+String(downloadError?.message||downloadError||'unknown');
-        }
+        saveProblem=String(saveError?.message||saveError||'Invoice PDF Downloads save failed');
+        console.error('Invoice PDF local save failed; continuing with WhatsApp handoff:',saveError);
       }
-      // The PDF share needs base64 bytes; the independent local Blob download
-      // remains available even if FileReader could not create the data URL.
-      if(!dataUrl)throw new Error('The invoice PDF was generated, but WhatsApp attachment preparation failed: '+(dataProblem||'PDF data URL unavailable'));
+      if(!dataUrl)throw new Error('Invoice PDF was generated, but WhatsApp attachment preparation failed: '+(dataProblem||'PDF data URL unavailable'));
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The WhatsApp Business PDF sharing bridge is not available.');
       const shareResult=await withPdfTimeout(share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl}),30000,'Invoice WhatsApp PDF handoff');
-      if(!shareResult?.completed)throw new Error('WhatsApp Business did not confirm the invoice PDF hand-off.');
-      notify((saved?'Invoice PDF saved / download started. ':'Invoice PDF local save was not confirmed. ')+'WhatsApp handoff opened for '+customerName+' ('+phone+'). The caption includes payment received and remaining balance. Verify the attached PDF and caption, then press Send.'+(saveProblem?' '+saveProblem:''));
+      if(!shareResult?.completed)throw new Error('Android did not confirm that the invoice PDF share handoff opened.');
+      notify((saved?'Invoice PDF saved in Downloads. ':'Invoice PDF local save was not confirmed. ')+(shareResult.fallback==='android-share-sheet'?'Android share sheet opened. ':'WhatsApp Business handoff opened. ')+'The caption includes payment received and remaining balance. Verify the correct customer, PDF attachment and caption, then press Send.'+(saveProblem?' '+saveProblem:''));
     }catch(err){
       if(err?.name==='AbortError'||err?.message==='USER_CANCELLED')return;
       console.error('Share invoice failed:',err);
-      notify((saved?'Invoice PDF saved / download was started. ':'Invoice PDF local save could not be confirmed. ')+'WhatsApp hand-off failed: '+String(err?.message||err));
-    }
+      notify((saved?'Invoice PDF saved in Downloads. ':'Invoice PDF local save was not confirmed. ')+'WhatsApp handoff failed: '+String(err?.message||err));
+    }finally{activePdfActions.delete(actionKey)}
   }
   function printInvoice(invId){const i=db.invoices.find(x=>x.id===invId);if(!i)return;const root=document.getElementById('print-root');root.classList.remove('hide');root.innerHTML=`<div class="print-page">${invoiceHTML(i)}</div>`;window.print();setTimeout(()=>{root.classList.add('hide');root.innerHTML=''},500)}
   function showCustomer(cid){const c=db.customers.find(x=>x.id===cid);if(!c)return;const veh=db.vehicles.filter(v=>v.customerId===cid);const inv=db.invoices.filter(i=>!i.cancelled&&i.customerId===cid).sort((a,b)=>b.createdAt-a.createdAt);openModal(c.name,`<p class="muted" style="font-size:12px">${esc(c.phone||'No phone')} · ${esc(c.city||'')}</p><div class="actions" style="margin:8px 0"><button class="btn small" data-customer-edit="${cid}">Edit customer details / mobile</button></div><div class="grid stats" style="grid-template-columns:repeat(2,1fr)">${stat('Total visits',inv.length,'🚗','')}${stat('Outstanding',INR(sum(inv,invoiceDue)),'₹','')}</div><div class='actions' style='margin:12px 0'><button class='btn' data-customer-outstanding-save='${cid}'>Download outstanding PDF</button><button class='btn primary' data-customer-outstanding='${cid}'>Share outstanding PDF on WhatsApp</button><button class='btn' data-customer-sms='${cid}' ${c.smsServiceOptIn?'':'disabled'}>Send visit thank-you SMS</button><button class='btn' data-invite-group='${cid}' ${(c.waOptIn||c.waServiceOptIn)&&db.business.whatsappGroupInviteLink?'':'disabled'}>Invite to Prime Auto Care Group</button></div><div class='card' style='margin:12px 0;padding:12px'><b>Communication permissions</b><p class='help'>Change these only after the customer agrees to receive the relevant messages.</p><div class='actions'><button class='btn small' data-consent-toggle-customer='${cid}' data-consent-field='waOptIn'>WhatsApp group/offers: ${c.waOptIn?'Allowed':'Not allowed'}</button><button class='btn small' data-consent-toggle-customer='${cid}' data-consent-field='waServiceOptIn'>WhatsApp service: ${c.waServiceOptIn?'Allowed':'Not allowed'}</button><button class='btn small' data-consent-toggle-customer='${cid}' data-consent-field='smsServiceOptIn'>SMS service: ${c.smsServiceOptIn?'Allowed':'Not allowed'}</button></div></div><div class="card-head"><h3>Vehicles</h3><button class="btn small" data-action="add-vehicle" data-customer-id="${cid}">＋ Add vehicle</button></div>${veh.length?veh.map(v=>{const visits=vehicleVisitCount(v.id,cid,v.number),enabled=v.freeServiceEnabled!==false;return `<div class="stock-alert"><span><b>${esc(v.number)}</b> · ${esc(v.type)}</span><span class="muted">${esc(v.vehicleName||v.make||'')}</span><button class="btn small" data-toggle-vehicle-loyalty="${esc(v.id)}" data-customer-id="${esc(cid)}">4+1 offer: ${enabled?'ON':'OFF'} · ${visits} visit(s)</button></div>`}).join(''):empty('No vehicles linked','Add the customer vehicle registration numbers.')}<div style="height:12px"></div><div class="card-head"><h3>Invoice history</h3></div>${inv.length?`<div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Amount</th><th></th></tr></thead><tbody>${inv.map(i=>`<tr><td>${esc(i.number)}</td><td>${esc(i.date)}</td><td>${INR(i.grandTotal)}</td><td><button class="btn small" data-invoice="${i.id}">View</button></td></tr>`).join('')}</tbody></table></div>`:empty('No invoices','Invoices for this customer will appear here.')}`)}
