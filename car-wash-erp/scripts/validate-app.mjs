@@ -44,7 +44,7 @@ if(invoiceSaveStart<0||invoiceSaveEnd<0||!invoiceSaveSource.includes('catch(save
 const invoiceShareStart=html.indexOf('async function shareInvoice(invId){');
 const invoiceShareEnd=html.indexOf('function printInvoice(',invoiceShareStart);
 const invoiceShareSource=html.slice(invoiceShareStart,invoiceShareEnd);
-if(invoiceShareStart<0||invoiceShareEnd<0||!invoiceShareSource.includes('let saved=false,saveProblem=')||!invoiceShareSource.includes('catch(saveError)')||!invoiceShareSource.includes('await share(phone,message')||!invoiceShareSource.includes('The caption includes payment received and remaining balance.'))throw new Error('Invoice WhatsApp hand-off must continue independently after a local PDF save failure.');
+if(invoiceShareStart<0||invoiceShareEnd<0||!invoiceShareSource.includes('let saved=false,saveProblem=')||!invoiceShareSource.includes('catch(saveError)')||!invoiceShareSource.includes('await share(phone,message')||!invoiceShareSource.includes('forceShareSheet:true')||!invoiceShareSource.includes('The caption includes payment received and remaining balance.'))throw new Error('Invoice WhatsApp hand-off must continue independently after a local PDF save failure.');
 const outstandingDownloadStart=html.indexOf('async function downloadCustomerOutstandingPdf(cid){');
 const outstandingShareStart=html.indexOf('async function shareCustomerOutstanding(cid){');
 const outstandingEnd=html.indexOf('function editCustomerForm(',outstandingShareStart);
@@ -52,7 +52,7 @@ const outstandingDownloadSource=html.slice(outstandingDownloadStart,outstandingS
 const outstandingShareSource=html.slice(outstandingShareStart,outstandingEnd);
 if(outstandingDownloadStart<0||outstandingShareStart<0||outstandingEnd<0||
    !html.includes('function getCustomerOutstandingData(cid)')||
-   !html.includes('function buildCustomerOutstandingPdf(data)')||!html.includes('async function saveGeneratedPdfToDownloads(')||!html.includes("signature!=='%PDF-'")||!html.includes('PDF saver returned no saved-file URI')||!html.includes('withPdfTimeout(')||
+   !html.includes('function buildCustomerOutstandingPdf(data)')||!html.includes('async function saveGeneratedPdfToDownloads(')||!html.includes("signature!=='%PDF-'")||!html.includes('PDF saver returned no completion result')||!html.includes('withPdfTimeout(')||
    !outstandingDownloadSource.includes('saveGeneratedPdfToDownloads(blob,filename')||!outstandingDownloadSource.includes('withPdfTimeout(buildCustomerOutstandingPdf(data),30000')||
    !outstandingDownloadSource.includes('SUCCESS: Outstanding PDF saved in Downloads')||!outstandingDownloadSource.includes('FAILED: Outstanding PDF was not confirmed in Downloads')||
    !outstandingDownloadSource.includes('Customer outstanding PDF download failed:')||
