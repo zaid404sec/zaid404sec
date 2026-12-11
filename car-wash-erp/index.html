@@ -2689,7 +2689,9 @@ async function loadBookingCenter(force=false){
   async function savePdfBlobToDownloads(blob,filename,relativePath){
     if(!(blob instanceof Blob)||blob.size<500)throw new Error('The generated PDF is empty. Nothing was saved.');
     if(typeof window.WashDeskFileSharer?.save==='function'){
+      notify('Preparing the PDF file for secure Downloads saving…',28000);
       const base64Data=await blobAsDataUrl(blob);
+      notify('Saving PDF to Android Downloads…',22000);
       const result=await withTimeout(
         ()=>window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data,android:{saveDirectory:'downloads',relativePath}}),
         18000,
@@ -2794,7 +2796,9 @@ async function loadBookingCenter(force=false){
       const message=invoiceWhatsAppMessage(i,customer);
       notify('Preparing invoice PDF and payment thank-you message…',35000);
       const blob=await withTimeout(()=>makePdfBlob(i),35000,'Invoice PDF preparation exceeded 35 seconds. No share sheet was opened.');
+      notify('Invoice PDF generated. Preparing its customer message and attachment…',28000);
       const base64Data=await blobAsDataUrl(blob);
+      notify('Opening Android share menu for the invoice PDF…',24000);
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The PDF sharing module is not loaded. Reopen Prime Auto Care and retry.');
       const filename=invoicePdfName(i);
@@ -2804,7 +2808,9 @@ async function loadBookingCenter(force=false){
         'Android share sheet did not open within 25 seconds.'
       );
       if(!result?.completed)throw new Error('Android did not confirm that the invoice share sheet opened.');
-      if(result.fallback==='saved-and-chat'){
+      if(result.web&&result.attachmentRequiresManualSelection){
+        notify('INVOICE PDF DOWNLOADED and customer WhatsApp chat opened for '+customerName+'. Attach '+filename+', verify the payment thank-you message and press Send.',14000);
+      }else if(result.fallback==='saved-and-chat'){
         notify('INVOICE PDF READY: the PDF was saved to Downloads and the customer chat was opened. Attach '+filename+', verify the payment thank-you message and press Send.',14000);
       }else{
         notify('INVOICE PDF SHARE MENU OPENED for '+customerName+'. The PDF and payment thank-you caption are attached to the share action. Choose WhatsApp Business, verify the customer and message, then press Send.',14000);
@@ -2858,6 +2864,7 @@ async function loadBookingCenter(force=false){
     try{
       notify('Preparing outstanding PDF for '+data.c.name+'…',35000);
       const blob=await withTimeout(()=>buildCustomerOutstandingPdf(data),35000,'Outstanding PDF preparation exceeded 35 seconds. No file was saved.');
+      notify('Outstanding PDF generated. Saving to Downloads…',25000);
       let saved=false,saveNote='';
       try{
         const result=await savePdfBlobToDownloads(blob,filename,'Download/Prime Auto Care/Customer Statements');
@@ -2890,7 +2897,9 @@ async function loadBookingCenter(force=false){
     try{
       notify('Preparing outstanding PDF and bill-wise payment message…',35000);
       const blob=await withTimeout(()=>buildCustomerOutstandingPdf(data),35000,'Outstanding PDF preparation exceeded 35 seconds. No share sheet was opened.');
+      notify('Outstanding PDF generated. Preparing bill-wise attachment…',28000);
       const base64Data=await blobAsDataUrl(blob);
+      notify('Opening Android share menu for the outstanding PDF…',24000);
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The PDF sharing module is not loaded. Reopen Prime Auto Care and retry.');
       const filename=customerOutstandingPdfFilename(c);
@@ -2900,7 +2909,9 @@ async function loadBookingCenter(force=false){
         'Android share sheet did not open within 25 seconds.'
       );
       if(!shareResult?.completed)throw new Error('Android did not confirm that the outstanding PDF share sheet opened.');
-      if(shareResult.fallback==='saved-and-chat'){
+      if(shareResult.web&&shareResult.attachmentRequiresManualSelection){
+        notify('OUTSTANDING PDF DOWNLOADED and customer WhatsApp chat opened for '+c.name+'. Attach '+filename+', verify the bill-wise thank-you message and press Send. Total due: '+INR(total)+'.',14000);
+      }else if(shareResult.fallback==='saved-and-chat'){
         notify('OUTSTANDING PDF READY: '+filename+' was saved to Downloads and the customer chat was opened. Attach the PDF, check the bill-wise thank-you message and press Send. Total due: '+INR(total)+'.',14000);
       }else{
         notify('OUTSTANDING PDF SHARE MENU OPENED for '+c.name+'. Select WhatsApp Business, confirm the correct customer, check the PDF and bill-wise thank-you caption, then press Send. Total due: '+INR(total)+'.',14000);
