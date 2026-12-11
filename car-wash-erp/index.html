@@ -2764,11 +2764,11 @@ async function loadBookingCenter(force=false){
   function blobAsDataUrl(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error||new Error('Could not prepare the PDF file.'));reader.readAsDataURL(blob)})}
   const activePdfActions=new Set();
   function withPdfTimeout(promise,ms,stage){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(stage+' timed out after '+Math.round(ms/1000)+' seconds. Please retry and check the app storage/Downloads permission.')),ms)})]).finally(()=>clearTimeout(timer))}
-  async function validatePdfBlob(blob,label){if(!(blob instanceof Blob)||blob.size<500)throw new Error(label+' PDF is empty or was not generated.');const signature=await blob.slice(0,5).text();if(signature!=='%PDF-')throw new Error(label+' PDF is invalid (missing PDF file signature).');return blob}
-  async function saveGeneratedPdfToDownloads(blob,filename,relativePath,label){
+  async function validatePdfBlob(blob,label){if(!(blob instanceof Blob)||blob.size<500)throw new Error(label+' PDF is empty or was not generated.');if(blob.size>18*1024*1024)throw new Error(label+' PDF is '+(blob.size/1024/1024).toFixed(1)+' MB. Android WhatsApp attachment limit for this app is 18 MB; reduce the invoice attachments and retry.');const signature=await blob.slice(0,5).text();if(signature!=='%PDF-')throw new Error(label+' PDF is invalid (missing PDF file signature).');return blob}
+  async function saveGeneratedPdfToDownloads(blob,filename,relativePath,label,preparedDataUrl=''){
     await validatePdfBlob(blob,label);
     if(window.WashDeskFileSharer?.save){
-      const base64Data=await withPdfTimeout(blobAsDataUrl(blob),15000,label+' PDF conversion');
+      const base64Data=preparedDataUrl||await withPdfTimeout(blobAsDataUrl(blob),15000,label+' PDF conversion');
       const result=await withPdfTimeout(window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data,android:{saveDirectory:'downloads',relativePath}}),20000,label+' Downloads save');
       if(!result||typeof result!=='object'||result.saved===false||result.success===false||result.completed===false)throw new Error(label+' PDF saver reported that the file was not saved. The file was not confirmed in Downloads.');
       const uri=typeof result.uri==='string'?result.uri:(typeof result.path==='string'?result.path:'');
@@ -2878,7 +2878,7 @@ async function loadBookingCenter(force=false){
       let dataUrl='',dataProblem='';
       try{dataUrl=await withPdfTimeout(blobAsDataUrl(blob),15000,'Invoice PDF attachment conversion')}catch(error){dataProblem=String(error?.message||error||'PDF conversion failed');console.error('Invoice PDF conversion failed:',error)}
       try{
-        const result=await saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Auto Care/Invoices','Invoice');
+        const result=await saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Auto Care/Invoices','Invoice',dataUrl);
         saved=Boolean(result.saved);
         if(!saved)saveProblem='Browser download was started; check the Downloads list.';
       }catch(saveError){
