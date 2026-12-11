@@ -2689,7 +2689,7 @@ async function loadBookingCenter(force=false){
   async function savePdfBlobToDownloads(blob,filename,relativePath){
     if(!(blob instanceof Blob)||blob.size<500)throw new Error('The generated PDF is empty. Nothing was saved.');
     if(typeof window.WashDeskFileSharer?.save==='function'){
-      notify('Preparing the PDF file for secure Downloads saving…',28000);
+      notify('Preparing the PDF file for secure Downloads saving…',30000);
       const base64Data=await blobAsDataUrl(blob);
       notify('Saving PDF to Android Downloads…',22000);
       const result=await withTimeout(
@@ -2798,14 +2798,14 @@ async function loadBookingCenter(force=false){
       const blob=await withTimeout(()=>makePdfBlob(i),35000,'Invoice PDF preparation exceeded 35 seconds. No share sheet was opened.');
       notify('Invoice PDF generated. Preparing its customer message and attachment…',28000);
       const base64Data=await blobAsDataUrl(blob);
-      notify('Opening Android share menu for the invoice PDF…',24000);
+      notify('Opening Android share menu for the invoice PDF…',60000);
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The PDF sharing module is not loaded. Reopen Prime Auto Care and retry.');
       const filename=invoicePdfName(i);
       const result=await withTimeout(
         ()=>share(phone,message,{filename,contentType:'application/pdf',base64Data}),
-        25000,
-        'Android share sheet did not open within 25 seconds.'
+        60000,
+        'The PDF share flow did not finish within 60 seconds.'
       );
       if(!result?.completed)throw new Error('Android did not confirm that the invoice share sheet opened.');
       if(result.web&&result.attachmentRequiresManualSelection){
@@ -2899,7 +2899,7 @@ async function loadBookingCenter(force=false){
       const blob=await withTimeout(()=>buildCustomerOutstandingPdf(data),35000,'Outstanding PDF preparation exceeded 35 seconds. No share sheet was opened.');
       notify('Outstanding PDF generated. Preparing bill-wise attachment…',28000);
       const base64Data=await blobAsDataUrl(blob);
-      notify('Opening Android share menu for the outstanding PDF…',24000);
+      notify('Opening Android share menu for the outstanding PDF…',60000);
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The PDF sharing module is not loaded. Reopen Prime Auto Care and retry.');
       const filename=customerOutstandingPdfFilename(c);
