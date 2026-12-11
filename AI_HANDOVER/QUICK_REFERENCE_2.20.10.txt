@@ -1,0 +1,28 @@
+PRIME AUTO CARE / WASHDESK — QUICK REFERENCE 2.20.10
+
+VERSION
+- App: 2.20.10
+- Android package: com.washdesk.carwash.v49 (debug-signed side-by-side)
+- Browser PWA cache: v51
+- Keep v48/v47/v46/v45 installed until Owner sign-in, cloud data and backup are checked.
+
+PDF GENERATION / DOWNLOAD
+- Optional invoice logo and vehicle-photo assets have a 5-second timeout; missing assets use built-in fallbacks.
+- PDFMake getBlob is bounded to 30 seconds; base64 conversion to 25 seconds.
+- Android Downloads save is bounded to 18 seconds. If it fails/times out, a browser download fallback is triggered.
+- PDF actions show stage-specific progress and a final success/failure status for 14 seconds. Repeated taps on the same action are blocked while it is running.
+- Outstanding PDF is still generated bill-by-bill; download and share remain independent.
+
+WHATSAPP PDF + THANK-YOU
+- Invoice and outstanding PDF shares use the same documented native FileSharer share sheet with PDF bytes and caption text (Android EXTRA_TEXT).
+- Invoice PDF/caption includes payment received in full, partial payment plus balance, complimentary or pending status, and thank-you.
+- Outstanding caption includes each bill/date/due amount, total due, payment verification request and thank-you.
+- If share-sheet opening fails, the app attempts Downloads save and opens the customer chat with the caption. Attach the PDF manually.
+- Browser/PWA downloads the PDF and opens the wa.me customer chat; attach the saved file manually.
+
+SAFE INSTALL / LIMITATIONS
+- Install v49 alongside v48/v47/v46/v45; do not uninstall old versions yet.
+- v49 has a separate local storage sandbox. Sign in to the existing Owner account and confirm the same cloud data + fresh backup before retiring old apps.
+- CI APK is debug-signed; original production keystore not supplied.
+- The Android share sheet resolves when the chooser opens, not when WhatsApp sends. Owner must select WhatsApp Business, verify recipient/PDF/caption and press Send.
+- Native FCM remains disabled if the available Firebase config does not target v49; local reminders remain available.
