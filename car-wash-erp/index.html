@@ -2818,7 +2818,7 @@ async function loadBookingCenter(force=false){
     }catch(err){
       if(err?.name==='AbortError'||err?.message==='USER_CANCELLED')return;
       console.error('Share invoice failed:',err);
-      notify('INVOICE PDF SHARE FAILED: '+String(err?.message||err)+'. No message was sent.',14000);
+      notify('Invoice PDF WhatsApp share failed: '+String(err?.message||err)+'. No message was sent.',14000);
     }finally{activePdfActions.delete(actionKey)}
   }
   function printInvoice(invId){const i=db.invoices.find(x=>x.id===invId);if(!i)return;const root=document.getElementById('print-root');root.classList.remove('hide');root.innerHTML=`<div class="print-page">${invoiceHTML(i)}</div>`;window.print();setTimeout(()=>{root.classList.add('hide');root.innerHTML=''},500)}
@@ -2884,7 +2884,7 @@ async function loadBookingCenter(force=false){
       else notify('OUTSTANDING PDF NOT SAVED: '+saveNote,14000);
     }catch(error){
       console.error('Customer outstanding PDF download failed:',error);
-      notify('OUTSTANDING PDF DOWNLOAD FAILED: '+String(error?.message||error)+'. No file was confirmed.',14000);
+      notify('Outstanding PDF download failed: '+String(error?.message||error)+'. No file was confirmed.',14000);
     }finally{activePdfActions.delete(actionKey)}
   }
   async function shareCustomerOutstanding(cid){
@@ -2918,7 +2918,7 @@ async function loadBookingCenter(force=false){
       }
     }catch(error){
       console.error('Customer outstanding WhatsApp handoff failed:',error);
-      notify('OUTSTANDING PDF SHARE FAILED: '+String(error?.message||error)+'. No message was sent.',14000);
+      notify('Outstanding PDF WhatsApp share failed: '+String(error?.message||error)+'. No message was sent.',14000);
     }finally{activePdfActions.delete(actionKey)}
   }
   function editCustomerForm(customerId){
