@@ -52,67 +52,76 @@ async function openWhatsApp(phone, body) {
 async function shareWhatsAppFile(phone, body, file={}) {
   const digits=normalizeIndianMobile(phone),message=String(body||'').trim();
   if(!message)throw new Error('The WhatsApp message is empty.');
-  const filename=String(file.filename||'Prime-Auto-Care-Statement.pdf');
+  const filename=String(file.filename||'Prime-Auto-Care-Statement.pdf').trim();
   const contentType=String(file.contentType||'application/pdf');
   const base64Data=String(file.base64Data||'');
-  if(!/^application\/pdf$/i.test(contentType))throw new Error('Only PDF attachments are supported by this WhatsApp sharing action.');
+  if(!filename||!/^application\/pdf$/i.test(contentType))throw new Error('A valid PDF filename and application/pdf content type are required.');
   if(!/^data:application\/pdf;base64,[A-Za-z0-9+/=\r\n]+$/i.test(base64Data))throw new Error('The PDF attachment data is missing or invalid.');
 
+  const withTimeout=(operation,ms,label)=>{
+    let timer;
+    const promise=typeof operation==='function'?Promise.resolve().then(operation):Promise.resolve(operation);
+    return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label)),ms)})]).finally(()=>clearTimeout(timer));
+  };
+
   if(Capacitor.isNativePlatform()){
-    // For debt/outstanding statements use the Android chooser every time.
-    // This avoids silently relying on WhatsApp's undocumented "jid" extra.
-    // The chooser receives the real PDF bytes plus EXTRA_TEXT caption; the
-    // Owner selects WhatsApp Business and the intended customer explicitly.
-    if(file.forceShareSheet===true){
-      await FileSharer.share({
-        filename,
-        contentType,
-        base64Data,
-        title:'Prime Auto Care customer statement',
-        text:message,
-        android:{chooserTitle:'Share Prime Auto Care outstanding PDF'}
-      });
-      return {completed:true,destination:digits,attachment:true,fallback:'android-share-sheet'};
-    }
+    // Use the documented Android file chooser for every PDF, not an
+    // undocumented WhatsApp JID extra. The same action supplies both the
+    // PDF bytes and EXTRA_TEXT caption to the receiving app.
     try{
-      const result=await WhatsAppBusiness.shareFile({phone:digits,message,filename,contentType,base64Data});
-      if(!result?.completed)throw new Error('WhatsApp Business did not confirm the customer PDF handoff.');
-      if(String(result.destination||'')!==digits)throw new Error('WhatsApp Business returned a different recipient than the saved customer number.');
-      return result;
-    }catch(directError){
-      const directDetail=String(directError?.message||directError||'Direct WhatsApp Business PDF share failed');
-      // Keep a usable recovery route if WhatsApp Business rejects the targeted
-      // JID/URI intent. The chooser preserves the PDF and caption, but the
-      // Owner must select WhatsApp Business and the correct customer manually.
-      try{
-        if(typeof FileSharer?.share!=='function')throw new Error('The Android file-share fallback is unavailable.');
-        await FileSharer.share({
+      await withTimeout(
+        ()=>FileSharer.share({
           filename,
           contentType,
           base64Data,
-          title:'Prime Auto Care customer statement',
+          title:'Prime Auto Care · '+filename,
+          subject:'Prime Auto Care customer invoice / statement',
           text:message,
-          android:{chooserTitle:'Share Prime Auto Care outstanding PDF'}
-        });
-        return {completed:true,destination:digits,attachment:true,fallback:'android-share-sheet',directError};
+          android:{chooserTitle:'Share PDF · Prime Auto Care'}
+        }),
+        20000,
+        'Android share sheet did not respond within 20 seconds.'
+      );
+      return {completed:true,native:true,attachment:true,destination:digits,strategy:'capacitor-file-sharer-share-sheet'};
+    }catch(shareError){
+      const directDetail=String(shareError?.message||shareError||'Android PDF share sheet failed');
+      // Recovery: preserve the PDF by saving it first, then open the intended
+      // customer chat with the complete caption so the Owner can attach it.
+      try{
+        const saved=await withTimeout(
+          ()=>FileSharer.save({
+            filename,
+            contentType,
+            base64Data,
+            android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Shared PDFs'}
+          }),
+          18000,
+          'Android Downloads fallback did not respond within 18 seconds.'
+        );
+        const uri=String(saved?.uri||'').trim();
+        if(!uri)throw new Error('Android did not return the saved PDF location.');
+        await withTimeout(()=>openWhatsApp(digits,message+' The PDF is saved in Downloads / Prime Auto Care / Shared PDFs. Please attach it before sending.'),15000,'WhatsApp customer chat did not open within 15 seconds.');
+        return {completed:true,native:true,attachment:false,destination:digits,fallback:'saved-and-chat',uri,directError:directDetail};
       }catch(fallbackError){
-        throw new Error('Direct WhatsApp Business PDF hand-off failed: '+directDetail+'. Android share-sheet fallback also failed: '+String(fallbackError?.message||fallbackError||'unknown error'));
+        throw new Error('PDF share failed: '+directDetail+'. Save-and-chat fallback failed: '+String(fallbackError?.message||fallbackError||'unknown error'));
       }
     }
   }
-  // On web, first download the statement through the plugin's browser
-  // implementation, then open the exact customer chat with the caption.
-  // Browsers cannot attach a local file to a wa.me URL automatically.
-  let downloadStarted=false,downloadError='';
+
+  // Browser/PWA cannot attach a local file to a wa.me URL. Save/download the
+  // PDF first, then open the customer chat with the matching payment caption.
+  let savedResult;
   try{
-    await FileSharer.share({filename,contentType,base64Data,title:'Prime Auto Care customer statement',text:message});
-    downloadStarted=true;
+    savedResult=await withTimeout(
+      ()=>FileSharer.save({filename,contentType,base64Data}),
+      20000,
+      'Browser PDF download did not complete within 20 seconds.'
+    );
   }catch(error){
-    downloadError=String(error?.message||error||'Browser PDF download failed');
-    console.error('Outstanding PDF browser download failed:',error);
+    throw new Error('The PDF could not be downloaded by the browser: '+String(error?.message||error));
   }
-  await openWhatsApp(digits,message+(downloadStarted?' The PDF has been downloaded; please attach it from Downloads before sending.':' The PDF could not be downloaded automatically. Please use Download outstanding PDF, then attach it before sending.'));
-  return {completed:true,web:true,attachmentRequiresManualSelection:true,downloadStarted,downloadError,destination:digits};
+  await openWhatsApp(digits,message+' The PDF is downloaded. Please attach '+filename+' from Downloads before sending.');
+  return {completed:true,web:true,attachmentRequiresManualSelection:true,destination:digits,downloadUri:String(savedResult?.uri||'')};
 }
 async function openExternalUrl(value) {
   const parsed=new URL(String(value||''));

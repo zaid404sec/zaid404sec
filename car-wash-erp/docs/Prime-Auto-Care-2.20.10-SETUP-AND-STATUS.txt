@@ -1,0 +1,57 @@
+PRIME AUTO CARE / WASHDESK 2.20.10 — PDF RELIABILITY AND PAYMENT MESSAGE FIX
+
+Release candidate: 2.20.10
+Android application ID: com.washdesk.carwash.v49
+PWA cache: v51
+Branch: fix/2.20.10-pdf-timeouts-and-message-reliability
+Base main commit: 8b72c9b7c606dd6393b260b287da23ab0494e2f2
+
+ROOT CAUSE FOUND IN 2.20.9
+- Invoice PDF generation waited for logo and car-photo Image.onload/onerror forever if WebView asset loading stalled.
+- PDFMake getBlob callbacks, FileReader base64 conversion, native Downloads save and native share-sheet plugin promises had no timeouts.
+- Toast notifications auto-hid after 5.2 seconds even though the PDF operation could take longer; a user saw Preparing and no durable result.
+- Invoice PDF sharing performed local Downloads save before opening WhatsApp; a stalled save could block the share.
+- Invoice message did not explicitly acknowledge full/partial payment received in a clear sentence.
+
+CORRECTIONS
+- Optional invoice logo/photo load for max 5 seconds, then use existing fallback artwork.
+- PDFMake blob generation has a 30-second timeout.
+- FileReader DataURL conversion has a 25-second timeout.
+- Native Android Downloads save has an 18-second timeout; on failure the app tries a browser Blob download and reports what happened.
+- Android share sheet has a 20-second timeout. Browser/PWA FileSharer.save has a 20-second timeout.
+- Progress notifications show separate stages and stay visible for a suitable duration; final result notifications last 14 seconds.
+- Same invoice/customer action cannot start twice while it remains in progress.
+- Invoice PDF sharing no longer waits for a Downloads save. All invoice/outstanding PDF shares use the documented FileSharer.share API with PDF data and caption text.
+- If native share chooser fails, save the PDF to Downloads and open the customer's WhatsApp chat with its message; attach the saved PDF manually.
+- Invoice PDF's payment panel and WhatsApp caption now state payment received in full, partial with remaining balance, complimentary or pending, followed by an appropriate thank-you.
+
+OUTSTANDING STATEMENT
+- Customer > Download outstanding PDF remains independent of WhatsApp.
+- It includes customer, mobile, linked vehicles, invoice numbers/dates, bill amount, paid amount, due amount, aggregate outstanding and thank-you footer.
+- Customer > Share outstanding PDF generates the same report and shares it through Android's native chooser with bill-wise due caption and thank-you.
+- Download does not require a phone number. WhatsApp share does.
+- No open invoice or no due balance produces a clear message and does not generate a blank PDF.
+
+SAFE DEVICE ACCEPTANCE
+1. Keep v48/v47/v46/v45 installed. Install v49 beside them.
+2. Sign into the existing Owner account; verify the same cloud workspace, customers, vehicles, invoices, payments, and outstanding totals. Make/confirm a fresh backup.
+3. Open a test customer with an outstanding invoice; tap Download outstanding PDF and wait for the explicit final result. Check Downloads / Prime Auto Care / Customer Statements.
+4. Tap Share outstanding PDF. Select WhatsApp Business in the system chooser, select the intended customer, verify the attached A4 statement and bill-wise caption, and press Send only after review.
+5. Create an invoice with full payment. Share the invoice PDF; check that both PDF and caption say payment received in full and thank you.
+6. Create an invoice with partial payment. Verify payment received amount and balance remaining appear in PDF and caption.
+7. Verify payment confirmation after saving a payment opens a chat with amount, mode, bill, total paid and remaining balance.
+8. Test a zero-balance/complimentary invoice; ensure the wording says complimentary/no payment due, not payment received.
+9. If a native file/save error occurs, verify browser-download fallback and clear status; if share fails, verify save-and-chat fallback or visible failure.
+10. Check CRM 7-day reminders unchanged.
+
+WHATSAPP / PLATFORM LIMITS
+- Native share sheet opens a chooser with PDF + caption data. It resolves when the chooser opens, not when WhatsApp sends.
+- Select WhatsApp Business, verify the intended customer chat, the attached PDF and the caption. The owner must press Send manually.
+- Browser PWA downloads PDF and opens wa.me with the message; attach the downloaded PDF manually.
+- Actual WhatsApp Business caption rendering and the phone's Downloads path still require a physical test on the Owner's OPPO.
+
+DATA / SIGNING SAFETY
+- v49 has a separate Android data sandbox. Keep older packages until data sync and backup are verified.
+- CI APK debug-signed; original production signing key was not supplied.
+- Existing Firebase config may not target v49; native FCM remains disabled unless the config package matches. Local notifications remain.
+- No Supabase reset, Owner password reset, destructive business-data migration or change to invoice/payment ledger values.

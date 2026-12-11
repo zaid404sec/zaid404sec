@@ -1,25 +1,29 @@
-# Current release candidate — 10 December 2026
+# Current release candidate — 11 December 2026
 
-Prime Auto Care / WashDesk **2.20.9** is a corrective candidate based on main commit `1c478ba94dd852f8fd361c44cf9158096d08ba62` (2.20.8). It is not considered device-accepted until CI and the Owner's Android handset checks pass.
+Prime Auto Care / WashDesk **2.20.10** is a corrective candidate based on main commit `8b72c9b7c606dd6393b260b287da23ab0494e2f2` (2.20.9). It is not considered device-accepted until CI and the Owner's Android handset checks pass.
 
-- Branch: `fix/2.20.9-outstanding-pdf-download-share`.
-- Base: main commit `1c478ba94dd852f8fd361c44cf9158096d08ba62`.
-- App version: **2.20.9**.
-- Android package: `com.washdesk.carwash.v48` (debug-signed, side-by-side).
-- Browser PWA cache: **v50**.
-- Outstanding statement download and WhatsApp share are now independent actions. Download uses native Downloads save with a browser Blob fallback; WhatsApp share builds the statement and hands it directly to the native WhatsApp bridge without waiting for Downloads.
-- The PDF remains A4 and bill-wise (invoice/date/vehicle/bill/paid/due/total). The WhatsApp caption carries each open bill and amount, the aggregate outstanding, a payment-verification request and a thank-you.
-- Outstanding PDF sharing opens Android's native share sheet first with the PDF and bill-wise thank-you caption; the Owner selects WhatsApp Business and the correct customer manually. This avoids relying on the undocumented WhatsApp JID recipient hint. Invoice PDF share keeps direct routing plus chooser fallback.
-- The 2.20.8 invoice local-save fallback and independent invoice PDF-to-WhatsApp sequence are retained.
+- Branch: `fix/2.20.10-pdf-timeouts-and-message-reliability`.
+- Base: main commit `8b72c9b7c606dd6393b260b287da23ab0494e2f2`.
+- App version: **2.20.10**.
+- Android package: `com.washdesk.carwash.v49` (debug-signed, side-by-side).
+- Browser PWA cache: **v51**.
+- **Confirmed source defects:** the invoice PDF generator waited indefinitely for logo and car-photo `Image.onload/onerror`; PDFMake `getBlob` callbacks and FileReader conversion had no deadlines; the save/share plugins could remain awaited without a timeout; progress toasts disappeared after 5.2 seconds; invoice PDF sharing attempted Downloads saving before opening WhatsApp, so a stalled save could block the share.
+- Optional PDF image loading now has a five-second fallback. Invoice and outstanding PDFMake callbacks time out after 30 seconds; FileReader conversion after 25 seconds; native Downloads save after 18 seconds; Android share-sheet handoff after 20 seconds. A stalled operation now shows a clear failure instead of leaving an indefinite Preparing state.
+- Invoice PDF share is independent of Downloads saving. Invoice and outstanding PDFs use `@capgo/capacitor-file-sharer` `share()`, passing the PDF and caption text together. If Android share-sheet opening fails, `save()` is attempted and then the customer's WhatsApp chat is opened with instructions to attach the saved PDF.
+- The plugin API documents `share()` and `save()`; on Android `share()` opens the native chooser and passes `text` as the Android `EXTRA_TEXT` field. The app cannot know whether the user selected WhatsApp or pressed Send.
+- Invoice PDF and WhatsApp caption now include a payment acknowledgement: full receipt, partial receipt plus balance, complimentary service, or pending payment. A thank-you is included in the invoice PDF and message.
+- Outstanding statement remains A4 and bill-wise (invoice/date/vehicle/bill/paid/due/total). The WhatsApp caption carries every open bill and due amount, the total, payment verification request and thank-you. The download and share buttons remain separate handlers.
+- Duplicate actions for the same invoice/customer are suppressed until the in-flight operation completes.
 - CRM reminder remains exactly **7 days** from the last non-cancelled service invoice; overdue draft proposes tomorrow, requires service consent and is owner-sent.
 - The 2.20.7 generated MainActivity / compiled DEX registration check for WhatsAppBusinessPlugin remains.
-- Physical handset acceptance is still required. CI can verify code compilation, APK DEX and static tests, but cannot verify how WhatsApp Business on the Owner's OPPO handles the intent.
-- Keep v47/v46/v45 installed while testing v48. v48 has a separate local sandbox; sign into the existing Owner cloud workspace, confirm all customer/invoice/payment data and create a fresh backup before retiring old apps. Unsynced offline-only records do not migrate automatically.
+- Physical handset acceptance is still required. CI can verify the JS validator, Android compile, manifest/DEX plugin registration, Windows installer and release archive, but cannot prove WhatsApp Business on the Owner's OPPO displays the caption or accepts the PDF.
+- Keep v48/v47/v46/v45 installed while testing v49. v49 has a separate local sandbox; sign into the existing Owner cloud workspace, confirm customer/invoice/payment data and create a fresh backup before retiring old apps. Unsynced offline-only records do not migrate automatically.
 - The CI APK is debug-signed and the original production keystore was not supplied; do not assume an in-place signature-compatible update.
-- Existing Firebase configuration may be tied to a previous package. The v48 build now safely leaves FCM disabled when the supplied config does not contain v48; local notifications remain. Closed-app push is not claimed active.
-- Read `car-wash-erp/docs/Prime-Auto-Care-2.20.9-SETUP-AND-STATUS.txt`, `AI_HANDOVER/RELEASE_2.20.9_STATUS.md` and `AI_HANDOVER/QUICK_REFERENCE_2.20.9.txt`.
+- Existing Firebase config may target the previous package. The v49 build safely leaves native FCM disabled when the supplied config does not include v49; local reminders remain. Closed-app push is not claimed active.
+- Read `car-wash-erp/docs/Prime-Auto-Care-2.20.10-SETUP-AND-STATUS.txt`, `AI_HANDOVER/RELEASE_2.20.10_STATUS.md` and `AI_HANDOVER/QUICK_REFERENCE_2.20.10.txt`.
 - No Supabase reset, Owner credential reset, destructive migration or rewrite of customer, invoice, payment, payroll, inventory or business data is part of this source patch.
 
+# Historical release notes
 # Historical release notes
 # Current release — 09 December 2026
 
