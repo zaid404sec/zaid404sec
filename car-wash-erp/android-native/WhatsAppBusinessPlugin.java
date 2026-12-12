@@ -210,10 +210,18 @@ public class WhatsAppBusinessPlugin extends Plugin {
                     business == null ? new JSONObject() : business,
                     lines == null ? new JSONArray() : lines,
                     payments == null ? new JSONArray() : payments);
-            String savedUri = savePdfToDownloads(pdf, filename, "Invoices");
+            String savedUri = "";
+            String saveError = "";
+            try {
+                savedUri = savePdfToDownloads(pdf, filename, "Invoices");
+            } catch (Exception localSaveError) {
+                saveError = localSaveError.getClass().getSimpleName() + ": " + String.valueOf(localSaveError.getMessage());
+                Log.w(TAG, "Invoice PDF local copy could not be saved; continuing with WhatsApp attachment handoff.", localSaveError);
+            }
             JSObject result = shareGeneratedPdf(pdf, filename, phone, message);
-            result.put("saved", true);
-            result.put("savedUri", savedUri);
+            result.put("saved", !savedUri.isEmpty());
+            if (!savedUri.isEmpty()) result.put("savedUri", savedUri);
+            if (!saveError.isEmpty()) result.put("saveError", saveError);
             result.put("sizeBytes", pdf.length);
             result.put("generator", "android-pdfdocument");
             call.resolve(result);
