@@ -1952,3 +1952,7 @@ if(!html.includes('function crmLastServiceInfo(')||!html.includes('Service overd
 if(!html.includes("customer.crmCampaignHistory.push(")||!html.includes("statusLabel:'Selected for campaign queue'"))throw new Error('Successful marketing campaigns must persist their selected customer audience in CRM without claiming message delivery.');
 if(!html.includes("Payment reference / UTR")||!html.includes("reference||p.transactionReference||p.utr"))throw new Error('Payment references must remain available in the outstanding statement.');
 console.log('PASS: native Android PDF generation/download/share, interactive segment filters, 7-day service overdue leads and persisted marketing audience history.');
+
+if(!html.includes("crmCampaignJobsLoaded=true;\n      console.warn('CRM campaign history could not be loaded:"))throw new Error('CRM campaign history fetch failures must not trigger an automatic re-render/retry loop.');
+if(!html.includes("interactiveStat('Other / unclassified',segments.other"))throw new Error('CRM must provide a clickable Other / unclassified segment filter.');
+if(!nativeLinksSource.includes('const normalizedPhone = normalizeIndianMobile(payload.phone)')||!nativeLinksSource.includes('const normalizedPayload = { ...payload, phone: normalizedPhone }'))throw new Error('Invoice PDF handoff must normalize 10-digit saved customer mobiles to the Indian country-code form.');
