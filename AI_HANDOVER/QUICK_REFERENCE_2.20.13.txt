@@ -1,0 +1,31 @@
+PRIME AUTO CARE / WASHDESK 2.20.13 — QUICK REFERENCE
+
+- App version: 2.20.13
+- Android package: com.washdesk.carwash.v52 (debug-signed side-by-side)
+- PWA cache: v54
+- Main merge commit: 83e1420cb0c74f31b96469953d827704a2e54f60
+- CI run #698: https://github.com/zaid404sec/zaid404sec/actions/runs/48925812922
+- Supabase communication-api: version 2, ACTIVE; recipient-level campaign jobs are Owner-only.
+
+NATIVE ANDROID PDF
+- Create Bill: native invoice PDF → optional Downloads copy → WhatsApp Business document handoff with payment thank-you caption.
+- Outstanding Download: native PdfDocument → Android MediaStore Downloads → URI-verified success.
+- Outstanding Share: same bill-wise native statement → FileProvider PDF attachment + payment request caption → WhatsApp Business direct intent, with share-sheet fallback.
+- Native timeout guards: 8 seconds for each outstanding action; 10 seconds for invoice generation/save/share.
+- Verify the customer, attachment and caption in WhatsApp; press Send manually. Direct JID routing is a WhatsApp-specific, undocumented hint and may fall back to a chooser.
+- Outstanding rows show invoice/date/vehicle/bill/paid/reference-or-UTR/due/total. Missing historical references show —.
+
+CRM / OFFERS
+- Clickable Private-only, Taxi-only, Both, Other filters in Customers and CRM.
+- Mobile customer cards show segment, vehicles, visits, billed and outstanding.
+- CRM overdue-service list uses latest non-cancelled invoice > 7 days and displays customer names/phone/date/vehicle/days overdue. Manual overdue tasks separate.
+- CRM campaign recipients come from the backend Owner-only jobs endpoint; queue status is not proof of delivery.
+- Offers has separate targeted customer campaign picker with channel consent, segment filter, search, manual recipient selection, message and schedule.
+- Taxi rate notice drafts: English/Hindi/Gujarati, old/new prices, effective date, reason; owner verifies before one-by-one WhatsApp send.
+
+LIMITS / SAFETY
+- Provider campaign sending requires Meta/Exotel configuration, approved templates and PAC_WORKER_SECRET/worker schedule; otherwise queue reports missing readiness.
+- FCM closed-app push is inactive until v52 Firebase config/service account are validated. Local and foreground alerts remain.
+- Keep v51 and older apps; v52 has a separate local sandbox. Do not reset Supabase/Owner credentials. Verify cloud sync and backup first.
+- CI APK is debug-signed; production signing keystore not supplied.
+- Actual Infinix / WhatsApp Business runtime test is still required.
