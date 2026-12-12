@@ -1,84 +1,96 @@
-PRIME AUTO CARE / WASHDESK 2.20.13 — PDF SAVE / WHATSAPP HANDOFF HARDENING
+PRIME AUTO CARE / WASHDESK 2.20.13 — v52 RELEASE & OWNER TEST GUIDE
 
-Release: 2.20.13
-Android package: com.washdesk.carwash.v52 (debug-signed side-by-side)
-PWA cache: v54
-Branch: fix/2.20.13-pdf-save-share-completion
-Base: main commit 8b72c9b7c606dd6393b260b287da23ab0494e2f2
+RELEASE ID
+- App: 2.20.13
+- Android application ID: com.washdesk.carwash.v52
+- PWA cache: v54
+- Main commit: 83e1420cb0c74f31b96469953d827704a2e54f60
+- CI run #698: https://github.com/zaid404sec/zaid404sec/actions/runs/48925812922
+- PR #118 merged. Android APK, Windows EXE, backend type-check and full release packaging passed.
 
-WHAT WAS FOUND IN 2.20.9 SOURCE
-1. Outstanding download had no timeout around PDF generation, DataURL conversion or native save. If a plugin promise stalled, the UI could remain at “Preparing…” without a final result.
-2. The download path treated the browser anchor click as a completed save without a verifiable result. The shared Blob helper revoked its object URL after only 1.5 seconds, which can be too early for Android WebView download handling.
-3. The save result was not checked for a successful native save result. The app could not distinguish “save promise returned” from a confirmed file destination.
-4. The PDF generator checked minimum size, but the action did not independently validate the PDF file signature before saving/sharing.
-5. The app's toast auto-hides after about 5.2 seconds. A delayed operation could outlive the visible progress message.
-6. The Android FileSharer share API resolves after the Android chooser opens; it does NOT confirm the user selected WhatsApp Business, that WhatsApp accepted the attachment/caption, or that the user pressed Send.
-7. The invoice WhatsApp caption mentioned paid/balance numbers but did not explicitly say “Payment received” or “Thank you for your payment.”
+WHY v52 EXISTS
+Owner testing on v51 showed Outstanding PDF generation timing out inside the WebView PDFMake getBlob callback before Android Downloads or WhatsApp was reached. v52 replaces the Android invoice/outstanding PDF generation path with Android PdfDocument. Android does not use the WebView PDFMake callback for these three native workflows.
 
-2.20.13 CHANGES
-- Add short stage timeouts: 15 seconds for PDF generation/conversion/share handoff and 20 seconds for native Downloads save. The invoice share reuses one prepared PDF data URL instead of converting the same PDF twice. PDFs larger than 18 MB are rejected before base64/native handoff to stay below the native bridge's 24 MiB encoded payload limit. A timeout is reported as failure, not silent success.
-- Validate every generated invoice/outstanding PDF is a non-empty Blob with the %PDF- signature before save/share.
-- Add a common native Downloads helper. Android success requires a non-empty successful native save result from FileSharer.save; missing URI is treated as unconfirmed/failure.
-- Browser download fallback keeps the object URL alive for 60 seconds and is reported as “download started”, not “saved”.
-- Outstanding Download and Share remain separate operations. Duplicate taps for the same action/customer are locked while the operation is running; lock is released in finally on success or failure.
-- Success/failure notifications are explicit. Download success is only claimed after the native save returns a successful native save result; browser fallback is described as a started download.
-- Outstanding share keeps the PDF + bill-wise amount caption in the Android share sheet. Invoice and outstanding PDF sharing first attempts the saved customer WhatsApp Business chat with the PDF and caption. If the direct WhatsApp intent is rejected by the installed WhatsApp version, the Android share chooser is the recovery path; select WhatsApp Business and the correct customer, inspect the attachment and caption, and press Send manually.
-- Invoice WhatsApp caption now explicitly includes payment received, thank-you for payment, remaining balance due or full-payment confirmation.
-- Invoice local save failure does not block the WhatsApp attachment handoff.
-- App version 2.20.13, Android package v52, PWA cache v54. Keep v49/v48/v47/v46/v45 installed until the existing cloud data and a fresh backup are verified.
+THREE REQUIRED WORKFLOWS
+1. CREATE BILL → INVOICE PDF → WHATSAPP BUSINESS
+- The invoice is saved first.
+- Android creates the invoice PDF natively, including customer, vehicle, invoice number/date, line items, subtotal, discount, tax, grand total, payments, references, paid amount, balance and thank-you footer.
+- The same PDF bytes are prepared as the document attachment.
+- The existing invoice message includes payment received, thanks for the payment and remaining balance / fully paid status.
+- An optional copy is saved to Downloads. If that optional copy fails, the WhatsApp attachment handoff is still attempted and the UI does not falsely claim the local copy was saved.
+- Verify recipient, PDF and caption in WhatsApp Business, then press Send manually.
 
-DEVICE ACCEPTANCE — REQUIRED ON THE OPPO PHONE
-A. Download
-1. Install v52 alongside v48/v47/v46/v45. Do not uninstall any old app.
-2. Sign in to the existing Owner account; verify same workspace, customers, invoices, payments and balances. Make a fresh backup.
-3. Open a customer who has at least one unpaid invoice. Verify the app's displayed outstanding amount.
-4. Tap Download outstanding PDF once. Wait up to 30 seconds.
-5. Confirm a valid PDF exists under Files → Downloads → Prime Auto Care → Customer Statements. Open it and verify customer name, bill numbers, dates, vehicle numbers, bill/paid/due amounts and total.
-6. If it fails, copy the exact FAILED message and screenshot it. Do not repeatedly tap while it is preparing.
+2. OUTSTANDING → DOWNLOAD PDF
+- Outstanding statement is generated with Android PdfDocument.
+- Android MediaStore saves it to public Downloads / Prime Auto Care / Customer Statements.
+- The app reports success only after MediaStore returns a content URI; otherwise it reports failure.
+- Bill-wise detail: customer, phone, vehicle, invoice number, invoice date, bill amount, paid amount, available UPI/bank reference or UTR, balance due and total outstanding.
+- Legacy payments without reference remain valid and display “—”. No reference values are invented.
 
-B. Outstanding WhatsApp
-1. Open the same customer and tap Share outstanding PDF once.
-2. Android share sheet must open with the PDF. Select WhatsApp Business.
-3. Search/select the customer manually. Verify the customer phone/chat, PDF attachment, bill-wise caption and total due.
-4. Press Send manually only after verification. The app cannot verify final send/delivery status from WhatsApp.
+3. OUTSTANDING → WHATSAPP BUSINESS
+- The same native bill-wise statement is generated.
+- A FileProvider content URI is shared as an application/pdf attachment with the payment-request caption.
+- Android attempts the saved customer destination using WhatsApp Business. If Android/WhatsApp rejects the direct intent, a share-sheet fallback opens. In that case, select WhatsApp Business, choose the correct contact and verify the PDF/caption.
+- Press Send manually. A composer/share-sheet opening is not proof of sending or delivery.
 
-C. Invoice PDF and payment caption
-1. Open a test invoice with a recorded payment.
-2. Tap Share PDF. Verify the caption says “Payment received: ₹… Thank you for your payment.” and gives the remaining balance or confirms no balance is pending.
-3. Verify PDF attachment and correct customer before manually pressing Send.
+NATIVE PDF PERFORMANCE / FAILURE HANDLING
+- Outstanding native generation + Downloads save timeout guard: 8 seconds.
+- Outstanding native generation + WhatsApp handoff timeout guard: 8 seconds.
+- Invoice native generation + optional Downloads copy + WhatsApp handoff timeout guard: 10 seconds.
+- Desktop/browser fallback still uses PDFMake with 15-second generation/conversion guards and stage-specific failure messages.
+- A timeout is failure, not success. The UI must never treat “Preparing…” or a toast as a saved/sent confirmation.
+- Android uses a separate native implementation on v52; the older v51 15-second PDFMake failure is bypassed.
+- Direct customer routing uses a WhatsApp-specific JID intent extra. This is not a public Android recipient API and WhatsApp may ignore it on some app versions/chats. The chooser is the recovery route; always verify the customer manually.
+
+CRM / CUSTOMERS
+- Customer segment cards are clickable filters: Private only, Taxi only, Both and Other / unclassified. Show All resets the filter.
+- Segment counts are derived from linked vehicle records and non-cancelled invoice vehicle classes. Missing/unknown historical vehicle types can appear as Other / unclassified until the source record is corrected.
+- Mobile Customers view uses customer cards; desktop retains the table.
+- CRM has a 7-day service-overdue list from each customer's latest non-cancelled invoice, showing customer name, phone, last service date, vehicle and days overdue. Manual follow-up task overdue is shown separately.
+- Campaign recipient history is fetched from the secured communication-api jobs endpoint and is Owner-only. It can show recipient name, contact, channel and backend status. Status “queued” is not “sent” or “delivered”.
+
+OFFERS / LEADS
+- Offers contains a separate Customer marketing campaign panel, not merged with the WhatsApp group-post tool.
+- Channel filter: WhatsApp, SMS or Voice. Recipient selection requires the matching saved consent flag and a usable mobile number.
+- Customers can be filtered by Private, Taxi, Both and Other, searched, selected individually, selected all or cleared. An optional scheduled time and message draft are available.
+- The backend queues only customers with the matching explicit consent. Provider settings, templates and worker configuration must be complete for a campaign to queue; missing provider configuration returns a clear setup error.
+- Taxi rate update workspace supports English, Hindi and Gujarati drafts; owner must enter/verify previous rate, new rate, service and effective date. Configured AI is attempted where available; a fact-bounded template is the fallback. It does not change the actual service tariff automatically. Owner reviews and sends one customer at a time.
+- CRM campaign history shows queue/provider status, not an assertion of delivery.
+- This release does not scrape personal phone numbers or buy prospect lists. New leads must be added through the customer workflow or captured through consent-based website/booking enquiries.
+
+BOOKING / MOBILE
+- Booking success confirmation reveal was shortened.
+- The campaign and customer list controls are responsive with larger mobile touch targets.
+- The customer card redesign and the segment/campaign panels are targeted changes; this is not a complete redesign of every desktop/mobile screen.
+
+NOTIFICATIONS — IMPORTANT
+- Local booking alerts and foreground/in-app refresh remain available.
+- Background/closed-app Firebase push is NOT active in this v52 APK unless a matching google-services.json for com.washdesk.carwash.v52 and the Firebase service-account configuration are supplied and validated.
+- Automated WhatsApp booking alerts are NOT enabled in production. They require Meta Cloud API token, Phone Number ID, WABA details, approved WhatsApp template, PAC_WORKER_SECRET and a scheduled worker.
+- Manual invoice/outstanding WhatsApp PDF handoff is separate from unattended Cloud API messaging.
+
+CAMPAIGN BACKEND DEPLOYMENT
+- The existing Supabase communication-api Edge Function was updated and deployed as version 2, status ACTIVE, after PR #118 merged.
+- It exposes campaign_id, customer_id, recipient_e164, recipient_name, status and delivery timestamps to the Owner-only jobs action.
+- No SQL migration or customer-data reset was run for this update.
+
+INSTALLATION / DATA SAFETY
+- v52 has Android package ID com.washdesk.carwash.v52 and a separate local storage sandbox. Keep v51 and older app installations.
+- Install v52 side-by-side. Sign in with the existing Owner account. Verify the same cloud workspace, customers, invoices, payments and balances. Create a fresh backup before considering any old version for retirement.
+- Do not create a new workspace, reset Supabase or reset the Owner password. Unsynced offline-only local records do not automatically migrate between package IDs.
+- CI APK is debug-signed. The production signing keystore was not supplied; do not assume this APK can update a differently signed production installation.
+- No destructive schema migration, customer merge, consent modification, tariff change or invoice/payment rewrite was made.
+
+OWNER ACCEPTANCE — TEST v52 ON THE INFINIX NOTE 60 PRO
+1. Install v52 alongside the existing app. Open it and sign into the existing Owner workspace.
+2. Check that customer/invoice/payment data is present. Create a fresh backup.
+3. On one test customer with an outstanding balance, tap Download once. Confirm a PDF appears under Files → Downloads → Prime Auto Care → Customer Statements. Open it and verify every bill row and total.
+4. Tap Share outstanding PDF once. Confirm WhatsApp Business opens with the PDF and payment-request caption. Verify the exact customer and press Send manually.
+5. Create one test bill with a saved customer mobile. Confirm the invoice PDF and payment thank-you caption open in WhatsApp Business.
+6. On a customer with both Private and Taxi vehicles, tap the segment cards and check the list changes. Open CRM and check the 7-day overdue customer names. Open Offers and check the customer-campaign selector and Taxi rate-update workspace.
+7. Do not repeatedly tap while an action is already running. If any operation fails, record the exact error and a short screen recording; this v52 test is the meaningful runtime test after the v51 failure.
 
 HONEST LIMITS
-- CI can validate source, PDF structure checks, APK compilation/DEX registration, Windows packaging, backend typecheck and release ZIP. It cannot simulate the Owner's actual OPPO/WhatsApp Business runtime.
-- Android chooser open is a handoff, not proof that WhatsApp accepted the attachment or that a message was sent.
-- WhatsApp may alter or omit text when handling document shares depending on app version. Always verify caption in the WhatsApp composer.
-- Browser PWA cannot guarantee native attachment handoff. Use the Android APK for the integrated Android file/share workflow.
-- No silent WhatsApp sending, no cloud API sending and no automatic debt-collection broadcast are introduced.
-
-DATA / SIGNING SAFETY
-- v52 has a new package ID and separate local storage sandbox. Keep v49 and older apps installed until cloud records and backup are confirmed.
-- CI APK is debug-signed; original production keystore is not present. Do not assume signature-compatible in-place update.
-- No Supabase reset, Owner credential reset, destructive migration or changes to customer/invoice/payment records are part of this patch.
-
-ADDITIONAL 2.20.13 CRM / OFFERS / BOOKING NOTES
-- Customer classes are derived from linked vehicle records and non-cancelled invoice vehicle classes: Private-only, Taxi-only, mixed Private + Taxi, and other/unclassified. These are read-only views; customer and invoice records are not changed or merged.
-- Offers includes a Taxi price-change workspace in English, Hindi and Gujarati. The owner enters and verifies old/new amounts and the effective date. Configured server-side AI is used where available; otherwise fact-bounded local templates are used.
-- Campaign recipients are restricted to existing WhatsApp offer-opted-in customers with a valid mobile. It opens one chat at a time; owner verifies the recipient and presses Send manually. Opened chat is not sent/delivered confirmation.
-- Existing five invoice PDF colour themes and A4 outstanding statement layout are retained.
-- Booking confirmation reveal shortened to 650ms. Relevant mobile forms use larger touch targets and responsive columns.
-- No tariff values, customer consent, invoice/payment data or customer identifiers are changed by these features.
-
-2.20.13 PAYMENT REFERENCE / DIAGNOSTIC DETAIL
-- Add Bill and Record Payment capture optional UPI / bank transaction reference or UTR.
-- Existing payment records without a reference remain valid and display “—”; no references are fabricated.
-- Edit Payment can add/correct the reference. Invoice payment history and customer Outstanding PDF show the saved payment reference.
-- PDF timeout copy is stage-specific: a PDF generation timeout no longer suggests a Downloads permission issue.
-
-2.20.13 NATIVE PDF AND CRM / LEAD FILTER CHANGES
-- Android v52 uses Android PdfDocument for invoice and customer outstanding PDF generation. This bypasses the WebView PDFMake getBlob callback that timed out in v51.
-- Outstanding Download uses Android MediaStore Downloads and only reports success when a saved content URI is returned.
-- Outstanding Share uses the same bill-wise native PDF structure and shares the generated content through the WhatsApp Business FileProvider. Direct customer JID is attempted; if Android/WhatsApp rejects it, an Android chooser fallback opens and the owner selects the contact manually.
-- Create Bill uses a native invoice PDF with customer, vehicle, item rows, subtotal, discount, tax, total, paid amount, due amount and payment reference, saves it to Downloads and then opens WhatsApp Business with the existing payment thank-you caption.
-- Segment cards in Customers and CRM are interactive filters; tapping Private, Taxi, Both or Other filters the visible customer/lead list. Show All resets the filter.
-- CRM now shows all customers whose latest non-cancelled invoice is beyond the 7-day interval, with names, phone, last service date, vehicle and overdue days.
-- Successfully submitted marketing campaign audience selections are stored on their respective customer records and displayed in CRM Campaign Audience History. This is a queue-submission record, not proof of send or delivery.
-- Data schema remains backward-compatible: no destructive migration, no customer merge, no consent modification. New campaign history is added to the selected customer's record.
+- CI verifies source validation, native Android compilation, plugin registration, Windows packaging, backend type-check and release checksums. It cannot emulate the Infinix phone, WhatsApp Business recipient routing or final message delivery.
+- No claim is made that WhatsApp sent/delivered a document until the user presses Send and sees the resulting conversation.
+- A focused benchmark sample of car-wash/detailing tools was reviewed for queue/job cards, customer/vehicle history, booking, payments, retention reminders, loyalty, staff and reporting. This was not a 100–200-product exhaustive audit.
