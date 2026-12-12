@@ -741,7 +741,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
   }
   function crm(){
     const all=[...(db.customers||[])].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
-    const customers=all.filter(c=>segmentMatches(c,crmSegmentFilter)&&(!crmSearchText||[c.name,c.phone,c.city].join(' ').toLowerCase().includes(crmSearchText)));
+    const customers=all.filter(c=>(crmSegmentFilter==='serviceOverdue'?Boolean(crmLastServiceInfo(c)?.overdue):segmentMatches(c,crmSegmentFilter))&&(!crmSearchText||[c.name,c.phone,c.city].join(' ').toLowerCase().includes(crmSearchText)));
     const tasks=all.flatMap(c=>(Array.isArray(c.crmTasks)?c.crmTasks:[]).filter(t=>t.status!=='Done').map(t=>({...t,customerId:c.id,customerName:c.name}))).sort((a,b)=>String(a.dueDate||'9999-12-31').localeCompare(String(b.dueDate||'9999-12-31')));
     const due=tasks.filter(t=>t.dueDate===today()),late=tasks.filter(t=>t.dueDate&&t.dueDate<today());
     const segments=customerVehicleSegmentCounts(all);
@@ -1455,7 +1455,18 @@ html[data-theme="light"] body{background:var(--bg)!important}
     try{
       notify('Checking consent and queuing the campaign on the secure server…');
       const result=await window.PrimeAutoCareMessaging.campaign({channel,customerIds:chosen,message,attachment:channel==='whatsapp'?image:null,scheduledAt,database:db});
-      notify(`${String(channel).toUpperCase()} campaign queued: ${result.queued} recipient(s). ${result.skipped_consent||0} skipped for missing channel consent.`);
+      const consentField=channel==='whatsapp'?'waOptIn':channel==='sms'?'smsOptIn':'voiceOptIn';
+      const eligible=chosen.map(customerId=>db.customers.find(c=>c.id===customerId)).filter(c=>c&&c[consentField]===true&&offerPhone(c.phone||'').length>=11);
+      const campaignId=String(result.campaign_id||result.campaignId||result.id||('campaign-'+Date.now()));
+      const createdAt=Date.now();
+      eligible.forEach(customer=>{
+        customer.crmCampaignHistory=Array.isArray(customer.crmCampaignHistory)?customer.crmCampaignHistory:[];
+        customer.crmCampaignHistory.push({campaignId,channel,createdAt,scheduledAt:scheduledAt||null,status:'submitted',statusLabel:'Selected for campaign queue',messagePreview:message.slice(0,180),queuedTotal:Number(result.queued)||0,skippedConsent:Number(result.skipped_consent)||0});
+        customer.crmCampaignHistory=customer.crmCampaignHistory.slice(-30);
+        customer.updatedAt=createdAt;
+      });
+      const audienceSaved=eligible.length===0||save();
+      notify(String(channel).toUpperCase()+' campaign queued: '+result.queued+' recipient(s). '+(result.skipped_consent||0)+' skipped for missing channel consent. '+eligible.length+' eligible customer name(s) recorded in CRM audience history.'+(audienceSaved?'':' CRM history could not be saved locally.'));
       await refreshMessagingStatus();
     }catch(error){
       console.error('Campaign queue failed:',error);
