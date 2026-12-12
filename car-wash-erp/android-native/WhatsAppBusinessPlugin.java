@@ -343,7 +343,7 @@ public class WhatsAppBusinessPlugin extends Plugin {
             canvas = page.getCanvas();
             y = drawStatementHeader(canvas, customer, business, statement, true);
         }
-        drawTotalBand(canvas, y + 8, statement.optString("total", "₹0.00"));
+        drawTotalBand(canvas, y + 8, statement.optString("total", "₹0.00"), "TOTAL OUTSTANDING");
         drawText(canvas, "If you have already paid, please share your UPI / bank reference so we can update the account.", 32, y + 72, 8, 0xff536071, false);
         drawText(canvas, "Thank you for choosing Prime Auto Care.", 32, y + 90, 9, 0xff936d2b, true);
         drawText(canvas, "Prepared " + statement.optString("preparedOn", ""), 32, 812, 7, 0xff87909d, false);
@@ -458,7 +458,7 @@ public class WhatsAppBusinessPlugin extends Plugin {
             }
             y += 39;
         }
-        if (y > 685) {
+        if (y > 500) {
             document.finishPage(page);
             pageNumber++;
             page = document.startPage(new PdfDocument.PageInfo.Builder(595, 842, pageNumber).create());
@@ -469,7 +469,7 @@ public class WhatsAppBusinessPlugin extends Plugin {
         drawText(canvas, "SUBTOTAL  " + invoice.optString("subtotal", "—"), 340, y + 26, 9, 0xff536071, false);
         drawText(canvas, "DISCOUNT  " + invoice.optString("discount", "₹0.00"), 340, y + 44, 9, 0xff536071, false);
         drawText(canvas, "TAX / GST  " + invoice.optString("tax", "₹0.00"), 340, y + 62, 9, 0xff536071, false);
-        drawTotalBand(canvas, y + 76, invoice.optString("grandTotal", "—"));
+        drawTotalBand(canvas, y + 76, invoice.optString("grandTotal", "—"), "GRAND TOTAL");
         float paidY = y + 136;
         drawText(canvas, "PAYMENTS", 32, paidY, 9, 0xff263548, true);
         for (int p = 0; p < payments.length(); p++) {
@@ -494,10 +494,10 @@ public class WhatsAppBusinessPlugin extends Plugin {
         return bytes;
     }
 
-    private void drawTotalBand(Canvas canvas, float y, String total) {
+    private void drawTotalBand(Canvas canvas, float y, String total, String label) {
         Paint navy = paint(0xff263548, true);
         canvas.drawRoundRect(30, y, 565, y + 48, 8, 8, navy);
-        drawText(canvas, "TOTAL OUTSTANDING / GRAND TOTAL", 44, y + 20, 8, Color.WHITE, true);
+        drawText(canvas, label, 44, y + 20, 8, Color.WHITE, true);
         drawText(canvas, total, 390, y + 30, 16, 0xffffdda0, true);
     }
 
