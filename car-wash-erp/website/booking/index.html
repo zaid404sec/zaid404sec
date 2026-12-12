@@ -41,7 +41,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
 .booking-pending-label{display:block;font-size:11px;font-weight:850;letter-spacing:.18em;color:#f1d79b;margin:0 0 8px}
 .booking-success-card button{width:100%;margin-top:16px;border:0;border-radius:13px;padding:14px;background:linear-gradient(135deg,#efd49a,#b88b3e);color:#18130b;font-weight:900}
 
-/* Premium 3D booking-success drive-away sequence. */
+/* Brief branded booking-success motion; confirmation text appears promptly. */
 .booking-success-card{overflow:hidden;position:relative}
 .booking-success-scene{height:158px;position:relative;overflow:hidden;margin:-8px -10px 20px;border-radius:18px;background:radial-gradient(ellipse at 48% 8%,rgba(216,182,110,.24),transparent 48%),linear-gradient(180deg,#111b2b 0%,#17283a 58%,#111824 100%);border:1px solid rgba(240,212,154,.16);perspective:900px;transform-style:preserve-3d}
 .booking-success-scene:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 14% 23%,#f7dfae88 0 1px,transparent 2px),radial-gradient(circle at 82% 17%,#f7dfae66 0 1px,transparent 2px),radial-gradient(circle at 66% 38%,#ffffff55 0 1px,transparent 2px);opacity:.8}
@@ -189,7 +189,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
     modal.classList.add('show','animating');modal.setAttribute('aria-hidden','false');
     const reveal=()=>{modal.classList.remove('animating');modal.classList.add('reveal');if(content)content.setAttribute('aria-hidden','false');$('booking-success-close')?.focus()};
     if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){reveal()}else{
-      card?.focus({preventScroll:true});bookingSuccessRevealTimer=setTimeout(reveal,2350);
+      card?.focus({preventScroll:true});bookingSuccessRevealTimer=setTimeout(reveal,650);
     }
   }
   function closeSuccess(){if(bookingSuccessRevealTimer){clearTimeout(bookingSuccessRevealTimer);bookingSuccessRevealTimer=null}const modal=$('booking-success'),content=$('booking-success-content');modal.classList.remove('show','animating','reveal');modal.setAttribute('aria-hidden','true');if(content)content.setAttribute('aria-hidden','true');}

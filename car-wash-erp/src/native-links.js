@@ -49,6 +49,37 @@ async function openWhatsApp(phone, body) {
   return {completed:true,web:true};
 }
 
+async function saveOutstandingStatement(statement) {
+  if (!Capacitor.isNativePlatform()) throw new Error('Native statement saving is available in the Android app only.');
+  if (!statement || !Array.isArray(statement.rows) || !statement.rows.length) throw new Error('The outstanding statement has no bill rows.');
+  const result = await WhatsAppBusiness.saveOutstandingStatement({ statement });
+  if (!result?.saved || !result?.uri || !(Number(result.sizeBytes) > 500)) throw new Error('Android did not confirm a saved Outstanding PDF URI.');
+  return result;
+}
+
+async function shareOutstandingStatement(statement) {
+  if (!Capacitor.isNativePlatform()) throw new Error('Native WhatsApp statement sharing is available in the Android app only.');
+  if (!statement || !Array.isArray(statement.rows) || !statement.rows.length) throw new Error('The outstanding statement has no bill rows.');
+  const result = await WhatsAppBusiness.shareOutstandingStatement({ statement });
+  if (!result?.completed || !result?.attachment || !result?.uri || !(Number(result.sizeBytes) > 500)) throw new Error('Android did not confirm the Outstanding PDF attachment handoff.');
+  if (String(result.destination || '') !== normalizeIndianMobile(statement.phone)) throw new Error('Android returned a different customer destination.');
+  return result;
+}
+
+async function createInvoicePdfAndShare(payload) {
+  if (!Capacitor.isNativePlatform()) throw new Error('Native invoice PDF generation is available in the Android app only.');
+  if (!payload || !payload.invoice || !payload.customer || !payload.business) throw new Error('The invoice PDF data is incomplete.');
+  const normalizedPhone = normalizeIndianMobile(payload.phone);
+  const normalizedPayload = { ...payload, phone: normalizedPhone };
+  const result = await WhatsAppBusiness.createInvoicePdfAndShare(normalizedPayload);
+  if (!result?.completed || !result?.attachment || !(Number(result.sizeBytes) > 500)) {
+    throw new Error('Android did not confirm the invoice PDF attachment handoff.');
+  }
+  if (result.saved && !result.savedUri) throw new Error('Android marked the invoice PDF as saved but returned no saved Downloads URI.');
+  if (String(result.destination || '') !== normalizedPhone) throw new Error('Android returned a different invoice customer destination.');
+  return result;
+}
+
 async function shareWhatsAppFile(phone, body, file={}) {
   const digits=normalizeIndianMobile(phone),message=String(body||'').trim();
   if(!message)throw new Error('The WhatsApp message is empty.');
@@ -134,4 +165,4 @@ async function shareText(title, body, dialogTitle) {
   return Share.share({title:String(title||'Prime Auto Care'),text:message,dialogTitle:String(dialogTitle||title||'Share')});
 }
 
-window.PrimeAutoCareLinks={openSms,openWhatsApp,shareWhatsAppFile,openExternalUrl,shareText,getWhatsAppBusinessNumber:()=>WHATSAPP_BUSINESS_NUMBER};
+window.PrimeAutoCareLinks={openSms,openWhatsApp,shareWhatsAppFile,saveOutstandingStatement,shareOutstandingStatement,createInvoicePdfAndShare,openExternalUrl,shareText,getWhatsAppBusinessNumber:()=>WHATSAPP_BUSINESS_NUMBER};

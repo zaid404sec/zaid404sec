@@ -325,8 +325,9 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'jobs') {
+      if (member.role !== 'owner') return json({ error: 'Only the workspace owner can view customer campaign recipient history.' }, 403);
       const { data: jobs, error } = await service.from('pac_communication_jobs')
-        .select('id,channel,purpose,recipient_name,status,provider_status,error_message,created_at,scheduled_at,delivered_at')
+        .select('id,campaign_id,customer_id,recipient_e164,channel,purpose,recipient_name,status,provider_status,error_message,created_at,scheduled_at,sent_at,delivered_at')
         .eq('workspace_id', workspace.id).order('created_at', { ascending: false }).limit(100);
       if (error) throw error;
       return json({ ok: true, jobs: jobs || [] });

@@ -1,0 +1,35 @@
+PRIME AUTO CARE / WASHDESK — QUICK REFERENCE 2.20.12
+
+VERSION
+- App 2.20.12
+- Android package com.washdesk.carwash.v51 (debug-signed side-by-side)
+- PWA cache v53
+- Keep v50/v49/v48/v47/v46/v45 installed until cloud data and backup continuity are verified.
+
+CORE PDF / WHATSAPP WORKFLOWS
+- Create Bill saves the invoice, then starts the invoice PDF + WhatsApp Business handoff for the saved customer number.
+- Invoice caption explicitly includes payment received / thank-you wording and remaining balance or full-payment status.
+- Outstanding Download and Outstanding WhatsApp Share are independent.
+- Outstanding statement is bill-wise: customer, contact, vehicle, invoice number, date, bill amount, paid amount, payment reference / UTR, due amount and total due.
+- PDF validity checks require a non-empty Blob and %PDF- signature.
+- Native Downloads success requires the FileSharer.save result URI. A toast or share chooser open is not proof of download or delivery.
+- PDF generation/conversion/share handoff timeouts are 15 seconds per stage; native Downloads save timeout is 20 seconds per stage. Error text identifies the timed-out stage.
+- Maximum PDF size for WhatsApp bridge is 18 MB.
+
+PAYMENT REFERENCES
+- Bill initial payment, Record Payment and Edit Payment support an optional UPI / bank reference / UTR.
+- Existing historical payment records with no reference remain untouched and show —.
+- Invoice payment history and Outstanding PDF show stored references.
+
+CRM / OFFERS / BOOKING
+- Derived customer classes: Private-only, Taxi-only, Both, Other/unclassified.
+- Taxi rate notice in English, Hindi and Gujarati; owner supplies old/new rate and effective date.
+- Taxi campaign includes only existing WhatsApp-offer-opted-in customers with a valid mobile and opens one chat at a time.
+- Manual recipient review and Send remain required.
+- Faster booking confirmation and responsive campaign controls.
+
+LIMITS
+- WhatsApp JID routing is an undocumented WhatsApp behavior. Direct customer routing can depend on an existing chat thread; otherwise WhatsApp may show a contact picker. The app cannot verify Send or delivery.
+- CI cannot verify how WhatsApp Business behaves on the Owner's Infinix device. Physical acceptance remains required.
+- v51 uses a separate local app sandbox. Do not uninstall older versions or reset Supabase/Owner credentials. Verify the existing cloud workspace and backup first.
+- CI APK debug-signed; original production keystore not supplied.
