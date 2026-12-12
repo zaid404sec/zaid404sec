@@ -2976,9 +2976,10 @@ async function loadBookingCenter(force=false){
         const payload=buildNativeInvoicePayload(i,customer,phone,message,filename);
         const result=await withPdfTimeout(window.PrimeAutoCareLinks.createInvoicePdfAndShare(payload),10000,'Android invoice PDF generation, Downloads save and WhatsApp handoff');
         saved=Boolean(result.saved);
-        if(!result.completed||!result.attachment||!saved)throw new Error('Android did not confirm the saved invoice PDF and WhatsApp attachment handoff.');
+        if(!result.completed||!result.attachment)throw new Error('Android did not confirm the invoice PDF attachment handoff.');
+        saved=Boolean(result.saved&&result.savedUri);
         const route=result.fallback==='android-share-sheet'?'Android share sheet opened; select WhatsApp Business and the customer manually.':'WhatsApp Business composer opened for the saved customer number.';
-        notify('SUCCESS: Invoice PDF saved in Downloads / Prime Auto Care / Invoices ('+(Number(result.sizeBytes)/1024).toFixed(1)+' KB). '+route+' The caption includes the payment thank-you and balance. Verify the PDF, customer and caption, then press Send.');
+        notify((saved?'Invoice PDF also saved in Downloads / Prime Auto Care / Invoices. ':'Invoice PDF was attached for WhatsApp; its optional local Downloads copy was not confirmed. ')+route+' The caption includes the payment thank-you and balance. Verify the PDF, customer and caption, then press Send.');
         return;
       }
       const blob=await withPdfTimeout(makePdfBlob(i),15000,'Invoice PDF generation');
