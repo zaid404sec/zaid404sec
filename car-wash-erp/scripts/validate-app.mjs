@@ -44,7 +44,7 @@ if(invoiceSaveStart<0||invoiceSaveEnd<0||!invoiceSaveSource.includes('catch(save
 const invoiceShareStart=html.indexOf('async function shareInvoice(invId){');
 const invoiceShareEnd=html.indexOf('function printInvoice(',invoiceShareStart);
 const invoiceShareSource=html.slice(invoiceShareStart,invoiceShareEnd);
-if(invoiceShareStart<0||invoiceShareEnd<0||!invoiceShareSource.includes('let saved=false,saveProblem=')||!invoiceShareSource.includes('catch(saveError)')||!invoiceShareSource.includes('withPdfTimeout(share(phone,message')||invoiceShareSource.includes('forceShareSheet:true')||!invoiceShareSource.includes('The caption includes payment received and remaining balance.'))throw new Error('Invoice WhatsApp hand-off must continue independently after a local PDF save failure.');
+if(invoiceShareStart<0||invoiceShareEnd<0||!invoiceShareSource.includes('PrimeAutoCareLinks.createInvoicePdfAndShare(payload)')||!invoiceShareSource.includes('result.completed||!result.attachment')||invoiceShareSource.includes('||!saved)')||!invoiceShareSource.includes('optional local Downloads copy was not confirmed')||!invoiceShareSource.includes('The caption includes the payment thank-you and balance.'))throw new Error('Create Bill must use the native invoice PDF attachment handoff and must not block WhatsApp sharing when the optional local copy save fails.');
 const outstandingDownloadStart=html.indexOf('async function downloadCustomerOutstandingPdf(cid){');
 const outstandingShareStart=html.indexOf('async function shareCustomerOutstanding(cid){');
 const outstandingEnd=html.indexOf('function editCustomerForm(',outstandingShareStart);
