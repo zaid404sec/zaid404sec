@@ -72,9 +72,10 @@ async function createInvoicePdfAndShare(payload) {
   const normalizedPhone = normalizeIndianMobile(payload.phone);
   const normalizedPayload = { ...payload, phone: normalizedPhone };
   const result = await WhatsAppBusiness.createInvoicePdfAndShare(normalizedPayload);
-  if (!result?.completed || !result?.attachment || !result?.saved || !result?.savedUri || !(Number(result.sizeBytes) > 500)) {
-    throw new Error('Android did not confirm the saved invoice PDF and WhatsApp attachment handoff.');
+  if (!result?.completed || !result?.attachment || !(Number(result.sizeBytes) > 500)) {
+    throw new Error('Android did not confirm the invoice PDF attachment handoff.');
   }
+  if (result.saved && !result.savedUri) throw new Error('Android marked the invoice PDF as saved but returned no saved Downloads URI.');
   if (String(result.destination || '') !== normalizedPhone) throw new Error('Android returned a different invoice customer destination.');
   return result;
 }
