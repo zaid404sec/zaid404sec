@@ -1492,6 +1492,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
       const audienceSaved=eligible.length===0||save();
       notify(String(channel).toUpperCase()+' campaign queued: '+result.queued+' recipient(s). '+(result.skipped_consent||0)+' skipped for missing channel consent. '+eligible.length+' eligible customer name(s) recorded in CRM audience history.'+(audienceSaved?'':' CRM history could not be saved locally.'));
       await refreshMessagingStatus();
+      await loadCrmCampaignJobs(true);
     }catch(error){
       console.error('Campaign queue failed:',error);
       notify(error?.details?.length?`${error.message} Missing: ${error.details.join(', ')}`:error?.message||'Campaign could not be queued.');
