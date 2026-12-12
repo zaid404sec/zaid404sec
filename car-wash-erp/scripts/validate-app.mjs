@@ -1919,7 +1919,7 @@ if (!html.includes('data-action="switch-owner-login"') ||
 }
 console.log('PASS: Bookings includes direct verified Owner sign-in; Member role restrictions remain enforced.');
 
-if(!html.includes('function customerVehicleSegmentSummary(')||!html.includes('function customerVehicleSegmentCounts(')||!html.includes("stat('Private only'")||!html.includes("stat('Taxi only'")||!html.includes("stat('Both'"))throw new Error('CRM must show derived Private-only, Taxi-only and mixed customer segments.');
+if(!html.includes('function customerVehicleSegmentSummary(')||!html.includes('function customerVehicleSegmentCounts(')||!html.includes("interactiveStat('Private only'")||!html.includes("interactiveStat('Taxi only'")||!html.includes("interactiveStat('Both'")||!html.includes("interactiveStat('Other / unclassified'"))throw new Error('CRM and Customers must expose clickable Private-only, Taxi-only, Both and Other customer filters.');
 if(!html.includes('function taxiRateCampaignHtml(')||!html.includes('function generateTaxiRateNotice(')||!html.includes('taxiRateOfflineTemplate(')||!html.includes('taxi-generate-message')||!html.includes('taxi-select-all')||!html.includes('taxi-send-next')||!html.includes('customer.waOptIn===true'))throw new Error('Taxi price campaign must support three languages, consent-filtered recipients, and manual one-to-one WhatsApp review.');
 if(!html.includes('कच्चे माल की लागत')||!html.includes('કાચા માલની કિંમત')||!html.includes('raw-material costs and labour charges'))throw new Error('Taxi rate notice must support Hindi, Gujarati and English.');
 if(!publicBookingHtml.includes('bookingSuccessRevealTimer=setTimeout(reveal,650)'))throw new Error('Booking success confirmation should be revealed promptly.');
