@@ -1490,7 +1490,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
         customer.crmCampaignHistory=customer.crmCampaignHistory.slice(-30);
         customer.updatedAt=createdAt;
       });
-      const audienceSaved=eligible.length===0||save();
+      const audienceSaved=eligible.length===0?true:save();
       notify(String(channel).toUpperCase()+' campaign queued: '+result.queued+' recipient(s). '+(result.skipped_consent||0)+' skipped for missing channel consent. '+eligible.length+' eligible customer name(s) recorded in CRM audience history.'+(audienceSaved?'':' CRM history could not be saved locally.'));
       await refreshMessagingStatus();
       await loadCrmCampaignJobs(true);
