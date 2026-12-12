@@ -3153,52 +3153,6 @@ async function loadBookingCenter(force=false){
       notify('FAILED: Outstanding PDF was not handed to WhatsApp. '+String(error?.message||error));
     }finally{activePdfActions.delete(key)}
   }
-  
-    const key='outstanding-download:'+String(cid);
-    if(activePdfActions.has(key)){notify('This customer outstanding PDF is already being prepared. Please wait.');return}
-    const data=getCustomerOutstandingData(cid);if(!data)return;
-    const filename=customerOutstandingPdfFilename(data.c);
-    activePdfActions.add(key);
-    try{
-      notify('Preparing outstanding statement PDF for '+data.c.name+'…',0);
-      const blob=await withPdfTimeout(buildCustomerOutstandingPdf(data),15000,'Outstanding PDF generation');
-      const result=await saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Auto Care/Customer Statements','Outstanding statement');
-      if(result.saved)notify('SUCCESS: Outstanding PDF saved in Downloads / Prime Auto Care / Customer Statements. File: '+filename+'. Total due: '+INR(data.total)+'.');
-      else notify('Download started for '+filename+'. Check your browser Downloads. Total due: '+INR(data.total)+'.');
-    }catch(error){
-      console.error('Customer outstanding PDF download failed:',error);
-      notify('FAILED: Outstanding PDF was not confirmed in Downloads. '+String(error?.message||error));
-    }finally{activePdfActions.delete(key)}
-  }
-  async function shareCustomerOutstanding(cid){
-    const key='outstanding-share:'+String(cid);
-    if(activePdfActions.has(key)){notify('This customer outstanding PDF is already being prepared for sharing. Please wait.');return}
-    const data=getCustomerOutstandingData(cid);if(!data)return;
-    const {c,phone,message,total}=data;
-    if(phone.length<11){notify('Add a valid customer mobile number before sharing this outstanding PDF on WhatsApp.');return}
-    activePdfActions.add(key);
-    try{
-      notify('Preparing '+c.name+' outstanding PDF for WhatsApp…',0);
-      const blob=await withPdfTimeout(buildCustomerOutstandingPdf(data),15000,'Outstanding PDF generation');
-      await validatePdfBlob(blob,'Outstanding statement');
-      const base64Data=await withPdfTimeout(blobAsDataUrl(blob),15000,'Outstanding PDF attachment conversion');
-      const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
-      if(typeof share!=='function')throw new Error('The WhatsApp PDF sharing module is not loaded. Reopen the latest app and retry.');
-      const filename=customerOutstandingPdfFilename(c);
-      const shareResult=await withPdfTimeout(share(phone,message,{filename,contentType:'application/pdf',base64Data}),15000,'Android WhatsApp share handoff');
-      if(!shareResult?.completed)throw new Error('Android did not confirm that the share sheet opened.');
-      if(shareResult.fallback==='android-share-sheet'){
-        notify('SHARE SHEET OPENED: '+filename+' with the bill-wise outstanding message. Select WhatsApp Business, choose '+c.name+' manually, verify the PDF and caption, then press Send. Total due: '+INR(total)+'.');
-      }else if(shareResult.web){
-        notify('Browser share/download flow opened for '+c.name+'. Attach '+filename+' in WhatsApp and verify the caption before Send.');
-      }else{
-        notify('SHARE HANDOFF COMPLETED for '+c.name+'. Verify the PDF attachment and bill-wise message in WhatsApp Business before pressing Send. Total due: '+INR(total)+'.');
-      }
-    }catch(error){
-      console.error('Customer outstanding WhatsApp handoff failed:',error);
-      notify('FAILED: Outstanding PDF was not handed to WhatsApp. '+String(error?.message||error));
-    }finally{activePdfActions.delete(key)}
-  }
   function editCustomerForm(customerId){
     const c=db.customers.find(x=>x.id===customerId);if(!c)return;
     openModal('Edit customer details',`<form id="edit-customer-form"><div class="field-grid">
