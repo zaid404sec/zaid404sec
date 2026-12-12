@@ -69,11 +69,13 @@ async function shareOutstandingStatement(statement) {
 async function createInvoicePdfAndShare(payload) {
   if (!Capacitor.isNativePlatform()) throw new Error('Native invoice PDF generation is available in the Android app only.');
   if (!payload || !payload.invoice || !payload.customer || !payload.business) throw new Error('The invoice PDF data is incomplete.');
-  const result = await WhatsAppBusiness.createInvoicePdfAndShare(payload);
+  const normalizedPhone = normalizeIndianMobile(payload.phone);
+  const normalizedPayload = { ...payload, phone: normalizedPhone };
+  const result = await WhatsAppBusiness.createInvoicePdfAndShare(normalizedPayload);
   if (!result?.completed || !result?.attachment || !result?.saved || !result?.savedUri || !(Number(result.sizeBytes) > 500)) {
     throw new Error('Android did not confirm the saved invoice PDF and WhatsApp attachment handoff.');
   }
-  if (String(result.destination || '') !== normalizeIndianMobile(payload.phone)) throw new Error('Android returned a different invoice customer destination.');
+  if (String(result.destination || '') !== normalizedPhone) throw new Error('Android returned a different invoice customer destination.');
   return result;
 }
 
