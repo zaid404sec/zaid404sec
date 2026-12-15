@@ -253,8 +253,13 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
     const phoneInput=String(data.customer_phone||'').trim();
     const selectedCountry=$('phone-country')?.value||'+91';
     if(phoneInput.startsWith('+'))data.customer_phone=phoneInput;
+    else if(phoneInput.startsWith('00'))data.customer_phone='+'+phoneInput.replace(/\D/g,'').slice(2);
     else if(selectedCountry==='other'){showMessage('For another country, enter the complete number with its +country calling code.',true);return}
-    else data.customer_phone=selectedCountry+phoneInput.replace(/\D/g,'').replace(/^0/,'');
+    else {
+      const digits=phoneInput.replace(/\D/g,'').replace(/^0/,'');
+      const callingCode=selectedCountry.slice(1);
+      data.customer_phone='+'+(digits.length>10&&digits.startsWith(callingCode)?digits:callingCode+digits);
+    }
     if(!selectedSlot){showMessage('Choose one of the available start times.',true);return}
     if(String(data.website||'').trim()){showMessage('The request could not be submitted.',true);return}
     const signature=[data.customer_phone,data.vehicle_number,data.vehicle_type,data.service_type,data.booking_date,selectedSlot].map(x=>String(x||'').trim().toLowerCase()).join('|');
