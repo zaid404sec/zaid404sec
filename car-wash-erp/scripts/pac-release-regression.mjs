@@ -15,7 +15,6 @@ assert.match(app,/function vehicleIsPrivate\(vehicle\)/,'private vehicle classif
 assert.match(app,/const PAC_LOYALTY_WASH_NAMES=new Set\(\['regular wash','foam wash','wax & shine','outside wash'\]\)/,'loyalty applies to wash services only');
 assert.match(app,/function vehicleLoyaltySummary\(vehicleId,customerId,vehicleNumber\)/,'customer/vehicle loyalty summary exists');
 assert.match(app,/inv\.customerId===customerId/,'loyalty requires the same customer');
-assert.match(app,/normalizeVehicleNumber\(inv\.vehicleNumber\|\|' '\)===reg|normalizeVehicleNumber\(inv\.vehicleNumber\|\|' '\)===reg/,'placeholder');
 assert.match(app,/normalizeVehicleNumber\(inv\.vehicleNumber\|\|''\)===reg/,'loyalty requires exact normalized vehicle registration');
 assert.match(app,/paid\(inv\)>=Number\(inv\.grandTotal\|\|0\)-0\.009/,'only completely paid invoices count');
 assert.match(app,/availableRewards:Math\.max\(0,Math\.floor\(paidWashCount\/4\)-redeemedCount\)/,'four paid washes earn one reward, net of redemptions');
