@@ -140,15 +140,15 @@ if (plateHandlerStart < 0 || plateHandlerEnd < 0 ||
 }
 console.log('PASS: all OCR plate suggestions require staff confirmation/correction before the vehicle record is saved');
 for(const [input,expected] of [
-  ['GJ 05\\nAV-8-6-6-0','GJ05AV8660'],
+  ['GJ 05\nAV-8-6-6-0','GJ05AV8660'],
   ['GJ05 AV 8660','GJ05AV8660'],
-  ['GJ 05\\nAV B660','GJ05AV8660'],
+  ['GJ 05\nAV B660','GJ05AV8660'],
   ['22 BH 1234 AB','22BH1234AB']
 ]){
   const found=plateUtils.extractRegistrationCandidates(input);
   if(!found.includes(expected))throw new Error('India plate parser failed split-line / glyph test: '+input+' -> '+found.join(','));
 }
-const mixedCandidates=plateUtils.extractRegistrationCandidates('India: GJ05AB1234\\nUAE: D 12345\\nOther: AB123CD');
+const mixedCandidates=plateUtils.extractRegistrationCandidates('India: GJ05AB1234\nUAE: D 12345\nOther: AB123CD');
 if(!mixedCandidates.includes('GJ05AB1234')||!mixedCandidates.includes('D12345')||!mixedCandidates.includes('AB123CD'))throw new Error('International plate parser failed India/UAE/generic test: '+mixedCandidates.join(','));
 if(!plateUtils.describePlateCandidates(mixedCandidates).every(x=>x.requiresHumanConfirmation))throw new Error('Every OCR candidate must require staff confirmation.');
 console.log('PASS: India, Bharat series, UAE/Dubai-style and generic plate candidates; heuristic score is not represented as OCR confidence');
