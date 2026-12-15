@@ -2,17 +2,18 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { AppLauncher } from '@capacitor/app-launcher';
 import { Share } from '@capacitor/share';
 import { FileSharer } from '@capgo/capacitor-file-sharer';
+import { normalizePhoneDigits } from './phone-utils.js';
 
 const WHATSAPP_BUSINESS_NUMBER='917777970261';
 const WHATSAPP_BUSINESS_PACKAGE='com.whatsapp.w4b';
 const WhatsAppBusiness=registerPlugin('WhatsAppBusiness');
 
 function normalizeIndianMobile(value) {
-  let digits=String(value||'').replace(/\D/g,'');
-  if(digits.length===10)digits='91'+digits;
-  else if(digits.length===11&&digits.startsWith('0'))digits='91'+digits.slice(1);
-  if(digits.length<11||digits.length>15)throw new Error('Enter a valid customer mobile number including country code.');
-  return digits;
+  try {
+    return normalizePhoneDigits(value, 'IN');
+  } catch (error) {
+    throw new Error(error?.message || 'Enter a valid customer mobile number with its country code.');
+  }
 }
 
 async function openSms(phone, body) {
