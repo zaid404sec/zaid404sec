@@ -57,7 +57,7 @@
     @media(max-width:370px){h1{font-size:39px}.services{grid-template-columns:1fr}.hero-actions .btn{width:100%}}
   
     .enquiry{padding:76px 0;background:radial-gradient(ellipse at 12% 0%,rgba(216,179,107,.1),transparent 44%),rgba(255,255,255,.018);border-block:1px solid rgba(255,255,255,.07)}
-    .enquiry-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:22px;align-items:start}.enquiry-copy p{max-width:470px;color:var(--muted);font-size:13px}.enquiry-card{padding:22px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025));box-shadow:0 20px 55px rgba(0,0,0,.18);backdrop-filter:blur(18px)}.enquiry-fields{display:grid;grid-template-columns:1fr 1fr;gap:11px}.enquiry-field{display:grid;gap:6px;min-width:0}.enquiry-field.full{grid-column:1/-1}.enquiry-field label{font-size:10px;font-weight:800;color:#d9c9a7}.enquiry-field input,.enquiry-field select,.enquiry-field textarea{width:100%;min-width:0;padding:12px;border:1px solid rgba(230,205,159,.23);border-radius:11px;background:rgba(10,10,9,.55);color:var(--text);outline:none;font-size:12px}.enquiry-field select option{color:#17130c}.enquiry-field input:focus,.enquiry-field select:focus,.enquiry-field textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(216,179,107,.12)}.enquiry-note{margin:12px 0 0;color:var(--muted);font-size:10px;line-height:1.5}.enquiry-card button{width:100%;margin-top:14px;border:0;cursor:pointer}
+    .enquiry-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:22px;align-items:start}.enquiry-copy p{max-width:470px;color:var(--muted);font-size:13px}.enquiry-card{padding:22px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025));box-shadow:0 20px 55px rgba(0,0,0,.18);backdrop-filter:blur(18px)}.enquiry-fields{display:grid;grid-template-columns:1fr 1fr;gap:11px}.enquiry-field{display:grid;gap:6px;min-width:0}.enquiry-field.full{grid-column:1/-1}.enquiry-field label{font-size:10px;font-weight:800;color:#d9c9a7}.enquiry-phone{display:grid;grid-template-columns:minmax(100px,.45fr) minmax(0,1fr);gap:7px}.enquiry-phone select{min-width:0;font-size:11px}.enquiry-field input,.enquiry-field select,.enquiry-field textarea{width:100%;min-width:0;padding:12px;border:1px solid rgba(230,205,159,.23);border-radius:11px;background:rgba(10,10,9,.55);color:var(--text);outline:none;font-size:12px}.enquiry-field select option{color:#17130c}.enquiry-field input:focus,.enquiry-field select:focus,.enquiry-field textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(216,179,107,.12)}.enquiry-note{margin:12px 0 0;color:var(--muted);font-size:10px;line-height:1.5}.enquiry-card button{width:100%;margin-top:14px;border:0;cursor:pointer}
     @media(max-width:760px){.enquiry-grid{grid-template-columns:1fr}.enquiry-fields{grid-template-columns:1fr 1fr}.enquiry-card{padding:16px}}
       /* WashDesk 2.17: restrained 3D depth and motion; no JS dependency. */
     .hero-copy{animation:pac-rise .8s cubic-bezier(.2,.7,.25,1) both}
@@ -71,6 +71,7 @@
     @media(max-width:620px){.about-visual{animation:none;transform:none}.service:hover,.visit-card:hover,.google-review-card:hover,.review-inner:hover{transform:translateY(-2px)}}
     @media(prefers-reduced-motion:reduce){.hero-copy,.about-visual{animation:none!important}.service,.visit-card,.google-review-card,.review-inner{transition:none!important}.service:hover,.visit-card:hover,.google-review-card:hover,.review-inner:hover{transform:none!important}}
 </style>
+  <link rel="stylesheet" href="pac-premium.css">
   <script type="application/ld+json">
   {
     "@context":"https://schema.org",
@@ -130,10 +131,13 @@
           <article class="service"><div class="num">02 / FOAM EXPERIENCE</div><h3>Foam Wash</h3><p>A rich-foam exterior wash for a thorough and refreshing clean.</p></article>
           <article class="service"><div class="num">03 / EXTRA FINISH</div><h3>Wax & Shine</h3><p>An additional finishing option for customers looking for extra gloss.</p></article>
           <article class="service"><div class="num">04 / COMMERCIAL CARE</div><h3>Taxi & SUV Wash</h3><p>Wash options for private cars, taxis and larger vehicles.</p></article>
+          <article class="service"><div class="num">05 / INTERIOR CARE</div><h3>Interior Cleaning</h3><p>Interior vacuuming and cleaning options. The team confirms the service scope and quote.</p></article>
+          <article class="service"><div class="num">06 / ENGINE CARE</div><h3>Engine Cleaning</h3><p>Careful engine-bay cleaning after inspection. Scope and quote are confirmed by the team.</p></article>
+          <article class="service"><div class="num">07 / FINISHING</div><h3>Car Polishing</h3><p>Polishing options for a refreshed finish. Quote depends on the vehicle and condition.</p></article>
         </div>
       </div>
     </section>
-    <section class="quick-wash-section" aria-labelledby="quick-wash-title"><div class="wrap"><div class="quick-wash-panel"><div><div class="eyebrow">Interactive wash planner</div><h2 id="quick-wash-title">Choose your wash before you book.</h2><p>Select a vehicle and a wash service. We’ll carry your choices into the booking form; the team confirms availability.</p></div><div class="quick-wash-controls"><label>Vehicle category<select id="quick-vehicle"><option value="Private Car">Private car</option><option value="Private SUV">Private SUV</option><option value="Taxi">Taxi</option><option value="Commercial Transport / Traveller">Commercial vehicle</option></select></label><label>Wash service<select id="quick-service"><option value="Regular Wash">Regular Wash</option><option value="Foam Wash">Foam Wash</option><option value="Wax & Shine">Wax & Shine</option><option value="Outside Wash">Outside Wash</option></select></label><div class="quick-wash-estimate"><span>Typical service time</span><b id="quick-duration">30 minutes</b><small id="quick-plan-note">Availability is confirmed in the booking calendar.</small></div><a class="btn btn-gold" id="quick-book-link" href="./booking/">Continue to booking ↗</a></div></div></div></section>
+    <section class="quick-wash-section" aria-labelledby="quick-wash-title"><div class="wrap"><div class="quick-wash-panel"><div><div class="eyebrow">Interactive wash planner</div><h2 id="quick-wash-title">Choose your wash before you book.</h2><p>Select a vehicle and a wash service. We’ll carry your choices into the booking form; the team confirms availability.</p></div><div class="quick-wash-controls"><label>Vehicle category<select id="quick-vehicle"><option value="Private Car">Private car</option><option value="Private SUV">Private SUV</option><option value="Taxi">Taxi</option><option value="Commercial Transport / Traveller">Commercial vehicle</option></select></label><label>Wash service<select id="quick-service"><option value="Regular Wash">Regular Wash</option><option value="Foam Wash">Foam Wash</option><option value="Wax & Shine">Wax & Shine</option><option value="Outside Wash">Outside Wash</option><option value="Interior Cleaning">Interior Cleaning · quote</option><option value="Engine Cleaning">Engine Cleaning · quote</option><option value="Car Polishing">Car Polishing · quote</option></select></label><div class="quick-wash-estimate"><span>Typical service time</span><b id="quick-duration">30 minutes</b><small id="quick-plan-note">Availability is confirmed in the booking calendar.</small></div><a class="btn btn-gold" id="quick-book-link" href="./booking/">Continue to booking ↗</a></div></div></div></section>
     <section id="about">
       <div class="wrap about-grid">
         <div class="about-visual" role="img" aria-label="Vehicle at Prime Auto Care"></div>
@@ -146,7 +150,7 @@
       <div class="wrap">
         <div class="section-head"><div class="eyebrow">Visit us</div><h2>We’re ready when you are.</h2><p>Call or message before visiting to confirm service availability.</p></div>
         <div class="visit-grid">
-          <div class="visit-card"><h3>Find Prime Auto Care</h3><p>Opp Narmawala Cottage, near Water Lily Apartment,<br>Fulwadi Bharimata Cozway Road, Fulwadi,<br>Surat, Gujarat 395004, India.</p><div class="small">Business hours: 08:00 AM – 07:00 PM</div><div class="visit-actions"><a class="btn btn-gold" href="./booking/">Request an appointment ↗</a><a class="btn btn-outline" href="https://share.google/6g3f0aJqTezi6JH5T" target="_blank" rel="noopener">Open Google Maps ↗</a></div></div>
+          <div class="visit-card"><h3>Find Prime Auto Care</h3><p>Opp Narmawala Cottage, near Water Lily Apartment,<br>Fulwadi Bharimata Cozway Road, Fulwadi,<br>Surat, Gujarat 395004, India.</p><div class="small" id="pac-business-hours">Business hours: see live booking hours</div><div class="visit-actions"><a class="btn btn-gold" href="./booking/">Request an appointment ↗</a><a class="btn btn-outline" href="https://share.google/6g3f0aJqTezi6JH5T" target="_blank" rel="noopener">Open Google Maps ↗</a></div></div>
           <div class="visit-card"><h3>Talk to our team</h3><p><a href="tel:+917777970261">+91 77779 70261</a><br><a href="tel:+919712033444">+91 97120 33444</a></p><div class="small">WhatsApp Business: +91 77779 70261<br><a href="mailto:primeautoconsult@gmail.com">primeautoconsult@gmail.com</a></div><div class="visit-actions"><a class="btn btn-gold" href="https://wa.me/917777970261" target="_blank" rel="noopener">Start WhatsApp chat ↗</a><a class="btn btn-outline" href="tel:+917777970261">Call now</a></div></div>
         </div>
       </div>
@@ -156,7 +160,7 @@
         <div class="enquiry-copy"><div class="eyebrow">Quick wash enquiry</div><h2>Need a quick answer?</h2><p>Choose your vehicle and wash preference, then send the details to our team on WhatsApp. We will confirm current rates and availability before you visit.</p><div class="checklist"><div class="check"><i>1</i><span>Choose your vehicle and wash preference.</span></div><div class="check"><i>2</i><span>Add a preferred date or time if helpful.</span></div><div class="check"><i>3</i><span>Review the prepared message and press Send in WhatsApp.</span></div></div><p class="enquiry-note">For a real appointment request with live slot availability, use our <a href="./booking/">online booking page</a>. This WhatsApp form is for general enquiries.</p></div>
         <form class="enquiry-card" id="wash-enquiry-form"><div class="enquiry-fields">
           <div class="enquiry-field"><label for="enq-name">Your name</label><input id="enq-name" name="name" required maxlength="70" autocomplete="name" placeholder="Your name"></div>
-          <div class="enquiry-field"><label for="enq-phone">Mobile number</label><input id="enq-phone" name="phone" required inputmode="tel" maxlength="15" autocomplete="tel" placeholder="Your number"></div>
+          <div class="enquiry-field"><label for="enq-phone">Mobile number</label><div class="enquiry-phone"><select id="enq-country" aria-label="Country calling code"><option value="+91" selected>India +91</option><option value="+971">UAE +971</option><option value="+1">US / Canada +1</option><option value="+44">UK +44</option><option value="+966">Saudi +966</option><option value="+61">Australia +61</option><option value="other">Other</option></select><input id="enq-phone" name="phone" required inputmode="tel" maxlength="20" autocomplete="tel-national" placeholder="Number or full +country"></div></div>
           <div class="enquiry-field"><label for="enq-vehicle">Vehicle type</label><select id="enq-vehicle" name="vehicle" required><option value="">Choose vehicle</option><option>Hatchback / Sedan</option><option>SUV / MUV</option><option>MPV / Ertiga</option><option>Taxi / Commercial vehicle</option><option>Other four-wheeler</option></select></div>
           <div class="enquiry-field"><label for="enq-service">Wash preference</label><select id="enq-service" name="service" required><option value="">Choose service</option><option>Regular Wash</option><option>Foam Wash</option><option>Wax & Shine</option><option>Need advice / current rates</option></select></div>
           <div class="enquiry-field"><label for="enq-date">Preferred date</label><input id="enq-date" name="date" type="date"></div>
@@ -177,9 +181,20 @@
   <script>
     (() => {
       const quickVehicle=document.getElementById('quick-vehicle'),quickService=document.getElementById('quick-service'),quickDuration=document.getElementById('quick-duration'),quickNote=document.getElementById('quick-plan-note'),quickBook=document.getElementById('quick-book-link');
-      function updateQuickWash(){if(!quickVehicle||!quickService)return;const service=quickService.value,duration=service==='Wax & Shine'?60:30;quickDuration.textContent=duration+' minutes';quickNote.textContent=service+' · '+quickVehicle.options[quickVehicle.selectedIndex].text+'. Final availability is confirmed by the booking desk.';const params=new URLSearchParams({vehicle:quickVehicle.value,service});quickBook.href='./booking/?'+params.toString();}
+      function updateQuickWash(){if(!quickVehicle||!quickService)return;const service=quickService.value,duration=({'Regular Wash':30,'Foam Wash':30,'Wax & Shine':60,'Outside Wash':30,'Interior Cleaning':60,'Engine Cleaning':45,'Car Polishing':90})[service]||30;quickDuration.textContent=duration+' min estimated slot';quickNote.textContent=service+' · '+quickVehicle.options[quickVehicle.selectedIndex].text+'. Quote-based services are confirmed by the team; timing is an estimate.';const params=new URLSearchParams({vehicle:quickVehicle.value,service});quickBook.href='./booking/?'+params.toString();}
       quickVehicle?.addEventListener('change',updateQuickWash);quickService?.addEventListener('change',updateQuickWash);updateQuickWash();
       const year=document.getElementById('year');if(year)year.textContent=new Date().getFullYear();
+      // Match public opening hours to the same backend configuration used for live slot validation.
+      const businessHours=document.getElementById('pac-business-hours');
+      const bookingApi='https://jkjudmkqaebrgllemris.supabase.co/functions/v1/booking-api';
+      const publicApiKey='sb_publishable_VibeDJoJTLelcmlQl8QvhA_kr6h0BQw';
+      if(businessHours){
+        fetch(bookingApi,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicApiKey},body:JSON.stringify({action:'public-config',slug:'prime-auto-care'})})
+          .then(response=>{if(!response.ok)throw new Error('Live hours unavailable');return response.json()})
+          .then(config=>{const settings=config.settings||{};if(settings.opening_time&&settings.closing_time)businessHours.textContent='Business hours: '+settings.opening_time.slice(0,5)+' – '+settings.closing_time.slice(0,5)+' (live booking settings)'})
+          .catch(()=>{businessHours.textContent='See live appointment availability in the booking calendar.'});
+      }
+
       const reviewFeed=document.getElementById('google-review-feed');
       const reviewFeedUrl='https://jkjudmkqaebrgllemris.supabase.co/functions/v1/public-reviews';
       function reviewDate(value){
@@ -226,9 +241,11 @@
       if(dateInput){const now=new Date(),today=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);dateInput.min=today;}
       document.getElementById('wash-enquiry-form')?.addEventListener('submit',event=>{
         event.preventDefault();const data=new FormData(event.currentTarget),clean=value=>String(value||'').trim();
-        const name=clean(data.get('name')),phone=clean(data.get('phone')),vehicle=clean(data.get('vehicle')),service=clean(data.get('service'));
+        const name=clean(data.get('name')),phone=clean(data.get('phone')),vehicle=clean(data.get('vehicle')),service=clean(data.get('service')),country=document.getElementById('enq-country')?.value||'+91';
         if(!name||!phone||!vehicle||!service){alert('Please complete your name, mobile number, vehicle type and wash preference.');return;}
-        const lines=['Hello Prime Auto Care, I would like to enquire about a wash.','Name: '+name,'Mobile: '+phone,'Vehicle: '+vehicle,'Wash preference: '+service];
+        if(country==='other'&&!phone.startsWith('+')){alert('For another country, enter the full mobile number with its +country calling code.');return;}
+        const internationalPhone=phone.startsWith('+')?phone:country+phone.replace(/\D/g,'').replace(/^0/,'');
+        const lines=['Hello Prime Auto Care, I would like to enquire about a vehicle cleaning service.','Name: '+name,'Mobile: '+internationalPhone,'Vehicle: '+vehicle,'Service: '+service];
         if(clean(data.get('date')))lines.push('Preferred date: '+clean(data.get('date')));
         if(clean(data.get('time')))lines.push('Preferred time: '+clean(data.get('time')));
         if(clean(data.get('note')))lines.push('Additional details: '+clean(data.get('note')));
