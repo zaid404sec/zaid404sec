@@ -10,7 +10,7 @@ export function normalizePhoneToE164(value, defaultCountry = 'IN') {
   const raw = String(value ?? '').trim();
   if (!raw) throw new Error('Enter a customer mobile number.');
 
-  const digits = raw.replace(/\\D/g, '');
+  const digits = raw.replace(/\D/g, '');
   let parsed;
 
   if (raw.startsWith('+')) {
@@ -32,5 +32,5 @@ export function normalizePhoneToE164(value, defaultCountry = 'IN') {
 }
 
 export function normalizePhoneDigits(value, defaultCountry = 'IN') {
-  return normalizePhoneToE164(value, defaultCountry).replace(/\\D/g, '');
+  return normalizePhoneToE164(value, defaultCountry).replace(/\D/g, '');
 }
