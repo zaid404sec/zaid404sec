@@ -348,6 +348,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
 <script src="./google-reviews.bundle.js"></script>
 <script src="./bookings.bundle.js"></script>
 <script src="./vehicle-scanner.bundle.js"></script>
+<script src="./phone-utils.bundle.js"></script>
 <script>
 (() => {
   'use strict';
@@ -468,12 +469,10 @@ html[data-theme="light"] body{background:var(--bg)!important}
   }
   function customerName(cid){return db.customers.find(c=>c.id===cid)?.name||'Walk-in customer'} function invoiceCustomerName(i){return i?.customerNameSnapshot||customerName(i?.customerId)}
   function normalizeMobile(value){
-    let digits=String(value||'').replace(/\D/g,'');
-    if(digits.startsWith('0091')&&digits.length===14)digits=digits.slice(4);
-    else if(digits.startsWith('91')&&digits.length===12)digits=digits.slice(2);
-    else if(digits.startsWith('0')&&digits.length===11)digits=digits.slice(1);
-    return digits;
+    try{return window.PrimeAutoCarePhone?.normalizePhoneToE164(value,'IN')||''}catch{return ''}
   }
+  function phoneDigits(value){return normalizeMobile(value).replace(/\D/g,'')}
+  function validMobile(value){return !!normalizeMobile(value)}
   function normalizeVehicleNumber(value){return String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
   function findCustomerByMobile(value,excludeId=''){
     const key=normalizeMobile(value);if(!key)return null;
@@ -551,8 +550,8 @@ html[data-theme="light"] body{background:var(--bg)!important}
     const name=String(form.elements.name.value||'').trim(),phone=String(form.elements.phone.value||'').trim();
     const sameName=name?db.customers.filter(c=>c.name.trim().toLowerCase()===name.toLowerCase()):[];
     const duplicatePhone=phone?findCustomerByMobile(phone):null;
-    if(phone&&normalizeMobile(phone).length!==10){
-      status.className='duplicate-hint warning';status.textContent='Enter a valid 10-digit Indian mobile number (you may also type +91).';
+    if(phone&&!validMobile(phone)){
+      status.className='duplicate-hint warning';status.textContent='Enter a valid mobile number with its country code (for example +91 or +971).';
     }else if(duplicatePhone){
       status.className='duplicate-hint error';status.textContent=`This mobile number is already saved for ${duplicatePhone.name}. Select that customer instead; mobile numbers must be unique.`;
     }else if(sameName.length){
@@ -1197,7 +1196,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
     <div class="notice" style="margin-top:14px">Important: this is an operational management report, not a double-entry Tally ledger, audited Profit & Loss, Balance Sheet, GST return or tax filing report.</div>`
   }
   function toggleWhatsAppConsent(cid){const c=db.customers.find(x=>x.id===cid);if(!c)return;c.waOptIn=!c.waOptIn;c.updatedAt=Date.now();if(!save())return;render();notify(c.waOptIn?'WhatsApp offer permission enabled.':'WhatsApp offer permission removed.')}
-  function offerPhone(phone){let p=String(phone||'').replace(/\D/g,'');if(p.length===10)p='91'+p;else if(p.length===11&&p.startsWith('0'))p='91'+p.slice(1);return p}
+  function offerPhone(phone){return phoneDigits(phone)}
   function customerMarketingCampaignHtml(){
     if(!Array.isArray(offerSelectedCustomerIds))offerSelectedCustomerIds=[];
     const channel=marketingChannel==='sms'||marketingChannel==='voice'?marketingChannel:'whatsapp';
@@ -2024,7 +2023,7 @@ async function loadBookingCenter(force=false){
       const existing=db.invoices.find(i=>i.bookingId===booking.id);
       if(existing){await window.PrimeAutoCareBookings.updateStatus(booking.id,'completed','');closeModal();notify('Booking completed. Existing invoice '+existing.number+' was retained; no duplicate was created.');await loadBookingCenter(true);return}
       const f=new FormData(form),name=String(f.get('customerName')||'').trim(),phone=String(f.get('phone')||'').trim(),vehicleNumber=String(f.get('vehicleNumber')||'').trim().toUpperCase(),vehicleName=String(f.get('vehicleName')||'').trim(),serviceName=String(f.get('serviceName')||'').trim(),total=Number(f.get('total')||0),amountPaid=Number(f.get('paid')||0),paymentMode=String(f.get('paymentMode')||'Cash');
-      if(!name||normalizeMobile(phone).length!==10||!normalizeVehicleNumber(vehicleNumber)||!serviceName||!Number.isFinite(total)||total<0||!Number.isFinite(amountPaid)||amountPaid<0||amountPaid>total+.009)throw new Error('Check customer, mobile, registration, service, total and payment amount.');
+      if(!name||!validMobile(phone)||!normalizeVehicleNumber(vehicleNumber)||!serviceName||!Number.isFinite(total)||total<0||!Number.isFinite(amountPaid)||amountPaid<0||amountPaid>total+.009)throw new Error('Check customer, international mobile number, registration, service, total and payment amount.');
       const dbBefore=snapshotDatabase(),customerByPhone=findCustomerByMobile(phone);let customer=customerByPhone;
       if(!customer){customer={id:id(),name,phone,city:'Surat',state:'Gujarat',address:'',gstin:'',waOptIn:false,waServiceOptIn:false,smsOptIn:false,smsServiceOptIn:false,voiceOptIn:false,createdAt:Date.now(),updatedAt:Date.now()};db.customers.push(customer)}else{customer.name=name;customer.updatedAt=Date.now()}
       let vehicle=db.vehicles.find(v=>normalizeVehicleNumber(v.number)===normalizeVehicleNumber(vehicleNumber));
@@ -3167,10 +3166,10 @@ async function loadBookingCenter(force=false){
     document.getElementById('edit-customer-form').addEventListener('submit',e=>{
       e.preventDefault();const f=new FormData(e.target),name=String(f.get('name')||'').trim(),phone=String(f.get('phone')||'').trim(),normalized=normalizeMobile(phone);
       if(!name){notify('Enter the customer name.');return}
-      if(normalized.length!==10){notify('Enter a valid 10-digit Indian mobile number.');return}
+      if(!normalized){notify('Enter a valid mobile number with its country code (for example +91 or +971).');return}
       const duplicate=findCustomerByMobile(phone,customerId);if(duplicate){notify('This mobile number is already saved for '+duplicate.name+'.');return}
       const previous={name:c.name,phone:c.phone,city:c.city,state:c.state,address:c.address};
-      Object.assign(c,{name,phone,city:String(f.get('city')||'').trim(),state:String(f.get('state')||'').trim(),address:String(f.get('address')||'').trim(),updatedAt:Date.now()});
+      Object.assign(c,{name,phone:normalized,city:String(f.get('city')||'').trim(),state:String(f.get('state')||'').trim(),address:String(f.get('address')||'').trim(),updatedAt:Date.now()});
       if(!save()){Object.assign(c,previous);return}
       closeModal();showCustomer(customerId);notify('Customer details and WhatsApp destination updated.');
     });
@@ -3195,10 +3194,10 @@ async function loadBookingCenter(force=false){
     form.addEventListener('submit',e=>{
       e.preventDefault();const f=new FormData(e.target),name=String(f.get('name')||'').trim(),phone=String(f.get('phone')||'').trim(),normalized=normalizeMobile(phone);
       if(!name){notify('Enter the customer name.');return}
-      if(normalized.length!==10){notify('Enter a valid 10-digit Indian mobile number.');return}
+      if(!normalized){notify('Enter a valid mobile number with its country code (for example +91 or +971).');return}
       const duplicate=findCustomerByMobile(phone);
       if(duplicate){notify(`This mobile number is already saved for ${duplicate.name}. Search and select that customer instead.`);updateCustomerDuplicateHint();return}
-      const obj={id:id(),name,phone,city:String(f.get('city')||'').trim(),state:String(f.get('state')||'').trim(),address:String(f.get('address')||'').trim(),gstin:String(f.get('gstin')||'').trim().toUpperCase(),waOptIn:f.get('waOptIn')==='on',waServiceOptIn:f.get('waServiceOptIn')==='on',smsOptIn:f.get('smsOptIn')==='on',smsServiceOptIn:f.get('smsServiceOptIn')==='on',voiceOptIn:f.get('voiceOptIn')==='on',communicationConsentSource:'customer-record',communicationConsentUpdatedAt:Date.now(),createdAt:Date.now(),updatedAt:Date.now()};
+      const obj={id:id(),name,phone:normalized,city:String(f.get('city')||'').trim(),state:String(f.get('state')||'').trim(),address:String(f.get('address')||'').trim(),gstin:String(f.get('gstin')||'').trim().toUpperCase(),waOptIn:f.get('waOptIn')==='on',waServiceOptIn:f.get('waServiceOptIn')==='on',smsOptIn:f.get('smsOptIn')==='on',smsServiceOptIn:f.get('smsServiceOptIn')==='on',voiceOptIn:f.get('voiceOptIn')==='on',communicationConsentSource:'customer-record',communicationConsentUpdatedAt:Date.now(),createdAt:Date.now(),updatedAt:Date.now()};
       db.customers.push(obj);if(!save())return;closeModal();
       if(page==='billing'){render();selectBillCustomer(obj.id);notify('New customer added and selected for this bill.')}
       else{render();notify('Customer saved. To invite them, open View → Invite to Prime Auto Care Group. The customer must join, or an admin must add them manually.')}
