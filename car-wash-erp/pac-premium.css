@@ -26,3 +26,7 @@ html,body{background-attachment:fixed}
   .stat,.card,.nav button,.btn{transition:none!important}
   .stat:hover,.card:hover,.nav button:hover{transform:none!important}
 }
+
+/* Quote-rate entry expands the service line grid without compressing controls. */
+.line-add{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 90px 105px auto}
+@media(max-width:760px){.line-add{grid-template-columns:minmax(0,1fr) minmax(90px,.65fr)}}
