@@ -1,4 +1,5 @@
-import { appendFile, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, readFile, writeFile, unlink } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -15,6 +16,18 @@ if(supplied.length===names.length){
   if(bytes.length<512)throw new Error('ANDROID_KEYSTORE_BASE64 did not decode to a plausible keystore file.');
   const keyPath=path.join(process.env.RUNNER_TEMP||os.tmpdir(),'prime-auto-care-release.jks');
   await writeFile(keyPath,bytes,{mode:0o600});
+  const referenceSha256='6F691C3A2D76E4DC742A26916261D543AD9C365A712EF26BD599675FC62CA1E9';
+  const certificateInfo=execFileSync('keytool',[
+    '-list','-v','-keystore',keyPath,'-alias',values.ANDROID_KEY_ALIAS,
+    '-storepass:env','ANDROID_KEYSTORE_PASSWORD','-keypass:env','ANDROID_KEY_PASSWORD'
+  ],{encoding:'utf8',stdio:['ignore','pipe','pipe']});
+  const certificateMatch=certificateInfo.match(/SHA256:\\s*([0-9A-F:]+)/i);
+  const actualSha256=certificateMatch?.[1]?.replace(/:/g,'').toUpperCase()||'';
+  if(actualSha256!==referenceSha256){
+    await unlink(keyPath).catch(()=>{});
+    throw new Error('Android signing certificate mismatch. The supplied keystore SHA-256 is '+(actualSha256||'unreadable')+'. The attached 2.20.13 APK uses '+referenceSha256+'. Do not install this build as an update; provide the matching original signing key through GitHub Actions secrets.');
+  }
+  console.log('Verified Android signing certificate SHA-256 matches the attached 2.20.13 APK: '+actualSha256);
   const gradlePath=path.resolve('android/app/build.gradle');
   let gradle=await readFile(gradlePath,'utf8');
   if(gradle.includes('pacReleaseSigning'))throw new Error('PAC release signing block already exists; refusing to append a duplicate.');
