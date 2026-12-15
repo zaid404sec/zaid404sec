@@ -79,6 +79,16 @@ export function countLoyaltyVisits({
   return count;
 }
 
+export function isEligiblePrivateVehicle(vehicle, customerSegment) {
+  const type = String(vehicle?.type || vehicle?.vehicleType || '').toLowerCase();
+  return !!vehicle &&
+    /private|\\bsuv\\b/.test(type) &&
+    !/taxi|commercial|fleet/.test(type) &&
+    vehicle.freeServiceEnabled !== false &&
+    customerSegment?.private === true &&
+    customerSegment?.taxi !== true;
+}
+
 export function loyaltyFreeWashDue(visitCount) {
   const visits = Math.max(0, Math.floor(Number(visitCount) || 0));
   return visits > 0 && visits % 5 === 4;
