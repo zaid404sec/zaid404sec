@@ -27,8 +27,8 @@ export function extractRegistrationCandidates(text) {
     if (classifyPlateCandidate(plate).confidence > 0) candidates.add(plate);
   };
 
-  const lines = source.split(/[\\r\\n]+/).map(line => line.trim()).filter(Boolean);
-  const variants = new Set([source.replace(/[\\r\\n]+/g, ' ')]);
+  const lines = source.split(/[\r\n]+/).map(line => line.trim()).filter(Boolean);
+  const variants = new Set([source.replace(/[\r\n]+/g, ' ')]);
   for (let i = 0; i < lines.length; i++) {
     for (let j = i; j < Math.min(lines.length, i + 4); j++) {
       variants.add(lines.slice(i, j + 1).join(' '));
@@ -36,7 +36,7 @@ export function extractRegistrationCandidates(text) {
   }
 
   for (const candidateText of variants) {
-    const indian = /(?:^|[^A-Z0-9])([A-Z]{2})[\\s-]*([0-9OQD]{1,2})[\\s-]*([A-Z]{0,3})[\\s-]*([0-9OQDILSZB](?:[\\s-]*[0-9OQDILSZB]){0,3})(?=$|[^A-Z0-9])/g;
+    const indian = /(?:^|[^A-Z0-9])([A-Z]{2})[\s-]*([0-9OQD]{1,2})[\s-]*([A-Z]{0,3})[\s-]*([0-9OQDILSZB](?:[\s-]*[0-9OQDILSZB]){0,3})(?=$|[^A-Z0-9])/g;
     let match;
     while ((match = indian.exec(candidateText)) !== null) {
       const state = match[1];
@@ -59,9 +59,9 @@ export function extractRegistrationCandidates(text) {
 
     // UAE/Dubai and other international candidates. OCR output is only a
     // suggestion: the staff member must confirm every proposed registration.
-    const uae = /(?:^|[^A-Z0-9])([A-Z]{1,3})[\\s-]*([0-9]{1,5})(?=$|[^A-Z0-9])/g;
+    const uae = /(?:^|[^A-Z0-9])([A-Z]{1,3})[\s-]*([0-9]{1,5})(?=$|[^A-Z0-9])/g;
     while ((match = uae.exec(candidateText)) !== null) addCandidate(match[1] + match[2]);
-    const uaeReverse = /(?:^|[^A-Z0-9])([0-9]{1,5})[\\s-]*([A-Z]{1,3})(?=$|[^A-Z0-9])/g;
+    const uaeReverse = /(?:^|[^A-Z0-9])([0-9]{1,5})[\s-]*([A-Z]{1,3})(?=$|[^A-Z0-9])/g;
     while ((match = uaeReverse.exec(candidateText)) !== null) addCandidate(match[1] + match[2]);
   }
 
