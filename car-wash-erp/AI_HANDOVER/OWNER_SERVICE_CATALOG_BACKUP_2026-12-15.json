@@ -1,0 +1,543 @@
+{
+  "source": "Owner workspace washdesk_sync payload.services",
+  "services": [
+    {
+      "id": "2o1hlf25xvru",
+      "sac": "",
+      "name": "WATER WASH ONLY",
+      "price": 50,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": null,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1794759284249,
+      "consumption": [],
+      "description": "",
+      "vehicleClass": "Two Wheeler"
+    },
+    {
+      "id": "5ehtnrz80tp6",
+      "sac": "",
+      "name": "WASH AND SHINE BIG CAR",
+      "price": 550,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": null,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1796799645600,
+      "consumption": [
+        {
+          "unit": "mL",
+          "productId": "11d51zxzszr1",
+          "qtyPerService": 100
+        },
+        {
+          "unit": "Piece",
+          "productId": "sr6ewn0dt5es",
+          "qtyPerService": 2
+        }
+      ],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "62rrds2n0s1c",
+      "sac": "",
+      "name": "REGULAR 3 WHEELER TEMPO",
+      "price": 300,
+      "prices": {
+        "suv": null,
+        "taxi": 300,
+        "private": 300,
+        "commercial": 300
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1796799232608,
+      "consumption": [
+        {
+          "unit": "mL",
+          "productId": "11d51zxzszr1",
+          "qtyPerService": 100
+        },
+        {
+          "unit": "mL",
+          "productId": "j6wz98x4nqxg",
+          "qtyPerService": 200
+        }
+      ],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "8pp3mti6wr0e",
+      "sac": "",
+      "name": "WATER WASH ONLY",
+      "price": 100,
+      "prices": {
+        "suv": null,
+        "taxi": 100,
+        "private": 100,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1797253701171,
+      "consumption": [],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "a5oup2ksrq6g",
+      "sac": "",
+      "name": "INTERIOR CLEANING",
+      "price": 2500,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": null,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Interior",
+      "updatedAt": 1795201748308,
+      "consumption": [],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "axjyek5y85k8",
+      "sac": "",
+      "name": "CUTTER POLISH PREMIUM SERVICE",
+      "price": 3000,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": null,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1797078645806,
+      "consumption": [],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "b9jdyzyg1txe",
+      "sac": "",
+      "name": "REGULAR FOUR WHEELER TEMPO",
+      "price": 400,
+      "prices": {
+        "suv": null,
+        "taxi": 400,
+        "private": 400,
+        "commercial": 400
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1797253742844,
+      "consumption": [
+        {
+          "unit": "mL",
+          "productId": "11d51zxzszr1",
+          "qtyPerService": 100
+        },
+        {
+          "unit": "mL",
+          "productId": "j6wz98x4nqxg",
+          "qtyPerService": 200
+        }
+      ],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "bbt54u7bnamq",
+      "sac": "",
+      "name": "FOAM WASH SMALL CAR",
+      "price": 300,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": 300,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1796799621997,
+      "consumption": [
+        {
+          "unit": "mL",
+          "productId": "bpmquxb4ca1y",
+          "qtyPerService": 200
+        },
+        {
+          "unit": "mL",
+          "productId": "11d51zxzszr1",
+          "qtyPerService": 100
+        },
+        {
+          "unit": "Piece",
+          "productId": "sr6ewn0dt5es",
+          "qtyPerService": 2
+        }
+      ],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "d2zccg4gzuke",
+      "sac": "",
+      "name": "REGULAR AUTO RICKSHAW WASH",
+      "price": 200,
+      "prices": {
+        "suv": null,
+        "taxi": 200,
+        "private": 200,
+        "commercial": 200
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1797253775409,
+      "consumption": [
+        {
+          "unit": "mL",
+          "productId": "11d51zxzszr1",
+          "qtyPerService": 100
+        },
+        {
+          "unit": "mL",
+          "productId": "j6wz98x4nqxg",
+          "qtyPerService": 200
+        }
+      ],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "drwmo2ijdwg1",
+      "sac": "",
+      "name": "ROYAL ENFIELD",
+      "price": 150,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": null,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1797253593993,
+      "consumption": [],
+      "description": "",
+      "vehicleClass": "Two Wheeler"
+    },
+    {
+      "id": "emqsu6ogagr3",
+      "sac": "",
+      "name": "OUTER AUTO RICKSHAW HALF",
+      "price": 150,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": null,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1796799345276,
+      "consumption": [
+        {
+          "unit": "mL",
+          "productId": "j6wz98x4nqxg",
+          "qtyPerService": 200
+        },
+        {
+          "unit": "mL",
+          "productId": "11d51zxzszr1",
+          "qtyPerService": 100
+        }
+      ],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "h9kyy31m544e",
+      "sac": "",
+      "name": "REGULAR WASH 5 SEATER",
+      "price": 250,
+      "prices": {
+        "suv": null,
+        "taxi": 250,
+        "private": 250,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1797326370114,
+      "consumption": [
+        {
+          "unit": "mL",
+          "productId": "11d51zxzszr1",
+          "qtyPerService": 100
+        },
+        {
+          "unit": "mL",
+          "productId": "j6wz98x4nqxg",
+          "qtyPerService": 200
+        },
+        {
+          "unit": "Piece",
+          "productId": "sr6ewn0dt5es",
+          "qtyPerService": 2
+        }
+      ],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "kt8vnwfou50l",
+      "sac": "",
+      "name": "REGULAR TWO WHEELER",
+      "price": 100,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": null,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1796800041404,
+      "consumption": [
+        {
+          "unit": "mL",
+          "productId": "11d51zxzszr1",
+          "qtyPerService": 50
+        },
+        {
+          "unit": "mL",
+          "productId": "j6wz98x4nqxg",
+          "qtyPerService": 200
+        }
+      ],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "ojqfowdfk8ko",
+      "sac": "",
+      "name": "Auto rickshaw sit and cover",
+      "price": 100,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": null,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1795077107314,
+      "consumption": [],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "p367d9ry7wi1",
+      "sac": "",
+      "name": "AUTO RICKSHAW WC",
+      "price": 120,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": null,
+        "commercial": 120
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1796799447419,
+      "consumption": [
+        {
+          "unit": "mL",
+          "productId": "j6wz98x4nqxg",
+          "qtyPerService": 200
+        }
+      ],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "qm32g7riy0mt",
+      "sac": "",
+      "name": "OUTER WASHING CAR",
+      "price": 150,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": null,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1796799464717,
+      "consumption": [
+        {
+          "unit": "mL",
+          "productId": "j6wz98x4nqxg",
+          "qtyPerService": 200
+        },
+        {
+          "unit": "mL",
+          "productId": "11d51zxzszr1",
+          "qtyPerService": 100
+        }
+      ],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "ti1zixjnbxhj",
+      "sac": "",
+      "name": "REGULAR BIG CAR",
+      "price": 300,
+      "prices": {
+        "suv": null,
+        "taxi": 250,
+        "private": 300,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1797326234173,
+      "consumption": [
+        {
+          "unit": "mL",
+          "productId": "11d51zxzszr1",
+          "qtyPerService": 100
+        },
+        {
+          "unit": "mL",
+          "productId": "j6wz98x4nqxg",
+          "qtyPerService": 200
+        },
+        {
+          "unit": "Piece",
+          "productId": "sr6ewn0dt5es",
+          "qtyPerService": 2
+        }
+      ],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "v06apihl13d2",
+      "sac": "",
+      "name": "Cover washing",
+      "price": 50,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": null,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1794750368590,
+      "consumption": [],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "vbidg89itv5s",
+      "sac": "",
+      "name": "ENGINE ROOM CLEANING",
+      "price": 150,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": null,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1795164896523,
+      "consumption": [],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "vy3r4ldx839t",
+      "sac": "",
+      "name": "DIESEL WASH PLUS REGULAR WASHING",
+      "price": 750,
+      "prices": {
+        "suv": null,
+        "taxi": 500,
+        "private": null,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1796799544389,
+      "consumption": [
+        {
+          "unit": "mL",
+          "productId": "11d51zxzszr1",
+          "qtyPerService": 100
+        },
+        {
+          "unit": "mL",
+          "productId": "j6wz98x4nqxg",
+          "qtyPerService": 200
+        },
+        {
+          "unit": "Piece",
+          "productId": "sr6ewn0dt5es",
+          "qtyPerService": 2
+        }
+      ],
+      "description": "",
+      "vehicleClass": "All"
+    },
+    {
+      "id": "yw5gpf71pn9q",
+      "sac": "",
+      "name": "WAX AND SHINE SMALL CAR",
+      "price": 450,
+      "prices": {
+        "suv": null,
+        "taxi": null,
+        "private": 450,
+        "commercial": null
+      },
+      "taxRate": 0,
+      "category": "Wash",
+      "updatedAt": 1797253649023,
+      "consumption": [
+        {
+          "unit": "mL",
+          "productId": "11d51zxzszr1",
+          "qtyPerService": 100
+        },
+        {
+          "unit": "Piece",
+          "productId": "sr6ewn0dt5es",
+          "qtyPerService": 2
+        }
+      ],
+      "description": "",
+      "vehicleClass": "All"
+    }
+  ],
+  "captured_at": "2026-12-15T09:35:28.35692+00:00",
+  "service_count": 21
+}
