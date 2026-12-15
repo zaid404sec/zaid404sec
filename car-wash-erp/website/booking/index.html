@@ -79,6 +79,13 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
 @keyframes pac-booking-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){.main-grid>.glass:hover,.side>.glass:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.hero:after,.hero h1,.hero p,.hero-note{animation:none!important}.glass,.submit,.pill,.slot{transition:none!important}.main-grid>.glass:hover,.side>.glass:hover,.submit:hover,.pill:hover,.slot:not(:disabled):hover{transform:none!important}}
+
+/* Prime Auto Care 3D booking stage: decorative only, never blocks form controls. */
+.pac-3d-stage{position:absolute;z-index:0;right:1%;top:4%;width:48%;height:92%;pointer-events:none;opacity:.88;filter:drop-shadow(0 18px 26px rgba(0,0,0,.4))}
+.pac-3d-stage canvas{display:block;width:100%;height:100%}
+.hero>*:not(.pac-3d-stage){position:relative;z-index:1}
+@media(max-width:820px){.pac-3d-stage{right:-8%;top:27%;width:100%;height:70%;opacity:.34}}
+@media(prefers-reduced-motion:reduce){.pac-3d-stage{display:none!important}}
 </style>
 </head>
 <body>
@@ -91,10 +98,11 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
   <div class="top-actions"><a class="pill" href="../">Home</a><a class="pill" href="tel:+917777970261">Call us</a></div>
 </header>
 <section class="hero">
+  <div class="pac-3d-stage" id="pac-booking-3d" aria-hidden="true"></div>
   <span class="eyebrow">Online appointment request</span>
   <h1>Book your next<br>perfect shine.</h1>
   <p>Choose your vehicle, wash service and a time that suits you. Your request is sent straight to the Prime Auto Care booking desk.</p>
-  <div class="hero-note"><span>Surat, Gujarat</span><span>08:00 AM – 07:00 PM</span><span>Quick appointment request</span></div>
+  <div class="hero-note"><span>Surat, Gujarat</span><span>08:30 AM – 07:30 PM</span><span>Quick appointment request</span></div>
 </section>
 <div class="main-grid">
   <main class="glass">
@@ -102,7 +110,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
     <form id="booking-form">
       <div class="form-grid">
         <div class="field"><label for="customer_name">Customer name *</label><input id="customer_name" name="customer_name" autocomplete="name" maxlength="80" required placeholder="Your full name"></div>
-        <div class="field"><label for="customer_phone">Mobile number *</label><input id="customer_phone" name="customer_phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" required placeholder="10-digit mobile number"></div>
+        <div class="field"><label for="customer_phone">Mobile number *</label><input id="customer_phone" name="customer_phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder="+91 77779 70261 or +971…"></div>
         <div class="field"><label for="vehicle_number">Vehicle registration *</label><input id="vehicle_number" name="vehicle_number" maxlength="20" autocapitalize="characters" required placeholder="GJ05AB1234"></div>
         <div class="field"><label for="vehicle_type">Vehicle category *</label><select id="vehicle_type" name="vehicle_type" required><option value="">Choose vehicle</option></select></div>
         <div class="field"><label for="service_type">Wash service *</label><select id="service_type" name="service_type" required><option value="">Choose service</option></select></div>
@@ -123,9 +131,10 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
     <p class="fine">Submitting this form creates a pending appointment request. It is not a confirmed booking until Prime Auto Care contacts you and confirms the date and time. No online payment or advance is collected.</p>
   </main>
   <aside class="side">
-    <section class="glass"><h3>Your booking summary</h3><div class="booking-progress" role="progressbar" aria-label="Booking details completed" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><span id="booking-progress-bar"></span></div><small class="hint" id="booking-progress-label">0 of 7 booking details completed</small><div class="side-row"><span>Vehicle</span><b id="summary-vehicle">Not selected</b></div><div class="side-row"><span>Service</span><b id="summary-service">Not selected</b></div><div class="side-row"><span>Date</span><b id="summary-date">Not selected</b></div><div class="side-row"><span>Time</span><b id="summary-time">Not selected</b></div></section>
-    <section class="glass"><h3>Prime Auto Care</h3><div class="side-row"><span>Hours</span><b id="business-hours">08:00 – 19:00</b></div><div class="side-row"><span>Location</span><b>Fulwadi, Surat</b></div><div class="side-row"><span>WhatsApp Business</span><b>+91 77779 70261</b></div><div class="side-row"><span>Email</span><b><a href="mailto:primeautoconsult@gmail.com">primeautoconsult@gmail.com</a></b></div><p style="margin-top:12px">Our team will review your request and contact you to confirm availability.</p></section>
+    <section class="glass"><h3>Your booking summary</h3><div class="booking-progress" role="progressbar" aria-label="Booking details completed" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><span id="booking-progress-bar"></span></div><small class="hint" id="booking-progress-label">0 of 7 booking details completed</small><div class="side-row"><span>Vehicle</span><b id="summary-vehicle">Not selected</b></div><div class="side-row"><span>Service</span><b id="summary-service">Not selected</b></div><div class="side-row"><span>Date</span><b id="summary-date">Not selected</b></div><div class="side-row"><span>Time</span><b id="summary-time">Not selected</b></div><div class="side-row"><span>Indicative wash price</span><b id="booking-price">Select vehicle and service</b></div></section>
+    <section class="glass"><h3>Prime Auto Care</h3><div class="side-row"><span>Hours</span><b id="business-hours">08:30 – 19:30</b></div><div class="side-row"><span>Location</span><b>Fulwadi, Surat</b></div><div class="side-row"><span>WhatsApp Business</span><b>+91 77779 70261</b></div><div class="side-row"><span>Email</span><b><a href="mailto:primeautoconsult@gmail.com">primeautoconsult@gmail.com</a></b></div><p style="margin-top:12px">Our team will review your request and contact you to confirm availability.</p></section>
     <section class="trust"><span aria-hidden="true">✓</span><span><b>Private booking details.</b><br>Your name, mobile number and vehicle registration are sent securely to the Prime Auto Care booking system.</span></section>
+    <section class="glass"><h3>Specialist care enquiries</h3><p>PPF, interior cleaning, polishing and detailing are inspected and quoted separately. They are not submitted as a wash appointment and have no fixed online price.</p><a class="pill" href="../#enquire">Request an inspection & quote ↗</a></section>
   </aside>
 </div>
 <div class="booking-success-overlay" id="booking-success" role="dialog" aria-modal="true" aria-labelledby="booking-success-title" aria-hidden="true">
@@ -220,6 +229,12 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
       $('slot-hint').textContent='Choose a time. The slot is checked again when you submit to prevent double booking.';
     }catch(error){setSlots([]);showMessage(error.message,true);$('slot-hint').textContent='Could not load availability. Please try again.'}
   }
+  function updatePriceEstimate(){
+    const output=$('booking-price');if(!output)return;
+    const category=$('vehicle_type').value,service=$('service_type').value;
+    const price=config?.price_guide?.[category]?.[service];
+    output.textContent=Number.isFinite(Number(price))&&price!==null?'₹'+Number(price).toLocaleString('en-IN'):'Rate confirmed by our team';
+  }
   function updateSummary(){
     $('summary-vehicle').textContent=$('vehicle_type').value||'Not selected';
     $('summary-service').textContent=$('service_type').value||'Not selected';
@@ -233,7 +248,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
       $('vehicle_type').innerHTML='<option value="">Choose vehicle</option>'+config.vehicle_types.map(x=>'<option value="'+x+'">'+x+'</option>').join('');
       $('service_type').innerHTML='<option value="">Choose service</option>'+config.services.map(x=>'<option value="'+x.name+'">'+x.name+'</option>').join('');
       const today=localDate();$('booking_date').min=today;$('booking_date').max=shiftDate(today,Number(config.settings.horizon_days||14));$('booking_date').value=today;
-      $('business-hours').textContent=config.settings.opening_time+' – '+config.settings.closing_time;
+      $('business-hours').textContent=config.settings.opening_time+' – '+config.settings.closing_time;updatePriceEstimate();
       document.title='Book a Wash | '+(config.business_name||'Prime Auto Care');
       const query=new URLSearchParams(window.location.search),requestedVehicle=query.get('vehicle'),requestedService=query.get('service');
       if(requestedVehicle&&config.vehicle_types.includes(requestedVehicle))$('vehicle_type').value=requestedVehicle;
@@ -243,8 +258,8 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
   }
   $('vehicle_number').addEventListener('input',event=>{const input=event.target,start=input.selectionStart,end=input.selectionEnd;input.value=String(input.value||'').toUpperCase();try{input.setSelectionRange(start,end)}catch{}updateSummary()});
   ['customer_name','customer_phone'].forEach(id=>$(id).addEventListener('input',updateSummary));
-  $('vehicle_type').addEventListener('change',updateSummary);
-  $('service_type').addEventListener('change',()=>{updateSummary();void refreshSlots()});
+  $('vehicle_type').addEventListener('change',()=>{updateSummary();updatePriceEstimate()});
+  $('service_type').addEventListener('change',()=>{updateSummary();updatePriceEstimate();void refreshSlots()});
   $('booking_date').addEventListener('change',()=>{updateSummary();void refreshSlots()});
   form.addEventListener('submit',async event=>{
     event.preventDefault();if(!config||formSubmitting)return;
@@ -274,5 +289,6 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
   void init();
 })();
 </script>
+<script type="module" src="../pac-3d-scene.js"></script>
 </body>
 </html>
