@@ -46,4 +46,7 @@ android {
 }
 const output=process.env.GITHUB_OUTPUT;
 if(output)await appendFile(output,'variant='+variant+'\n','utf8');
+if(variant==='release'&&process.env.GITHUB_ENV){
+  await appendFile(process.env.GITHUB_ENV,'PAC_ANDROID_KEYSTORE_PATH='+process.env.PAC_ANDROID_KEYSTORE_PATH+'\\n','utf8');
+}
 console.log('Android build variant: '+variant);
