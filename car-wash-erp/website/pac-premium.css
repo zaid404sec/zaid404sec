@@ -1,0 +1,13 @@
+/* Prime Auto Care — cinematic depth and accessible 3D-inspired surfaces */
+.hero{perspective:1200px;isolation:isolate}
+.hero-copy{transform:translateZ(18px);text-shadow:0 8px 28px rgba(0,0,0,.18)}
+.hero:before{filter:saturate(1.04) contrast(1.06)}
+.service,.visit-card,.google-review-card,.quick-wash-panel,.enquiry-card{transform-style:preserve-3d;backface-visibility:hidden;box-shadow:0 20px 48px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.045)}
+.service{position:relative;overflow:hidden}
+.service:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(140deg,rgba(255,255,255,.075),transparent 48%,rgba(216,180,103,.055));transform:translateZ(1px)}
+.service:hover,.visit-card:hover,.google-review-card:hover{transform:perspective(1000px) rotateX(2deg) rotateY(-2deg) translateY(-5px);border-color:rgba(216,180,103,.48);box-shadow:0 28px 58px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.08)}
+.quick-wash-panel{background:linear-gradient(130deg,rgba(255,255,255,.075),rgba(216,180,103,.075));box-shadow:0 26px 62px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.1)}
+.btn-gold{box-shadow:0 14px 32px rgba(216,180,103,.22),inset 0 1px rgba(255,255,255,.35)}
+.visit-card,.enquiry-card,.google-review-feed{backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%)}
+@media(max-width:620px){.hero-copy{transform:none}.service:hover,.visit-card:hover,.google-review-card:hover{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.hero-copy,.service,.visit-card,.google-review-card,.quick-wash-panel{transition:none!important;transform:none!important}}
