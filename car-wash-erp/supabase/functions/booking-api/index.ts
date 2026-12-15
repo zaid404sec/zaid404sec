@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
+import { parsePhoneNumberFromString } from 'npm:libphonenumber-js@1.13.18';
 
 const allowedOrigins = new Set([
   'https://zaid404sec.github.io',
@@ -16,7 +17,10 @@ const services = [
   { name: 'Regular Wash', duration_minutes: 30 },
   { name: 'Foam Wash', duration_minutes: 30 },
   { name: 'Wax & Shine', duration_minutes: 60 },
-  { name: 'Outside Wash', duration_minutes: 30 }
+  { name: 'Outside Wash', duration_minutes: 30 },
+  { name: 'Interior Cleaning', duration_minutes: 60, quote_required: true },
+  { name: 'Engine Cleaning', duration_minutes: 45, quote_required: true },
+  { name: 'Car Polishing', duration_minutes: 90, quote_required: true }
 ];
 const vehicleTypes = [
   'Private Car',
@@ -87,9 +91,16 @@ function durationFor(service: string) {
   return found.duration_minutes;
 }
 function normalizePhone(value: unknown) {
-  const digits = String(value || '').replace(/\D/g, '');
-  if (digits.length < 10 || digits.length > 13) throw new Error('Enter a valid mobile number with country code if needed.');
-  return digits.length === 10 ? '91' + digits : digits;
+  const raw = String(value || '').trim();
+  const digits = raw.replace(/\D/g, '');
+  let parsed;
+  if (raw.startsWith('+')) parsed = parsePhoneNumberFromString(raw);
+  else if (digits.startsWith('00')) parsed = parsePhoneNumberFromString('+' + digits.slice(2));
+  else if (digits.length === 10) parsed = parsePhoneNumberFromString(digits, 'IN');
+  else if (digits.length >= 11 && digits.length <= 15) parsed = parsePhoneNumberFromString('+' + digits);
+  else parsed = parsePhoneNumberFromString(raw, 'IN');
+  if (!parsed || !parsed.isValid()) throw new Error('Enter a valid international mobile number with its country code (for example +91 or +971).');
+  return parsed.number;
 }
 function validateVehicle(value: unknown) {
   const vehicle = String(value || '').trim().toUpperCase().replace(/\s+/g, ' ');
@@ -229,6 +240,10 @@ async function createBooking(admin: any, settings: any, input: any, source: 'pub
   const bookingCode = 'PAC-' + bookingDate.replace(/-/g, '') + '-' +
     Array.from(crypto.getRandomValues(new Uint8Array(3))).map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
   const phoneHash = await hashPhone(phone);
+  // Match both the new E.164 hash and legacy digit-only hashes so a repeat
+  // submission cannot bypass the old idempotency guard after normalization.
+  const legacyPhoneDigits = phone.replace(/\D/g, '');
+  const legacyPhoneHash = await hashPhone(legacyPhoneDigits);
   if (source === 'public') {
     // Idempotency guard for a customer who taps Submit again because the
     // pending receipt was not noticed. Reuse the existing pending request.
@@ -236,7 +251,7 @@ async function createBooking(admin: any, settings: any, input: any, source: 'pub
     const { data: recent, error: recentError } = await admin.from('pac_bookings')
       .select('*')
       .eq('workspace_id', settings.workspace_id)
-      .eq('customer_phone_hash', phoneHash)
+      .in('customer_phone_hash', [...new Set([phoneHash, legacyPhoneHash])])
       .eq('vehicle_number', vehicle)
       .eq('service_type', service)
       .eq('booking_date', bookingDate)
