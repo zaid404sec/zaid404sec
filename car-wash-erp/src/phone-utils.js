@@ -17,6 +17,9 @@ export function normalizePhoneToE164(value, defaultCountry = 'IN') {
     parsed = parsePhoneNumberFromString(raw);
   } else if (digits.startsWith('00')) {
     parsed = parsePhoneNumberFromString('+' + digits.slice(2));
+  } else if (digits.length === 11 && digits.startsWith('0') && defaultCountry === 'IN') {
+    // Legacy Indian trunk-prefix input: 0 + ten-digit national number.
+    parsed = parsePhoneNumberFromString(digits.slice(1), defaultCountry);
   } else if (digits.length === 10) {
     parsed = parsePhoneNumberFromString(digits, defaultCountry);
   } else if (digits.length >= 11 && digits.length <= 15) {
