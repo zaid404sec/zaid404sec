@@ -6,9 +6,9 @@ const packageJson = JSON.parse(await (await import('node:fs/promises')).readFile
 const capacitorConfig = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
 const appId = String(capacitorConfig.appId || '');
 const expectedVersion = String(packageJson.version || '');
-const apkPath = path.resolve('android/app/build/outputs/apk/debug/app-debug.apk');
+const apkPath = path.resolve(process.env.APK_PATH || 'android/app/build/outputs/apk/debug/app-debug.apk');
 
-if (!existsSync(apkPath)) throw new Error('The debug APK was not produced at ' + apkPath);
+if (!existsSync(apkPath)) throw new Error('The APK was not produced at ' + apkPath);
 
 const sdkRoot = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || '';
 const candidates = [];
