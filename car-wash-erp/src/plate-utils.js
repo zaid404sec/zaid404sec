@@ -6,17 +6,17 @@ export function classifyPlateCandidate(value) {
   const plate = normalizePlate(value);
   if (/^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{1,4}$/.test(plate) ||
       /^[0-9]{2}BH[0-9]{4}[A-Z]{0,2}$/.test(plate)) {
-    return { plate, jurisdiction: 'India', confidence: 0.91, format: 'Indian registration pattern' };
+    return { plate, jurisdiction: 'India', patternScore: 0.91, format: 'Indian registration pattern' };
   }
   // UAE/Dubai plates commonly combine a one-to-three letter category/code
   // with a numeric plate. Other emirates and plate categories vary.
   if (/^(?:[A-Z]{1,3}[0-9]{1,5}|[0-9]{1,5}[A-Z]{1,3})$/.test(plate)) {
-    return { plate, jurisdiction: 'UAE / Dubai possible', confidence: 0.72, format: 'UAE-style alphanumeric candidate' };
+    return { plate, jurisdiction: 'UAE / Dubai possible', patternScore: 0.72, format: 'UAE-style alphanumeric candidate' };
   }
   if (/^[A-Z0-9]{5,10}$/.test(plate) && /[A-Z]/.test(plate) && /[0-9]/.test(plate)) {
-    return { plate, jurisdiction: 'Other / unclassified', confidence: 0.42, format: 'Generic alphanumeric candidate' };
+    return { plate, jurisdiction: 'Other / unclassified', patternScore: 0.42, format: 'Generic alphanumeric candidate' };
   }
-  return { plate, jurisdiction: 'Unclassified', confidence: 0, format: 'Manual review required' };
+  return { plate, jurisdiction: 'Unclassified', patternScore: 0, format: 'Manual review required' };
 }
 
 export function extractRegistrationCandidates(text) {
@@ -24,7 +24,7 @@ export function extractRegistrationCandidates(text) {
   const candidates = new Set();
   const addCandidate = value => {
     const plate = normalizePlate(value);
-    if (classifyPlateCandidate(plate).confidence > 0) candidates.add(plate);
+    if (classifyPlateCandidate(plate).patternScore > 0) candidates.add(plate);
   };
 
   const lines = source.split(/[\r\n]+/).map(line => line.trim()).filter(Boolean);
