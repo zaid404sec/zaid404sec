@@ -86,6 +86,7 @@ const app = await read('index.html');
 const bookingApi = await read('supabase/functions/booking-api/index.ts');
 const publicSite = await read('website/index.html');
 const bookingSite = await read('website/booking/index.html');
+const vehicle3d = await read('website/vehicle-3d.js');
 assert.match(app, /phone-utils\.bundle\.js/, 'Android and Windows app must load the bundled E.164 phone helper');
 assert.match(app, /loyalty\.bundle\.js/, 'Android and Windows app must load the paid-wash loyalty engine');
 assert.match(app, /line-quote-rate-wrap/, 'Billing must expose the approved quote input for quote-only services');
