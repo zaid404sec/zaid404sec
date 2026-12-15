@@ -13,11 +13,11 @@ const phoneUtils = await import('../src/phone-utils.js');
 const plateUtils = await import('../src/plate-utils.js');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.20.13') throw new Error('The package version must be 2.20.13.');
+if (packageJson.version !== '2.20.14') throw new Error('The package version must be 2.20.14.');
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v52') {
-  throw new Error('The 2.20.13 APK must use new side-by-side application ID v52 so v48 and older remain installed.');
+  throw new Error('The 2.20.14 APK must retain the side-by-side application ID v52 so v48 and older remain installed.');
 }
-console.log('PASS: Android 2.20.13 uses v52 side-by-side; v48 and older remain installed until data continuity is verified.');
+console.log('PASS: Android 2.20.14 retains v52 side-by-side; v48 and older remain installed until data continuity is verified.');
 if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
 if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('Individual staff statements must calculate salary using the rate effective in each month.');
 if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||!nativeLinksSource.includes('FileSharer.share(')||!nativeLinksSource.includes("fallback:'android-share-sheet'")||!nativeLinksSource.includes("if(String(result.destination||'')!==digits)")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp actions must use direct customer routing and a caption-preserving Android share-sheet fallback.');
