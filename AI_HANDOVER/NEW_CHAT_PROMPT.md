@@ -4,6 +4,8 @@ You are continuing work on my existing **Prime Auto Care / WashDesk** app. This 
 
 ## Read these first
 
+- Latest update candidate (if branch exists): `car-wash-erp/docs/AI-HANDOVER-2.21.0.md`, `Prime-Auto-Care-2.21.0-RELEASE-STATUS.md`, and `Prime-Auto-Care-2.21.0-OWNER-TEST-CHECKLIST.md`.
+- Keep production baseline 2.20.13 distinct from unmerged candidate 2.21.0 until CI, signing, preview and device acceptance are verified.
 - Repository: https://github.com/zaid404sec/zaid404sec
 - Application source: https://github.com/zaid404sec/zaid404sec/tree/main/car-wash-erp
 - Project handover: https://github.com/zaid404sec/zaid404sec/tree/main/AI_HANDOVER
