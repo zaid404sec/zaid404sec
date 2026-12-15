@@ -29,6 +29,14 @@ PPF, interior, polishing and detailing remain enquiry/inspection/quote-only wher
 
 Loyalty: 4 fully paid eligible wash invoices earn 1 free wash. Customer ID and normalized registration must both match. Taxi/commercial/fleet/transport, partial payments, cancellations, refunds, complimentary invoices and non-wash services do not earn progress.
 
+## Current preview deployment
+The 2.22.0 website preview was uploaded directly to the existing Vercel project from the feature branch after its Git-based deployment request failed because the project is not currently connected to the GitHub repository.
+- Preview: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/
+- Booking: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/booking/
+- Vercel project ID: `prj_TDEAylEd55OPJKN7oXgI7IoEFNAP`.
+- This was a preview deployment. Existing production aliases were not changed.
+- If automatic deployments are desired later, link the project to the GitHub repository in Vercel project settings or create a separate Git-linked project; do not delete the existing domain/project or change production aliases during that step.
+
 ## Connected services and production safety
 - Existing Vercel project: `prime-auto-care`; production domain `https://prime-auto-care-sigma.vercel.app`.
 - Existing Supabase project: `jkjudmkqaebrgllemris`.
@@ -47,6 +55,7 @@ Loyalty: 4 fully paid eligible wash invoices earn 1 free wash. Customer ID and n
 7. No WhatsApp or AI provider automation should be represented as unlimited/free. Use official, consent-based channels only.
 
 ## Validation sequence
+0. Current implementation branch tip: `facacf79c5b3b3bc85c58c417e7be39b1e5088bd` when this handover was authored. Check the branch/PR head before using an archive.
 1. Confirm GitHub Actions success on the exact 2.22.0 commit.
 2. Inspect artifacts and SHA256 checksums; check APK build variant and signing identity.
 3. Deploy the exact commit to a Vercel preview and load both `/` and `/booking/` on desktop and phone.

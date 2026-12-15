@@ -15,6 +15,12 @@ Private 7-seater/SUV: Regular 300; Foam 400; Wax & Shine 500; Outside 200.
 Taxi/commercial 5- and 7-seater: Regular 250 only.
 Other unpriced detailing remains inspection/enquiry/quote-only.
 
+PREVIEW URLS
+- Public: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/
+- Booking: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/booking/
+- Both are preview URLs. Production alias remains unchanged.
+- Current Vercel project is not linked to the GitHub repository; preview was deployed by direct file upload.
+
 PRODUCTION DATA SAFETY
 Existing Supabase project and customer/workspace data are protected. No production table, invoice, payment, booking, workspace, role, notification or sync record was reset or rewritten. No production migration was applied.
 
