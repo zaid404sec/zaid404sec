@@ -1,6 +1,6 @@
 const normalizePlateKey = value => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-const excludedService = /\\b(?:interior cleaning|engine cleaning|car polishing|paint correction|ppf|film installation)\\b/i;
-const washServiceName = /\\bwash\\b|\\bwax\\s*(?:&|and)\\s*shine\\b/i;
+const excludedService = /\b(?:interior cleaning|engine cleaning|car polishing|paint correction|ppf|film installation)\b/i;
+const washServiceName = /\bwash\b|\bwax\s*(?:&|and)\s*shine\b/i;
 
 /**
  * Only car-wash service lines qualify. Products, interior/engine cleaning,
@@ -82,7 +82,7 @@ export function countLoyaltyVisits({
 export function isEligiblePrivateVehicle(vehicle, customerSegment) {
   const type = String(vehicle?.type || vehicle?.vehicleType || '').toLowerCase();
   return !!vehicle &&
-    /private|\\bsuv\\b/.test(type) &&
+    /private|\bsuv\b/.test(type) &&
     !/taxi|commercial|fleet/.test(type) &&
     vehicle.freeServiceEnabled !== false &&
     customerSegment?.private === true &&
