@@ -2709,7 +2709,7 @@ async function loadBookingCenter(force=false){
     });
     const docDefinition={
       info:{title:'Prime Auto Care Invoice '+i.number,author:'Prime Auto Care',subject:'Gold and black car wash service invoice'},
-      pageSize:'A4',pageMargins:[28,27,28,34],
+      pageSize:'A4',pageMargins:[22,17,22,27],
       defaultStyle:{font:'Roboto',fontSize:9,color:'#241f16',lineHeight:1.15},
       styles:{
         brandTitle:{fontSize:21,bold:true,color:'#11100c',characterSpacing:1.1},
@@ -2722,7 +2722,7 @@ async function loadBookingCenter(force=false){
         metaValue:{fontSize:8,bold:true,color:'#17130b'},
         statusBand:{fontSize:8,bold:true,color:'#f0d99e',characterSpacing:.5},
         sectionTitle:{fontSize:8,bold:true,color:'#8a6528',characterSpacing:1},
-        sectionTitleDark:{fontSize:8,bold:true,color:invoiceTheme.lightText,characterSpacing:.8,margin:[7,6,7,6]},
+        sectionTitleDark:{fontSize:8,bold:true,color:'#ffffff',characterSpacing:.8,margin:[5,4,5,4]},
         partyName:{fontSize:12,bold:true,color:'#17130b',margin:[0,2,0,3]},
         partyText:{fontSize:8,color:'#40382a',lineHeight:1.3},
         vehicleNumber:{fontSize:15,bold:true,color:'#18130b',characterSpacing:.7,margin:[0,2,0,4]},
@@ -2739,8 +2739,8 @@ async function loadBookingCenter(force=false){
         balanceLabel:{fontSize:8,bold:true,color:'#6b4b1b',margin:[6,3,5,3]},
         balanceValue:{fontSize:9,bold:true,color:'#17130b',margin:[6,3,5,3]},
         statusValue:{fontSize:7,bold:true,color:balance>0?'#9a352a':'#236a4f',margin:[3,3,3,3]},
-        footerLabel:{fontSize:8,bold:true,color:invoiceTheme.lightText,characterSpacing:.7},
-        footerText:{fontSize:7.5,color:'#5d513a',lineHeight:1.3},
+        footerLabel:{fontSize:8,bold:true,color:'#ffffff',characterSpacing:.7},
+        footerText:{fontSize:7,color:'#493d28',lineHeight:1.2},
         signatureName:{fontSize:9,bold:true,color:'#241b0d'},
         signatureCaption:{fontSize:7,color:'#766745'},
         bottomLine:{fontSize:6.5,bold:true,color:'#86652e',characterSpacing:.9}
@@ -2758,14 +2758,14 @@ async function loadBookingCenter(force=false){
       content:[
         {
           table:{widths:[70,'*',120],body:[[
-            logoData?{image:logoData,fit:[50,50],alignment:'center',margin:[3,0,3,0],border:[false,false,false,false]}:{text:'PRIME\nAUTO CARE',bold:true,fontSize:10,alignment:'center',color:invoiceTheme.dark},
+            logoData?{image:logoData,fit:[42,42],alignment:'center',margin:[3,0,3,0],border:[false,false,false,false]}:{text:'PRIME\nAUTO CARE',bold:true,fontSize:10,alignment:'center',color:invoiceTheme.dark},
             {stack:[
               {text:'PRIME AUTO CARE',style:'brandTitle',alignment:'center'},
               {text:'GOLD & BLACK CAR SERVICES',style:'brandSubtitle',alignment:'center',margin:[0,2,0,0]},
               {text:'A PREMIUM AUTOMOTIVE STUDIO',style:'brandTagline',alignment:'center',margin:[0,3,0,4]},
               {text:brandDetails,style:'brandDetails',alignment:'center'}
-            ],margin:[2,5,2,5],border:[false,false,false,false]},
-            {stack:[carPhotoData?{image:carPhotoData,fit:[100,54],alignment:'center',margin:[0,0,0,2]}:{svg:carSvg,width:112,alignment:'center'},{text:'CARE  ·  DETAIL  ·  DRIVE',style:'carCaption',alignment:'center',margin:[0,0,0,0]}],border:[false,false,false,false],margin:[0,7,0,0]}
+            ],margin:[1,2,1,2],border:[false,false,false,false]},
+            {stack:[carPhotoData?{image:carPhotoData,fit:[92,42],alignment:'center',margin:[0,0,0,2]}:{svg:carSvg,width:112,alignment:'center'},{text:'CARE  ·  DETAIL  ·  DRIVE',style:'carCaption',alignment:'center',margin:[0,0,0,0]}],border:[false,false,false,false],margin:[0,3,0,0]}
           ]]},
           layout:{
             fillColor:()=> invoiceTheme.header,
@@ -2774,7 +2774,7 @@ async function loadBookingCenter(force=false){
           }
         },
         {
-          margin:[0,10,0,6],
+          margin:[0,6,0,3],
           table:{widths:['*','auto'],body:[[
             {text:registered?'TAX INVOICE / SERVICE BILL':'INVOICE / SERVICE BILL',style:'invoiceTitle',margin:[6,8,3,8],border:[false,false,false,false]},
             {stack:[
@@ -2786,7 +2786,7 @@ async function loadBookingCenter(force=false){
           layout:{fillColor:()=> invoiceTheme.paper,hLineWidth:()=>.6,vLineWidth:()=>0,hLineColor:()=> '#bd9650',paddingLeft:()=>5,paddingRight:()=>5,paddingTop:()=>2,paddingBottom:()=>2}
         },
         {
-          margin:[0,0,0,9],
+          margin:[0,0,0,5],
           table:{widths:['*'],body:[[{text:status+'     |     Thank you for choosing Prime Auto Care',style:'statusBand',alignment:'center',margin:[6,6,6,6],border:[false,false,false,false]}]]},
           layout:{fillColor:()=> invoiceTheme.dark,hLineWidth:()=>0,vLineWidth:()=>0,paddingLeft:()=>3,paddingRight:()=>3,paddingTop:()=>0,paddingBottom:()=>0}
         },
@@ -2799,7 +2799,7 @@ async function loadBookingCenter(force=false){
               {text:safeText(i.customerAddress||customer?.address||'Address not provided'),style:'partyText'},
               {text:[i.customerCity||customer?.city,i.customerState||customer?.state].filter(Boolean).join(', '),style:'partyText'},
               {text:'Mobile: '+safeText(customer?.phone)+(i.customerGstin?'  |  GSTIN: '+i.customerGstin:''),style:'partyText'}
-            ],fillColor:invoiceTheme.card,margin:[9,8,9,8],border:[true,true,true,true]},
+            ],fillColor:invoiceTheme.card,margin:[7,5,7,5],border:[true,true,true,true]},
             {stack:[
               {text:'VEHICLE & SERVICE',style:'sectionTitle'},
               {text:safeText(i.vehicleNumber||'WALK-IN'),style:'vehicleNumber'},
@@ -2825,20 +2825,20 @@ async function loadBookingCenter(force=false){
           layout:{
             fillColor:(row)=>row===0?invoiceTheme.dark:(row%2?'#fffdf7':'#fbf5e6'),
             hLineColor:()=> invoiceTheme.line,vLineColor:()=> invoiceTheme.line,hLineWidth:()=>.55,vLineWidth:()=>.55,
-            paddingLeft:()=>6,paddingRight:()=>6,paddingTop:(row)=>row===0?7:8,paddingBottom:(row)=>row===0?7:8
+            paddingLeft:()=>6,paddingRight:()=>6,paddingTop:(row)=>row===0?6:5,paddingBottom:(row)=>row===0?6:5
           }
         },
         {
-          margin:[0,11,0,0],
+          margin:[0,6,0,0],
           table:{widths:['*','*'],body:[[
             {
               stack:[
                 {text:'PAYMENT DETAILS',style:'sectionTitleDark',fillColor:invoiceTheme.dark,margin:[6,8,6,8]},
-                {text:'Payment method: '+invoicePaymentModeLabel(i),style:'partyText',margin:[3,5,3,4]},
-                ...payments.map(p=>({columns:[{text:(p.mode||'Other')+(p.date?'  ·  '+p.date:''),style:'smallLabel',width:'*'},{text:formatAmount(p.amount),style:'smallValue',alignment:'right',width:'auto'}],margin:[3,2,3,2]})),
-                {columns:[{text:'TOTAL RECEIVED',style:'smallLabelBold',width:'*'},{text:formatAmount(totalPaid),style:'smallValueBold',alignment:'right',width:'auto'}],margin:[3,5,3,3]},
+                {text:'Payment method: '+invoicePaymentModeLabel(i),style:'partyText',margin:[2,3,2,2]},
+                ...payments.map(p=>({columns:[{text:(p.mode||'Other')+(p.date?'  ·  '+p.date:''),style:'smallLabel',width:'*'},{text:formatAmount(p.amount),style:'smallValue',alignment:'right',width:'auto'}],margin:[2,1,2,1]})),
+                {columns:[{text:'TOTAL RECEIVED',style:'smallLabelBold',width:'*'},{text:formatAmount(totalPaid),style:'smallValueBold',alignment:'right',width:'auto'}],margin:[2,3,2,2]},
                 {text:status,style:'statusValue',margin:[3,5,3,3]},
-                {text:i.complimentary?'Complimentary service approved. No payment is due.':balance>0?'Payment is pending. Please clear the balance at your convenience.':'No balance is outstanding. Thank you.',style:'itemMeta',margin:[3,3,3,4]}
+                {text:i.complimentary?'Complimentary service approved. No payment is due.':balance>0?'Payment is pending. Please clear the balance at your convenience.':'No balance is outstanding. Thank you.',style:'itemMeta',margin:[2,2,2,2]}
               ],
               fillColor:invoiceTheme.alt,margin:[9,8,9,8],border:[true,true,true,true]
             },
@@ -2854,20 +2854,20 @@ async function loadBookingCenter(force=false){
           layout:{hLineWidth:()=>0,vLineWidth:()=>8,vLineColor:()=> '#ffffff',paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0}
         },
         {
-          margin:[0,11,0,0],
+          margin:[0,6,0,0],
           table:{widths:['*','*'],body:[[
             {
               stack:[
-                {text:'TERMS & CONDITIONS',style:'footerLabel',fillColor:invoiceTheme.dark,margin:[7,7,7,7]},
-                {text:i.loyaltyFreeService?'COMPLIMENTARY 5TH VISIT · Free service under the 4+1 vehicle loyalty offer.':Number(i.loyaltyVisitNumber)===4?'4+1 LOYALTY · Your next service for this vehicle is complimentary.':safeText(i.notes||'Please retain this invoice for your records.'),style:'footerText',margin:[7,7,7,3]},
-                {text:safeText(b.terms||'Thank you for choosing Prime Auto Care. Drive safe!'),style:'footerText',margin:[7,2,7,7]}
+                {text:'TERMS & CONDITIONS',style:'footerLabel',fillColor:invoiceTheme.dark,margin:[5,4,5,4]},
+                {text:i.loyaltyFreeService?'COMPLIMENTARY 5TH VISIT · Free service under the 4+1 vehicle loyalty offer.':Number(i.loyaltyVisitNumber)===4?'4+1 LOYALTY · Your next service for this vehicle is complimentary.':safeText(i.notes||'Please retain this invoice for your records.'),style:'footerText',margin:[5,4,5,2]},
+                {text:safeText(b.terms||'Thank you for choosing Prime Auto Care. Drive safe!'),style:'footerText',margin:[5,2,5,4]}
               ],
               fillColor:'#fffdf7',border:[true,true,true,true]
             },
             {
               stack:[
                 {text:'AUTHORISED SIGNATURE',style:'footerLabel',fillColor:invoiceTheme.dark,margin:[7,7,7,7]},
-                {text:' ',margin:[0,13,0,8],decoration:'underline',decorationColor:'#b89a60'},
+                {text:' ',margin:[0,8,0,5],decoration:'underline',decorationColor:'#b89a60'},
                 {text:'For PRIME AUTO CARE',style:'signatureName',alignment:'center',margin:[0,0,0,3]},
                 {text:'Authorised Signatory',style:'signatureCaption',alignment:'center'},
                 {text:'PRIME  ·  AUTO  ·  CARE',fontSize:6,bold:true,color:'#8a6628',alignment:'center',margin:[0,6,0,4]}
@@ -2884,8 +2884,8 @@ async function loadBookingCenter(force=false){
             {text:'Share your honest experience. Your feedback is optional and every opinion is welcome.',fontSize:7.5,color:'#5d513a',lineHeight:1.2},
             {text:[{text:'Direct review link: '},{text:reviewLink,link:reviewLink,color:'#8a6628',decoration:'underline'}],fontSize:6.5,margin:[0,5,0,0]}
           ],width:'*',alignment:'left'}
-        ],columnGap:10,margin:[0,9,0,0]},
-        {text:'PRIME AUTO CARE  ·  GOLD & BLACK CAR SERVICES  ·  THANK YOU FOR YOUR TRUST',alignment:'center',style:'bottomLine',margin:[0,10,0,0]}
+        ],columnGap:10,margin:[0,6,0,0]},
+        {text:'PRIME AUTO CARE  ·  GOLD & BLACK CAR SERVICES  ·  THANK YOU FOR YOUR TRUST',alignment:'center',style:'bottomLine',margin:[0,4,0,0]}
       ]
     };
     return await new Promise((resolve,reject)=>{
