@@ -162,7 +162,7 @@ console.log('PASS: CRM pipeline, mobile payroll cards and period-separated advan
 if (!html.includes('function crmOfflineDraft(') || !html.includes('function shareCustomerOutstanding(') || !html.includes('data-customer-outstanding') || !html.includes('Total pending amount: ')) throw new Error('Offline CRM message drafts or customer outstanding WhatsApp statement are missing.');
 console.log('PASS: CRM works without a paid AI key and customers can receive a simple bill-wise outstanding summary draft');
 const desktopConfig = await readFile(new URL('../electron-builder.yml', import.meta.url), 'utf8');
-if (!desktopConfig.includes('bookings.bundle.js') || !desktopConfig.includes('vehicle-scanner.bundle.js') || !desktopConfig.includes('phone-utils.bundle.js')) throw new Error('Windows package is missing booking or vehicle scanner runtime bundles.');
+if (!desktopConfig.includes('bookings.bundle.js') || !desktopConfig.includes('vehicle-scanner.bundle.js') || !desktopConfig.includes('phone-utils.bundle.js') || !desktopConfig.includes('loyalty.bundle.js')) throw new Error('Windows package is missing booking or vehicle scanner runtime bundles.');
 console.log('PASS: Windows installer includes booking and vehicle scanner runtime bundles');
 
 if(!html.includes('.staff-payroll-mobile{display:none')||!html.includes('.staff-payroll-desktop{display:none!important}')||!html.includes('.staff-payroll-mobile{display:grid}'))throw new Error('Mobile payroll must hide the wide table and display readable staff cards.');
@@ -900,7 +900,7 @@ if (inlineStart < 0 || inlineEnd < 0) throw new Error('No inline application scr
 const inlineSource = html.slice(inlineStart + '<script>'.length, inlineEnd);
 await transform(inlineSource, { loader: 'js', target: 'es2020', logLevel: 'silent' });
 console.log('PASS: inline application JavaScript syntax');
-for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','google-reviews.bundle.js','bookings.bundle.js','vehicle-scanner.bundle.js','phone-utils.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
+for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','google-reviews.bundle.js','bookings.bundle.js','vehicle-scanner.bundle.js','phone-utils.bundle.js','loyalty.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
   const path = new URL('../' + asset, import.meta.url);
   if (!existsSync(path) || statSync(path).size < 500) throw new Error('Missing or empty bundled asset: ' + asset);
   console.log('PASS: bundled asset ' + asset);
@@ -909,7 +909,7 @@ const vehicleScannerSource = await readFile(new URL('../src/vehicle-scanner.js',
 for (const token of ['Camera.takePhoto','CameraDirection.Rear','TextRecognition.processImage','Script.Latin','extractRegistrationCandidates','Capacitor.isNativePlatform']) {
   if (!vehicleScannerSource.includes(token)) throw new Error('On-device vehicle recognition is missing: '+token);
 }
-if (!html.includes('vehicle-scanner.bundle.js') || !html.includes('phone-utils.bundle.js') || !html.includes('data-action="scan-vehicle-number"') || !html.includes('function scanVehicleNumber')) {
+if (!html.includes('vehicle-scanner.bundle.js') || !html.includes('phone-utils.bundle.js') || !html.includes('loyalty.bundle.js') || !html.includes('data-action="scan-vehicle-number"') || !html.includes('function scanVehicleNumber')) {
   throw new Error('The plate scanner is not wired into the existing vehicle registration forms.');
 }
 const plateTests=plateUtils.extractRegistrationCandidates('Vehicle GJ 05 AB 1234 and GJ05CD5678; Bharat 22 BH 1234 XX');
@@ -1784,7 +1784,7 @@ const googleReviewAdminMigration = await readFile(new URL('../supabase/migration
 const googleReviewDeploy = await readFile(new URL('../../.github/workflows/deploy-communications.yml', import.meta.url), 'utf8');
 const googleReviewCron = await readFile(new URL('../google-reviews-cron-setup.sql', import.meta.url), 'utf8');
 const prepareAssets = await readFile(new URL('../scripts/prepare-assets.mjs', import.meta.url), 'utf8');
-if (!prepareAssets.includes("src', 'google-reviews.js") || !prepareAssets.includes('google-reviews.bundle.js') || !prepareAssets.includes("src', 'phone-utils.js") || !prepareAssets.includes('phone-utils.bundle.js')) throw new Error('Google Reviews browser source is not bundled.');
+if (!prepareAssets.includes("src', 'google-reviews.js") || !prepareAssets.includes('google-reviews.bundle.js') || !prepareAssets.includes("src', 'phone-utils.js") || !prepareAssets.includes('phone-utils.bundle.js') || !prepareAssets.includes("src', 'loyalty.js") || !prepareAssets.includes('loyalty.bundle.js')) throw new Error('Google Reviews browser source is not bundled.');
 if (!googleReviewClient.includes("functions/v1/google-review-api") || !googleReviewClient.includes('getApiContext') ||
     googleReviewClient.includes('GOOGLE_OAUTH_CLIENT_SECRET') || googleReviewClient.includes('GEMINI_API_KEY') ||
     googleReviewClient.includes('GOOGLE_TOKEN_ENCRYPTION_KEY')) {
