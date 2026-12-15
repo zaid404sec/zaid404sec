@@ -248,7 +248,7 @@ jobs:
             sleep $((attempt * 15))
           done
           test -f "$apk" || { echo "APK was not produced at $apk"; exit 1; }
-          echo "apk_path=$apk" >> "$GITHUB_OUTPUT"
+          echo "apk_path=android/$apk" >> "$GITHUB_OUTPUT"
           echo "artifact_path=car-wash-erp/android/$apk" >> "$GITHUB_OUTPUT"
       - name: Verify compiled APK package, version and WhatsApp plugin
         working-directory: car-wash-erp
