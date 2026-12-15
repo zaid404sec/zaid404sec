@@ -1,0 +1,54 @@
+PRIME AUTO CARE / WASHDESK 2.21.0 — SETUP AND RELEASE STATUS
+
+WHAT IS NEW
+- Updated the existing WashDesk app source; it is not a replacement app or new workspace.
+- Premium black/gold public website with a custom procedural 3D car hero.
+- Matching 3D booking presentation. The existing live slot lookup and pending-confirmation workflow are retained.
+- Owner-controlled 4 paid + 1 free private wash offer.
+- Corrected booking hours/defaults to 08:30 AM–07:30 PM.
+- Corrected the booking API price guide to the confirmed values.
+- PPF, interior cleaning, polishing and detailing remain enquiry/inspection/quote-only; no unapproved fixed prices are shown.
+
+APP / PLATFORM
+Version: 2.21.0
+Android package: com.washdesk.carwash.v52
+Windows package: existing WashDesk Electron application
+Git branch: update/prime-auto-care-premium-3d-release
+
+CONFIRMED PRICE GUIDE
+Private 5-seater: Regular ₹250; Foam ₹350; Wax & Shine ₹450; Outside Wash ₹150.
+Private 7-seater / SUV: Regular ₹300; Foam ₹400; Wax & Shine ₹500; Outside Wash ₹200.
+Taxi/commercial 5- and 7-seater: Regular Wash ₹250 only.
+No unapproved prices are to be added.
+
+LOYALTY RULE
+Four fully paid eligible wash invoices earn one free wash for the same customer and exact normalized vehicle registration. Taxi/commercial/fleet vehicles are excluded. PPF, interior cleaning, polishing, detailing, partial payments, cancelled invoices, refunded invoices and complimentary invoices do not earn paid-wash progress.
+
+SIGNING SAFETY
+The Android package ID remains v52. Android installation over the existing v52 app requires the exact same signing certificate. The GitHub Actions workflow can use a release keystore only when these four encrypted repository secrets are configured:
+- ANDROID_KEYSTORE_BASE64
+- ANDROID_KEYSTORE_PASSWORD
+- ANDROID_KEY_ALIAS
+- ANDROID_KEY_PASSWORD
+
+Store them in GitHub repository Settings > Secrets and variables > Actions. Do not paste the keystore, alias or passwords into chat, issue comments, source files or normal workflow logs. The workflow keeps the decoded keystore in the temporary CI runner directory and excludes key files from source/handover archives. If the secrets are absent, CI intentionally falls back to a debug APK. Do not use a debug APK to overwrite an installed app unless the certificate fingerprint has been independently confirmed to match.
+
+LIVE DATA SAFETY
+The production Supabase project was only read during this branch update. No production table, workspace, owner/member role, customer record, invoice, payment, vehicle, staff, stock, booking, notification or sync payload was reset or modified. Existing booking hours were already 08:30–19:30 and were left unchanged.
+
+IMPORTANT REMAINING GATES
+1. The GitHub Actions workflow for the exact branch commit must finish successfully.
+2. Downloadable APK/EXE/source/handover artifacts must exist and their SHA256SUMS must be checked.
+3. APK signature compatibility must be confirmed before installing over the current app.
+4. Real phone and Windows laptop tests are still required.
+5. The app currently calculates loyalty from synchronized invoice/payment state; it is not yet an atomic server-side ledger. Simultaneous reward redemption from multiple devices is not guaranteed safe. Keep loyalty supervised or disabled until a tested additive Supabase ledger/RPC is implemented.
+6. Vercel preview must pass before production aliases are changed. Production website and Supabase schema are not changed by this branch.
+7. Confirm the canonical business address in Owner settings before any future invoice/site address change.
+
+FILES INCLUDED IN COMPLETE HANDOVER
+AI-HANDOVER-2.21.0.md
+Prime-Auto-Care-2.21.0-RELEASE-STATUS.md
+Prime-Auto-Care-2.21.0-OWNER-TEST-CHECKLIST.md
+Source and project files, excluding private credentials and generated binaries.
+
+Do not uninstall the current app, reset Owner credentials, create a replacement workspace, or erase offline records while testing.
