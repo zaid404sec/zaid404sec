@@ -24,6 +24,8 @@ assert.match(app,/loyaltyRewardEarned/,'earned reward stored on qualifying invoi
 assert.doesNotMatch(app,/visitsBefore%5===4|visitCount%5===4/,'obsolete 5th-visit counting formula removed');
 
 assert.match(site,/id="pac-site-3d"/,'public site includes 3D stage');
+assert.match(site,/href="\.\/booking\/"/,'public site booking CTA stays on the same deployment');
+assert.doesNotMatch(site,/prime-auto-care-sigma\.vercel\.app\/booking/,'preview navigation does not jump back to production');
 assert.match(site,/id="pac-transformation-3d"/,'public site includes a scroll-led 3D wash transformation');
 assert.match(app,/class="pac-dashboard-art"/,'WashDesk dashboard includes the premium 3D vehicle treatment');
 assert.match(site,/pac-3d-scene\.js/,'public site loads Three.js scene');
