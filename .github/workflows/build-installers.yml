@@ -213,25 +213,52 @@ jobs:
           key: ${{ runner.os }}-gradle-${{ hashFiles('car-wash-erp/android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             ${{ runner.os }}-gradle-
-      - name: Build debug APK (retry transient distribution timeouts)
+      - name: Configure Android signing from encrypted repository secrets (optional)
+        id: android-signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: node scripts/configure-android-signing.mjs
+      - name: Build Android APK (release when original signing key is configured)
+        id: build-apk
         working-directory: car-wash-erp/android
         shell: bash
+        env:
+          ANDROID_BUILD_VARIANT: ${{ steps.android-signing.outputs.variant }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          if [ "$ANDROID_BUILD_VARIANT" = "release" ]; then
+            task="assembleRelease"
+            apk="app/build/outputs/apk/release/app-release.apk"
+          else
+            task="assembleDebug"
+            apk="app/build/outputs/apk/debug/app-debug.apk"
+          fi
           for attempt in 1 2 3; do
-            if ./gradlew assembleDebug; then
-              exit 0
+            if ./gradlew "$task"; then
+              break
             fi
             if [ "$attempt" -eq 3 ]; then
               exit 1
             fi
             sleep $((attempt * 15))
           done
-      - name: Verify compiled APK contains registered WhatsApp Business plugin
+          test -f "$apk" || { echo "APK was not produced at $apk"; exit 1; }
+          echo "apk_path=$apk" >> "$GITHUB_OUTPUT"
+          echo "artifact_path=car-wash-erp/android/$apk" >> "$GITHUB_OUTPUT"
+      - name: Verify compiled APK package, version and WhatsApp plugin
+        working-directory: car-wash-erp
+        env:
+          APK_PATH: ${{ steps.build-apk.outputs.apk_path }}
         run: node scripts/validate-android-whatsapp-apk.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: WashDesk-Android-APK
-          path: car-wash-erp/android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.build-apk.outputs.artifact_path }}
           if-no-files-found: error
 
 
@@ -265,7 +292,7 @@ jobs:
         run: |
           cd car-wash-erp
           zip -r ../WashDesk-Prime-Auto-Care-2.21.0-Project-Source.zip . \
-            -x 'node_modules/*' 'android/.gradle/*' 'android/app/build/*' 'release/*' 'www/*' '.env*' '**/.env*'
+            -x 'node_modules/*' 'android/.gradle/*' 'android/app/build/*' 'release/*' 'www/*' '.env*' '**/.env*' '**/*.jks' '**/*.keystore' '**/*.p12' '**/*.pfx'
           cd ..
           sha256sum WashDesk-Prime-Auto-Care-2.21.0-Project-Source.zip
       - uses: actions/upload-artifact@v4
@@ -276,7 +303,7 @@ jobs:
       - name: Package the complete repository and AI handover (exclude secrets and generated files)
         run: |
           zip -r WashDesk-Prime-Auto-Care-2.21.0-Complete-Handover.zip . \
-            -x '.git/*' '**/.git/*' '**/node_modules/*' '**/.env*' '**/release/*' '**/www/*' '**/android/.gradle/*' '**/android/app/build/*' '**/dist/*' '**/build/*'
+            -x '.git/*' '**/.git/*' '**/node_modules/*' '**/.env*' '**/*.jks' '**/*.keystore' '**/*.p12' '**/*.pfx' '**/release/*' '**/www/*' '**/android/.gradle/*' '**/android/app/build/*' '**/dist/*' '**/build/*'
           sha256sum WashDesk-Prime-Auto-Care-2.21.0-Complete-Handover.zip
       - uses: actions/upload-artifact@v4
         with:
@@ -350,8 +377,12 @@ jobs:
           cp "$apk" release-package/Android/Prime-Auto-Care-2.21.0.apk
           cp "$exe" release-package/Windows/Prime-Auto-Care-Setup-2.21.0-x64.exe
           cp car-wash-erp/docs/Prime-Auto-Care-2.21.0-SETUP-AND-STATUS.txt release-package/
+          cp car-wash-erp/docs/Prime-Auto-Care-2.21.0-RELEASE-STATUS.md release-package/
+          cp car-wash-erp/docs/Prime-Auto-Care-2.21.0-OWNER-TEST-CHECKLIST.md release-package/
+          cp car-wash-erp/docs/AI-HANDOVER-2.21.0.md release-package/
           cp WashDesk-Prime-Auto-Care-2.21.0-Project-Source.zip release-package/Source/
           cp WashDesk-Prime-Auto-Care-2.21.0-Complete-Handover.zip release-package/Source/
+          (cd release-package && sha256sum Android/*.apk Windows/*.exe Source/*.zip > SHA256SUMS.txt)
           cat > release-package/START-HERE.txt <<EOF
           PRIME AUTO CARE / WASHDESK — VERSION 2.21.0
           Android: Android/Prime-Auto-Care-2.21.0.apk
@@ -360,6 +391,10 @@ jobs:
           Complete repository + AI handover: Source/WashDesk-Prime-Auto-Care-2.21.0-Complete-Handover.zip
           Notification setup status: NOTIFICATION-STABILITY-CONFIRMATION.txt
           Setup/acceptance notes: Prime-Auto-Care-2.21.0-SETUP-AND-STATUS.txt
+          Full AI handover: AI-HANDOVER-2.21.0.md
+          Release gates: Prime-Auto-Care-2.21.0-RELEASE-STATUS.md
+          Owner testing: Prime-Auto-Care-2.21.0-OWNER-TEST-CHECKLIST.md
+          Android signing variant: ${{ steps.android-signing.outputs.variant }}
           Android package ID: com.washdesk.carwash.v52
           GitHub commit: $GITHUB_SHA
           Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
@@ -367,6 +402,7 @@ jobs:
           IMPORTANT: Version 2.21.0 uses Android package ID com.washdesk.carwash.v52 and installs alongside the existing v47 and older apps. Keep v47 and older apps installed. Sign in to the existing Owner account in v52; verify cloud-synced business data and create/confirm a fresh backup before retiring v45. v52 uses a separate local storage sandbox, so unsynced offline-only records from v45 do not migrate automatically. Do not create a new workspace, reset the Owner password or reset Supabase. The CI APK is debug-signed and the original production keystore was not supplied; do not assume an in-place signature-compatible upgrade over v45. Never commit the keystore or its passwords.
           WhatsApp Business sender: +91 77779 70261
           Business email: primeautoconsult@gmail.com
+          ANDROID SIGNING: Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD as encrypted GitHub Actions secrets to build a release-signed APK. The certificate must match the already-installed app. When the secrets are absent, the pipeline deliberately produces a debug APK; do not install it over an existing app without independently verifying the signing certificate.
           Payroll: effective-dated monthly salary / daily wage terms; previous payroll months remain unchanged.
           The release includes a service reminder CRM flow, invoice TXT export, customer outstanding PDF and interactive public website/booking flow.
           This package excludes passwords, API tokens, OAuth secrets, private SSH keys and workspace pairing codes.
