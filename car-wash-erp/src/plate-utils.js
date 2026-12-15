@@ -4,8 +4,8 @@ const mapConfusables = value => String(value || '').replace(/[OQDILSZB]/g, ch =>
 
 export function classifyPlateCandidate(value) {
   const plate = normalizePlate(value);
-  if (/^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{1,4}$/.test(plate) ||
-      /^[0-9]{2}BH[0-9]{4}[A-Z]{0,2}$/.test(plate)) {
+  if (plate.length >= 5 && (/^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{1,4}$/.test(plate) ||
+      /^[0-9]{2}BH[0-9]{4}[A-Z]{0,2}$/.test(plate))) {
     return { plate, jurisdiction: 'India', patternScore: 0.91, format: 'Indian registration pattern' };
   }
   // UAE/Dubai plates commonly combine a one-to-three letter category/code
@@ -63,6 +63,26 @@ export function extractRegistrationCandidates(text) {
     while ((match = uae.exec(candidateText)) !== null) addCandidate(match[1] + match[2]);
     const uaeReverse = /(?:^|[^A-Z0-9])([0-9]{1,5})[\s-]*([A-Z]{1,3})(?=$|[^A-Z0-9])/g;
     while ((match = uaeReverse.exec(candidateText)) !== null) addCandidate(match[1] + match[2]);
+  }
+
+
+  // OCR may line-wrap or hyphenate a registration. Recombine adjacent tokens
+  // into conservative Indian plate candidates before running generic patterns.
+  // This avoids treating "GJ05" (state + district only) as a complete plate.
+  const ocrTokens = source.split(/[^A-Z0-9]+/).filter(Boolean);
+  for (let start = 0; start < ocrTokens.length; start++) {
+    let compact = '';
+    for (let end = start; end < Math.min(ocrTokens.length, start + 7); end++) {
+      compact += ocrTokens[end];
+      const candidate = compact;
+      const match = candidate.match(/^([A-Z]{2})([0-9OQD]{1,2})([A-Z]{0,3})([0-9OQDILSZB]{1,4})$/);
+      if (!match || candidate.length < 5) continue;
+      const state = match[1];
+      const district = match[2].replace(/[OQD]/g, ch => digitMap[ch]);
+      const series = match[3];
+      const serial = mapConfusables(match[4]);
+      addCandidate(state + district + series + serial);
+    }
   }
 
   // Conservative one-token fallback for other supported countries.
