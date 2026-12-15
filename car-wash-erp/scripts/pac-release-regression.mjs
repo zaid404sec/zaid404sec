@@ -8,7 +8,7 @@ const scene=await readFile(new URL('../website/pac-3d-scene.js',import.meta.url)
 const api=await readFile(new URL('../supabase/functions/booking-api/index.ts',import.meta.url),'utf8');
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 
-assert.equal(pkg.version,'2.21.0','package version');
+assert.equal(pkg.version,'2.22.0','package version');
 assert.match(app,/openingTime:'08:30',closingTime:'19:30'/,'new workspaces use confirmed hours');
 assert.match(app,/function vehicleIsTaxi\(vehicle\)\{return \/taxi\|commercial\|fleet\|transport\|traveller/,'commercial/fleet categories are excluded from taxi classification');
 assert.match(app,/function vehicleIsPrivate\(vehicle\)/,'private vehicle classification exists');
@@ -24,6 +24,8 @@ assert.match(app,/loyaltyRewardEarned/,'earned reward stored on qualifying invoi
 assert.doesNotMatch(app,/visitsBefore%5===4|visitCount%5===4/,'obsolete 5th-visit counting formula removed');
 
 assert.match(site,/id="pac-site-3d"/,'public site includes 3D stage');
+assert.match(site,/id="pac-transformation-3d"/,'public site includes a scroll-led 3D wash transformation');
+assert.match(app,/class="pac-dashboard-art"/,'WashDesk dashboard includes the premium 3D vehicle treatment');
 assert.match(site,/pac-3d-scene\.js/,'public site loads Three.js scene');
 assert.match(site,/"opens":"08:30","closes":"19:30"/,'public structured opening hours');
 assert.match(site,/PPF Enquiry/,'PPF offered only as enquiry');
@@ -36,6 +38,10 @@ assert.match(booking,/updateSummary\(\);updatePriceEstimate\(\);if\(\$\('service
 assert.match(booking,/Specialist care enquiries/,'quote-only services use a separate enquiry');
 
 assert.match(scene,/three@0\.160\.0/,'3D engine pinned');
+assert.match(scene,/buildSUV|Sculpted SUV side profile/,'3D scene builds a custom SUV rather than a flat card');
+assert.match(scene,/dirtGroup/,'3D scene includes the dirty-arrival state');
+assert.match(scene,/foamGroup/,'3D scene includes the foam-wash state');
+assert.match(scene,/readProgress/,'wash transformation is controlled by scroll progress');
 assert.match(scene,/prefers-reduced-motion/,'reduced motion supported');
 assert.match(scene,/navigator\.connection\?\.saveData/,'data saver respected');
 assert.match(scene,/new IntersectionObserver/,'3D scene is lazy loaded');
@@ -51,4 +57,4 @@ assert.match(api,/settings\.closing_time \|\| '19:30'/,'booking slot closing def
 assert.match(api,/digits\.length > 15/,'international mobile number maximum');
 assert.match(api,/digits\.startsWith\('00'\)/,'international 00 prefix normalisation');
 
-console.log('PASS: Prime Auto Care 2.21.0 release checks — version, hours, private 4+1 loyalty, business exclusion, 3D public/booking sites, quote-only services and confirmed API prices.');
+console.log('PASS: Prime Auto Care 2.22.0 release checks — version, hours, private 4+1 loyalty, business exclusion, 3D public/booking sites, quote-only services and confirmed API prices.');

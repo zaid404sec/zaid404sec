@@ -1,0 +1,67 @@
+# PRIME AUTO CARE / WASHDESK - AI HANDOVER 2.22.0
+
+## Mission and repository rules
+Continue the existing repository `zaid404sec/zaid404sec`, app root `car-wash-erp/`. Work on the release branch `update/prime-auto-care-premium-3d-release`. Do not replace the app, reset workspaces, delete or overwrite business records, or change account roles.
+
+## Release identity
+- Version: 2.22.0
+- Android application ID: `com.washdesk.carwash.v52`
+- Windows: existing WashDesk Electron application and user data directory
+- Public site: `car-wash-erp/website/index.html`
+- Booking site: `car-wash-erp/website/booking/index.html`
+- Custom 3D site scene: `car-wash-erp/website/pac-3d-scene.js`
+- App source: `car-wash-erp/index.html`
+
+## 2.22.0 design changes
+- Public website adds a scroll-led wash story: dirty arrival, foam/wash, finished shine.
+- The reusable Three.js scene uses a custom pearl-white SUV model, wheel/trim details, mud speckles and foam bubbles. The model is procedural and original; it is not a photoreal OEM vehicle scan.
+- The booking page keeps the matching vehicle scene decorative and does not place it over the booking controls.
+- Three.js loads only when a scene becomes visible. Reduced-motion, data-saver, WebGL and CDN failure paths keep the content usable.
+- WashDesk dashboard receives a lightweight CSS 3D vehicle treatment. Billing, tables and form pages remain clear and data-first rather than using heavy 3D.
+
+## Confirmed business rules
+Hours: 08:30-19:30, Asia/Kolkata.
+
+Private 5-seater: Regular Wash Rs 250; Foam Wash Rs 350; Wax & Shine Rs 450; Outside Wash Rs 150.
+Private 7-seater/SUV: Regular Wash Rs 300; Foam Wash Rs 400; Wax & Shine Rs 500; Outside Wash Rs 200.
+Taxi/commercial 5- and 7-seater: Regular Wash Rs 250 only. Do not invent other commercial rates.
+PPF, interior, polishing and detailing remain enquiry/inspection/quote-only where no Owner-approved rate exists.
+
+Loyalty: 4 fully paid eligible wash invoices earn 1 free wash. Customer ID and normalized registration must both match. Taxi/commercial/fleet/transport, partial payments, cancellations, refunds, complimentary invoices and non-wash services do not earn progress.
+
+## Connected services and production safety
+- Existing Vercel project: `prime-auto-care`; production domain `https://prime-auto-care-sigma.vercel.app`.
+- Existing Supabase project: `jkjudmkqaebrgllemris`.
+- Production Supabase stores existing workspaces, members, invoices, bookings, sync and notification data. Do not reset or replace it.
+- Current production hours are already 08:30-19:30; no hours rewrite is needed.
+- No production Supabase DDL, data mutation, role reset or migration is part of this release.
+- Do not change the production Vercel alias until the exact preview commit and owner acceptance have been checked.
+
+## Known limitations / release gates
+1. App loyalty derives progress from synchronized invoice/payment data. It is not yet an atomic server-side ledger. Simultaneous reward redemptions across multiple devices can race; do not promise concurrency safety. Keep the feature supervised or disabled until an additive ledger/RPC is staged, backfilled, tested and then deployed.
+2. Android CI uses a debug APK if the four encrypted release signing secrets are missing. Debug APK may not update an installed v52 app. The existing production keystore must be configured in GitHub Actions secrets and its certificate fingerprint matched before in-place installation.
+3. Physical Android install, Owner login, four-phone/laptop sync, real Windows install, PDF download and WhatsApp Business share still need owner acceptance on actual devices.
+4. The supplied invoice PDF had a mostly blank second page. Check and correct the PDF pagination before claiming the invoice issue is resolved.
+5. The canonical street address differs between existing source and invoice reference. Do not change published or invoice address until the Owner confirms the canonical address.
+6. International phone and plate entry must be tested end-to-end. A placeholder mentioning +971 or digit normalization alone does not prove full country-aware validation/OCR.
+7. No WhatsApp or AI provider automation should be represented as unlimited/free. Use official, consent-based channels only.
+
+## Validation sequence
+1. Confirm GitHub Actions success on the exact 2.22.0 commit.
+2. Inspect artifacts and SHA256 checksums; check APK build variant and signing identity.
+3. Deploy the exact commit to a Vercel preview and load both `/` and `/booking/` on desktop and phone.
+4. Verify 3D load, reduced-motion, data saver and WebGL fallback; confirm that booking remains usable.
+5. Install only a signature-compatible Android build; verify Owner sign-in and existing records without uninstalling the old app or resetting accounts.
+6. Verify Windows installer and existing userData workspace.
+7. Complete owner testing for billing, invoices, CRM, bookings, inventory, payroll, reports, PDF/WhatsApp and cloud sync.
+8. Implement and test the atomic loyalty ledger separately before concurrent redemption is enabled.
+9. Promote to production only after preview and owner acceptance.
+
+## Credential handling
+Never add service keys, Supabase secrets, WhatsApp tokens, Android keystores, signing passwords or certificates to source control, APK/EXE files, release ZIPs or logs. Android secrets belong only in encrypted GitHub Actions secrets:
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+Never ask the Owner to paste these values into chat.

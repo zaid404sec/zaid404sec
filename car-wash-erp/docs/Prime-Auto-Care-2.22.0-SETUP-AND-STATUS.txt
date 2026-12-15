@@ -1,0 +1,46 @@
+PRIME AUTO CARE / WASHDESK 2.22.0 - SETUP AND RELEASE STATUS
+
+APP VERSION
+2.22.0
+Android package: com.washdesk.carwash.v52
+Windows application: existing WashDesk Electron app
+
+WHAT CHANGED
+- Public site: new scroll-led wash transformation from dusty arrival to foam wash to finished shine.
+- Public and booking websites: shared original procedural pearl-white SUV scene using lazy-loaded Three.js.
+- WashDesk: CSS 3D vehicle accent on the dashboard; billing and forms remain data-first and fast.
+- Existing live booking API and pending-confirmation workflow retained.
+- Existing customer and cloud data are preserved. No production Supabase migration/reset was run.
+
+CONFIRMED RATES
+Private 5-seater: Regular 250, Foam 350, Wax & Shine 450, Outside 150.
+Private 7-seater/SUV: Regular 300, Foam 400, Wax & Shine 500, Outside 200.
+Taxi/commercial (5 and 7 seater): Regular 250 only.
+Do not invent rates for other commercial services. Inspection/quote-only services remain unpriced until Owner approval.
+
+LOYALTY
+4 fully paid eligible wash invoices -> 1 free wash.
+Requires the same customer ID and same normalized vehicle registration.
+Taxi/commercial/fleet/transport and non-wash, partial, cancelled, refunded or complimentary invoices are excluded.
+The calculation is not an atomic server-side ledger; simultaneous redemptions across devices can race. Keep supervised or disabled until an additive ledger is tested and deployed.
+
+ANDROID SIGNING
+A debug APK is not presumed compatible with the installed app. Release signing requires the existing matching keystore through encrypted GitHub Actions secrets:
+ANDROID_KEYSTORE_BASE64
+ANDROID_KEYSTORE_PASSWORD
+ANDROID_KEY_ALIAS
+ANDROID_KEY_PASSWORD
+Do not paste any of these values into chat or commit them to Git.
+
+OPEN OWNER TESTS
+- Verify APK signature and install on Android.
+- Verify existing account, records and four-phone/laptop sync.
+- Verify Windows EXE and userData.
+- Test PDF/WhatsApp, booking submissions and all business modules.
+- Verify international phone and plate handling.
+- Check the known invoice PDF mostly-blank second page.
+- Confirm canonical business address.
+- Test preview before changing production website aliases.
+
+SUPABASE / VERCEL
+Existing production project and data are preserved; no schema changes or production data writes were done. Do not use a production reset. Promote the new site only after preview and Owner acceptance.
