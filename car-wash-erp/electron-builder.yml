@@ -4,6 +4,9 @@ directories:
   output: release
 files:
   - index.html
+  - pac-premium.css
+  - phone-utils.bundle.js
+  - loyalty.bundle.js
   - manifest.webmanifest
   - icon.svg
   - prime-auto-care-icon-192.png

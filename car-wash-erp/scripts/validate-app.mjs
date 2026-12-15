@@ -7,13 +7,17 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const publicBookingHtml = await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8');
 const publicWebsiteHtml = await readFile(new URL('../website/index.html', import.meta.url), 'utf8');
 const nativeLinksSource = await readFile(new URL('../src/native-links.js', import.meta.url), 'utf8');
+const phoneUtilsSource = await readFile(new URL('../src/phone-utils.js', import.meta.url), 'utf8');
+const plateUtilsSource = await readFile(new URL('../src/plate-utils.js', import.meta.url), 'utf8');
+const phoneUtils = await import('../src/phone-utils.js');
+const plateUtils = await import('../src/plate-utils.js');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.20.13') throw new Error('The package version must be 2.20.13.');
+if (packageJson.version !== '2.20.14') throw new Error('The package version must be 2.20.14.');
 if (capacitorConfig.appId !== 'com.washdesk.carwash.v52') {
-  throw new Error('The 2.20.13 APK must use new side-by-side application ID v52 so v48 and older remain installed.');
+  throw new Error('The 2.20.14 APK must retain the side-by-side application ID v52 so v48 and older remain installed.');
 }
-console.log('PASS: Android 2.20.13 uses v52 side-by-side; v48 and older remain installed until data continuity is verified.');
+console.log('PASS: Android 2.20.14 retains v52 side-by-side; v48 and older remain installed until data continuity is verified.');
 if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
 if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('Individual staff statements must calculate salary using the rate effective in each month.');
 if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||!nativeLinksSource.includes('FileSharer.share(')||!nativeLinksSource.includes("fallback:'android-share-sheet'")||!nativeLinksSource.includes("if(String(result.destination||'')!==digits)")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp actions must use direct customer routing and a caption-preserving Android share-sheet fallback.');
@@ -122,35 +126,32 @@ if (!html.includes('void shareInvoice(inv.id)') ||
 console.log('PASS: new invoice, repeat invoice, outstanding PDF, CRM and payment use one explicit WhatsApp Business bridge');
 
 const scannerSource = await readFile(new URL('../src/vehicle-scanner.js', import.meta.url), 'utf8');
-if (!scannerSource.includes('const lines = source.split') || !scannerSource.includes('const variants = new Set')||!scannerSource.includes('const standard = /') || !scannerSource.includes('OQDILSZB') || !scannerSource.includes('Camera.takePhoto(') || !scannerSource.includes('Camera.chooseFromGallery(') || !scannerSource.includes('MediaTypeSelection.Photo') || !scannerSource.includes('Camera.getPhoto(') || !scannerSource.includes('CameraResultType.Uri') || !scannerSource.includes('CameraSource.Photos') || !scannerSource.includes('image?.uri') || !scannerSource.includes('image?.path') || !scannerSource.includes('normalizeNativeImageUri') || !scannerSource.includes('TextRecognition.processImage(') || !scannerSource.includes('Script.Latin') || scannerSource.indexOf('Camera.takePhoto(')>scannerSource.indexOf('Camera.getPhoto(')) throw new Error('Android vehicle scanner must prefer Capacitor 8.1+ MediaResult.uri and retain Photo.path compatibility fallback before ML Kit OCR.');
-console.log('PASS: Android vehicle camera/gallery prefers current MediaResult.uri, normalizes legacy Photo.path and passes a local file URI to ML Kit');
+if (!scannerSource.includes('Camera.takePhoto(') || !scannerSource.includes('Camera.chooseFromGallery(') || !scannerSource.includes('MediaTypeSelection.Photo') || !scannerSource.includes('Camera.getPhoto(') || !scannerSource.includes('CameraResultType.Uri') || !scannerSource.includes('CameraSource.Photos') || !scannerSource.includes('image?.uri') || !scannerSource.includes('image?.path') || !scannerSource.includes('normalizeNativeImageUri') || !scannerSource.includes('TextRecognition.processImage(') || !scannerSource.includes('Script.Latin') || !scannerSource.includes("from './plate-utils.js'") || scannerSource.indexOf('Camera.takePhoto(')>scannerSource.indexOf('Camera.getPhoto(')) throw new Error('Android vehicle scanner must prefer Capacitor 8.1+ MediaResult.uri, retain Photo.path fallback and use the shared international plate parser before ML Kit OCR.');
+console.log('PASS: Android camera/gallery scanner retains current and compatibility URI paths and uses the shared India/UAE/international parser');
 const plateHandlerStart = html.indexOf('async function scanVehicleNumber(button){');
 const plateHandlerEnd = html.indexOf('function addVehicleForm(', plateHandlerStart);
 const plateHandler = html.slice(plateHandlerStart, plateHandlerEnd);
 if (plateHandlerStart < 0 || plateHandlerEnd < 0 ||
-    !plateHandler.includes('if(candidates.length>1)') ||
+    !plateHandler.includes('Staff confirmation required') ||
     !plateHandler.includes('input.value=selected') ||
-    plateHandler.includes('Detected vehicle number:') ||
+    !plateHandler.includes('pattern match is a format heuristic') ||
     !html.includes('data-action="scan-vehicle-number"')) {
-  throw new Error('A single detected vehicle plate must auto-fill the registration field; ambiguous detections must remain selectable.');
+  throw new Error('Detected international vehicle plates must require staff confirmation and allow correction before save.');
 }
-console.log('PASS: one clear plate auto-fills New Bill/Add Vehicle; multiple candidates still require selection');
-const parserStart=scannerSource.indexOf('function extractRegistrationCandidates(text) {');
-const parserEnd=scannerSource.indexOf('\nfunction normalizeNativeImageUri',parserStart);
-if(parserStart<0||parserEnd<0)throw new Error('Indian plate OCR parser function is missing.');
-const parserContext={normalizePlate:value=>String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'')};
-vm.runInNewContext(scannerSource.slice(parserStart,parserEnd)+';globalThis.__extract=extractRegistrationCandidates;',parserContext);
-const extract=parserContext.__extract;
+console.log('PASS: all OCR plate suggestions require staff confirmation/correction before the vehicle record is saved');
 for(const [input,expected] of [
   ['GJ 05\nAV-8-6-6-0','GJ05AV8660'],
   ['GJ05 AV 8660','GJ05AV8660'],
   ['GJ 05\nAV B660','GJ05AV8660'],
   ['22 BH 1234 AB','22BH1234AB']
 ]){
-  const found=extract(input);
-  if(!found.includes(expected))throw new Error('OCR parser failed split-line / glyph test: '+input+' -> '+found.join(','));
+  const found=plateUtils.extractRegistrationCandidates(input);
+  if(!found.includes(expected))throw new Error('India plate parser failed split-line / glyph test: '+input+' -> '+found.join(','));
 }
-console.log('PASS: OCR reconstructs Indian plates across two lines, hyphens and common O/I/S/Z/B glyph confusions');
+const mixedCandidates=plateUtils.extractRegistrationCandidates('India: GJ05AB1234\nUAE: D 12345\nOther: AB123CD');
+if(!mixedCandidates.includes('GJ05AB1234')||!mixedCandidates.includes('D12345')||!mixedCandidates.includes('AB123CD'))throw new Error('International plate parser failed India/UAE/generic test: '+mixedCandidates.join(','));
+if(!plateUtils.describePlateCandidates(mixedCandidates).every(x=>x.requiresHumanConfirmation))throw new Error('Every OCR candidate must require staff confirmation.');
+console.log('PASS: India, Bharat series, UAE/Dubai-style and generic plate candidates; heuristic score is not represented as OCR confidence');
 
 
 
@@ -161,7 +162,7 @@ console.log('PASS: CRM pipeline, mobile payroll cards and period-separated advan
 if (!html.includes('function crmOfflineDraft(') || !html.includes('function shareCustomerOutstanding(') || !html.includes('data-customer-outstanding') || !html.includes('Total pending amount: ')) throw new Error('Offline CRM message drafts or customer outstanding WhatsApp statement are missing.');
 console.log('PASS: CRM works without a paid AI key and customers can receive a simple bill-wise outstanding summary draft');
 const desktopConfig = await readFile(new URL('../electron-builder.yml', import.meta.url), 'utf8');
-if (!desktopConfig.includes('bookings.bundle.js') || !desktopConfig.includes('vehicle-scanner.bundle.js')) throw new Error('Windows package is missing booking or vehicle scanner runtime bundles.');
+if (!desktopConfig.includes('bookings.bundle.js') || !desktopConfig.includes('vehicle-scanner.bundle.js') || !desktopConfig.includes('phone-utils.bundle.js') || !desktopConfig.includes('loyalty.bundle.js')) throw new Error('Windows package is missing booking or vehicle scanner runtime bundles.');
 console.log('PASS: Windows installer includes booking and vehicle scanner runtime bundles');
 
 if(!html.includes('.staff-payroll-mobile{display:none')||!html.includes('.staff-payroll-desktop{display:none!important}')||!html.includes('.staff-payroll-mobile{display:grid}'))throw new Error('Mobile payroll must hide the wide table and display readable staff cards.');
@@ -899,7 +900,7 @@ if (inlineStart < 0 || inlineEnd < 0) throw new Error('No inline application scr
 const inlineSource = html.slice(inlineStart + '<script>'.length, inlineEnd);
 await transform(inlineSource, { loader: 'js', target: 'es2020', logLevel: 'silent' });
 console.log('PASS: inline application JavaScript syntax');
-for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','google-reviews.bundle.js','bookings.bundle.js','vehicle-scanner.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
+for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','google-reviews.bundle.js','bookings.bundle.js','vehicle-scanner.bundle.js','phone-utils.bundle.js','loyalty.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
   const path = new URL('../' + asset, import.meta.url);
   if (!existsSync(path) || statSync(path).size < 500) throw new Error('Missing or empty bundled asset: ' + asset);
   console.log('PASS: bundled asset ' + asset);
@@ -908,11 +909,10 @@ const vehicleScannerSource = await readFile(new URL('../src/vehicle-scanner.js',
 for (const token of ['Camera.takePhoto','CameraDirection.Rear','TextRecognition.processImage','Script.Latin','extractRegistrationCandidates','Capacitor.isNativePlatform']) {
   if (!vehicleScannerSource.includes(token)) throw new Error('On-device vehicle recognition is missing: '+token);
 }
-if (!html.includes('vehicle-scanner.bundle.js') || !html.includes('data-action="scan-vehicle-number"') || !html.includes('function scanVehicleNumber')) {
+if (!html.includes('vehicle-scanner.bundle.js') || !html.includes('phone-utils.bundle.js') || !html.includes('loyalty.bundle.js') || !html.includes('data-action="scan-vehicle-number"') || !html.includes('function scanVehicleNumber')) {
   throw new Error('The plate scanner is not wired into the existing vehicle registration forms.');
 }
-const plateFunctions=vehicleScannerSource.slice(vehicleScannerSource.indexOf('function normalizePlate'),vehicleScannerSource.indexOf('async function scan'));
-const plateTests=vm.runInNewContext(plateFunctions+String.fromCharCode(10)+"extractRegistrationCandidates('Vehicle GJ 05 AB 1234 and GJ05CD5678; Bharat 22 BH 1234 XX')",{});
+const plateTests=plateUtils.extractRegistrationCandidates('Vehicle GJ 05 AB 1234 and GJ05CD5678; Bharat 22 BH 1234 XX');
 if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || !plateTests.includes('22BH1234XX')) {
   throw new Error('Indian registration OCR parsing failed: '+JSON.stringify(plateTests));
 }
@@ -1322,10 +1322,11 @@ const uniqueResult = vm.runInNewContext(
   { db: {
       customers: [{ id:'customer-1', name:'Zaid', phone:'98248 23200' }],
       vehicles: [{ id:'vehicle-1', customerId:'customer-1', number:'GJ05AB1234' }]
-    }
+    },
+    window: { PrimeAutoCarePhone: phoneUtils }
   }
 );
-if (uniqueResult.mobile !== '9824823200' || uniqueResult.mobile0091 !== '9824823200' || uniqueResult.duplicateCustomer !== 'customer-1' || uniqueResult.duplicateVehicle !== 'vehicle-1') {
+if (uniqueResult.mobile !== '+919824823200' || uniqueResult.mobile0091 !== '+919824823200' || uniqueResult.duplicateCustomer !== 'customer-1' || uniqueResult.duplicateVehicle !== 'vehicle-1') {
   throw new Error('Customer mobile / vehicle registration normalization and duplicate lookup test failed: ' + JSON.stringify(uniqueResult));
 }
 console.log('PASS: mobile numbers normalize across +91 formatting and vehicle registrations ignore spaces / punctuation');
@@ -1783,7 +1784,7 @@ const googleReviewAdminMigration = await readFile(new URL('../supabase/migration
 const googleReviewDeploy = await readFile(new URL('../../.github/workflows/deploy-communications.yml', import.meta.url), 'utf8');
 const googleReviewCron = await readFile(new URL('../google-reviews-cron-setup.sql', import.meta.url), 'utf8');
 const prepareAssets = await readFile(new URL('../scripts/prepare-assets.mjs', import.meta.url), 'utf8');
-if (!prepareAssets.includes("src', 'google-reviews.js") || !prepareAssets.includes('google-reviews.bundle.js')) throw new Error('Google Reviews browser source is not bundled.');
+if (!prepareAssets.includes("src', 'google-reviews.js") || !prepareAssets.includes('google-reviews.bundle.js') || !prepareAssets.includes("src', 'phone-utils.js") || !prepareAssets.includes('phone-utils.bundle.js') || !prepareAssets.includes("src', 'loyalty.js") || !prepareAssets.includes('loyalty.bundle.js')) throw new Error('Google Reviews browser source is not bundled.');
 if (!googleReviewClient.includes("functions/v1/google-review-api") || !googleReviewClient.includes('getApiContext') ||
     googleReviewClient.includes('GOOGLE_OAUTH_CLIENT_SECRET') || googleReviewClient.includes('GEMINI_API_KEY') ||
     googleReviewClient.includes('GOOGLE_TOKEN_ENCRYPTION_KEY')) {
