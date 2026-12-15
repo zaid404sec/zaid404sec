@@ -87,7 +87,7 @@ const bookingApi = await read('supabase/functions/booking-api/index.ts');
 const publicSite = await read('website/index.html');
 const bookingSite = await read('website/booking/index.html');
 assert.match(app, /phone-utils\.bundle\.js/, 'Android and Windows app must load the bundled E.164 phone helper');
-assert.match(app, /loyalty\\.bundle\\.js/, 'Android and Windows app must load the paid-wash loyalty engine');
+assert.match(app, /loyalty\.bundle\.js/, 'Android and Windows app must load the paid-wash loyalty engine');
 assert.match(app, /line-quote-rate-wrap/, 'Billing must expose the approved quote input for quote-only services');
 assert.match(app, /Interior Cleaning.*Engine Cleaning.*Car Polishing/s, 'In-app booking options must include the added wash/detailing scope');
 for (const service of ['Interior Cleaning', 'Engine Cleaning', 'Car Polishing']) {
