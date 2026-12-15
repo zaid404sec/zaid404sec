@@ -243,8 +243,10 @@
         event.preventDefault();const data=new FormData(event.currentTarget),clean=value=>String(value||'').trim();
         const name=clean(data.get('name')),phone=clean(data.get('phone')),vehicle=clean(data.get('vehicle')),service=clean(data.get('service')),country=document.getElementById('enq-country')?.value||'+91';
         if(!name||!phone||!vehicle||!service){alert('Please complete your name, mobile number, vehicle type and wash preference.');return;}
-        if(country==='other'&&!phone.startsWith('+')){alert('For another country, enter the full mobile number with its +country calling code.');return;}
-        const internationalPhone=phone.startsWith('+')?phone:country+phone.replace(/\D/g,'').replace(/^0/,'');
+        if(country==='other'&&!phone.startsWith('+')&&!phone.startsWith('00')){alert('For another country, enter the full mobile number with its +country calling code.');return;}
+        const phoneDigits=phone.replace(/\D/g,'');
+        const callingCode=country==='other'?'':country.slice(1);
+        const internationalPhone=phone.startsWith('+')?phone:phoneDigits.startsWith('00')?'+'+phoneDigits.slice(2):'+'+(phoneDigits.replace(/^0/,'').length>10&&phoneDigits.replace(/^0/,'').startsWith(callingCode)?phoneDigits.replace(/^0/,''):callingCode+phoneDigits.replace(/^0/,''));
         const lines=['Hello Prime Auto Care, I would like to enquire about a vehicle cleaning service.','Name: '+name,'Mobile: '+internationalPhone,'Vehicle: '+vehicle,'Service: '+service];
         if(clean(data.get('date')))lines.push('Preferred date: '+clean(data.get('date')));
         if(clean(data.get('time')))lines.push('Preferred time: '+clean(data.get('time')));
