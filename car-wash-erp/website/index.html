@@ -72,7 +72,7 @@
     @media(prefers-reduced-motion:reduce){.hero-copy,.about-visual{animation:none!important}.service,.visit-card,.google-review-card,.review-inner{transition:none!important}.service:hover,.visit-card:hover,.google-review-card:hover,.review-inner:hover{transform:none!important}}
 
     /* Prime Auto Care real-time 3D hero, with a photo/gradient fallback. */
-    .pac-3d-stage{position:absolute;z-index:0;right:1.5%;top:7%;width:min(58%,760px);height:86%;pointer-events:none;opacity:.98;filter:drop-shadow(0 26px 34px rgba(0,0,0,.44))}
+    .pac-3d-stage{position:absolute;z-index:0;right:1.5%;top:7%;width:min(58%,760px);height:86%;pointer-events:auto;opacity:.98;filter:drop-shadow(0 26px 34px rgba(0,0,0,.44))}
     .pac-3d-stage canvas{width:100%;height:100%;display:block}
     .hero-copy{position:relative;z-index:2}
     .pac-quote-band{margin-top:22px;padding:22px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(120deg,rgba(216,180,103,.12),rgba(255,255,255,.025));display:flex;justify-content:space-between;align-items:center;gap:18px}
@@ -134,7 +134,7 @@
   </header>
   <main id="home">
     <section class="hero">
-      <div class="pac-3d-stage" id="pac-site-3d" aria-hidden="true"></div>
+      <div class="pac-3d-stage" id="pac-site-3d" role="group" tabindex="0" aria-label="Interactive 3D SUV. Drag left or right to rotate the vehicle."></div>
       <div class="wrap"><div class="hero-copy">
         <div class="eyebrow">Fulwadi · Surat · Gujarat</div>
         <h1>Bring back the <span>shine.</span><br>Love every drive.</h1>
@@ -192,7 +192,7 @@
           <small class="transformation-hint">Scroll through this section to reveal the finish.</small>
         </div>
         <div class="transformation-visual">
-          <div class="pac-3d-stage transformation-stage" id="pac-transformation-3d" data-pac-scene="transform" aria-label="Interactive 3D SUV wash transformation"></div>
+          <div class="pac-3d-stage transformation-stage" id="pac-transformation-3d" data-pac-scene="transform" role="group" tabindex="0" aria-label="Interactive 3D SUV wash transformation. Drag left or right to rotate."></div>
           <div class="transformation-caption"><span>PRIME AUTO CARE · SURAT</span><span>DIRTY → FOAM → CLEAN</span></div>
         </div>
       </div>
