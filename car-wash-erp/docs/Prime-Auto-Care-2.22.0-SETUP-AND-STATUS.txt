@@ -51,4 +51,4 @@ OPEN OWNER TESTS
 
 SUPABASE / VERCEL
 Existing production project and data are retained; no schema reset or production data rewrite was performed by this release candidate.
-The current Vercel project is not Git-linked and the latest candidate does not yet have a verified preview URL. Do not share stale preview links or change production aliases.
+Current preview website: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/\nCurrent preview booking: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/booking/\nBoth pages and the shared 3D script returned HTTP 200. This is a manually deployed preview; Vercel Git-source deployments currently fail with git_info_fail. Do not change production aliases until the Owner approves the preview.
