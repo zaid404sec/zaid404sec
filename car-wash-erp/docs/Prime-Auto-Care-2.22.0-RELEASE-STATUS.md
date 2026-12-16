@@ -1,42 +1,54 @@
-PRIME AUTO CARE / WASHDESK 2.22.1 - RELEASE STATUS
+PRIME AUTO CARE / WASHDESK 2.22.1 — RELEASE STATUS
+Updated: 16 December 2026
+Candidate commit: 4cc672b698e576da81225226a285d1b755f81c4e
 
-SOURCE SCOPE
-- Existing WashDesk app retained; no replacement workspace or destructive migration.
-- Public website adds a scroll-led dirty -> foam -> clean wash story.
-- Public and booking pages share a pinned CC0 generic SUV GLB scene with 360-degree drag rotation and scroll-led dirt/foam/rinse/shine effects.
-- WashDesk dashboard includes a lightweight CSS 3D vehicle treatment. Data-entry workflows remain usable without 3D.
-- Existing booking API, live slot validation and Pending-until-staff-confirmed wording are retained.
-- Default business hours remain 08:30-19:30 Asia/Kolkata.
-- 4+1 loyalty logic stays based on eligible fully-paid wash invoices, matching the same customer and normalized registration.
+IMPLEMENTED IN SOURCE
+- Existing WashDesk application and production Supabase workspace retained. No destructive reset or customer-row rewrite was performed.
+- Public website and booking page use the same pinned CC0 generic SUV GLB, Three.js GLTFLoader, MeshoptDecoder and KTX2Loader.
+- Vehicle can be rotated horizontally by pointer/touch. Scroll controls the dirty, foam, rinse and polished reveal stages.
+- Reduced-motion, data-saver, WebGL, CDN and model-load fallbacks are present.
+- Customer-facing service catalogue includes regular wash, foam wash, outside wash, wax & shine, Engine Cleaning, Interior Cleaning and Cutter Polish.
+- Engine Cleaning, Interior Cleaning and Cutter Polish use enquiry/inspection/quote handling until Owner-approved rates and durations are configured.
+- Existing live booking API and Pending-until-staff-confirmed wording are retained.
+- Default business hours: 08:30 AM–07:30 PM, Asia/Kolkata.
+- International phone normalization and India/UAE/generic plate suggestions are implemented; staff confirmation remains required for OCR.
 
 CONFIRMED PRICE GUIDE
-Private 5-seater: Regular 250; Foam 350; Wax & Shine 450; Outside 150.
-Private 7-seater/SUV: Regular 300; Foam 400; Wax & Shine 500; Outside 200.
-Taxi/commercial 5- and 7-seater: Regular 250 only.
-Interior Cleaning and Cutter Polish remain inspection/enquiry/quote-only until approved rates and durations are configured.
+Private 5-seater: Regular ₹250; Foam ₹350; Wax & Shine ₹450; Outside Wash ₹150.
+Private 7-seater/SUV: Regular ₹300; Foam ₹400; Wax & Shine ₹500; Outside Wash ₹200.
+Taxi/commercial 5- and 7-seater: Regular Wash ₹250 only.
+Do not invent additional rates or durations.
 
-PREVIEW URLS
-- Public: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/
-- Booking: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/booking/
-- Both are preview URLs. Production alias remains unchanged.
-- Current Vercel project is not linked to the GitHub repository; preview was deployed by direct file upload.
+BUILD STATUS
+- GitHub Actions run 49809419645 completed successfully for candidate commit 4cc672b698e576da81225226a285d1b755f81c4e.
+- Windows installer job: success.
+- Android APK job: success.
+- Booking/Google Reviews backend type-check job: success.
+- Source and release-package job: success.
+- This proves CI compilation and static checks only; it does not prove physical-device acceptance.
 
-PRODUCTION DATA SAFETY
-Existing Supabase project and customer/workspace data are protected. No production table, invoice, payment, booking, workspace, role, notification or sync record was reset or rewritten. No production migration was applied.
+PREVIEW STATUS
+- The existing Vercel project is not linked to the GitHub repository.
+- The latest candidate commit does not yet have a verified READY preview deployment.
+- Earlier preview deployments are stale and must not be shared as the current candidate.
+- Do not change production aliases. Verify both website and booking page on desktop and phone before owner approval.
 
-BLOCKERS THAT MUST NOT BE HIDDEN
-- Loyalty is not protected by an atomic server-side ledger; simultaneous multi-device redemptions can race.
-- Android CI is debug-signed when original keystore secrets are absent. This APK cannot be presumed compatible with the installed app.
-- Real-phone and Windows-laptop acceptance tests remain owner-side gates.
-- PDF sample showed a mostly blank second page; pagination needs separate verification/fix.
-- Address canonicalization is still pending Owner confirmation.
-- International number and plate handling needs real end-to-end testing.
-- Preview must be tested before production deployment/alias promotion.
+DATA AND RELEASE SAFETY
+- No production data reset, workspace replacement or destructive migration was performed by this candidate.
+- Android package ID is com.washdesk.carwash.v53. CI output is debug-signed because the original production keystore was not supplied. Do not install over an existing app or uninstall the old app based on this build.
+- v53 has a separate local storage sandbox. Verify Owner login, cloud sync and backup; unsynced offline-only records do not automatically migrate.
+- Existing Windows userData must be preserved and checked on the business laptop.
 
-This file describes the source candidate. It does not itself prove CI, deployment, signing compatibility or physical-device acceptance. Do not mark the release production-complete until all gates are verified.
+OPEN ACCEPTANCE GATES
+- Physical Android and Windows acceptance, including all modules and four-phone/laptop sync.
+- Invoice and outstanding PDF pagination, save/download and repeat WhatsApp Business sharing on the real handset.
+- WhatsApp recipient routing and attachment behavior; official Cloud API automation credentials/webhooks are not configured, so no automated delivery claim is allowed.
+- Atomic server-side loyalty redemption ledger; concurrent multi-device redemption is not guaranteed safe.
+- Canonical business address confirmation.
+- Real-world international phone and plate OCR tests.
+- Live GLB loading and fallbacks on desktop and mobile.
+- Supabase leaked-password protection should be enabled in Auth settings.
+- Offline Business Assistant is deterministic and read-only; a local open-source generative model remains a separate integration task.
 
-## 16 Dec update
-- International E.164 phone handling is implemented in app, booking API, WhatsApp/native PDF handoff and cloud duplicate checks. India-only local numbers default to +91; other countries must include country code.
-- Vehicle OCR covers Indian, Dubai/UAE and generic international plate candidates, returns a jurisdiction hint, and requires staff confirmation. Registration region is retained on vehicle and invoice records.
-- Offline Business Assistant tools now calculate daily collections/expenses, monthly summaries, outstanding, payroll, customer lookup, follow-up drafts and low stock from saved data. This first layer is deterministic and read-only, not a generative LLM.
-- Physical tests remain required for global number formats, OCR, live GLB loading, app sharing, sync and desktop/mobile layouts.
+RELEASE DECISION
+This is a build-successful candidate, not a production-approved release. Do not merge, promote, replace the installed app, or alter production aliases until the open gates are tested and the Owner approves.
