@@ -323,7 +323,11 @@ begin
   from (
     select
       case
-        when digits ~ '^00[1-9][0-9]{6,13}
+        when digits ~ '^00[1-9][0-9]{6,13}$' then substring(digits from 3)
+        when digits ~ '^0[6-9][0-9]{9}$' then '91' || right(digits, 10)
+        when digits ~ '^[6-9][0-9]{9}$' then '91' || digits
+        else digits
+      end as normalized_phone
     from (
       select regexp_replace(coalesce(item->>'phone', ''), '[^0-9]', '', 'g') as digits
       from jsonb_array_elements(
