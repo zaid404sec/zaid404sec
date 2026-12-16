@@ -1,4 +1,5 @@
 name: Build WashDesk Installers
+# 2.22.1 CI rebuild: validates v53 package metadata and includes owner handover TXT.
 
 on:
   workflow_dispatch:
