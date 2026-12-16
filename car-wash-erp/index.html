@@ -324,6 +324,31 @@ html[data-theme="light"] body{background:var(--bg)!important}
 @media(max-width:760px){.dashboard-hero{min-height:0}.pac-dashboard-art{display:none}.dashboard-hero>div:first-child{max-width:100%}.dashboard-hero-meta{border-left:0;padding-left:0;text-align:left;margin-top:10px}.dashboard-hero{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.pac-dashboard-car{animation:none!important}}
 
+
+    /* Premium app-wide depth system: retain readable forms and dense operational tables. */
+    .pac-ai-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,.7fr);gap:16px;align-items:start}
+    .pac-ai-chat,.pac-ai-shortcuts{background:linear-gradient(145deg,#17191e,#0d0f12);border:1px solid rgba(207,169,93,.3);box-shadow:0 22px 55px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.06);color:#f6f1e6}
+    .pac-ai-chat .card-head h3,.pac-ai-shortcuts h3{color:#f6e5bd}
+    .pac-ai-notice{padding:11px 13px;border-radius:12px;background:rgba(203,164,87,.12);border:1px solid rgba(203,164,87,.3);color:#e8d5a8;font-size:11px;line-height:1.55}
+    .pac-ai-messages{display:flex;flex-direction:column;gap:12px;min-height:280px;max-height:54vh;overflow:auto;padding:16px 2px}
+    .pac-ai-message{max-width:92%;padding:12px 14px;border-radius:15px;background:#22262d;border:1px solid rgba(255,255,255,.07);font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+    .pac-ai-message.user{align-self:flex-end;background:linear-gradient(135deg,#d8bb7c,#a47a34);color:#17120a;border-color:#d9bc7f}
+    .pac-ai-message small{display:block;font-size:9px;font-weight:900;letter-spacing:1px;opacity:.68;margin-bottom:5px}
+    .pac-ai-empty{display:grid;gap:8px;place-content:center;min-height:230px;text-align:center;color:#c4c0b7;font-size:12px}
+    .pac-ai-empty b{font-size:18px;color:#f4dfad}
+    .pac-ai-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;border-top:1px solid rgba(255,255,255,.1);padding-top:14px}
+    .pac-ai-form textarea{width:100%;resize:vertical;min-height:54px;border-radius:12px;padding:12px;background:#090b0e;border:1px solid rgba(214,180,108,.35);color:#fff}
+    .pac-ai-shortcuts{display:grid;gap:9px}
+    .pac-ai-shortcuts .btn{justify-content:flex-start;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12);color:#f4e6c8}
+    .pac-ai-shortcuts .help{color:#aaa59a}
+    @media(max-width:900px){.pac-ai-layout{grid-template-columns:1fr}.pac-ai-messages{max-height:48vh}}
+    @media(max-width:560px){.pac-ai-form{grid-template-columns:1fr}.pac-ai-form .btn{width:100%}}
+    /* Shared premium surfaces across the operational workspace. */
+    .card,.stat{box-shadow:0 12px 30px rgba(24,20,13,.07),inset 0 1px rgba(255,255,255,.72);transition:box-shadow .18s ease,transform .18s ease}
+    .card:hover{box-shadow:0 18px 42px rgba(24,20,13,.10),inset 0 1px rgba(255,255,255,.78)}
+    .nav button.active{background:linear-gradient(135deg,#332a1b,#171512);box-shadow:inset 0 0 0 1px rgba(214,180,108,.4),0 7px 18px rgba(0,0,0,.18);color:#f2d79d}
+    .nav button:hover{background:linear-gradient(135deg,#29241b,#171512);color:#f2d79d}
+
 </style>
 </head>
 <body>
@@ -332,6 +357,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
     <div class="brand"><div class="brand-mark"><img src="./prime-auto-care-logo.jpg" alt="Prime Auto Care logo" /></div><div><strong>PRIME AUTO CARE</strong><small>CAR & BIKE WASH MANAGEMENT</small></div></div>
     <div><div class="nav-label">Workspace</div><nav class="nav" id="nav">
       <button data-page="dashboard" class="active"><span class="ico">▦</span>Dashboard</button>
+      <button data-page="assistant"><span class="ico">✧</span>Business Assistant</button>
       <button data-page="billing"><span class="ico">▤</span>New bill</button>
       <button data-page="invoices"><span class="ico">▧</span>Invoices</button>
       <button data-page="bookings"><span class="ico">◷</span>Bookings</button>
@@ -465,7 +491,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
   window.addEventListener('washdesk-cloud-conflict',e=>{const message=String(e.detail||'');if(message)notify(message)});
   window.addEventListener('prime-auto-care-opening-reminder',()=>{offerDraft=openingAnnouncementMessage();setPage('offers');notify('Opening announcement prepared. Review it and choose WhatsApp Business or SMS to share.')});
   function setSidebarOpen(open){const sidebar=document.getElementById('sidebar'),backdrop=document.getElementById('sidebar-backdrop');if(!sidebar)return;const visible=Boolean(open&&window.matchMedia('(max-width:760px)').matches);sidebar.classList.toggle('open',visible);backdrop?.classList.toggle('active',visible);document.body.classList.toggle('sidebar-open',visible);document.getElementById('hamb')?.setAttribute('aria-expanded',String(visible))}
-  function setPage(p){const workspace=window.WashDeskCloud?.getWorkspace?.();if(workspace?.role==='member'&&p!=='bookings'){notify('Staff access is limited to Bookings. Only the Owner can open business settings and records.');p='bookings';}if(page!==p)applyPendingRemoteData();page=p;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));setSidebarOpen(false);document.getElementById('top-title').textContent=({dashboard:'Dashboard',billing:'New bill',invoices:'Invoices',customers:'Customers & vehicles',services:'Services & packages',inventory:'Inventory',purchases:'Purchases',expenses:'Expenses',staff:'Staff',reports:'Reports',bookings:'Bookings','google-reviews':'Google Review Center',offers:'Offers & WhatsApp',settings:'Business settings'})[p]||'Prime Auto Care';document.getElementById('top-subtitle').textContent=({dashboard:'Your business at a glance',billing:'Create a customer bill in a few steps',invoices:'Search, review and share every saved invoice',customers:'Customer contacts, vehicles and visit history',services:'Set service rates for private, taxi and commercial vehicles',inventory:'Track chemicals and consumables',purchases:'Record supplier purchases and stock received',expenses:'Daily, monthly and all-time business expenses',staff:'Staff profiles, monthly salaries and payments',reports:'Sales registers and Excel reports',bookings:'Manage customer appointments, available slots and urgent walk-in bookings','google-reviews':'Review monitoring, customer feedback and three-level AI insights',offers:'Prepare WhatsApp offers for customers who agreed to receive them',settings:'Business profile, backups and connected cloud sync'})[p]||'';render(false);window.scrollTo(0,0)}
+  function setPage(p){const workspace=window.WashDeskCloud?.getWorkspace?.();if(workspace?.role==='member'&&p!=='bookings'){notify('Staff access is limited to Bookings. Only the Owner can open business settings and records.');p='bookings';}if(page!==p)applyPendingRemoteData();page=p;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));setSidebarOpen(false);document.getElementById('top-title').textContent=({dashboard:'Dashboard',assistant:'Business Assistant',billing:'New bill',invoices:'Invoices',customers:'Customers & vehicles',services:'Services & packages',inventory:'Inventory',purchases:'Purchases',expenses:'Expenses',staff:'Staff',reports:'Reports',bookings:'Bookings','google-reviews':'Google Review Center',offers:'Offers & WhatsApp',settings:'Business settings'})[p]||'Prime Auto Care';document.getElementById('top-subtitle').textContent=({dashboard:'Your business at a glance',assistant:'Offline business help · private local session · no Google Review AI dependency',billing:'Create a customer bill in a few steps',invoices:'Search, review and share every saved invoice',customers:'Customer contacts, vehicles and visit history',services:'Set service rates for private, taxi and commercial vehicles',inventory:'Track chemicals and consumables',purchases:'Record supplier purchases and stock received',expenses:'Daily, monthly and all-time business expenses',staff:'Staff profiles, monthly salaries and payments',reports:'Sales registers and Excel reports',bookings:'Manage customer appointments, available slots and urgent walk-in bookings','google-reviews':'Review monitoring, customer feedback and three-level AI insights',offers:'Prepare WhatsApp offers for customers who agreed to receive them',settings:'Business profile, backups and connected cloud sync'})[p]||'';render(false);window.scrollTo(0,0)}
   function fy(d=today()){const x=new Date(d+'T00:00:00');let y=x.getFullYear();if(x.getMonth()+1<4)y--;return `${String(y).slice(-2)}-${String(y+1).slice(-2)}`}
   function nextInvoiceNo(date=today()){const prefix=(db.business.invoicePrefix||'CW').replace(/[^A-Za-z0-9-]/g,'').slice(0,4).toUpperCase()||'CW';const key=String(date).slice(2).replace(/-/g,'');const n=db.invoices.filter(x=>x.date===date).reduce((m,x)=>{const z=String(x.number||'').match(/-(\d{3,})$/);return Math.max(m,z?Number(z[1]):0)},0)+1;return `${prefix}-${key}-${String(n).padStart(3,'0')}`}
   function offlineInvoiceNo(date=today()){const base=nextInvoiceNo(date).replace(/-\d+$/,'');return base+'-OFF-'+id().toUpperCase()}
@@ -633,7 +659,7 @@ html[data-theme="light"] body{background:var(--bg)!important}
   function pageHead(title,desc,actions=''){return `<div class="page-head"><div><h2>${title}</h2><p>${desc}</p></div><div class="actions">${actions}</div></div>`}
   let remoteRenderPending=false;
   let pendingRemotePayload=null;
-  function render(preserveScroll=true){applyWorkspaceRoleNavigation();const el=document.getElementById('app'),scrollX=preserveScroll?(window.scrollX||0):0,scrollY=preserveScroll?(window.scrollY||0):0;const map={dashboard:dashboard,billing:billing,invoices:invoices,customers:customers,crm:crm,services:services,inventory:inventory,purchases:purchases,expenses:expenses,staff:staff,reports:reports,bookings:bookings,'google-reviews':googleReviews,offers:offers,settings:settings};el.innerHTML=(map[page]||dashboard)();wirePage();remoteRenderPending=false;if(preserveScroll&&(scrollX||scrollY))requestAnimationFrame(()=>window.scrollTo(scrollX,scrollY))}
+  function render(preserveScroll=true){applyWorkspaceRoleNavigation();const el=document.getElementById('app'),scrollX=preserveScroll?(window.scrollX||0):0,scrollY=preserveScroll?(window.scrollY||0):0;const map={dashboard:dashboard,assistant:pacBusinessAssistant,billing:billing,invoices:invoices,customers:customers,crm:crm,services:services,inventory:inventory,purchases:purchases,expenses:expenses,staff:staff,reports:reports,bookings:bookings,'google-reviews':googleReviews,offers:offers,settings:settings};el.innerHTML=(map[page]||dashboard)();wirePage();remoteRenderPending=false;if(preserveScroll&&(scrollX||scrollY))requestAnimationFrame(()=>window.scrollTo(scrollX,scrollY))}
   function canRenderRemoteUpdate(){
     if(page==='billing')return false;
     const backdrop=document.getElementById('modal-backdrop');
@@ -690,6 +716,64 @@ html[data-theme="light"] body{background:var(--bg)!important}
     if(/private\s*taxi|taxi|private\s*car|four\s*wheeler|4\s*wheeler|\bsuv\b|\bcar\b/.test(label))return 'Four-wheeler';
     return 'Other';
   }
+
+  // Private offline business assistant. All calculations read the current local WashDesk database;
+  // no customer data is sent to a hosted model and no OpenRouter/Google Review key is required.
+  const PAC_ASSISTANT_SESSION_KEY='pac-business-assistant-session-v1';
+  function pacAssistantHistory(){try{const rows=JSON.parse(localStorage.getItem(PAC_ASSISTANT_SESSION_KEY)||'[]');return Array.isArray(rows)?rows.slice(-60):[]}catch{return[]}}
+  function pacAssistantStore(rows){try{localStorage.setItem(PAC_ASSISTANT_SESSION_KEY,JSON.stringify(rows.slice(-60)));return true}catch{notify('Assistant session storage is full. Export a backup before clearing old history.');return false}}
+  function pacAssistantMoney(value){return INR(Math.round((Number(value)||0)*100)/100)}
+  function pacAssistantReply(question){
+    const q=String(question||'').toLowerCase(),date=today(),month=monthKey();
+    const invoices=(db.invoices||[]).filter(i=>!i.cancelled),todayInvoices=invoices.filter(i=>invoiceDateKey(i.date)===date),monthInvoices=invoices.filter(i=>monthKey(i.date)===month);
+    const todayPayments=(db.payments||[]).filter(p=>invoiceDateKey(p.date)===date),todayExpenses=(db.expenses||[]).filter(e=>invoiceDateKey(e.date)===date&&e.category!=='Staff Advance'&&e.expenseType!=='personal'&&!String(e.category||'').startsWith('Personal / Household · '));
+    const outstanding=invoices.filter(i=>invoiceDue(i)>.009),totalDue=sum(outstanding,invoiceDue);
+    if(/closing|close( the)? day|end of day|daily report|today report|today summary/.test(q)){
+      const collected=sum(todayPayments,p=>p.amount),expenses=sum(todayExpenses,e=>e.amount),sales=sum(todayInvoices,invoiceRevenueAmount);
+      const cash=sum(todayPayments.filter(p=>String(p.mode||'').toLowerCase()==='cash'),p=>p.amount),online=sum(todayPayments.filter(p=>['upi','card','bank transfer','online','net banking'].includes(String(p.mode||'').toLowerCase())),p=>p.amount);
+      return 'Daily closing summary · '+date+'\nBills created: '+todayInvoices.length+'\nBilled sales: '+pacAssistantMoney(sales)+'\nPayments received: '+pacAssistantMoney(collected)+' (Cash '+pacAssistantMoney(cash)+' · Online '+pacAssistantMoney(online)+')\nOperating expenses: '+pacAssistantMoney(expenses)+'\nNet cash movement from recorded receipts less operating expenses: '+pacAssistantMoney(collected-expenses)+'\nOutstanding across all open bills: '+pacAssistantMoney(totalDue)+'\nThis is a summary of saved records; verify cash drawer and bank/UPI settlement before final closing.';
+    }
+    if(/outstanding|pending balance|customer dues|who owe|unpaid/.test(q)){
+      const byCustomer=(db.customers||[]).map(c=>({c,amount:sum(outstanding.filter(i=>String(i.customerId)===String(c.id)),invoiceDue),count:outstanding.filter(i=>String(i.customerId)===String(c.id)).length})).filter(x=>x.amount>.009).sort((a,b)=>b.amount-a.amount).slice(0,12);
+      return 'Outstanding summary\nOpen invoices: '+outstanding.length+'\nTotal outstanding: '+pacAssistantMoney(totalDue)+'\nTop customer balances:\n'+(byCustomer.map((x,i)=>(i+1)+'. '+x.c.name+' · '+pacAssistantMoney(x.amount)+' · '+x.count+' bill(s)').join('\n')||'No outstanding balances found.')+'\nUse the customer statement action to prepare a detailed PDF. No payment record has been changed.';
+    }
+    if(/sales|revenue|collection|payment/.test(q)){
+      const rows=/month|monthly|this month/.test(q)?monthInvoices:todayInvoices,period=rows===monthInvoices?'this month':'today';
+      return 'Sales and collection · '+period+'\nInvoices: '+rows.length+'\nBilled total: '+pacAssistantMoney(sum(rows,invoiceRevenueAmount))+'\nPayments recorded today: '+pacAssistantMoney(sum(todayPayments,p=>p.amount))+'\nOpen balance for selected invoices: '+pacAssistantMoney(sum(rows,invoiceDue));
+    }
+    if(/low stock|inventory|stock/.test(q)){
+      const low=(db.products||[]).filter(p=>Number(p.qty)<=Number(p.minQty||0));
+      return 'Inventory check\nItems tracked: '+(db.products||[]).length+'\nLow-stock items: '+low.length+'\n'+(low.map(p=>p.name+': '+p.qty+' '+(p.unit||'unit')+' (minimum '+(p.minQty||0)+')').join('\n')||'No low-stock items at the moment.');
+    }
+    if(/salary|payroll|staff payment/.test(q)){
+      const rows=(db.staff||[]).map(s=>({s,due:staffSalaryDue(s,month)})).filter(x=>x.due>0);
+      return 'Staff salary overview · '+month+'\n'+(rows.map(x=>x.s.name+': '+pacAssistantMoney(x.due)+' due').join('\n')||'No salary balance is currently due in the saved records.')+'\nThis is a read-only summary; it does not create salary payments.';
+    }
+    if(/follow.?up|reminder|crm/.test(q)){
+      const rows=(db.customers||[]).filter(c=>c.crmStage==='Follow-up'&&c.crmNextFollowUp).sort((a,b)=>String(a.crmNextFollowUp).localeCompare(String(b.crmNextFollowUp)));
+      const due=rows.filter(c=>c.crmNextFollowUp<=date);
+      return 'CRM follow-up queue\nCustomers in follow-up: '+rows.length+'\nDue now: '+due.length+'\n'+(rows.slice(0,15).map(c=>c.name+' · '+c.crmNextFollowUp).join('\n')||'No follow-up records found.')+'\nWhatsApp is never marked sent just because a chat was opened.';
+    }
+    const invoiceMatch=invoices.find(i=>String(i.number||'').toLowerCase().includes(q.trim())&&q.trim().length>3);
+    if(invoiceMatch){const customer=db.customers.find(c=>String(c.id)===String(invoiceMatch.customerId));return 'Invoice '+invoiceMatch.number+'\nCustomer: '+(customer?.name||'Unknown')+'\nDate: '+invoiceMatch.date+'\nVehicle: '+(invoiceMatch.vehicleNumber||'—')+'\nTotal: '+pacAssistantMoney(invoiceMatch.grandTotal)+'\nPaid: '+pacAssistantMoney(paid(invoiceMatch))+'\nBalance: '+pacAssistantMoney(invoiceDue(invoiceMatch))+'\nOpen Invoices to view or share the PDF. This assistant has not changed the invoice.'}
+    const customer=(db.customers||[]).find(c=>String(c.name||'').toLowerCase().includes(q.trim())||String(c.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,''))&&q.replace(/\D/g,'').length>=7);
+    if(customer){const rows=invoices.filter(i=>String(i.customerId)===String(customer.id)),due=sum(rows,invoiceDue),vehicles=(db.vehicles||[]).filter(v=>String(v.customerId)===String(customer.id));return 'Customer record · '+customer.name+'\nPhone: '+(customer.phone||'—')+'\nVehicles: '+(vehicles.map(v=>v.number).filter(Boolean).join(', ')||'Not linked')+'\nVisits: '+rows.length+'\nTotal billed: '+pacAssistantMoney(sum(rows,invoiceRevenueAmount))+'\nOutstanding: '+pacAssistantMoney(due)+'\nOpen Customers to view history or prepare an outstanding statement.'}
+    if(/invoice|bill|receipt/.test(q))return 'To prepare a bill or receipt, open New bill and select the customer, vehicle and actual services. I can look up saved invoices by invoice number or customer name, and I can prepare a closing/outstanding summary. I will not invent a bill amount or create a financial entry from a chat instruction alone.';
+    return 'I can work offline with your saved WashDesk records. Try: “Prepare today closing”, “Show outstanding customers”, “Show this month sales”, “Which stock is low?”, “Show staff salary due”, “Show CRM follow-ups”, or enter an invoice number/customer name. This first assistant version uses deterministic business tools and saved session history; it does not pretend to be a generative LLM.';
+  }
+  function pacBusinessAssistant(){
+    const rows=pacAssistantHistory(),bubbles=rows.map(m=>'<div class="pac-ai-message '+(m.role==='user'?'user':'assistant')+'"><small>'+(m.role==='user'?'YOU':'PRIME ASSISTANT')+'</small><div>'+esc(m.text).replace(/\n/g,'<br>')+'</div></div>').join('');
+    return pageHead('Business Assistant','Private offline assistant for saved business records, reports and customer lookup.','<button class="btn" data-action="pac-assistant-clear">Clear session</button>')+
+      '<div class="pac-ai-layout"><div class="card pac-ai-chat"><div class="card-head"><h3>Prime Auto Care · Offline session</h3><span class="badge green">Local data only</span></div><div class="pac-ai-notice">No Google Review AI or OpenRouter key is used here. Financial answers are calculated from saved invoices, payments, expenses, staff and CRM records. This is a task assistant, not a free-form language model.</div><div class="pac-ai-messages" id="pac-ai-messages">'+(bubbles||'<div class="pac-ai-empty"><b>How can I help with your business?</b><span>Ask for closing totals, outstanding balances, sales, salary due, inventory or a customer/invoice lookup.</span></div>')+'</div><form id="pac-assistant-form" class="pac-ai-form"><textarea id="pac-assistant-input" rows="2" maxlength="500" placeholder="Ask about closing, invoices, outstanding, staff or CRM…" required></textarea><button class="btn primary" type="submit">Ask assistant ↗</button></form></div><aside class="card pac-ai-shortcuts"><h3>Quick business actions</h3><button class="btn" data-pac-assistant-prompt="Prepare today closing summary">Today closing summary</button><button class="btn" data-pac-assistant-prompt="Show outstanding customers">Outstanding customers</button><button class="btn" data-pac-assistant-prompt="Show this month sales">This month sales</button><button class="btn" data-pac-assistant-prompt="Show low stock inventory">Low stock items</button><button class="btn" data-pac-assistant-prompt="Show staff salary due">Staff salary due</button><button class="btn" data-pac-assistant-prompt="Show CRM follow-ups">CRM follow-ups</button><p class="help">The assistant is read-only. It can prepare summaries and guide you to the correct module; it cannot alter payments, invoices, salaries or send customer messages.</p></aside></div>';
+  }
+  function pacAssistantAsk(question){
+    const q=String(question||'').trim();if(q.length<2)return;
+    const rows=pacAssistantHistory();rows.push({role:'user',text:q,at:Date.now()});
+    const answer=pacAssistantReply(q);rows.push({role:'assistant',text:answer,at:Date.now()});
+    if(pacAssistantStore(rows)){render();requestAnimationFrame(()=>{const box=document.getElementById('pac-ai-messages');if(box)box.scrollTop=box.scrollHeight;});}
+  }
+  document.addEventListener('submit',e=>{if(e.target?.id!=='pac-assistant-form')return;e.preventDefault();const input=document.getElementById('pac-assistant-input'),q=String(input?.value||'').trim();pacAssistantAsk(q)});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-pac-assistant-prompt]');if(b)pacAssistantAsk(b.dataset.pacAssistantPrompt);});
   function dashboard(){
     const t=document.getElementById('dashboard-date')?.value||today(),m=monthKey(),todayInv=db.invoices.filter(i=>!i.cancelled&&invoiceDateKey(i.date)===t),monInv=db.invoices.filter(i=>!i.cancelled&&monthKey(i.date)===m);
     const isHouseholdExpense=e=>e.expenseType==='personal'||String(e.category||'').startsWith('Personal / Household · '),todayExp=db.expenses.filter(e=>invoiceDateKey(e.date)===t&&e.category!=='Staff Advance'&&!isHouseholdExpense(e)),monthExp=db.expenses.filter(e=>monthKey(e.date)===m&&e.category!=='Staff Advance'&&!isHouseholdExpense(e));
