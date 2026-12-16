@@ -78,3 +78,12 @@
 - [ ] Verify exported business payload comes from the workspace's canonical owner_auth_user_id, not by assuming the Owner login UUID is the snapshot key.
 - [ ] Preserve member identities only through an explicit target-project mapping; do not merge member snapshots into the canonical business payload automatically.
 - [ ] Create and verify a separate test Supabase project before attempting cloud import, including dry-run and transactional rollback.
+
+## Master-book features not delivered in this candidate — implementation still required
+- [ ] PPF/detailing CRM: leads, inspection, quote versions/approval, job stages, installation schedule, photo evidence, QC and handover.
+- [ ] Public customer chatbot: approved facts, live availability, create pending booking only after explicit confirmation, PPF quote intake and staff handoff.
+- [ ] Automation Centre: booking reminders, service-due reminders, post-service review requests, outstanding follow-up, PPF quote follow-up, campaign consent, quiet hours, frequency caps, retries and audit status.
+- [ ] India/UAE/global camera plate OCR/ANPR candidate with confidence score, correction and confirmation. Manual entry must remain available.
+- [ ] Tool-using internal AI agent with role-scoped server-side actions, approvals and audit logs. Current Gemini text generation is not this feature.
+- [ ] Full official WhatsApp Business Platform setup, templates, webhook callbacks and provider-confirmed delivery tracking.
+- [ ] Full cloud export/import and cross-project restore with mapped identities and attachments.
