@@ -22,18 +22,22 @@ console.log('PASS: direct WhatsApp Business routing retains a native share-sheet
 const crmReminderStart=html.indexOf('function crmServiceReminderDraft(customerId){');
 const crmReminderEnd=html.indexOf('async function crmAiDraft(',crmReminderStart);
 const crmReminderSource=html.slice(crmReminderStart,crmReminderEnd);
+const crmLifecycleSource=html.slice(html.indexOf('function crmLastServiceInfo('),html.indexOf('function crmSegmentMatches('));
 if(crmReminderStart<0||crmReminderEnd<0||
-   !crmReminderSource.includes('const last=rows[0],interval=7')||
-   !crmReminderSource.includes('dueDate=addDateDays(last.date,interval)')||
-   !crmReminderSource.includes('late=!!dueDate&&dueDate<=today()')||
-   !crmReminderSource.includes('bookingDate=addDateDays(today(),1)')||
-   !crmReminderSource.includes('7-day service interval has passed')||
-   !html.includes('min="7" max="7" step="1" data-crm-service-days value="7" readonly')||
-   !html.includes('c.serviceReminderDays=7;')) {
-  throw new Error('CRM must enforce exactly seven days from the last recorded service date and suggest tomorrow when the due date is overdue.');
+   !crmReminderSource.includes('dueDate=addDateDays(last.date,7)')||
+   !crmReminderSource.includes('data-crm-service-open=')||
+   !html.includes('data-crm-service-confirm=')||
+   !html.includes("c.crmStage='Follow-up'")||
+   !html.includes('c.crmNextFollowUp=next')||
+   !html.includes("c.crmLastContactStatus='Owner confirmed sent'")||
+   !html.includes('c.serviceReminderDays=7;')||
+   !crmLifecycleSource.includes('contactedRecently')||
+   !crmLifecycleSource.includes('overdue:days>0&&!contactedRecently')||
+   !html.includes('Follow-up queue')||
+   !html.includes('Pending leads')) {
+  throw new Error('CRM must move contacted customers out of Pending leads only after owner confirmation, then schedule the next follow-up seven days later.');
 }
-console.log('PASS: CRM computes last invoice date + 7 days; overdue messages offer tomorrow; UI and saved interval are fixed at 7 days.');
-if(!html.includes('function editCustomerForm(customerId)')||!html.includes('data-customer-edit=')||!html.includes('Customer details and WhatsApp destination updated.')||!html.includes('const billRows=open.map')||!html.includes('async function downloadCustomerOutstandingPdf(cid)')||!html.includes('async function shareCustomerOutstanding(cid)')||!html.includes('data-customer-outstanding-save=')||!html.includes('FAILED: Outstanding PDF was not confirmed in Downloads.')||!html.includes('FAILED: Outstanding PDF was not handed to WhatsApp.')||!html.includes('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT')||!html.includes('function invoiceTextContent(')||!html.includes('data-invoice-txt=')||!html.includes('window.WashDeskFileSharer?.save')||!html.includes('function openPaymentConfirmationWhatsApp(')||!html.includes('openPaymentConfirmationWhatsApp(invId,amount'))throw new Error('Customer outstanding PDF must have independent generation/save and WhatsApp actions, invoice TXT, mobile editing and payment confirmation.');
+console.log('PASS: CRM follow-up is owner-confirmed, removed from pending leads, tracked separately and rescheduled after seven days.');if(!html.includes('function editCustomerForm(customerId)')||!html.includes('data-customer-edit=')||!html.includes('Customer details and WhatsApp destination updated.')||!html.includes('const billRows=open.map')||!html.includes('async function downloadCustomerOutstandingPdf(cid)')||!html.includes('async function shareCustomerOutstanding(cid)')||!html.includes('data-customer-outstanding-save=')||!html.includes('FAILED: Outstanding PDF was not confirmed in Downloads.')||!html.includes('FAILED: Outstanding PDF was not handed to WhatsApp.')||!html.includes('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT')||!html.includes('function invoiceTextContent(')||!html.includes('data-invoice-txt=')||!html.includes('window.WashDeskFileSharer?.save')||!html.includes('function openPaymentConfirmationWhatsApp(')||!html.includes('openPaymentConfirmationWhatsApp(invId,amount'))throw new Error('Customer outstanding PDF must have independent generation/save and WhatsApp actions, invoice TXT, mobile editing and payment confirmation.');
 if(!publicWebsiteHtml.includes('quick-wash-panel')||!publicWebsiteHtml.includes('quick-book-link')||!publicWebsiteHtml.includes('new URLSearchParams({vehicle:quickVehicle.value,service})'))throw new Error('Business website interactive wash planner and booking prefill are missing.');
 if(!publicBookingHtml.includes('booking-progress-bar')||!publicBookingHtml.includes('requestedVehicle')||!publicBookingHtml.includes('requestedService'))throw new Error('Booking page progress indicator and service/vehicle prefill are missing.');
 console.log('PASS: effective-dated monthly/daily payroll, WhatsApp Business routing, outstanding PDF, invoice TXT, CRM service reminders and interactive website flow');
@@ -257,10 +261,14 @@ if (!publicBookingHtml.includes('booking-success-scene') ||
     !publicBookingHtml.includes('PENDING CONFIRMATION')) {
   throw new Error('The customer booking success page is missing its 3D car departure sequence or pending-confirmation reveal.');
 }
-if (!html.includes('navigator.onLine!==false') ||
-    !html.includes('function crmOfflineDraft(') ||
-    !html.includes('does not download or run a large language model')) {
-  throw new Error('The offline CRM smart-draft fallback must work without network and must not be represented as a bundled LLM.');
+const crmSmartStart=html.indexOf('async function crmAiDraft(customerId){');
+const crmSmartEnd=html.indexOf('function customers()',crmSmartStart);
+const crmSmartSource=html.slice(crmSmartStart,crmSmartEnd);
+if (!html.includes('function crmOfflineDraft(') ||
+    !crmSmartSource.includes('crmOfflineDraft(c,rows)') ||
+    !crmSmartSource.includes('No Google Review AI, OpenRouter key or internet connection is used.') ||
+    crmSmartSource.includes("googleAiRun('crm-follow-up'")) {
+  throw new Error('CRM smart drafts must be local-first and must not depend on the Google Review AI/OpenRouter configuration.');
 }
 console.log('PASS: booking animation, guarded opt-in Android FCM, server-only token storage and offline smart draft');
 

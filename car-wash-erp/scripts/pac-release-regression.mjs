@@ -23,17 +23,21 @@ assert.match(app,/id="pac-loyalty-settings-form"/,'Owner settings UI for loyalty
 assert.match(app,/loyaltyRewardEarned/,'earned reward stored on qualifying invoices');
 assert.doesNotMatch(app,/visitsBefore%5===4|visitCount%5===4/,'obsolete 5th-visit counting formula removed');
 
-assert.match(site,/id="pac-site-3d"/,'public site includes 3D stage');
+assert.match(site,/id="pac-vehicle-card"/,'public site uses the owner-supplied cinematic vehicle showcase');
+assert.match(site,/data-pac-view="front"/,'public site supports switching to the owner-supplied front vehicle angle');
+assert.match(site,/pac-range-rover-hero\.webp/,'public site loads the owner-supplied studio vehicle image');
+assert.match(site,/pac-range-rover-front\.webp/,'public site loads the owner-supplied front vehicle image');
+assert.match(site,/rotateY\(/,'vehicle photo stage has responsive CSS 3D depth interaction');
 assert.match(site,/href="\.\/booking\/"/,'public site booking CTA stays on the same deployment');
 assert.doesNotMatch(site,/prime-auto-care-sigma\.vercel\.app\/booking/,'preview navigation does not jump back to production');
-assert.match(site,/id="pac-transformation-3d"/,'public site includes a scroll-led 3D wash transformation');
+assert.doesNotMatch(site,/pac-3d-scene\.js/,'low-detail procedural car scene is not loaded on the public site');
 assert.match(app,/class="pac-dashboard-art"/,'WashDesk dashboard includes the premium 3D vehicle treatment');
-assert.match(site,/pac-3d-scene\.js/,'public site loads Three.js scene');
 assert.match(site,/"opens":"08:30","closes":"19:30"/,'public structured opening hours');
 assert.doesNotMatch(site,/PPF|paint protection film/i,'excluded service must not appear on the public website');
 assert.match(site,/cutting polish, rubbing polish or detailing/,'interior and polishing enquiries remain quote-only');
-assert.match(booking,/id="pac-booking-3d"/,'booking page includes 3D stage');
-assert.match(booking,/pac-3d-scene\.js/,'booking loads same 3D scene');
+assert.match(booking,/pac-range-rover-hero\.webp/,'booking portal shares the owner-supplied cinematic vehicle image');
+assert.match(booking,/mask-image:linear-gradient/,'booking hero uses a responsive cinematic image mask');
+assert.doesNotMatch(booking,/pac-3d-scene\.js/,'booking portal does not load the old procedural vehicle scene');
 assert.match(booking,/08:30 AM – 07:30 PM/,'booking shows confirmed hours');
 assert.match(booking,/function updatePriceEstimate\(\)/,'booking has rate estimate logic');
 assert.match(booking,/updateSummary\(\);updatePriceEstimate\(\);if\(\$\('service_type'\)\.value\)void refreshSlots\(\)/,'booking prefill updates price estimate');
