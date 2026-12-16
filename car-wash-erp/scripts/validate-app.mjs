@@ -261,10 +261,14 @@ if (!publicBookingHtml.includes('booking-success-scene') ||
     !publicBookingHtml.includes('PENDING CONFIRMATION')) {
   throw new Error('The customer booking success page is missing its 3D car departure sequence or pending-confirmation reveal.');
 }
-if (!html.includes('navigator.onLine!==false') ||
-    !html.includes('function crmOfflineDraft(') ||
-    !html.includes('does not download or run a large language model')) {
-  throw new Error('The offline CRM smart-draft fallback must work without network and must not be represented as a bundled LLM.');
+const crmSmartStart=html.indexOf('async function crmAiDraft(customerId){');
+const crmSmartEnd=html.indexOf('function crmWhatsApp(',crmSmartStart);
+const crmSmartSource=html.slice(crmSmartStart,crmSmartEnd);
+if (!html.includes('function crmOfflineDraft(') ||
+    !crmSmartSource.includes('crmOfflineDraft(c,rows)') ||
+    !crmSmartSource.includes('No Google Review AI, OpenRouter key or internet connection is used.') ||
+    crmSmartSource.includes("googleAiRun('crm-follow-up'")) {
+  throw new Error('CRM smart drafts must be local-first and must not depend on the Google Review AI/OpenRouter configuration.');
 }
 console.log('PASS: booking animation, guarded opt-in Android FCM, server-only token storage and offline smart draft');
 
