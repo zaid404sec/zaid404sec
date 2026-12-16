@@ -4,16 +4,21 @@ APP VERSION
 2.22.1
 Android package: com.washdesk.carwash.v53
 Windows application: existing WashDesk Electron app; preserve its userData directory.
+GitHub candidate PR: https://github.com/zaid404sec/zaid404sec/pull/125
+Successful CI run 799: https://github.com/zaid404sec/zaid404sec/actions/runs/49879578406
+Candidate branch head: 4fa9d853044d6616667846d28617b81775e3a830
+CI checkout merge commit: 2ff684fe12441f9f110f760b1e96dd0b3fd7738a
 
 WHAT IS INCLUDED
 - Public and booking websites use a pinned generic SUV GLB with Three.js, GLTFLoader, MeshoptDecoder and KTX2Loader.
 - The real 3D vehicle supports horizontal pointer/touch rotation and scroll-led dirty, foam, rinse and polished stages.
-- Reduced-motion, data-saver, WebGL, CDN and model-load fallbacks are included.
+- Reduced-motion, data-saver, WebGL, CDN and model-load fallbacks are included in source.
 - WashDesk dashboard has a lightweight CSS 3D vehicle treatment; forms and business workflows remain data-first.
 - Customer-facing service catalogue: Regular Wash, Foam Wash, Outside Wash, Wax & Shine, Engine Cleaning, Interior Cleaning and Cutter Polish.
 - Engine Cleaning, Interior Cleaning and Cutter Polish remain enquiry/inspection/quote-only until Owner-approved rates and durations are saved.
 - Existing booking API and Pending-until-staff-confirmed workflow are retained.
 - Business hours: 08:30 AM–07:30 PM, Asia/Kolkata.
+- Light/Dark theme preference is available in the app source and saved on the device.
 
 CONFIRMED RATES
 Private 5-seater: Regular ₹250, Foam ₹350, Wax & Shine ₹450, Outside ₹150.
@@ -28,8 +33,8 @@ Taxi/commercial/fleet/transport and non-wash, partial, cancelled, refunded or co
 The calculation is not an atomic server-side ledger; simultaneous redemptions across devices can race. Keep redemption supervised until an additive ledger is tested and deployed.
 
 ANDROID SIGNING AND DATA
-The CI APK is debug-signed because the original production keystore was not supplied.
-Android package ID v53 installs side-by-side with older package IDs. Do not assume signature compatibility or install over the existing app.
+The CI APK for run 799 is DEBUG-signed because the original production keystore was not supplied.
+Android package ID v53 is com.washdesk.carwash.v53. Do not assume signature compatibility or install over an existing app.
 v53 uses a separate local storage sandbox. Verify Owner login, cloud-synced records and a fresh backup before retiring the older app. Unsynced offline-only records do not migrate automatically.
 For a release-signed APK, configure the matching existing keystore using encrypted GitHub Actions secrets:
 ANDROID_KEYSTORE_BASE64
@@ -38,17 +43,35 @@ ANDROID_KEY_ALIAS
 ANDROID_KEY_PASSWORD
 Never paste these values into chat or commit them to Git.
 
+BACKUP SCOPE
+The in-app Download device backup exports the app's local business snapshot as a versioned JSON file with SHA-256 integrity checks and a safety snapshot before restore.
+It is NOT a full Supabase cloud backup. Full cloud workspace export/import, attachment restore, target database migration and owner/user remapping are not implemented in this candidate.
+Never export Auth passwords, refresh tokens, Vault secrets, API keys or device access tokens. Do not use a device backup as proof that every cloud table has been backed up.
+
+AI AND AUTOMATION
+The Google review/growth text-generation route has been migrated to server-side Gemini configuration using GEMINI_API_KEY / GEMINI_MODEL. The code and Edge Function TypeScript checks passed in CI, but no Gemini key has been provisioned or live generation call tested. This is not yet a permission-scoped, tool-using business agent.
+WhatsApp sharing remains user-confirmed/manual. Official unattended WhatsApp Cloud API credentials, templates and delivery webhooks are not configured.
+Closed-app Android push needs Firebase credentials for the exact v53 package and a matching server-side service credential.
+
 OPEN OWNER TESTS
-- Verify APK signature and side-by-side install on Android.
+- Verify APK debug signature and side-by-side install on Android; do not overwrite the old app.
 - Verify existing Owner account, records and four-phone/laptop sync.
-- Verify Windows EXE and preserved userData.
+- Verify Windows EXE, Light/Dark persistence and preserved userData.
 - Test PDF pagination, save/download and WhatsApp Business sharing on the actual handset.
 - Test booking submissions, live slots and all business modules.
 - Verify international phone and plate handling.
 - Confirm canonical business address.
-- Test current preview before changing production website aliases.
+- Test desktop/mobile preview, interactive 3D and all fallbacks.
 - Do not use concurrent loyalty redemption until server-side atomic protection is verified.
+- Do not treat local device backup as full cloud backup.
 
 SUPABASE / VERCEL
-Existing production project and data are retained; no schema reset or production data rewrite was performed by this release candidate.
-Current preview website: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/\nCurrent preview booking: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/booking/\nBoth pages and the shared 3D script returned HTTP 200. This is a manually deployed preview; Vercel Git-source deployments currently fail with git_info_fail. Do not change production aliases until the Owner approves the preview.
+Existing production project and data are retained; no schema reset or production data rewrite was performed by this candidate.
+New preview website: https://prime-auto-care-8747bifwk-mz03200786-2785s-projects.vercel.app/
+New preview booking: https://prime-auto-care-8747bifwk-mz03200786-2785s-projects.vercel.app/booking/
+Shared 3D script: https://prime-auto-care-8747bifwk-mz03200786-2785s-projects.vercel.app/pac-3d-scene.js
+Vercel reported this preview deployment READY. It is a file-based preview created from the branch website homepage, booking page and shared 3D script. Desktop/mobile browser acceptance is still required.
+Existing production aliases are unchanged:
+https://prime-auto-care-sigma.vercel.app/
+https://prime-auto-care-sigma.vercel.app/booking/
+Do not change production aliases until the Owner approves the preview.
