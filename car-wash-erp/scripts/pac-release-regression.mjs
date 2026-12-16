@@ -37,6 +37,7 @@ assert.equal(site.includes('<h3>Cutter Polish</h3>'),true,'cutter polish is list
 assert.match(site,/Interior Cleaning — quote request/,'interior cleaning enquiry is available');
 assert.match(site,/Cutter Polish — quote request/,'cutter polish enquiry is available');
 assert.match(site,/Engine Cleaning — quote request/,'engine cleaning enquiry is available');
+assert.match(site,/maxlength="20" autocomplete="tel" placeholder="\+91 \/ \+971 \/ international number"/,'public enquiry accepts international phone input');
 assert.doesNotMatch(app, /\bPPF\b|paint protection film/i, 'PPF is excluded from the app service catalogue');
 assert.match(app,/category==='Interior'/,'service editor supports Interior Cleaning category');
 assert.match(app,/Cutter Polish/,'service editor supports Cutter Polish');
