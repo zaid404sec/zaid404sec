@@ -62,8 +62,9 @@ OPEN ACCEPTANCE AND IMPLEMENTATION GATES
 RELEASE DECISION
 This is a CI-build-successful delivery candidate, not a fully requirements-complete or production-approved release. Do not merge/promote, replace installed apps, run a cloud restore, or alter production aliases until the listed gates are implemented and/or owner-tested.
 
-CLOUD PORTABILITY INVESTIGATION — BLOCKER FOUND
-- A read-only production schema review found one workspace row, 48 member rows, two member-owned washdesk_sync snapshots, and one role='owner' membership.
-- The workspace's owner_auth_user_id does not match the auth_user_id of the member row marked role='owner'. The role='owner' member has no washdesk_sync snapshot; the legacy workspace-owner pointer and member snapshots identify a different set of accounts.
-- This means the workspace ownership pointer, authorization role and data-snapshot ownership are inconsistent. Do not infer which user is the intended record owner.
-- No production rows were changed. A portable cloud restore must wait until the Owner confirms the correct account mapping and a test target workspace can be used.
+CLOUD PORTABILITY IDENTITY MAPPING — MIGRATION VERIFIED
+- Read-only inspection found one workspace, 48 workspace members, one role='owner' membership and two member-owned washdesk_sync snapshots.
+- The stored workspace owner_auth_user_id is intentionally different from the primary email/password Owner login. The migration 20261121102050_prime_auto_care_single_owner_login_20261121.sql explicitly says the primary verified account is made the Owner while the canonical owner UUID and business data snapshot are not moved. The follow-up migration 20261121102515_disable_legacy_anonymous_owner_login_20261121.sql preserves the legacy UUID as the canonical snapshot key.
+- washdesk_merge_sync resolves the canonical owner UUID from the authenticated user's Owner membership and writes the shared payload under that UUID. Therefore, these two identities must remain distinct in any future portable export/import; do not merge their records or rewrite the owner pointer.
+- This is an intentional legacy compatibility design, not proof of data corruption. No production rows or permissions were changed.
+- Cloud export/import still requires a tested identity map, attachment handling, secret exclusion, dry-run and transactional rollback in a separate target Supabase project.
