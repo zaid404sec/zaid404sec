@@ -155,14 +155,14 @@
         </div>
         <div class="pac-stage" id="pac-3d-stage">
           <div class="pac-stage-badge">Interactive 3D studio</div>
-          <div class="pac-stage-status" id="pac-model-status" role="status" aria-live="polite">Loading 3D model…</div>
+          <div class="pac-stage-status" id="pac-model-status" role="status" aria-live="polite">3D studio · tap to activate</div>
           <model-viewer id="pac-vehicle-model"
             src="https://cdn.mint.gg/owned-artifacts/84b8ea9b79a6293e45b14a91e3bd564344ca3cb15c96cb725d97e371528dbec7"
             alt="Interactive realistic white luxury SUV 3D model. Representative vehicle visualization, not a specific manufacturer model."
             camera-controls touch-action="pan-y" interaction-prompt="auto" auto-rotate auto-rotate-delay="1800" rotation-per-second="12deg"
             shadow-intensity="1.15" shadow-softness="0.9" exposure="1.05" tone-mapping="commerce"
             environment-image="neutral" camera-orbit="35deg 72deg 3.3m" min-camera-orbit="auto 20deg 2.2m" max-camera-orbit="auto 110deg 7m"
-            field-of-view="30deg" loading="eager" reveal="auto">
+            field-of-view="30deg" loading="lazy" reveal="interaction">
           </model-viewer>
           <div class="pac-model-fallback">
             <img src="https://raw.githubusercontent.com/zaid404sec/zaid404sec/main/car-wash-erp/prime-auto-care-car-photo.jpg" alt="Prime Auto Care vehicle photography">
@@ -174,7 +174,7 @@
             <button type="button" data-pac-camera="0deg 78deg 3.3m" aria-pressed="false">Front</button>
             <button type="button" data-pac-camera="90deg 78deg 3.3m" aria-pressed="false">Side</button>
             <button type="button" data-pac-camera="180deg 78deg 3.3m" aria-pressed="false">Rear</button>
-            <button type="button" id="pac-rotate-toggle" aria-pressed="true">Pause 360°</button>
+            <button type="button" id="pac-rotate-toggle" aria-pressed="false">Start 360°</button>
             <button type="button" id="pac-fullscreen">Expand ↗</button>
           </div>
         </div>
@@ -305,7 +305,6 @@
     })();
   </script>
 
-  <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
   <script>
     (() => {
       const stage=document.getElementById('pac-3d-stage');
@@ -313,22 +312,46 @@
       if(!stage||!model)return;
       const status=document.getElementById('pac-model-status');
       const rotate=document.getElementById('pac-rotate-toggle');
-      model.addEventListener('load',()=>{status.textContent='3D model ready · drag to explore';});
-      model.addEventListener('error',()=>{stage.classList.add('is-fallback');status.textContent='3D preview unavailable';});
-      model.addEventListener('progress',event=>{if(event.detail.totalProgress>=1)status.textContent='Preparing studio…';});
-      document.querySelectorAll('[data-pac-camera]').forEach(button=>button.addEventListener('click',()=>{
+      let viewerReady=false,loading=false;
+      const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const saveData=!!navigator.connection?.saveData;
+      const lowMemory=Number(navigator.deviceMemory||8)<=2;
+      const activate=async()=>{
+        if(viewerReady||loading)return;
+        loading=true;status.textContent='Preparing interactive 3D studio…';
+        try{
+          await import('https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js');
+          viewerReady=true;
+          model.loading='lazy';
+          model.addEventListener('load',()=>{status.textContent='3D model ready · drag to explore';},{once:true});
+          model.addEventListener('error',()=>{stage.classList.add('is-fallback');status.textContent='3D preview unavailable';},{once:true});
+          model.addEventListener('progress',event=>{if(event.detail.totalProgress>=1)status.textContent='Finishing studio…';});
+          if(saveData||lowMemory||reducedMotion){model.autoRotate=false;}
+          else {model.autoRotate=false;}
+        }catch(error){stage.classList.add('is-fallback');status.textContent='3D preview unavailable';}
+        finally{loading=false;}
+      };
+      const observer=new IntersectionObserver(entries=>{
+        if(entries.some(entry=>entry.isIntersecting)){activate();observer.disconnect();}
+      },{rootMargin:'180px 0px',threshold:0.01});
+      observer.observe(stage);
+      document.querySelectorAll('[data-pac-camera]').forEach(button=>button.addEventListener('click',async()=>{
+        await activate();
+        if(!viewerReady)return;
         model.cameraOrbit=button.dataset.pacCamera;model.jumpCameraToGoal();
         document.querySelectorAll('[data-pac-camera]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
       }));
-      rotate?.addEventListener('click',()=>{
+      rotate?.addEventListener('click',async()=>{
+        await activate();if(!viewerReady)return;
         const enabled=rotate.getAttribute('aria-pressed')!=='true';
-        model.autoRotate=enabled;rotate.setAttribute('aria-pressed',String(enabled));rotate.textContent=enabled?'Pause 360°':'Resume 360°';
+        model.autoRotate=enabled;rotate.setAttribute('aria-pressed',String(enabled));rotate.textContent=enabled?'Pause 360°':'Start 360°';
       });
       document.getElementById('pac-fullscreen')?.addEventListener('click',async()=>{
+        await activate();if(!viewerReady)return;
         try{if(!document.fullscreenElement)await stage.requestFullscreen();else await document.exitFullscreen();}
         catch{status.textContent='Fullscreen is not available in this browser.';}
       });
-      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){model.autoRotate=false;rotate?.setAttribute('aria-pressed','false');if(rotate)rotate.textContent='Resume 360°';}
+      if(reducedMotion){rotate?.setAttribute('aria-pressed','false');if(rotate)rotate.textContent='Start 360°';}
     })();
   </script>
 
