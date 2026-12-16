@@ -47,10 +47,7 @@ Do not silently enable new agents, send campaigns, change prices or mutate produ
 7. BUILD AND RELEASE
 GitHub Actions workflow: .github/workflows/build-installers.yml
 It builds Windows installer, Android APK, backend type checks and release package on pull_request to main.
-Latest verified candidate run 799: https://github.com/zaid404sec/zaid404sec/actions/runs/49879578406
-Branch head: 4fa9d853044d6616667846d28617b81775e3a830
-Pull-request merge commit checked out by CI: 2ff684fe12441f9f110f760b1e96dd0b3fd7738a
-All four jobs succeeded in run 799: Windows installer, Android APK, Google Reviews/booking Edge Function type-check, and source/handover/full-release packaging. This verifies CI builds and static tests only; it does not prove physical-device acceptance.
+The exact successful run URL and tested commit SHA are generated in START-HERE.txt inside each matching release package. The latest successful run must show all four jobs green: Windows installer, Android APK, Google Reviews/booking Edge Function type-check, and source/handover/full-release packaging. This verifies CI builds and static tests only; it does not prove physical-device acceptance.
 Expected artifacts: WashDesk-Android-APK, WashDesk-Windows-Installer, and full handover/release package.
 Android release signing uses encrypted GitHub secrets only:
 ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
@@ -120,6 +117,6 @@ If app update signature fails: keep existing app installed, verify signing certi
 
 17 DEC 2026 BUILD UPDATE
 - Current candidate is PR #125 from feature/prime-auto-care-v53-backup-agent.
-- Run 799 passed all four CI jobs; exact run URL and both branch/merge commit SHAs are recorded in section 7.
+- The current candidate has a successful four-job CI run; exact run URL and tested commit SHA are written into that build's START-HERE.txt.
 - Current Vercel preview was created as a separate, unaliased deployment; existing production domains were not changed.
 - Full cloud backup/restore, live Gemini setup, atomic loyalty ledger and production WhatsApp automation are still open release gates.
