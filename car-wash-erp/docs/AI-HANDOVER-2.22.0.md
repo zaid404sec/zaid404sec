@@ -1,18 +1,18 @@
-# PRIME AUTO CARE / WASHDESK - AI HANDOVER 2.22.0
+# PRIME AUTO CARE / WASHDESK - AI HANDOVER 2.22.1
 
 ## Mission and repository rules
 Continue the existing repository `zaid404sec/zaid404sec`, app root `car-wash-erp/`. Work on the release branch `update/prime-auto-care-premium-3d-release`. Do not replace the app, reset workspaces, delete or overwrite business records, or change account roles.
 
 ## Release identity
-- Version: 2.22.0
-- Android application ID: `com.washdesk.carwash.v52`
+- Version: 2.22.1
+- Android application ID: `com.washdesk.carwash.v53`
 - Windows: existing WashDesk Electron application and user data directory
 - Public site: `car-wash-erp/website/index.html`
 - Booking site: `car-wash-erp/website/booking/index.html`
 - Custom 3D site scene: `car-wash-erp/website/pac-3d-scene.js`
 - App source: `car-wash-erp/index.html`
 
-## 2.22.0 design changes
+## 2.22.1 design changes
 - Public website adds a scroll-led wash story: dirty arrival, foam/wash, finished shine.
 - The reusable Three.js scene uses a custom pearl-white SUV model, wheel/trim details, mud speckles and foam bubbles. The model is procedural and original; it is not a photoreal OEM vehicle scan.
 - The booking page keeps the matching vehicle scene decorative and does not place it over the booking controls.
@@ -25,12 +25,12 @@ Hours: 08:30-19:30, Asia/Kolkata.
 Private 5-seater: Regular Wash Rs 250; Foam Wash Rs 350; Wax & Shine Rs 450; Outside Wash Rs 150.
 Private 7-seater/SUV: Regular Wash Rs 300; Foam Wash Rs 400; Wax & Shine Rs 500; Outside Wash Rs 200.
 Taxi/commercial 5- and 7-seater: Regular Wash Rs 250 only. Do not invent other commercial rates.
-PPF, interior, polishing and detailing remain enquiry/inspection/quote-only where no Owner-approved rate exists.
+PPF is fully excluded. Interior cleaning, cutting polish, rubbing polish and detailing are inspection/enquiry/quote-only until the Owner approves rates.
 
 Loyalty: 4 fully paid eligible wash invoices earn 1 free wash. Customer ID and normalized registration must both match. Taxi/commercial/fleet/transport, partial payments, cancellations, refunds, complimentary invoices and non-wash services do not earn progress.
 
 ## Current preview deployment
-The 2.22.0 website preview was uploaded directly to the existing Vercel project from the feature branch after its Git-based deployment request failed because the project is not currently connected to the GitHub repository.
+The 2.22.1 website preview was uploaded directly to the existing Vercel project from the feature branch after its Git-based deployment request failed because the project is not currently connected to the GitHub repository.
 - Preview: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/
 - Booking: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/booking/
 - Vercel project ID: `prj_TDEAylEd55OPJKN7oXgI7IoEFNAP`.
@@ -56,7 +56,7 @@ The 2.22.0 website preview was uploaded directly to the existing Vercel project 
 
 ## Validation sequence
 0. Current implementation branch tip: `facacf79c5b3b3bc85c58c417e7be39b1e5088bd` when this handover was authored. Check the branch/PR head before using an archive.
-1. Confirm GitHub Actions success on the exact 2.22.0 commit.
+1. Confirm GitHub Actions success on the exact 2.22.1 commit.
 2. Inspect artifacts and SHA256 checksums; check APK build variant and signing identity.
 3. Deploy the exact commit to a Vercel preview and load both `/` and `/booking/` on desktop and phone.
 4. Verify 3D load, reduced-motion, data saver and WebGL fallback; confirm that booking remains usable.

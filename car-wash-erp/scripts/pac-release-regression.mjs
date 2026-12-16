@@ -8,7 +8,7 @@ const scene=await readFile(new URL('../website/pac-3d-scene.js',import.meta.url)
 const api=await readFile(new URL('../supabase/functions/booking-api/index.ts',import.meta.url),'utf8');
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 
-assert.equal(pkg.version,'2.22.0','package version');
+assert.equal(pkg.version,'2.22.1','package version');
 assert.match(app,/openingTime:'08:30',closingTime:'19:30'/,'new workspaces use confirmed hours');
 assert.match(app,/function vehicleIsTaxi\(vehicle\)\{return \/taxi\|commercial\|fleet\|transport\|traveller/,'commercial/fleet categories are excluded from taxi classification');
 assert.match(app,/function vehicleIsPrivate\(vehicle\)/,'private vehicle classification exists');
@@ -30,14 +30,15 @@ assert.match(site,/id="pac-transformation-3d"/,'public site includes a scroll-le
 assert.match(app,/class="pac-dashboard-art"/,'WashDesk dashboard includes the premium 3D vehicle treatment');
 assert.match(site,/pac-3d-scene\.js/,'public site loads Three.js scene');
 assert.match(site,/"opens":"08:30","closes":"19:30"/,'public structured opening hours');
-assert.match(site,/PPF Enquiry/,'PPF offered only as enquiry');
-assert.match(site,/inspection and quote-based/,'no fixed PPF price');
+assert.doesNotMatch(site,/PPF|paint protection film/i,'excluded service must not appear on the public website');
+assert.match(site,/cutting polish, rubbing polish or detailing/,'interior and polishing enquiries remain quote-only');
 assert.match(booking,/id="pac-booking-3d"/,'booking page includes 3D stage');
 assert.match(booking,/pac-3d-scene\.js/,'booking loads same 3D scene');
 assert.match(booking,/08:30 AM – 07:30 PM/,'booking shows confirmed hours');
 assert.match(booking,/function updatePriceEstimate\(\)/,'booking has rate estimate logic');
 assert.match(booking,/updateSummary\(\);updatePriceEstimate\(\);if\(\$\('service_type'\)\.value\)void refreshSlots\(\)/,'booking prefill updates price estimate');
 assert.match(booking,/Specialist care enquiries/,'quote-only services use a separate enquiry');
+assert.doesNotMatch(booking,/PPF|paint protection film/i,'excluded service must not appear on the booking page');
 
 assert.match(scene,/three@0\.160\.0/,'3D engine pinned');
 assert.match(scene,/buildSUV|Sculpted SUV side profile/,'3D scene builds a custom SUV rather than a flat card');

@@ -1,7 +1,7 @@
-PRIME AUTO CARE / WASHDESK 2.22.0 - SETUP AND RELEASE STATUS
+PRIME AUTO CARE / WASHDESK 2.22.1 - SETUP AND RELEASE STATUS
 
 APP VERSION
-2.22.0
+2.22.1
 Android package: com.washdesk.carwash.v52
 Windows application: existing WashDesk Electron app
 
@@ -16,7 +16,7 @@ CONFIRMED RATES
 Private 5-seater: Regular 250, Foam 350, Wax & Shine 450, Outside 150.
 Private 7-seater/SUV: Regular 300, Foam 400, Wax & Shine 500, Outside 200.
 Taxi/commercial (5 and 7 seater): Regular 250 only.
-Do not invent rates for other commercial services. Inspection/quote-only services remain unpriced until Owner approval.
+Do not invent rates for other commercial services. PPF is excluded. Interior cleaning, cutting polish, rubbing polish and other unpriced detailing remain quote-only until Owner approval.
 
 LOYALTY
 4 fully paid eligible wash invoices -> 1 free wash.

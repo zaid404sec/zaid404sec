@@ -1,7 +1,7 @@
-# PRIME AUTO CARE 2.22.0 - OWNER ACCEPTANCE CHECKLIST
+# PRIME AUTO CARE 2.22.1 - OWNER ACCEPTANCE CHECKLIST
 
 ## Before installing
-- [ ] Download builds from the same successful 2.22.0 GitHub Actions run.
+- [ ] Download builds from the same successful 2.22.1 GitHub Actions run.
 - [ ] Check SHA256 checksums.
 - [ ] Confirm Android APK signing fingerprint matches the currently installed app.
 - [ ] Keep the existing app installed until new app login and cloud data are verified.
