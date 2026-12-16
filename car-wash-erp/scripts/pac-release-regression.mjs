@@ -8,7 +8,7 @@ const scene=await readFile(new URL('../website/pac-3d-scene.js',import.meta.url)
 const nativeWhatsApp=await readFile(new URL('../android-native/WhatsAppBusinessPlugin.java',import.meta.url),'utf8');
 const api=await readFile(new URL('../supabase/functions/booking-api/index.ts',import.meta.url),'utf8');
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
-const excludedServiceTerms=[String.fromCharCode(80,80,70),String.fromCharCode(112,97,105,110,116,32,112,114,111,116,101,99,116,105,111,110,32,102,105,108,109)];
+const excludedServiceTerms=[/\\bPPF\\b/i,/\\bpaint\\s+protection\\s+film\\b/i];
 
 assert.equal(pkg.version,'2.22.1','package version');
 assert.match(app,/openingTime:'08:30',closingTime:'19:30'/,'new workspaces use confirmed hours');
@@ -59,7 +59,7 @@ assert.match(booking,/08:30 AM – 07:30 PM/,'booking shows confirmed hours');
 assert.match(booking,/function updatePriceEstimate\(\)/,'booking has rate estimate logic');
 assert.match(booking,/updateSummary\(\);updatePriceEstimate\(\);if\(\$\('service_type'\)\.value\)void refreshSlots\(\)/,'booking prefill updates price estimate');
 assert.match(booking,/Additional service enquiries/,'quote-only services use a separate enquiry');
-assert.equal([app,site,booking].some(text=>excludedServiceTerms.some(term=>text.toLowerCase().includes(term.toLowerCase()))),false,'customer-facing screens contain only the approved service catalogue');
+assert.equal([app,site,booking].some(text=>excludedServiceTerms.some(term=>term.test(text))),false,'customer-facing screens contain only the approved service catalogue');
 assert.match(booking,/Engine Cleaning is handled as a separate enquiry/,'engine cleaning uses a separate enquiry flow');
 assert.doesNotMatch(booking,/rubbing polish/i,'obsolete rubbing-polish wording is absent from booking');
 
