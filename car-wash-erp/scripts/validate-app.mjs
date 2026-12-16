@@ -103,7 +103,7 @@ if (!whatsappScript.includes('registerPlugin(WhatsAppBusinessPlugin.class)') ||
     !whatsappPlugin.includes('buildPdfShareIntent') ||
     !whatsappPlugin.includes('whatsapp-business-direct-customer-jid') ||
     !whatsappPlugin.includes('phone + "@s.whatsapp.net"') ||
-    !whatsappPlugin.includes('failed at stage') ||
+    !whatsappPlugin.includes('WhatsApp PDF share failed') ||
     !whatsappProviderTemplate.includes('extends FileProvider') ||
     whatsappProviderTemplate.includes('class FileProvider')) {
   throw new Error('Explicit Android WhatsApp Business chat/PDF plugin or Android registration is incomplete.');
