@@ -188,6 +188,35 @@ if (stages.length) {
           foamGroup.add(bubble);
         }
 
+        // Rinse stage: lightweight animated water droplets and twin spray ribbons.
+        // These are procedural meshes (no stock image/video), tied to the scroll timeline.
+        const waterGroup=new THREE.Group(); scene.add(waterGroup);
+        const waterMat=new THREE.MeshPhysicalMaterial({color:0x8fd7f4,roughness:.08,metalness:.08,
+          transparent:true,opacity:0,depthWrite:false,clearcoat:1,clearcoatRoughness:.04});
+        const droplets=[];
+        for(let i=0;i<54;i++){
+          const side=i%2?1:-1;
+          const drop=new THREE.Mesh(new THREE.SphereGeometry(.018+random()*.022,8,6),waterMat);
+          drop.position.set(-2.15+random()*4.3,.45+random()*1.35,side*(.78+random()*.42));
+          drop.userData={base:drop.position.clone(),phase:random()*Math.PI*2,speed:.65+random()*.9};
+          waterGroup.add(drop); droplets.push(drop);
+        }
+        const sprayMat=new THREE.MeshBasicMaterial({color:0x9bdcf4,transparent:true,opacity:0,depthWrite:false});
+        const sprays=[];
+        for(const side of [-1,1]){
+          const points=[];
+          for(let i=0;i<18;i++){
+            const t=i/17;
+            points.push(new THREE.Vector3(-2.05+t*4.1,1.35+Math.sin(t*Math.PI)*.38,side*(1.55-t*.55)));
+          }
+          const curve=new THREE.CatmullRomCurve3(points);
+          const spray=new THREE.Mesh(new THREE.TubeGeometry(curve,42,.012,5,false),sprayMat);
+          waterGroup.add(spray); sprays.push(spray);
+        }
+        // A moving warm reflection gives the final polished paint a cinematic reveal.
+        const polishSweep=new THREE.PointLight(0xf5d99e,0,8);
+        polishSweep.position.set(-3.4,2.6,2.4); scene.add(polishSweep);
+
         const platform = new THREE.Mesh(new THREE.CircleGeometry(3.55,80),new THREE.MeshBasicMaterial({color:0xc49b57,transparent:true,opacity:.07,side:THREE.DoubleSide}));
         platform.rotation.x=-Math.PI/2; platform.position.y=.025; scene.add(platform);
         const ring = new THREE.Mesh(new THREE.TorusGeometry(2.88,.014,8,120),new THREE.MeshBasicMaterial({color:0xd8b66e,transparent:true,opacity:.58}));
@@ -223,13 +252,28 @@ if (stages.length) {
           const time=clock.getElapsedTime(),p=readProgress();
           const dirtAlpha=1-smooth(.05,.72,p);
           const foamAlpha=smooth(.12,.42,p)*(1-smooth(.58,.94,p));
+          const rinseAlpha=smooth(.43,.59,p)*(1-smooth(.73,.88,p));
+          const polishAlpha=smooth(.78,.97,p);
           dirtMat.opacity=dirtAlpha*.94;
           foamMat.opacity=foamAlpha*.86;
+          waterMat.opacity=rinseAlpha*.82;
+          sprayMat.opacity=rinseAlpha*.5;
+          polishSweep.intensity=polishAlpha*18;
+          polishSweep.position.x=-3.4+polishAlpha*6.8+Math.sin(time*.42)*.22;
           dirtGroup.visible=dirtAlpha>.015;
           foamGroup.visible=foamAlpha>.015;
+          waterGroup.visible=rinseAlpha>.015;
           foamGroup.children.forEach(bubble=>{bubble.position.y=bubble.userData.baseY+Math.sin(time*1.25+bubble.userData.phase)*.035});
+          droplets.forEach(drop=>{
+            const b=drop.userData.base;
+            const phase=time*drop.userData.speed+drop.userData.phase;
+            drop.position.set(b.x+Math.sin(phase)*.11,b.y+Math.sin(phase*1.4)*.17,b.z);
+          });
           car.rotation.y=.22+pointerX*.6+Math.sin(time*.25)*.018;
           car.position.y=Math.sin(time*.8)*.018;
+          camera.position.x=5.15+Math.sin(time*.16)*.14;
+          camera.position.y=2.85+Math.sin(time*.22)*.045;
+          camera.lookAt(0,.86,0);
           renderer.render(scene,camera);
         };
         draw();
