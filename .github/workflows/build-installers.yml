@@ -387,6 +387,8 @@ jobs:
           PRIME AUTO CARE / WASHDESK — VERSION 2.22.1
           Android: Android/Prime-Auto-Care-2.22.1.apk
           Windows: Windows/Prime-Auto-Care-Setup-2.22.1-x64.exe
+          Website preview: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/
+          Booking preview: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/booking/
           Notification setup status: NOTIFICATION-STABILITY-CONFIRMATION.txt
           Setup/acceptance notes: Prime-Auto-Care-2.22.1-SETUP-AND-STATUS.txt
           Full AI handover: PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt
