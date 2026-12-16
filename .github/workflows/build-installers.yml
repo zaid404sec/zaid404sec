@@ -377,10 +377,9 @@ jobs:
 
           cp "$apk" release-package/Android/Prime-Auto-Care-2.22.1.apk
           cp "$exe" release-package/Windows/Prime-Auto-Care-Setup-2.22.1-x64.exe
-          cp car-wash-erp/docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt release-package/
-          cp car-wash-erp/docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md release-package/
-          cp car-wash-erp/docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md release-package/
-          cp car-wash-erp/docs/AI-HANDOVER-2.22.0.md release-package/
+          cp car-wash-erp/docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt release-package/Prime-Auto-Care-2.22.1-SETUP-AND-STATUS.txt
+          cp car-wash-erp/docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md release-package/Prime-Auto-Care-2.22.1-RELEASE-STATUS.md
+          cp car-wash-erp/docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md release-package/Prime-Auto-Care-2.22.1-OWNER-TEST-CHECKLIST.md
           cp car-wash-erp/docs/PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt release-package/
           cat > release-package/START-HERE.txt <<EOF
           PRIME AUTO CARE / WASHDESK — VERSION 2.22.1
@@ -388,7 +387,7 @@ jobs:
           Windows: Windows/Prime-Auto-Care-Setup-2.22.1-x64.exe
           Notification setup status: NOTIFICATION-STABILITY-CONFIRMATION.txt
           Setup/acceptance notes: Prime-Auto-Care-2.22.1-SETUP-AND-STATUS.txt
-          Full AI handover: AI-HANDOVER-2.22.1.md
+          Full AI handover: PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt
           Release gates: Prime-Auto-Care-2.22.1-RELEASE-STATUS.md
           Owner testing: Prime-Auto-Care-2.22.1-OWNER-TEST-CHECKLIST.md
           Android signing variant: ${{ steps.android-signing.outputs.variant }}
@@ -404,6 +403,10 @@ jobs:
           The release includes a service reminder CRM flow, invoice TXT export, customer outstanding PDF and interactive public website/booking flow.
           This package excludes passwords, API tokens, OAuth secrets, private SSH keys and workspace pairing codes.
           EOF
+          test -f release-package/Prime-Auto-Care-2.22.1-SETUP-AND-STATUS.txt
+          test -f release-package/Prime-Auto-Care-2.22.1-RELEASE-STATUS.md
+          test -f release-package/Prime-Auto-Care-2.22.1-OWNER-TEST-CHECKLIST.md
+          test -f release-package/PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt
           grep -F "VERSION $VERSION" release-package/START-HERE.txt
           grep -F "Android package ID: $APP_ID" release-package/START-HERE.txt
           grep -F "Android/Prime-Auto-Care-$VERSION.apk" release-package/START-HERE.txt
