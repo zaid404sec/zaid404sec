@@ -125,3 +125,14 @@ If app update signature fails: keep existing app installed, verify signing certi
 Read-only production inspection found one workspace, 48 workspace-member rows, one Owner-role membership and two member-owned washdesk_sync snapshots. Initially, the workspace owner_auth_user_id appeared not to match the role='owner' member. The migration history resolves this: 20261121102050_prime_auto_care_single_owner_login_20261121.sql deliberately assigns the primary verified login the Owner role while preserving the previous canonical owner UUID and business snapshot. 20261121102515_disable_legacy_anonymous_owner_login_20261121.sql retains that legacy UUID as the canonical snapshot key, and washdesk_merge_sync selects the canonical key from the authenticated Owner's workspace membership before writing shared data.
 This is an intentional split between authentication/authority identity and legacy shared-data storage identity, not proof of corruption. Preserve both identities in any future cloud backup/import. Never move the canonical snapshot to the current Owner login, merge the second member's payload into business data, or rewrite the workspace pointer. No production rows or permissions were changed.
 Full cloud portability remains unimplemented: it needs explicit mappings for auth-user references, safe treatment of queued communication jobs and provider credentials, storage-object handling, a dry-run report, an isolated target project and transaction/rollback tests.
+
+MASTER BOOK GAP AUDIT — EXPLICITLY NOT COMPLETE
+A source review against 04_PRODUCT_REQUIREMENTS_AND_MODULES.md and 06_ACCEPTANCE_TEST_MATRIX.md identified important requirements that are not present as complete production workflows in this candidate:
+- PPF/detailing lead intake, inspection, versioned quote/approval, installation schedule/stages, photo evidence, QC and customer handover.
+- Public customer chatbot with approved knowledge only, dynamic slot availability, explicit pending-booking confirmation, PPF quote request and human handoff.
+- Complete Automation Centre for booking reminders, service due, post-service reviews, outstanding follow-up, PPF quote follow-up and consent-based campaigns, including quiet hours, frequency caps, retries and provider-confirmed status.
+- Tested camera-based India/UAE/global OCR/ANPR with confidence score, staff correction and manual fallback.
+- Tool-using internal AI agent with server-side role checks, confirmation gates and audit logs. Existing deterministic assistant is read-only; Gemini route only generates text and requires GEMINI_API_KEY.
+- Production WhatsApp Business Platform integration, approved templates and delivery webhooks.
+- Full cloud workspace export/import and cross-project restore.
+Do not mark any of the above complete until implementation is added and the corresponding acceptance evidence is recorded.
