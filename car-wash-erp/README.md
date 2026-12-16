@@ -1,3 +1,22 @@
+# Prime Auto Care / WashDesk 2.22.0 — current release candidate
+
+The active release candidate is maintained on `update/prime-auto-care-premium-3d-release` and tracked in PR #120:
+https://github.com/zaid404sec/zaid404sec/pull/120
+
+Read these first:
+1. `docs/AI-HANDOVER-2.22.0.md`
+2. `docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md`
+3. `docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md`
+4. `docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt`
+
+Current preview:
+- Public website: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/
+- Booking: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/booking/
+
+This is a preview. Production domains and Supabase data are unchanged. Do not install a debug-signed APK over an existing installation without matching certificate verification. Do not enable concurrent 4+1 redemption until the atomic server-side ledger is implemented.
+
+---
+
 # Prime Auto Care / WashDesk 2.20.6 — candidate update
 
 PR #109 is open: https://github.com/zaid404sec/zaid404sec/pull/109

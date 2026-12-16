@@ -26,6 +26,12 @@ const vehicleTypes = [
   'Auto Rickshaw',
   'Other'
 ];
+const priceGuide: Record<string, Record<string, number>> = {
+  'Private Car': { 'Regular Wash': 250, 'Foam Wash': 350, 'Wax & Shine': 450, 'Outside Wash': 150 },
+  'Private SUV': { 'Regular Wash': 300, 'Foam Wash': 400, 'Wax & Shine': 500, 'Outside Wash': 200 },
+  'Taxi': { 'Regular Wash': 250 },
+  'Commercial Transport / Traveller': { 'Regular Wash': 250 }
+};
 // Accept the legacy combined category for historical records/imports, but do not offer it for new bookings.
 const acceptedVehicleTypes = [...vehicleTypes, 'Private Car / SUV'];
 
@@ -87,9 +93,14 @@ function durationFor(service: string) {
   return found.duration_minutes;
 }
 function normalizePhone(value: unknown) {
-  const digits = String(value || '').replace(/\D/g, '');
-  if (digits.length < 10 || digits.length > 13) throw new Error('Enter a valid mobile number with country code if needed.');
-  return digits.length === 10 ? '91' + digits : digits;
+  let digits = String(value || '').trim().replace(/\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.length === 10 && /^[6-9]\d{9}$/.test(digits)) digits = '91' + digits;
+  else if (digits.length === 11 && digits.startsWith('0') && /^[6-9]\d{9}$/.test(digits.slice(1))) digits = '91' + digits.slice(1);
+  if (digits.length < 8 || digits.length > 15 || !/^[1-9]\d+$/.test(digits)) {
+    throw new Error('Enter a valid international mobile number with country code, e.g. +91 or +971.');
+  }
+  return digits;
 }
 function validateVehicle(value: unknown) {
   const vehicle = String(value || '').trim().toUpperCase().replace(/\s+/g, ' ');
@@ -472,8 +483,8 @@ async function slotsFor(admin: any, settings: any, dateValue: unknown, serviceVa
     .eq('booking_date', date);
   if (error) throw error;
   const active = (rows || []).filter((row: any) => ['pending', 'confirmed', 'rescheduled'].includes(row.status));
-  const open = minutes(String(settings.opening_time || '08:00'));
-  const close = minutes(String(settings.closing_time || '19:00'));
+  const open = minutes(String(settings.opening_time || '08:30'));
+  const close = minutes(String(settings.closing_time || '19:30'));
   const step = Number(settings.slot_minutes || 30);
   const capacity = Number(settings.slot_capacity || 1);
   const timeParts = new Intl.DateTimeFormat('en-GB', {
@@ -512,7 +523,8 @@ async function handle(req: Request, body: any) {
         contact_phone: settings.contact_phone
       },
       services,
-      vehicle_types: vehicleTypes
+      vehicle_types: vehicleTypes,
+      price_guide: priceGuide
     };
   }
   if (action === 'availability') {
@@ -829,8 +841,8 @@ async function handle(req: Request, body: any) {
   if (action === 'save-settings') {
     if (!ctx.isOwner) throw new Error('Only the original Workspace Owner can change public booking settings.');
     const input = body.settings || {};
-    const opening = String(input.opening_time || '08:00');
-    const closing = String(input.closing_time || '19:00');
+    const opening = String(input.opening_time || '08:30');
+    const closing = String(input.closing_time || '19:30');
     const slot = Number(input.slot_minutes || 30);
     const capacity = Number(input.slot_capacity || 1);
     const horizon = Number(input.horizon_days || 14);

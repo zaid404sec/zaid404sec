@@ -71,7 +71,7 @@ public class WhatsAppBusinessPlugin extends Plugin {
     public void shareFile(PluginCall call) {
         String phone = call.getString("phone", "");
         String message = call.getString("message", "");
-        String filename = call.getString("filename", "Prime-Auto-Care-Invoice.pdf");
+        String filename = safePdfFilename(call.getString("filename", "Prime-Auto-Care-Invoice.pdf"));
         String contentType = call.getString("contentType", "application/pdf");
         String dataUrl = call.getString("base64Data", "");
         if (!isValidPhone(phone)) {
@@ -91,8 +91,6 @@ public class WhatsAppBusinessPlugin extends Plugin {
             return;
         }
 
-        String stage = "decode generated PDF";
-        File output = null;
         try {
             String encoded = dataUrl.substring(dataUrl.indexOf(',') + 1).replaceAll("\\s", "");
             if (encoded.length() > 24 * 1024 * 1024) {
@@ -104,52 +102,18 @@ public class WhatsAppBusinessPlugin extends Plugin {
                 call.reject("The generated PDF is empty.");
                 return;
             }
-
-            stage = "write temporary PDF";
-            File folder = new File(getContext().getCacheDir(), "whatsapp");
-            if (!folder.exists() && !folder.mkdirs()) {
-                call.reject("Could not prepare the PDF cache folder for WhatsApp.");
-                return;
-            }
-            String safeName = filename == null ? "Prime-Auto-Care.pdf" : filename.replaceAll("[^A-Za-z0-9._-]", "_");
-            if (!safeName.toLowerCase().endsWith(".pdf")) safeName += ".pdf";
-            output = new File(folder, System.currentTimeMillis() + "-" + safeName);
-            try (FileOutputStream stream = new FileOutputStream(output)) {
-                stream.write(bytes);
-                stream.flush();
-                stream.getFD().sync();
-            }
-
-            stage = "create dedicated WhatsApp FileProvider URI";
-            String authority = getContext().getPackageName() + FILE_PROVIDER_SUFFIX;
-            Uri fileUri = FileProvider.getUriForFile(getContext(), authority, output);
-            if (fileUri == null || !"content".equalsIgnoreCase(fileUri.getScheme()) ||
-                    !authority.equals(fileUri.getAuthority())) {
-                throw new IllegalStateException("The dedicated WhatsApp FileProvider returned an unexpected URI.");
-            }
-
-            // Validate that this app can read the URI before handing it to another package.
-            stage = "verify PDF content URI";
-            try (android.os.ParcelFileDescriptor descriptor =
-                         getContext().getContentResolver().openFileDescriptor(fileUri, "r")) {
-                if (descriptor == null) throw new IllegalStateException("The PDF content URI could not be opened by the app.");
-            }
-
-            stage = "grant WhatsApp Business temporary PDF access";
-            getContext().grantUriPermission(WHATSAPP_BUSINESS_PACKAGE, fileUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-
-            stage = "open WhatsApp Business PDF composer for the saved customer";
-            Intent directIntent = buildPdfShareIntent(fileUri, safeName, message, phone, true, true);
-            getActivity().startActivity(directIntent);
-            resolvePdfShare(call, phone, safeName, authority, "whatsapp-business-direct-customer-jid");
+            // Reuse the same tested FileProvider + direct-intent + chooser-fallback
+            // path used by invoice and outstanding PDFs. Avoid a second, weaker
+            // direct-only implementation that fails when WhatsApp rejects JID routing.
+            JSObject result = shareGeneratedPdf(bytes, filename, phone, message);
+            result.put("generator", "provided-pdf");
+            call.resolve(result);
         } catch (Exception error) {
-            Log.e(TAG, "WhatsApp PDF share failed at stage [" + stage + "] for customer " + phone, error);
-            String detail = error.getClass().getSimpleName() + ": " + String.valueOf(error.getMessage());
-            call.reject("WhatsApp PDF share failed at stage [" + stage + "]. " + detail +
-                    ". The PDF is still saved in Downloads.", error);
+            Log.e(TAG, "WhatsApp PDF share failed for customer " + phone, error);
+            call.reject("WhatsApp PDF share failed: " + error.getClass().getSimpleName() +
+                    ": " + String.valueOf(error.getMessage()), error);
         }
     }
-
 
     @PluginMethod
     public void saveOutstandingStatement(PluginCall call) {
@@ -553,7 +517,7 @@ public class WhatsAppBusinessPlugin extends Plugin {
     private boolean isValidPhone(String phone) {
         if (phone == null) return false;
         String digits = phone.replaceAll("[^0-9]", "");
-        return digits.length() >= 11 && digits.length() <= 15;
+        return digits.length() >= 8 && digits.length() <= 15 && !digits.startsWith("0");
     }
     private Intent buildPdfShareIntent(Uri fileUri, String filename, String message,
                                        String phone, boolean includeJid, boolean restrictToBusiness) {

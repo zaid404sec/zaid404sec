@@ -9,10 +9,16 @@ function normalizePlate(value) {
 function extractRegistrationCandidates(text) {
   const source = String(text || '').toUpperCase();
   const candidates = new Set();
+  const indianStateCodes = new Set(['AN','AP','AR','AS','BR','CH','CG','DD','DL','DN','GA','GJ','HR','HP','JK','JH','KA','KL','LD','MP','MH','MN','ML','MZ','NL','OD','OR','PB','PY','RJ','SK','TN','TS','TR','UP','UK','UA','WB']);
   const addCandidate = value => {
     const plate = normalizePlate(value);
-    if (/^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{1,4}$/.test(plate) ||
-        /^[0-9]{2}BH[0-9]{4}[A-Z]{0,2}$/.test(plate)) candidates.add(plate);
+    const standard = indianStateCodes.has(plate.slice(0,2)) && plate.length >= 6 && /^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{1,4}$/.test(plate);
+    const bharat = /^[0-9]{2}BH[0-9]{4}[A-Z]{0,2}$/.test(plate);
+    if (standard || bharat) candidates.add(plate);
+  };
+  const addInternationalCandidate = value => {
+    const plate = normalizePlate(value);
+    if (/^[A-Z0-9]{4,12}$/.test(plate) && /[A-Z]/.test(plate) && /[0-9]/.test(plate)) candidates.add(plate);
   };
   const lines = source.split(/[\r\n]+/).map(line => line.trim()).filter(Boolean);
   const variants = new Set([source.replace(/[\r\n]+/g, ' ')]);
@@ -23,6 +29,28 @@ function extractRegistrationCandidates(text) {
   }
 
   for (const candidateText of variants) {
+    const uaeContext = /\b(?:DUBAI|DXB|ABU\s*DHABI|SHARJAH|SHJ|AJMAN|AJM|RAK|RAS\s*AL\s*KHAIMAH|FUJAIRAH|FUJ|UAQ|UMM\s*AL\s*QUWAIN)\b/i.test(candidateText);
+    const regionStripped = candidateText.replace(/\b(?:DUBAI|DXB|ABU\s*DHABI|SHARJAH|SHJ|AJMAN|AJM|RAK|RAS\s*AL\s*KHAIMAH|FUJAIRAH|FUJ|UAQ|UMM\s*AL\s*QUWAIN)\b/gi, ' ');
+    if (uaeContext) {
+      const uaeForward = /(?:^|[^A-Z0-9])([A-Z]{1,2})[\s-]*([0-9OQDILSZB]{3,6})(?=$|[^A-Z0-9])/g;
+      let uaeMatch, uaeAlphaNumericFound = false;
+      while ((uaeMatch = uaeForward.exec(regionStripped)) !== null) {
+        const digits = uaeMatch[2].replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
+        addInternationalCandidate(uaeMatch[1] + digits); uaeAlphaNumericFound = true;
+      }
+      const uaeReverse = /(?:^|[^A-Z0-9])([0-9OQDILSZB]{3,6})[\s-]*([A-Z]{1,2})(?=$|[^A-Z0-9])/g;
+      while ((uaeMatch = uaeReverse.exec(regionStripped)) !== null) {
+        const digits = uaeMatch[1].replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
+        addInternationalCandidate(digits + uaeMatch[2]); uaeAlphaNumericFound = true;
+      }
+      if (!uaeAlphaNumericFound) {
+        const numericPlate = /(?:^|[^A-Z0-9])([0-9OQDILSZB]{3,6})(?=$|[^A-Z0-9])/g;
+        while ((uaeMatch = numericPlate.exec(regionStripped)) !== null) {
+          const digits = uaeMatch[1].replace(/[OQDILSZB]/g, ch => ({O:'0',Q:'0',D:'0',I:'1',L:'1',S:'5',Z:'2',B:'8'}[ch]));
+          if (/^[0-9]{3,6}$/.test(digits)) candidates.add(digits);
+        }
+      }
+    }
     const standard = /(?:^|[^A-Z0-9])([A-Z]{2})[\s-]*([0-9OQD]{1,2})[\s-]*([A-Z]{0,3})[\s-]*([0-9OQDILSZB](?:[\s-]*[0-9OQDILSZB]){0,3})(?=$|[^A-Z0-9])/g;
     let match;
     while ((match = standard.exec(candidateText)) !== null) {
@@ -48,8 +76,29 @@ function extractRegistrationCandidates(text) {
       addCandidate(year + 'BH' + serial + match[3]);
     }
   }
+  // Generic international fallback runs only against the full OCR text. This avoids
+  // treating fragments of a multi-line Indian plate as separate candidate plates.
+  const genericSource = source.replace(/\b(?:DUBAI|DXB|ABU\s*DHABI|SHARJAH|SHJ|AJMAN|AJM|RAK|RAS\s*AL\s*KHAIMAH|FUJAIRAH|FUJ|UAQ|UMM\s*AL\s*QUWAIN)\b/gi, ' ');
+  const indianContext = /(?:^|[^A-Z0-9])[A-Z]{2}[\s-]*[0-9OQD]{1,2}(?=$|[^A-Z0-9])/i.test(source) || /\b[0-9]{2}[\s-]*BH\b/i.test(source);
+  if (!indianContext) {
+    const genericTokens = genericSource.match(/\b[A-Z0-9]{4,12}\b/g) || [];
+    for (const token of genericTokens) if (/[A-Z]/.test(token) && /[0-9]/.test(token)) addInternationalCandidate(token);
+  }
   return [...candidates];
 }
+function detectRegistrationJurisdiction(text) {
+  const source = String(text || '').toUpperCase();
+  if (/\b(?:DUBAI|DXB)\b/.test(source)) return 'Dubai, UAE';
+  if (/\b(?:ABU\s*DHABI)\b/.test(source)) return 'Abu Dhabi, UAE';
+  if (/\b(?:SHARJAH|SHJ)\b/.test(source)) return 'Sharjah, UAE';
+  if (/\b(?:AJMAN|AJM)\b/.test(source)) return 'Ajman, UAE';
+  if (/\b(?:RAK|RAS\s*AL\s*KHAIMAH)\b/.test(source)) return 'Ras Al Khaimah, UAE';
+  if (/\b(?:FUJAIRAH|FUJ)\b/.test(source)) return 'Fujairah, UAE';
+  if (/\b(?:UAQ|UMM\s*AL\s*QUWAIN)\b/.test(source)) return 'Umm Al Quwain, UAE';
+  if (/\b(?:AN|AP|AR|AS|BR|CH|CG|DD|DL|DN|GA|GJ|HR|HP|JK|JH|KA|KL|LD|MP|MH|MN|ML|MZ|NL|OD|OR|PB|PY|RJ|SK|TN|TS|TR|UP|UK|UA|WB)\s*[0-9OQD]{1,2}\b/i.test(source) || /\b[0-9]{2}\s*BH\b/i.test(source)) return 'India';
+  return 'International / confirm manually';
+}
+
 function normalizeNativeImageUri(image) {
   const candidates = [image?.uri, image?.path];
   for (const value of candidates) {
@@ -151,7 +200,7 @@ async function scan() {
   }
 
   const text = await readRecognizedText(imagePath);
-  return { text, candidates: extractRegistrationCandidates(text) };
+  return { text, candidates: extractRegistrationCandidates(text), jurisdiction: detectRegistrationJurisdiction(text) };
 }
 
-window.PrimeAutoCareVehicleScanner = Object.freeze({ scan, extractRegistrationCandidates });
+window.PrimeAutoCareVehicleScanner = Object.freeze({ scan, extractRegistrationCandidates, detectRegistrationJurisdiction });

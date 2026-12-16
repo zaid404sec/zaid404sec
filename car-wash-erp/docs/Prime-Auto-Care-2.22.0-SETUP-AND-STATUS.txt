@@ -1,0 +1,54 @@
+PRIME AUTO CARE / WASHDESK 2.22.1 — SETUP AND RELEASE STATUS
+
+APP VERSION
+2.22.1
+Android package: com.washdesk.carwash.v53
+Windows application: existing WashDesk Electron app; preserve its userData directory.
+
+WHAT IS INCLUDED
+- Public and booking websites use a pinned generic SUV GLB with Three.js, GLTFLoader, MeshoptDecoder and KTX2Loader.
+- The real 3D vehicle supports horizontal pointer/touch rotation and scroll-led dirty, foam, rinse and polished stages.
+- Reduced-motion, data-saver, WebGL, CDN and model-load fallbacks are included.
+- WashDesk dashboard has a lightweight CSS 3D vehicle treatment; forms and business workflows remain data-first.
+- Customer-facing service catalogue: Regular Wash, Foam Wash, Outside Wash, Wax & Shine, Engine Cleaning, Interior Cleaning and Cutter Polish.
+- Engine Cleaning, Interior Cleaning and Cutter Polish remain enquiry/inspection/quote-only until Owner-approved rates and durations are saved.
+- Existing booking API and Pending-until-staff-confirmed workflow are retained.
+- Business hours: 08:30 AM–07:30 PM, Asia/Kolkata.
+
+CONFIRMED RATES
+Private 5-seater: Regular ₹250, Foam ₹350, Wax & Shine ₹450, Outside ₹150.
+Private 7-seater/SUV: Regular ₹300, Foam ₹400, Wax & Shine ₹500, Outside ₹200.
+Taxi/commercial (5 and 7 seater): Regular Wash ₹250 only.
+Do not invent rates or durations for quote-only services.
+
+LOYALTY
+Four fully paid eligible wash invoices earn one free wash.
+Requires the same customer ID and same normalized vehicle registration.
+Taxi/commercial/fleet/transport and non-wash, partial, cancelled, refunded or complimentary invoices are excluded.
+The calculation is not an atomic server-side ledger; simultaneous redemptions across devices can race. Keep redemption supervised until an additive ledger is tested and deployed.
+
+ANDROID SIGNING AND DATA
+The CI APK is debug-signed because the original production keystore was not supplied.
+Android package ID v53 installs side-by-side with older package IDs. Do not assume signature compatibility or install over the existing app.
+v53 uses a separate local storage sandbox. Verify Owner login, cloud-synced records and a fresh backup before retiring the older app. Unsynced offline-only records do not migrate automatically.
+For a release-signed APK, configure the matching existing keystore using encrypted GitHub Actions secrets:
+ANDROID_KEYSTORE_BASE64
+ANDROID_KEYSTORE_PASSWORD
+ANDROID_KEY_ALIAS
+ANDROID_KEY_PASSWORD
+Never paste these values into chat or commit them to Git.
+
+OPEN OWNER TESTS
+- Verify APK signature and side-by-side install on Android.
+- Verify existing Owner account, records and four-phone/laptop sync.
+- Verify Windows EXE and preserved userData.
+- Test PDF pagination, save/download and WhatsApp Business sharing on the actual handset.
+- Test booking submissions, live slots and all business modules.
+- Verify international phone and plate handling.
+- Confirm canonical business address.
+- Test current preview before changing production website aliases.
+- Do not use concurrent loyalty redemption until server-side atomic protection is verified.
+
+SUPABASE / VERCEL
+Existing production project and data are retained; no schema reset or production data rewrite was performed by this release candidate.
+Current preview website: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/\nCurrent preview booking: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/booking/\nBoth pages and the shared 3D script returned HTTP 200. This is a manually deployed preview; Vercel Git-source deployments currently fail with git_info_fail. Do not change production aliases until the Owner approves the preview.

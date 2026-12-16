@@ -1,0 +1,104 @@
+PRIME AUTO CARE / WASHDESK 2.22.1 — AI HANDOVER AND OPERATIONS GUIDE
+Last updated: 16 December 2026.
+
+1. CANONICAL PROJECT — DO NOT CLONE OR RESET
+GitHub repository: https://github.com/zaid404sec/zaid404sec
+Application folder: car-wash-erp/
+Working branch: update/prime-auto-care-premium-3d-release
+Pull request: https://github.com/zaid404sec/zaid404sec/pull/120
+Vercel project: prime-auto-care (existing project only)
+Supabase project ref: jkjudmkqaebrgllemris (existing production database only)
+Never create a replacement workspace/database, reset Auth, rewrite customer data, or change production aliases without owner approval.
+
+2. RELEASE IDENTITY
+Version: 2.22.1
+Android application ID: com.washdesk.carwash.v53
+Windows: existing Electron desktop app; preserve its existing userData directory.
+Public site source: car-wash-erp/website/index.html
+Booking site source: car-wash-erp/website/booking/index.html
+Shared 3D scene: car-wash-erp/website/pac-3d-scene.js
+Main WashDesk app: car-wash-erp/index.html
+
+3. CONFIRMED BUSINESS SCOPE
+Current services: regular wash, foam wash, outside wash, wax & shine, Engine Cleaning, Interior Cleaning and Cutter Polish.
+Engine Cleaning, Interior Cleaning and Cutter Polish must use the enquiry/inspection/quote flow until Owner-approved rates and durations are configured.
+Hours: 08:30 AM–07:30 PM, Asia/Kolkata.
+Rates:
+Private 5-seater: regular ₹250; foam ₹350; wax & shine ₹450; outside wash ₹150.
+Private 7-seater/SUV: regular ₹300; foam ₹400; wax & shine ₹500; outside wash ₹200.
+Taxi/commercial 5- and 7-seater: regular wash ₹250 only. Do not invent other commercial rates.
+Loyalty: 4 fully paid eligible wash invoices earn 1 free wash for the same customer and normalized vehicle registration; taxi/commercial/fleet/transport excluded. Current invoice-derived implementation is not an atomic multi-device redemption ledger; keep redemption supervised until a separately reviewed server-side ledger is built and tested.
+
+4. WEBSITE DESIGN AND VIDEO REFERENCES
+Use the cinematic premium automotive direction from the supplied Range Rover wash video: dark luxury palette, realistic reflections, dramatic controlled lighting, premium typography and staged wash-to-shine storytelling.
+Use the supplied product showcase video only for pacing, layered visual presentation and mobile/desktop responsiveness. Do not copy unrelated branding or airline content.
+Current 3D car is a pinned generic SUV GLB model (Tevy, CC0 1.0; 44,605 triangles, 718 KB), not an OEM scan or guaranteed exact Range Rover/BMW/Mini model. It is loaded at runtime from https://tevy.dev/models/suv/v1/lod0.glb using Three.js GLTFLoader, MeshoptDecoder and KTX2Loader. Drag horizontally to rotate; scroll controls the wash stages. Optimize for phones and provide reduced-motion, data-saver, WebGL, CDN and model-load fallbacks. Keep booking controls unobstructed and usable without 3D.
+
+5. EXISTING APP MODULES TO PRESERVE
+Dashboard, CRM/CRN, billing/invoices, bookings, customers/vehicles, staff/attendance/payroll, payments, reports, inventory, business management, settings, cloud sync, vehicle OCR and existing WhatsApp PDF flows.
+Do not replace modules with mock screens. Do not remove existing data or change the Owner/Staff permissions model.
+
+6. AI AND AUTOMATION SAFETY
+Use configured server-side AI providers only; never embed provider secrets in APK, EXE, website JS or repository.
+AI may summarize, classify and draft messages, but customer messages, discounts, refunds, invoice edits, payroll changes, bookings and financial actions require staff/owner review according to role.
+WhatsApp automation must use official, consent-based Meta WhatsApp Business Platform or an approved provider, with opt-in, templates where required, rate limits, delivery logs and opt-out handling. Never claim unlimited/free bulk messaging.
+Do not silently enable new agents, send campaigns, change prices or mutate production data.
+
+7. BUILD AND RELEASE
+GitHub Actions workflow: .github/workflows/build-installers.yml
+It builds Windows installer, Android APK, backend type checks and release package on pull_request to main.
+Check the latest Actions run for the exact commit. Confirm Windows, Android, backend-check and source/package jobs succeed.
+Expected artifacts: WashDesk-Android-APK, WashDesk-Windows-Installer, and full handover/release package.
+Android release signing uses encrypted GitHub secrets only:
+ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+If absent, CI creates a debug-signed APK. Do not assume it can update an installed APK. App ID v53 is side-by-side; keep the previous app installed and verify cloud sync before removing anything.
+Never request secrets in chat or commit keystores/passwords.
+
+8. PREVIEW AND PRODUCTION
+Current preview website: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/\nCurrent preview booking: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/booking/\nBoth pages and the shared 3D script returned HTTP 200. This preview was deployed from source files because the Vercel Git-source integration returns git_info_fail. Check both routes on desktop and phone; verify 3D load/fallback, reduced motion, service cards, enquiry form, live booking slots and pending-until-staff-confirmed wording. Do not change production aliases until owner approval.
+Production domain: https://prime-auto-care-sigma.vercel.app/
+Production booking: https://prime-auto-care-sigma.vercel.app/booking/
+Do not change production aliases until owner approves the preview.
+Supabase project jkjudmkqaebrgllemris is production. No schema migration or production data write is included in this release.
+
+9. OWNER ACCEPTANCE CHECKLIST
+[ ] Open website and booking preview on desktop and mobile.
+[ ] Confirm the approved service catalogue includes Cutter Polish and Interior Cleaning, and no unapproved service is displayed.
+[ ] Confirm Engine Cleaning, Interior Cleaning and Cutter Polish are quote-only.
+[ ] Test APK install side-by-side, Owner login, all modules and cloud data.
+[ ] Test Windows installer, Owner login and existing userData.
+[ ] Test invoice creation, totals, PDF pagination, download and repeat share.
+[ ] Test customer outstanding PDF and WhatsApp Business sharing with real test data.
+[ ] Test CRM, bookings, customer/vehicle scanner, staff/payroll, inventory and reports.
+[ ] Test sync on the actual four phones and laptop.
+[ ] Test backup/recovery and permissions.
+[ ] Only after approval, schedule production promotion and any required migrations.
+
+10. KNOWN RELEASE LIMITATIONS
+A CI build does not prove physical Android/Windows acceptance.
+Debug APK signature may not match the currently installed app.
+Invoice PDF page-two pagination was previously flagged and must be physically verified.
+WhatsApp Business PDF sharing must be tested on the actual handset.
+The atomic loyalty redemption ledger is not complete.
+Do not claim AI agents or full unattended automation are production-ready unless each provider, permission, workflow and audit log has been implemented and tested.
+
+11. TROUBLESHOOTING
+If build fails: open the exact GitHub Actions run, inspect the failed job logs, fix only the root cause, rerun and retain the commit SHA.
+If website preview fails: inspect Vercel deployment logs; do not touch production aliases.
+If booking fails: inspect booking-api logs and availability response; never bypass server-side slot checks.
+If sync fails: preserve local and cloud records, inspect network/auth/RLS errors, and never reset the workspace.
+If PDF sharing fails: record Android version, WhatsApp Business version, app build number, stage/error message and test PDF; do not send customer data in public issue reports.
+If app update signature fails: keep existing app installed, verify signing certificate and use side-by-side v53 build.
+
+12. CHANGE LOG 2.22.1
+- Updated the service catalogue to use Cutter Polish and Interior Cleaning instead of the unapproved service entry.
+- Updated specialist-care copy to Engine Cleaning, Interior Cleaning and Cutter Polish enquiry requests.
+- Added regression checks for the approved service catalogue on public and booking pages.
+- Bumped release to 2.22.1 and Android application ID to v53 for safe side-by-side validation.
+- No production database changes or production domain promotion.
+
+16 DEC 2026 UPDATE — INTERNATIONAL RECORDS + BUSINESS ASSISTANT
+- Phone parsing: canonical E.164 digits across customer, booking, WhatsApp and native PDF handoff. Ten-digit Indian mobile numbers default to +91; other countries must include their country code. Cloud duplicate checks canonicalise international 00-prefix and Indian local formats. No customer rows were rewritten.
+- Vehicle OCR: Indian state/Bharat plates, Dubai/UAE code-number and number-code plates, UAE numeric-only when emirate context is detected, and generic alphanumeric plate candidates. OCR returns a jurisdiction hint; staff must verify the original plate before saving. Registration country/region is retained on vehicle and invoice records.
+- Business Assistant: offline deterministic read-only tools for daily collections/expenses, monthly business summary, outstanding customers, payroll, customer/vehicle lookup, follow-up drafts and low-stock items. It does not mutate finance records or send messages. This is not a generative LLM; a local open-source model is still a separate integration gate.
+- Security: EXECUTE revoked from anon/authenticated for the unused rls_auto_enable() event-trigger helper. Workspace RPCs remain because the app uses them; their auth.uid()/membership checks were reviewed. Enable leaked-password protection in Supabase Auth settings.

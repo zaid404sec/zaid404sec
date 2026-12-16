@@ -1,17 +1,40 @@
-# Prime Auto Care / WashDesk 2.20.13 — merged v52 release
+# PRIME AUTO CARE / WASHDESK 2.22.0 — release candidate
 
-- Release commit: 83e1420cb0c74f31b96469953d827704a2e54f60 (PR #118 merged).
-- Android package: com.washdesk.carwash.v52; app version 2.20.13; PWA cache v54.
-- CI run #698 passed Android APK, Windows EXE, backend type-check and full release packaging.
-- Android invoice/outstanding PDFs use native PdfDocument; Outstanding Download saves through MediaStore and confirms the URI; WhatsApp handoff shares the PDF via FileProvider.
-- Customers/CRM have clickable Private/Taxi/Both/Other filters, mobile customer cards, 7-day service-overdue names, and Owner-only campaign recipient history.
-- Offers has a separate consent-filtered customer campaign picker and Taxi rate-update drafts in English/Hindi/Gujarati.
-- Supabase communication-api is deployed as version 2 (ACTIVE) with Owner-only recipient-level job history.
-- Physical Infinix NOTE 60 Pro / WhatsApp Business acceptance is still required. CI does not prove recipient routing or delivery.
-- Keep previous APK versions installed until v52 Owner cloud data is verified and backed up. CI APK is debug-signed; production keystore was not supplied.
+- Source repository: https://github.com/zaid404sec/zaid404sec
+- Release branch: `update/prime-auto-care-premium-3d-release`
+- Pull request: https://github.com/zaid404sec/zaid404sec/pull/120
+- App version: `2.22.0`
+- Android application ID: `com.washdesk.carwash.v52`
 
-Read `car-wash-erp/docs/Prime-Auto-Care-2.20.13-SETUP-AND-STATUS.txt` and `AI_HANDOVER/QUICK_REFERENCE_2.20.13.txt` first.
+## 2.22.0 update
+- Public website adds a scroll-led dusty-arrival → foam-wash → clean-finish story.
+- Public website and booking page share a custom, lazy-loaded procedural pearl-white SUV Three.js scene.
+- WashDesk dashboard gains a lightweight CSS 3D automotive treatment. Forms, billing and tables remain data-first.
+- Existing booking API, live availability and pending-confirmation flow are preserved.
+- Confirmed hours: 08:30 AM–07:30 PM, Asia/Kolkata.
+- Confirmed private-car and taxi/commercial rate guide is documented in the AI handover.
+- Four fully paid eligible washes earn one free wash for the same customer and normalized vehicle registration; taxi/commercial/fleet is excluded.
 
----
+## Current website preview
+- Home: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/
+- Booking: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/booking/
 
-Learning, building, and improving one project at a time.
+These are preview URLs. The existing production domain remains unchanged until owner acceptance.
+
+## Handover documents
+- Full AI handover: `car-wash-erp/docs/AI-HANDOVER-2.22.0.md`
+- Release status: `car-wash-erp/docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md`
+- Owner test checklist: `car-wash-erp/docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md`
+- Setup/status text: `car-wash-erp/docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt`
+
+## Release blockers — read before installing or promoting
+- Android CI defaults to debug signing while encrypted original-keystore secrets are absent. Do not overwrite an installed app until the certificate is confirmed compatible.
+- Four paid + one free reward is calculated from synchronized invoices; it is not yet an atomic server-side ledger. Concurrent redemptions on multiple devices can race.
+- Physical Android/Windows install, existing Owner login, four-phone/laptop sync, PDF and WhatsApp acceptance remain outstanding.
+- Invoice reference PDF shows a mostly blank second page; PDF pagination still needs correction and verification.
+- Address variations remain unresolved; do not silently change invoice/site address.
+- International phone and plate handling requires real end-to-end tests.
+- Production Supabase data and account records have not been reset or rewritten.
+- No production Vercel alias has been changed.
+
+The 2.22.0 candidate is not considered production-complete until CI artifacts, signing, physical-device checks and production promotion gates are verified.
