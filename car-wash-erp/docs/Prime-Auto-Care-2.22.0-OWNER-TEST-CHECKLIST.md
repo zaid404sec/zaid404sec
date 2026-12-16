@@ -72,8 +72,9 @@
 - Firebase credentials for closed-app push.
 - Official WhatsApp Cloud API credentials/webhooks for automated delivery; do not treat manual sharing as automation.
 
-## Cloud owner identity confirmation — required before cloud restore
-- [ ] Confirm which existing Owner login is the canonical business-data owner.
-- [ ] Resolve the mismatch between the workspace owner reference, the role='owner' membership and the user IDs that own the shared sync payloads.
-- [ ] Do not change membership roles, owner pointers, customer rows or user accounts until this mapping is confirmed.
-- [ ] Create and verify a separate test Supabase project before attempting portable cloud import.
+## Cloud portability identity mapping — preserve the existing design
+- [ ] Preserve the primary registered Owner login as role='owner'.
+- [ ] Preserve the separate legacy canonical owner UUID used by washdesk_sync; the existing migrations intentionally keep these identities distinct.
+- [ ] Verify exported business payload comes from the workspace's canonical owner_auth_user_id, not by assuming the Owner login UUID is the snapshot key.
+- [ ] Preserve member identities only through an explicit target-project mapping; do not merge member snapshots into the canonical business payload automatically.
+- [ ] Create and verify a separate test Supabase project before attempting cloud import, including dry-run and transactional rollback.
