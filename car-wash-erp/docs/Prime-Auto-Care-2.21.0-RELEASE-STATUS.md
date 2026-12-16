@@ -17,7 +17,7 @@ CONFIRMED WASH PRICES
 Private 5-seater: Regular ₹250; Foam ₹350; Wax ₹450; Outside ₹150.
 Private 7-seater / SUV: Regular ₹300; Foam ₹400; Wax ₹500; Outside ₹200.
 Taxi / commercial 5- and 7-seater: Regular ₹250 only.
-PPF, interior cleaning, polishing and detailing are inspection/enquiry/quote-only until the Owner sets prices. Do not invent prices.
+Interior Cleaning and Cutter Polish are inspection/enquiry/quote-only until the Owner sets prices. Do not invent prices.
 
 LIVE SYSTEM SAFETY
 - The connected Supabase project is an existing production database with workspaces, members, booking records, notification records and WashDesk sync data.
