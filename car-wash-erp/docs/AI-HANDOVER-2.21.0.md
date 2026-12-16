@@ -45,7 +45,7 @@ Private 7-seater / SUV:
 Taxi/commercial 5- and 7-seater:
 - Regular Wash ₹250 only.
 Do not invent taxi/commercial foam or wax rates.
-PPF, interior cleaning, polishing and detailing remain inspection/enquiry/quote-only until the Owner saves an approved price and scope.
+Interior Cleaning and Cutter Polish remain inspection/enquiry/quote-only until the Owner saves an approved price and scope.
 
 Business hours: 08:30 AM–07:30 PM, Asia/Kolkata.
 Business phone: +91 77779 70261.
@@ -53,7 +53,7 @@ Business email: primeautoconsult@gmail.com.
 Address data has historical variations; do not change the canonical invoice/site address without Owner confirmation.
 
 ## Loyalty offer — exact rule
-Four fully paid eligible wash invoices earn one free wash. The same customer ID AND same normalized vehicle registration must match. Eligible services: Regular Wash, Foam Wash, Wax & Shine, Outside Wash. Excluded: taxi, commercial, fleet, transport, auto-rickshaw; PPF; interior; polishing; detailing; partial payment; cancellation; refund; complimentary non-loyalty transaction. Do not restore old 5th-visit counting logic.
+Four fully paid eligible wash invoices earn one free wash. The same customer ID AND same normalized vehicle registration must match. Eligible services: Regular Wash, Foam Wash, Wax & Shine, Outside Wash. Excluded: taxi, commercial, fleet, transport, auto-rickshaw; Interior Cleaning; Cutter Polish; detailing; partial payment; cancellation; refund; complimentary non-loyalty transaction. Do not restore old 5th-visit counting logic.
 
 The 2.21.0 app currently computes loyalty from synchronized invoices and payments and adds an Owner enable/disable setting. This is not yet a server-side atomic ledger. Multi-device simultaneous redemptions can race until a reviewed additive Supabase ledger and atomic RPC are implemented, backfilled and tested. Keep the offer disabled or supervised until then. Never claim atomic or multi-device concurrency safety.
 
