@@ -80,6 +80,49 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
 @media(max-width:760px){.main-grid>.glass:hover,.side>.glass:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.hero:after,.hero h1,.hero p,.hero-note{animation:none!important}.glass,.submit,.pill,.slot{transition:none!important}.main-grid>.glass:hover,.side>.glass:hover,.submit:hover,.pill:hover,.slot:not(:disabled):hover{transform:none!important}}
 </style>
+
+<style id="pac-mobile-performance">
+/* Prime Auto Care mobile booking: preserve the luxury palette while prioritising responsiveness. */
+html{scroll-padding-top:14px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:hidden}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(240,212,154,.85);outline-offset:2px}
+@media(max-width:760px){
+  .shell{width:100%;max-width:100%;padding-left:12px;padding-right:12px}
+  .hero,.glass{border-radius:18px}
+  .hero{padding:25px 20px}
+  .main-grid{gap:12px}
+  .glass{padding:16px}
+  .form-grid{gap:12px}
+  .field input,.field select,.field textarea{min-height:48px;font-size:16px;padding:12px}
+  .field textarea{min-height:88px}
+  .slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .slot{min-height:44px;padding:10px 4px;font-size:12px}
+  .submit{min-height:52px;font-size:14px}
+  .side{gap:10px}
+  .side .glass{padding:15px}
+  .pill{min-height:40px}
+  .glass,.pill,.trust,.notice,.field input,.field select,.field textarea,.slot{
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+    box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.08)!important
+  }
+}
+@media(max-width:440px){
+  .top{align-items:center}
+  .top-actions{gap:6px}
+  .top-actions .pill{min-height:40px;padding:8px 11px}
+  .hero h1{font-size:clamp(31px,9vw,38px)}
+  .form-grid{grid-template-columns:minmax(0,1fr)}
+  .field.full{grid-column:auto}
+  .slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .side{grid-template-columns:minmax(0,1fr)}
+  .card-title h2{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+
 </head>
 <body>
 <div class="shell">
