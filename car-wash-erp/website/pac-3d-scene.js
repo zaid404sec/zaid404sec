@@ -165,6 +165,8 @@ if (stages.length) {
           userRotation+=delta*.009;
         },{passive:true});
         const stopDrag=event=>{dragging=false;mount.style.cursor='grab';try{if(event?.pointerId!==undefined&&mount.hasPointerCapture(event.pointerId))mount.releasePointerCapture(event.pointerId)}catch{}};
+        const rotateKeyboard=event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();userRotation+=(event.key==='ArrowLeft'?.12:-.12)}};
+        mount.addEventListener('keydown',rotateKeyboard);
         mount.addEventListener('pointerup',stopDrag);
         mount.addEventListener('pointercancel',stopDrag);
         mount.addEventListener('lostpointercapture',stopDrag);
@@ -218,6 +220,7 @@ if (stages.length) {
         window.addEventListener('resize',resize,{passive:true});
         mount.addEventListener('pac:dispose',()=>{
           cancelAnimationFrame(frame);sizeObserver.disconnect();renderer.dispose();ktx2Loader.dispose();
+          mount.removeEventListener('keydown',rotateKeyboard);
           scene.traverse(obj=>{obj.geometry?.dispose?.();if(Array.isArray(obj.material))obj.material.forEach(m=>m.dispose?.());else obj.material?.dispose?.()});
           document.removeEventListener('visibilitychange',visibility);
           window.removeEventListener('resize',resize);
