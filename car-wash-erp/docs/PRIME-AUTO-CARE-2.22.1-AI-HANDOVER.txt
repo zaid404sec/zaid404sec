@@ -20,9 +20,8 @@ Shared 3D scene: car-wash-erp/website/pac-3d-scene.js
 Main WashDesk app: car-wash-erp/index.html
 
 3. CONFIRMED BUSINESS SCOPE
-PPF is completely excluded. Never add it to app menus, service cards, booking, enquiries, invoices, CRM, AI suggestions, automations, reports or website copy.
-Services: regular wash, foam wash, outside wash, wax & shine, interior cleaning, cutting polish, rubbing polish, car polishing and approved detailing.
-Interior/polishing/detailing services without owner-approved rates must be enquiry/inspection/quote-only.
+Current services: regular wash, foam wash, outside wash, wax & shine, Interior Cleaning and Cutter Polish.
+Interior Cleaning and Cutter Polish must use the enquiry/inspection/quote flow until Owner-approved rates and durations are configured.
 Hours: 08:30 AM–07:30 PM, Asia/Kolkata.
 Rates:
 Private 5-seater: regular ₹250; foam ₹350; wax & shine ₹450; outside wash ₹150.
@@ -65,7 +64,7 @@ Supabase project jkjudmkqaebrgllemris is production. No schema migration or prod
 9. OWNER ACCEPTANCE CHECKLIST
 [ ] Open website and booking preview on desktop and mobile.
 [ ] Confirm excluded service is absent from all customer-facing screens.
-[ ] Confirm interior cleaning, cutting polish and rubbing polish are quote-only.
+[ ] Confirm Interior Cleaning and Cutter Polish are quote-only.
 [ ] Test APK install side-by-side, Owner login, all modules and cloud data.
 [ ] Test Windows installer, Owner login and existing userData.
 [ ] Test invoice creation, totals, PDF pagination, download and repeat share.
@@ -93,7 +92,7 @@ If app update signature fails: keep existing app installed, verify signing certi
 
 12. CHANGE LOG 2.22.1
 - Removed the excluded service from public service cards and enquiry choices.
-- Replaced specialist-care copy with interior cleaning, cutting polish, rubbing polish and detailing quote requests.
+- Updated specialist-care copy to Interior Cleaning and Cutter Polish enquiry requests.
 - Added regression checks that fail if excluded service copy reappears on public or booking pages.
 - Bumped release to 2.22.1 and Android application ID to v53 for safe side-by-side validation.
 - No production database changes or production domain promotion.
