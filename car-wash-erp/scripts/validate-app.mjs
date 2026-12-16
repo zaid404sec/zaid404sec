@@ -262,7 +262,7 @@ if (!publicBookingHtml.includes('booking-success-scene') ||
   throw new Error('The customer booking success page is missing its 3D car departure sequence or pending-confirmation reveal.');
 }
 const crmSmartStart=html.indexOf('async function crmAiDraft(customerId){');
-const crmSmartEnd=html.indexOf('function crmWhatsApp(',crmSmartStart);
+const crmSmartEnd=html.indexOf('function customers()',crmSmartStart);
 const crmSmartSource=html.slice(crmSmartStart,crmSmartEnd);
 if (!html.includes('function crmOfflineDraft(') ||
     !crmSmartSource.includes('crmOfflineDraft(c,rows)') ||
