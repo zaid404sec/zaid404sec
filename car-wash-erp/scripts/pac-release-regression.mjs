@@ -58,7 +58,7 @@ assert.match(booking,/08:30 AM – 07:30 PM/,'booking shows confirmed hours');
 assert.match(booking,/function updatePriceEstimate\(\)/,'booking has rate estimate logic');
 assert.match(booking,/updateSummary\(\);updatePriceEstimate\(\);if\(\$\('service_type'\)\.value\)void refreshSlots\(\)/,'booking prefill updates price estimate');
 assert.match(booking,/Additional service enquiries/,'quote-only services use a separate enquiry');
-assert.match(booking,/Interior Cleaning, Engine Cleaning and Cutter Polish/,'specialist enquiries name the current services');
+assert.match(booking,/Engine Cleaning is handled as a separate enquiry/,'engine cleaning uses a separate enquiry flow');
 assert.doesNotMatch(booking,/rubbing polish/i,'obsolete rubbing-polish wording is absent from booking');
 
 assert.match(scene,/THREE_VERSION = '0\.186\.1'/,'3D engine version pinned');
