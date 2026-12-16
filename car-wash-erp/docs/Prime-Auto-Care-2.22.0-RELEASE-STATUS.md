@@ -13,7 +13,7 @@ CONFIRMED PRICE GUIDE
 Private 5-seater: Regular 250; Foam 350; Wax & Shine 450; Outside 150.
 Private 7-seater/SUV: Regular 300; Foam 400; Wax & Shine 500; Outside 200.
 Taxi/commercial 5- and 7-seater: Regular 250 only.
-PPF is excluded. Interior cleaning, cutting polish, rubbing polish and other unpriced detailing remain inspection/enquiry/quote-only.
+Interior Cleaning and Cutter Polish remain inspection/enquiry/quote-only until approved rates and durations are configured.
 
 PREVIEW URLS
 - Public: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/
