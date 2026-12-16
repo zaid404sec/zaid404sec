@@ -35,3 +35,8 @@ const tampered = structuredClone(envelope);
 tampered.data.business.name = 'Changed';
 assert.notEqual(createHash('sha256').update(JSON.stringify(tampered.data)).digest('hex'), tampered.checksum);
 console.log('Prime Auto Care portable backup regression checks passed.');
+
+const settingsMarkup = html.slice(html.indexOf("function settings()"), html.indexOf("function wirePage()"));
+assert.match(settingsMarkup,/Download device backup/,'backup UI accurately labels the current local-device export');
+assert.match(settingsMarkup,/not yet include every cloud workspace table|not yet a complete cloud workspace export|device-level backup/i,'backup UI discloses that full cloud export is not yet implemented');
+assert.doesNotMatch(settingsMarkup,/Download full backup/,'local snapshot is not misleadingly labelled as a full backup');
