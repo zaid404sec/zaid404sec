@@ -9,7 +9,9 @@ on:
       - 'car-wash-erp/**'
       - '.github/workflows/build-installers.yml'
   push:
-    branches: [main]
+    branches:
+      - main
+      - feature/prime-auto-care-complete-overhaul
     paths:
       - 'car-wash-erp/**'
       - '.github/workflows/build-installers.yml'
