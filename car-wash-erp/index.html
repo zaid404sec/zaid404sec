@@ -1241,9 +1241,9 @@ html[data-theme="light"] body{background:var(--bg)!important}
         ['Old advance balance (separate)',money(statement.summary['Previous Advance Balance (separate)'])],
         ['Balance to pay',money(statement.summary['Final Regular Salary Payable'])]
       ];
-      const def={info:{title:'Simple staff salary statement · '+statement.staff.name,author:'Prime Auto Care'},pageSize:'A4',pageOrientation:'portrait',pageMargins:[28,34,28,34],defaultStyle:{font:'Roboto',fontSize:9},content:[
-        {text:'PRIME AUTO CARE',fontSize:19,bold:true,alignment:'center',color:'#17130c'},
-        {text:'STAFF SALARY STATEMENT',fontSize:12,bold:true,alignment:'center',color:'#8a6528',margin:[0,4,0,12]},
+      const brand=await pacPdfBrandHeader('STAFF SALARY STATEMENT',statement.staff.name+' · '+fromDate+' to '+toDate);
+      const def={info:{title:'Prime Auto Care staff salary statement · '+statement.staff.name,author:'Prime Auto Care'},pageSize:'A4',pageOrientation:'portrait',pageMargins:[28,66,28,54],defaultStyle:{font:'Roboto',fontSize:9},footer:pacPdfFooter(),content:[
+        ...brand,
         {text:'Name: '+statement.staff.name+'     Period: '+fromDate+' to '+toDate,fontSize:10,bold:true,margin:[0,0,0,10]},
         {text:'DAILY ATTENDANCE',bold:true,fontSize:10,margin:[0,4,0,6]},
         {table:{headerRows:1,widths:[66,42,66,'*',76],body:[['Date','Day','Attendance','Time','Earned'],...rows]},layout:'lightHorizontalLines'},
@@ -2141,7 +2141,7 @@ async function loadBookingCenter(force=false){
   async function saveBookingDecisionPdf(booking,status,reason=''){
     try{
       const pdfMake=window.pdfMake;if(!pdfMake?.createPdf||!window.__primeAutoCarePdfFontsReady)return;
-      const message=bookingCustomerMessage(booking,status,reason),doc={info:{title:'Prime Auto Care booking '+(booking.booking_code||''),author:'Prime Auto Care'},pageSize:'A4',pageMargins:[42,48,42,48],defaultStyle:{font:'Roboto',fontSize:11},content:[{text:'PRIME AUTO CARE',fontSize:23,bold:true,color:'#17130c',alignment:'center'},{text:'BOOKING '+(status==='confirmed'?'CONFIRMATION':'UPDATE'),fontSize:13,bold:true,color:'#9a7438',alignment:'center',margin:[0,6,0,20]},{text:'Reference: '+(booking.booking_code||'—'),bold:true,margin:[0,0,0,12]},{text:'Customer: '+(booking.customer_name||'—')},{text:'Mobile: '+(booking.customer_phone||'—')},{text:'Vehicle: '+(booking.vehicle_number||'—')+' · '+(booking.vehicle_type||'')},{text:'Service: '+(booking.service_type||'—')},{text:'Date: '+bookingDateLabel(booking.booking_date)+' · Time: '+String(booking.start_time||'').slice(0,5)},{text:status==='confirmed'?'ARRIVAL REMINDER': 'BOOKING DECISION',bold:true,color:'#9a7438',margin:[0,20,0,8]},{text:message,lineHeight:1.45},{text:'PRIME AUTO CARE · FULWADI, SURAT',bold:true,alignment:'center',margin:[0,30,0,0]}]};
+      const message=bookingCustomerMessage(booking,status,reason),brand=await pacPdfBrandHeader('BOOKING '+(status==='confirmed'?'CONFIRMATION':'UPDATE'),'Reference '+(booking.booking_code||'—')),doc={info:{title:'Prime Auto Care booking '+(booking.booking_code||''),author:'Prime Auto Care'},pageSize:'A4',pageMargins:[34,74,34,58],defaultStyle:{font:'Roboto',fontSize:11},footer:pacPdfFooter(),content:[...brand,{text:'Reference: '+(booking.booking_code||'—'),bold:true,margin:[0,0,0,12]},{text:'Customer: '+(booking.customer_name||'—')},{text:'Mobile: '+(booking.customer_phone||'—')},{text:'Vehicle: '+(booking.vehicle_number||'—')+' · '+(booking.vehicle_type||'')},{text:'Service: '+(booking.service_type||'—')},{text:'Date: '+bookingDateLabel(booking.booking_date)+' · Time: '+String(booking.start_time||'').slice(0,5)},{text:status==='confirmed'?'ARRIVAL REMINDER': 'BOOKING DECISION',bold:true,color:'#9a7438',margin:[0,20,0,8]},{text:message,lineHeight:1.45},{text:'PRIME AUTO CARE · FULWADI, SURAT',bold:true,alignment:'center',margin:[0,30,0,0]}]};
       const blob=await new Promise(resolve=>pdfMake.createPdf(doc).getBlob(resolve)),dataUrl=await blobAsDataUrl(blob),safe=String(booking.booking_code||booking.id||'booking').replace(/[^A-Za-z0-9_-]/g,'-'),filename='Prime-Auto-Care-Booking-'+safe+'-'+status+'.pdf';
       if(window.WashDeskFileSharer?.save)await window.WashDeskFileSharer.save({filename,contentType:'application/pdf',base64Data:dataUrl,android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Bookings'}});else downloadBlob(blob,filename);
       notify('Booking PDF saved. Attach it in the customer WhatsApp chat if needed.');
@@ -2726,6 +2726,20 @@ async function loadBookingCenter(force=false){
       <div class="invoice-bottom-line">PRIME AUTO CARE · GOLD & BLACK CAR SERVICES · THANK YOU FOR YOUR TRUST</div><div class="invoice-review-footer">Share your honest experience: <a href="${esc(b.googleReviewLink||'https://share.google/6g3f0aJqTezi6JH5T')}">${esc(b.googleReviewLink||'https://share.google/6g3f0aJqTezi6JH5T')}</a></div>
     </div>`
   }
+
+  async function pacPdfBrandHeader(title,subtitle=''){
+    const business=db.business||{},name=String(business.name||'PRIME AUTO CARE'),details=[business.address,[business.city,business.state].filter(Boolean).join(', '),business.phone,business.email].filter(Boolean).join(' · ');
+    let logoData=window.__pacPdfLogoData||null;
+    if(!logoData)logoData=await new Promise(resolve=>{const img=new Image();img.onload=()=>{try{const canvas=document.createElement('canvas');canvas.width=img.naturalWidth||320;canvas.height=img.naturalHeight||220;canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.9))}catch{resolve(null)}};img.onerror=()=>resolve(null);img.src='./prime-auto-care-logo.jpg'});
+    if(logoData)window.__pacPdfLogoData=logoData;
+    return [
+      {columns:[logoData?{image:logoData,width:64,height:46,fit:[64,46],margin:[0,0,12,0]}:{text:'PAC',fontSize:23,bold:true,color:'#d8b467',margin:[0,0,12,0]}, {stack:[{text:name.toUpperCase(),fontSize:17,bold:true,color:'#f1d69a',characterSpacing:.7},{text:'PROFESSIONAL CARE · PREMIUM SHINE',fontSize:7,bold:true,color:'#e2c17e',characterSpacing:1.1,margin:[0,3,0,3]},{text:details||'Prime Auto Care',fontSize:7,color:'#eee6d5'}]}],columnGap:8,margin:[12,10,12,9],fillColor:'#17130c'},
+      {canvas:[{type:'line',x1:0,y1:0,x2:535,y2:0,lineWidth:2,lineColor:'#b58b43'}],margin:[0,0,0,9]},
+      {text:title,fontSize:12,bold:true,color:'#75531e',characterSpacing:.4,margin:[0,0,0,4]},
+      ...(subtitle?[{text:subtitle,fontSize:8,color:'#756b5a',margin:[0,0,0,10]}]:[])
+    ];
+  }
+  function pacPdfFooter(){const b=db.business||{},details=[b.address,[b.city,b.state].filter(Boolean).join(', '),b.phone,b.email].filter(Boolean).join(' · ');return (page,count)=>({columns:[{text:details||'PRIME AUTO CARE · PROFESSIONAL CARE · PREMIUM SHINE',fontSize:7,color:'#887a60'},{text:'Page '+page+' of '+count,fontSize:7,color:'#887a60',alignment:'right'}],margin:[28,8,28,0]})}
   function invoicePdfName(i){const clean=v=>String(v||'').normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32);return `Prime-Auto-Care-${clean(i.number||'Invoice')}.pdf`}
   function invoiceTextContent(i){
     const c=db.customers.find(row=>row.id===i.customerId),payments=db.payments.filter(row=>row.invoiceId===i.id),lines=(i.lines||[]).map((line,n)=>`${n+1}. ${line.name} | ${line.qty} ${line.unit||''} × ${INR(line.rate)} | ${INR(line.amount??(Number(line.qty)*Number(line.rate)-(Number(line.discount)||0)))}`).join('\n');
@@ -3187,16 +3201,16 @@ async function loadBookingCenter(force=false){
     const {c,total,billRows}=data;
     const pdfMake=window.pdfMake;
     if(!pdfMake?.createPdf||!window.__primeAutoCarePdfFontsReady)throw new Error('The PDF engine or its Roboto font bundle is not ready. Close and reopen Prime Auto Care, then retry.');
-    const doc={pageSize:'A4',pageMargins:[34,42,34,42],defaultStyle:{font:'Roboto',fontSize:9,color:'#27313d'},content:[
-      {text:'PRIME AUTO CARE',fontSize:22,bold:true,color:'#202a36',characterSpacing:1.2,alignment:'center'},
-      {text:'CUSTOMER ACCOUNT · OUTSTANDING STATEMENT',fontSize:10,bold:true,color:'#b0833c',alignment:'center',margin:[0,5,0,18]},
-      {columns:[[{text:'CUSTOMER',fontSize:8,bold:true,color:'#9a7b48'},{text:c.name||'Customer',fontSize:14,bold:true},{text:'Mobile: '+(c.phone||'—')},{text:'Vehicle account: '+(db.vehicles.filter(v=>String(v.customerId)===String(c.id)).map(v=>v.number).join(', ')||'—')}],[{text:'PREPARED BY',fontSize:8,bold:true,color:'#9a7b48'},{text:'Prime Auto Care',fontSize:12,bold:true},{text:'+91 77779 70261'},{text:'primeautoconsult@gmail.com'}]],columnGap:22,margin:[0,0,0,18]},
+    const brand=await pacPdfBrandHeader('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT',c.name||'Customer account');
+    const doc={pageSize:'A4',pageMargins:[34,74,34,58],defaultStyle:{font:'Roboto',fontSize:9,color:'#27313d'},footer:pacPdfFooter(),content:[
+      ...brand,
+      {columns:[[{text:'CUSTOMER',fontSize:8,bold:true,color:'#9a7b48'},{text:c.name||'Customer',fontSize:14,bold:true},{text:'Mobile: '+(c.phone||'—')},{text:'Vehicle account: '+(db.vehicles.filter(v=>String(v.customerId)===String(c.id)).map(v=>v.number).join(', ')||'—')}],[{text:'PREPARED BY',fontSize:8,bold:true,color:'#9a7b48'},{text:'Prime Auto Care',fontSize:12,bold:true},{text:db.business.phone||'—'},{text:db.business.email||'—'}]],columnGap:22,margin:[0,0,0,18]},
       {text:'Bill-wise pending balances',fontSize:12,bold:true,color:'#253344',margin:[0,0,0,8]},
       {table:{headerRows:1,widths:['auto','auto','*','auto','auto','*','auto'],body:[[{text:'Invoice no.',bold:true},{text:'Date',bold:true},{text:'Vehicle',bold:true},{text:'Bill',bold:true,alignment:'right'},{text:'Paid',bold:true,alignment:'right'},{text:'Payment reference / UTR',bold:true},{text:'Due',bold:true,alignment:'right'}],...billRows.map(row=>[row[0],row[1],row[2],{text:row[3],alignment:'right'},{text:row[4],alignment:'right'},row[5],{text:row[6],alignment:'right',bold:true}])]},layout:{fillColor:(row)=>row===0?'#202a36':row%2===0?'#f1f4f7':null,hLineColor:'#d7dee6',vLineColor:'#e5eaf0',paddingTop:7,paddingBottom:7}},
       {columns:[{text:'TOTAL OUTSTANDING',bold:true,color:'#fff',fillColor:'#202a36',margin:[10,12,0,12]},{text:INR(total),bold:true,fontSize:17,color:'#f3d7a1',fillColor:'#202a36',alignment:'right',margin:[0,9,10,9]}],margin:[0,12,0,12]},
       {text:'THANK YOU FOR CHOOSING PRIME AUTO CARE',fontSize:11,bold:true,color:'#9a7131',alignment:'center',margin:[0,14,0,5]},
       {text:'If any amount has already been paid, please share the payment details so we can verify and update the ledger. We appreciate your trust and look forward to serving you again.',fontSize:9,color:'#566273',alignment:'center',margin:[0,4,0,0]},
-      {text:'Opp Narmawala Cottage, Fulwadi Bharimata Cozway Road, Surat, Gujarat 395004, India',fontSize:8,color:'#7c8795',alignment:'center',margin:[0,24,0,0]}
+      {text:[db.business.address,[db.business.city,db.business.state].filter(Boolean).join(', ')].filter(Boolean).join(' · '),fontSize:8,color:'#7c8795',alignment:'center',margin:[0,24,0,0]}
     ]};
     return await new Promise((resolve,reject)=>{
       try{
@@ -3648,13 +3662,11 @@ async function loadBookingCenter(force=false){
         info:{title:'Prime Auto Care · Date-wise Business Report · '+dateKey,author:'Prime Auto Care'},
         pageSize:'A4',pageOrientation:'landscape',pageMargins:[28,36,28,38],
         defaultStyle:{font:'Roboto',fontSize:7,color:'#222222'},
-        header:(page)=>({columns:[{text:'PRIME AUTO CARE',bold:true,color:'#172033',fontSize:9},{text:'DATE-WISE BUSINESS REPORT',alignment:'right',bold:true,color:'#8a6528',fontSize:8}],margin:[28,14,28,0]}),
-        footer:(page,count)=>({columns:[{text:'Operational business report · '+dateKey,color:'#777777',fontSize:7},{text:'Page '+page+' of '+count,alignment:'right',color:'#777777',fontSize:7}],margin:[28,12,28,0]}),
+        header:()=>({columns:[{text:String(db.business.name||'PRIME AUTO CARE').toUpperCase(),bold:true,color:'#172033',fontSize:9},{text:'DATE-WISE BUSINESS REPORT',alignment:'right',bold:true,color:'#8a6528',fontSize:8}],margin:[28,14,28,0]}),
+        footer:pacPdfFooter(),
         styles:{reportTitle:{fontSize:18,bold:true,color:'#172033',alignment:'center'},reportSubtitle:{fontSize:9,color:'#7a6746',alignment:'center'},sectionTitle:{fontSize:10,bold:true,color:'#172033'},summaryLabel:{bold:true,color:'#6b7280'},summaryValue:{bold:true,color:'#172033'}},
         content:[
-          {text:'PRIME AUTO CARE',style:'reportTitle'},
-          {text:'DATE-WISE BUSINESS REPORT',style:'reportSubtitle',margin:[0,3,0,2]},
-          {text:'Report date: '+dateKey,alignment:'center',fontSize:8,color:'#6b7280',margin:[0,0,0,10]},
+          ...await pacPdfBrandHeader('DATE-WISE BUSINESS REPORT','Report date: '+dateKey),
           {text:'DAILY SUMMARY',style:'sectionTitle',margin:[0,4,0,5]},
           {table:{widths:['*',150],body:summaryRows.map((row,i)=>[
             {text:row[0],style:'summaryLabel',fillColor:i%2===0?'#f3f5f8':'#ffffff',margin:[4,4,4,4]},
