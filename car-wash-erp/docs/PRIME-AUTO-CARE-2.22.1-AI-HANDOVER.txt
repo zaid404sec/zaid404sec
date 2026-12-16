@@ -79,7 +79,7 @@ Supabase project jkjudmkqaebrgllemris is production. No schema migration or prod
 
 10. KNOWN RELEASE LIMITATIONS
 A CI build does not prove physical Android/Windows acceptance.
-The v53 APK from run 799 is DEBUG-signed because the original production keystore was not available. It must be installed side-by-side only; it must not replace the currently installed app.
+The v53 APK in the successful CI package identified by START-HERE.txt is DEBUG-signed because the original production keystore was not available. It must be installed side-by-side only; it must not replace the currently installed app.
 The v53 app has a separate local storage sandbox. Unsynced offline-only records from the older install do not migrate automatically.
 The app's current portable export is device-level only. Full cloud workspace export/import, attachments, cross-database restore, owner/user remapping, dry-run and transactional rollback are not implemented.
 Invoice PDF page-two pagination and WhatsApp Business PDF attachment/recipient behavior must be physically verified.
