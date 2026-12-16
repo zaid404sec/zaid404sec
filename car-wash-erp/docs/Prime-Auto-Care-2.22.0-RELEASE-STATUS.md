@@ -61,3 +61,9 @@ OPEN ACCEPTANCE AND IMPLEMENTATION GATES
 
 RELEASE DECISION
 This is a CI-build-successful delivery candidate, not a fully requirements-complete or production-approved release. Do not merge/promote, replace installed apps, run a cloud restore, or alter production aliases until the listed gates are implemented and/or owner-tested.
+
+CLOUD PORTABILITY INVESTIGATION — BLOCKER FOUND
+- A read-only production schema review found one workspace row, 48 member rows, two member-owned washdesk_sync snapshots, and one role='owner' membership.
+- The workspace's owner_auth_user_id does not match the auth_user_id of the member row marked role='owner'. The role='owner' member has no washdesk_sync snapshot; the legacy workspace-owner pointer and member snapshots identify a different set of accounts.
+- This means the workspace ownership pointer, authorization role and data-snapshot ownership are inconsistent. Do not infer which user is the intended record owner.
+- No production rows were changed. A portable cloud restore must wait until the Owner confirms the correct account mapping and a test target workspace can be used.
