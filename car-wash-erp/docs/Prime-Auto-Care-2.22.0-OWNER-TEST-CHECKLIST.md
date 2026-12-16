@@ -71,3 +71,9 @@
 - Gemini secret provisioning, live AI call and safe tool-using business agent.
 - Firebase credentials for closed-app push.
 - Official WhatsApp Cloud API credentials/webhooks for automated delivery; do not treat manual sharing as automation.
+
+## Cloud owner identity confirmation — required before cloud restore
+- [ ] Confirm which existing Owner login is the canonical business-data owner.
+- [ ] Resolve the mismatch between the workspace owner reference, the role='owner' membership and the user IDs that own the shared sync payloads.
+- [ ] Do not change membership roles, owner pointers, customer rows or user accounts until this mapping is confirmed.
+- [ ] Create and verify a separate test Supabase project before attempting portable cloud import.
