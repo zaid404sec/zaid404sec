@@ -120,3 +120,7 @@ If app update signature fails: keep existing app installed, verify signing certi
 - The current candidate has a successful four-job CI run; exact run URL and tested commit SHA are written into that build's START-HERE.txt.
 - Current Vercel preview was created as a separate, unaliased deployment; existing production domains were not changed.
 - Full cloud backup/restore, live Gemini setup, atomic loyalty ledger and production WhatsApp automation are still open release gates.
+
+17 DEC 2026 — CLOUD OWNERSHIP / PORTABILITY BLOCKER
+A read-only inspection of production found one workspace, 48 workspace-member rows, two member-owned washdesk_sync snapshots and one role='owner' membership. The workspace owner_auth_user_id is not the same account as the member row marked role='owner'; that role='owner' account has no washdesk_sync payload, while the workspace pointer and sync snapshots belong to other accounts. This is a material identity/data-ownership mismatch.
+No production rows or permissions were changed. Do not use service-role export to guess at ownership, alter owner IDs, reassign memberships or import into another database until the Owner confirms the canonical account mapping. Full cloud portability needs an isolated target project, owner/user ID mapping, dry-run, transaction/rollback tests, attachment handling and secret exclusion.
