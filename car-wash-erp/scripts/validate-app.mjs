@@ -3,9 +3,10 @@ import { existsSync, statSync } from 'node:fs';
 import vm from 'node:vm';
 import { transform } from 'esbuild';
 
-const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-const publicBookingHtml = await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8');
-const publicWebsiteHtml = await readFile(new URL('../website/index.html', import.meta.url), 'utf8');
+// Normalize checkout line endings so multiline source assertions behave identically on Windows and Linux.
+const html = (await readFile(new URL('../index.html', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+const publicBookingHtml = (await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+const publicWebsiteHtml = (await readFile(new URL('../website/index.html', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 const nativeLinksSource = await readFile(new URL('../src/native-links.js', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
