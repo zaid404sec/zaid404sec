@@ -1,6 +1,7 @@
 PRIME AUTO CARE / WASHDESK 2.22.1 — RELEASE STATUS
 Updated: 16 December 2026
-Candidate commit: 4cc672b698e576da81225226a285d1b755f81c4e
+Candidate branch: update/prime-auto-care-premium-3d-release
+Exact tested commit and workflow run: recorded in START-HERE.txt for this package.
 
 IMPLEMENTED IN SOURCE
 - Existing WashDesk application and production Supabase workspace retained. No destructive reset or customer-row rewrite was performed.
@@ -20,18 +21,18 @@ Taxi/commercial 5- and 7-seater: Regular Wash ₹250 only.
 Do not invent additional rates or durations.
 
 BUILD STATUS
-- GitHub Actions run 49809419645 completed successfully for candidate commit 4cc672b698e576da81225226a285d1b755f81c4e.
-- Windows installer job: success.
-- Android APK job: success.
-- Booking/Google Reviews backend type-check job: success.
-- Source and release-package job: success.
+- The exact successful GitHub Actions run and tested commit are recorded in START-HERE.txt.
+- Windows NSIS installer, Android APK, booking/Google Reviews backend type-check, and source/release-package jobs must all be successful in that exact run.
+- The current candidate run completed all four jobs successfully.
+- This proves CI compilation and static checks only; it does not prove physical-device acceptance.
 - This proves CI compilation and static checks only; it does not prove physical-device acceptance.
 
 PREVIEW STATUS
-- The existing Vercel project is not linked to the GitHub repository.
-- The latest candidate commit does not yet have a verified READY preview deployment.
-- Earlier preview deployments are stale and must not be shared as the current candidate.
-- Do not change production aliases. Verify both website and booking page on desktop and phone before owner approval.
+- Current preview website: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/
+- Current preview booking page: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/booking/
+- Both pages returned HTTP 200; the shared 3D scene script also returned HTTP 200. The preview is a static source-file deployment of the website files, not a Git-linked deployment.
+- Vercel Git-source deployment currently fails with git_info_fail. Until that integration is repaired, future website source changes require a new explicit preview deployment.
+- The preview is not production. Do not change production aliases. Owner must still test the 3D rendering and booking flow on desktop and phone.
 
 DATA AND RELEASE SAFETY
 - No production data reset, workspace replacement or destructive migration was performed by this candidate.
