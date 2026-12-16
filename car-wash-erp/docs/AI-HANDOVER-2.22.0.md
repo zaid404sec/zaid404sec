@@ -25,7 +25,7 @@ Hours: 08:30-19:30, Asia/Kolkata.
 Private 5-seater: Regular Wash Rs 250; Foam Wash Rs 350; Wax & Shine Rs 450; Outside Wash Rs 150.
 Private 7-seater/SUV: Regular Wash Rs 300; Foam Wash Rs 400; Wax & Shine Rs 500; Outside Wash Rs 200.
 Taxi/commercial 5- and 7-seater: Regular Wash Rs 250 only. Do not invent other commercial rates.
-PPF is fully excluded. Interior cleaning, cutting polish, rubbing polish and detailing are inspection/enquiry/quote-only until the Owner approves rates.
+Interior Cleaning and Cutter Polish are inspection/enquiry/quote-only until the Owner approves rates. Do not invent prices or durations.
 
 Loyalty: 4 fully paid eligible wash invoices earn 1 free wash. Customer ID and normalized registration must both match. Taxi/commercial/fleet/transport, partial payments, cancellations, refunds, complimentary invoices and non-wash services do not earn progress.
 
