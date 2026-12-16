@@ -517,7 +517,7 @@ public class WhatsAppBusinessPlugin extends Plugin {
     private boolean isValidPhone(String phone) {
         if (phone == null) return false;
         String digits = phone.replaceAll("[^0-9]", "");
-        return digits.length() >= 11 && digits.length() <= 15;
+        return digits.length() >= 8 && digits.length() <= 15 && !digits.startsWith("0");
     }
     private Intent buildPdfShareIntent(Uri fileUri, String filename, String message,
                                        String phone, boolean includeJid, boolean restrictToBusiness) {
