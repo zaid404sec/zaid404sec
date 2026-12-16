@@ -42,6 +42,13 @@ assert.doesNotMatch(app, /\bPPF\b|paint protection film/i, 'PPF is excluded from
 assert.match(app,/category==='Interior'/,'service editor supports Interior Cleaning category');
 assert.match(app,/Cutter Polish/,'service editor supports Cutter Polish');
 assert.match(app,/category==='Engine Cleaning'/,'service editor supports Engine Cleaning category');
+assert.match(app,/s\.quoteRequired\?'Quote required':INR\(s\.price\)/,'service list does not display stored reference prices as fixed rates for quote-required services');
+assert.match(app,/svc\.quoteRequired\?quoteRate/,'billing requires a final owner-approved quote amount for quote-required services');
+assert.match(app,/name="quoteRequired" type="checkbox"/,'service editor exposes the quote-required control');
+assert.match(app,/quoteRequired:f\.get\('quoteRequired'\)==='on'/,'service editor preserves quote-required state');
+assert.match(app,/quoteRequired:!!svc\.quoteRequired,quoteAmount:svc\.quoteRequired\?rate:null/,'invoice lines retain quote approval and final quoted amount');
+assert.match(site,/Engine cleaning is available by enquiry/,'engine cleaning enquiry copy does not invent a fixed public price');
+assert.match(booking,/Interior Cleaning and Cutter Polish require inspection and an owner-approved quote/,'quote-only services stay separate from standard wash bookings');
 assert.doesNotMatch(site, /\bPPF\b|paint protection film/i, 'PPF is excluded from public website content');
 assert.doesNotMatch(booking, /\bPPF\b|paint protection film/i, 'PPF is excluded from booking content');
 assert.doesNotMatch(site,/rubbing polish/i,'obsolete rubbing-polish wording is absent');
