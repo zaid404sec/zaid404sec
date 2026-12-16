@@ -1316,6 +1316,10 @@ const uniqueResult = vm.runInNewContext(
   uniqueSource + String.fromCharCode(10) + `({
     mobile: normalizeMobile('+91 98248 23200'),
     mobile0091: normalizeMobile('0091 98248 23200'),
+    mobileIndiaLocal: normalizeMobile('9824823200'),
+    mobileUae: normalizeMobile('+971 50 123 4567'),
+    mobileUs: normalizeMobile('+1 415 555 2671'),
+    invalidMobile: normalizeMobile('0000000000'),
     duplicateCustomer: findCustomerByMobile('9824823200')?.id || '',
     duplicateVehicle: findVehicleByNumber('gj 05-ab 1234')?.id || ''
   })`,
@@ -1325,10 +1329,10 @@ const uniqueResult = vm.runInNewContext(
     }
   }
 );
-if (uniqueResult.mobile !== '9824823200' || uniqueResult.mobile0091 !== '9824823200' || uniqueResult.duplicateCustomer !== 'customer-1' || uniqueResult.duplicateVehicle !== 'vehicle-1') {
+if (uniqueResult.mobile !== '919824823200' || uniqueResult.mobile0091 !== '919824823200' || uniqueResult.mobileIndiaLocal !== '919824823200' || uniqueResult.mobileUae !== '971501234567' || uniqueResult.mobileUs !== '14155552671' || uniqueResult.invalidMobile !== '' || uniqueResult.duplicateCustomer !== 'customer-1' || uniqueResult.duplicateVehicle !== 'vehicle-1') {
   throw new Error('Customer mobile / vehicle registration normalization and duplicate lookup test failed: ' + JSON.stringify(uniqueResult));
 }
-console.log('PASS: mobile numbers normalize across +91 formatting and vehicle registrations ignore spaces / punctuation');
+console.log('PASS: India, UAE and US phone numbers normalize to canonical E.164 digits; invalid numbers are rejected and vehicle registration lookup remains normalized');
 
 if (!cloudSource.includes('https://jkjudmkqaebrgllemris.supabase.co') ||
     !cloudSource.includes('sb_publishable_VibeDJoJTLelcmlQl8QvhA_kr6h0BQw')) {
@@ -1956,7 +1960,7 @@ console.log('PASS: native Android PDF generation/download/share, interactive seg
 
 if(!html.includes("crmCampaignJobsLoaded=true;\n      console.warn('CRM campaign history could not be loaded:"))throw new Error('CRM campaign history fetch failures must not trigger an automatic re-render/retry loop.');
 if(!html.includes("interactiveStat('Other / unclassified',segments.other"))throw new Error('CRM must provide a clickable Other / unclassified segment filter.');
-if(!nativeLinksSource.includes('const normalizedPhone = normalizeIndianMobile(payload.phone)')||!nativeLinksSource.includes('const normalizedPayload = { ...payload, phone: normalizedPhone }'))throw new Error('Invoice PDF handoff must normalize 10-digit saved customer mobiles to the Indian country-code form.');
+if(!nativeLinksSource.includes('const normalizedPhone = normalizeE164Phone(payload.phone)')||!nativeLinksSource.includes('const normalizedPayload = { ...payload, phone: normalizedPhone }'))throw new Error('Invoice PDF handoff must normalize customer mobile numbers to canonical E.164 digits.');
 
 if(!html.includes('function customerMarketingCampaignHtml()')||!html.includes('data-offer-customer')||!html.includes('customer-campaign-channel')||!html.includes('customer-campaign-segment')||!html.includes('customer-campaign-message')||!html.includes('marketing-select-all')||!html.includes('queue-selected-campaign'))throw new Error('Offers must provide a separate customer-targeted campaign picker with consent-based recipient selection and vehicle segment filtering.');
 if(!html.includes("const consentField=channel==='whatsapp'?'waOptIn':channel==='sms'?'smsOptIn':'voiceOptIn'")||!html.includes('c[consentField]===true'))throw new Error('Customer marketing campaign recipient eligibility must be filtered by the selected channel’s explicit consent.');
