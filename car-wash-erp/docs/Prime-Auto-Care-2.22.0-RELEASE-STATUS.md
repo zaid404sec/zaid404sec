@@ -34,3 +34,9 @@ BLOCKERS THAT MUST NOT BE HIDDEN
 - Preview must be tested before production deployment/alias promotion.
 
 This file describes the source candidate. It does not itself prove CI, deployment, signing compatibility or physical-device acceptance. Do not mark the release production-complete until all gates are verified.
+
+## 16 Dec update
+- International E.164 phone handling is implemented in app, booking API, WhatsApp/native PDF handoff and cloud duplicate checks. India-only local numbers default to +91; other countries must include country code.
+- Vehicle OCR covers Indian, Dubai/UAE and generic international plate candidates, returns a jurisdiction hint, and requires staff confirmation. Registration region is retained on vehicle and invoice records.
+- Offline Business Assistant tools now calculate daily collections/expenses, monthly summaries, outstanding, payroll, customer lookup, follow-up drafts and low stock from saved data. This first layer is deterministic and read-only, not a generative LLM.
+- Physical tests remain required for global number formats, OCR, live GLB loading, app sharing, sync and desktop/mobile layouts.
