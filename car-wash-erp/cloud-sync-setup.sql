@@ -323,9 +323,1131 @@ begin
   from (
     select
       case
-        when digits ~ '^0091[0-9]{10}$' then right(digits, 10)
-        when digits ~ '^91[0-9]{10}$' then right(digits, 10)
-        when digits ~ '^0[0-9]{10}$' then right(digits, 10)
+        when digits ~ '^00[1-9][0-9]{6,13}
+    from (
+      select regexp_replace(coalesce(item->>'phone', ''), '[^0-9]', '', 'g') as digits
+      from jsonb_array_elements(
+        case when jsonb_typeof(p_payload->'customers') = 'array'
+          then p_payload->'customers' else '[]'::jsonb end
+      ) as customer_rows(item)
+    ) raw_phones
+  ) normalized_phones
+  where normalized_phone <> ''
+  group by normalized_phone
+  having count(*) > 1
+  limit 1;
+
+  if v_duplicate is not null then
+    raise exception using
+      errcode = '23505',
+      message = 'DUPLICATE_CUSTOMER_MOBILE',
+      detail = 'The same normalized mobile number is assigned to more than one customer: ' || v_duplicate;
+  end if;
+
+  select normalized_registration into v_duplicate
+  from (
+    select regexp_replace(upper(coalesce(item->>'number', '')), '[^A-Z0-9]', '', 'g') as normalized_registration
+    from jsonb_array_elements(
+      case when jsonb_typeof(p_payload->'vehicles') = 'array'
+        then p_payload->'vehicles' else '[]'::jsonb end
+    ) as vehicle_rows(item)
+  ) normalized_vehicles
+  where normalized_registration <> ''
+  group by normalized_registration
+  having count(*) > 1
+  limit 1;
+
+  if v_duplicate is not null then
+    raise exception using
+      errcode = '23505',
+      message = 'DUPLICATE_VEHICLE_REGISTRATION',
+      detail = 'The same normalized vehicle registration number is assigned to more than one vehicle: ' || v_duplicate;
+  end if;
+end;
+$$;
+
+create or replace function public.washdesk_merge_sync(p_payload jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_auth_user uuid := auth.uid();
+  v_owner_user uuid;
+  v_existing jsonb := '{}'::jsonb;
+  v_merged jsonb;
+  v_deleted jsonb := '{}'::jsonb;
+  v_records jsonb;
+  v_collection text;
+  v_product jsonb;
+  v_existing_product jsonb;
+  v_products jsonb := '[]'::jsonb;
+  v_product_id text;
+  v_opening numeric;
+  v_movement_delta numeric;
+  v_stock_qty numeric;
+begin
+  if v_auth_user is null then
+    raise exception 'Authentication required';
+  end if;
+
+  select w.owner_auth_user_id into v_owner_user
+    from public.washdesk_workspace_members m
+    join public.washdesk_workspaces w on w.id = m.workspace_id
+    where m.auth_user_id = v_auth_user
+    limit 1;
+
+  if v_owner_user is null then
+    raise exception 'DEVICE_NOT_PAIRED: Connect this device to the Prime Auto Care workspace using the pairing code.';
+  end if;
+  if p_payload is null or jsonb_typeof(p_payload) <> 'object' then
+    raise exception 'A valid business data object is required';
+  end if;
+  if octet_length(p_payload::text) > 8000000 then
+    raise exception 'Business data exceeds the 8 MB sync limit. Export a backup and contact support.';
+  end if;
+  if coalesce(p_payload->'meta'->>'stockLedgerVersion','') <> '1' then
+    raise exception using
+      errcode = 'P0001',
+      message = 'APP_UPDATE_REQUIRED',
+      detail = 'Install Prime Auto Care 2.5.2 on this device before syncing stock changes.';
+  end if;
+
+  insert into public.washdesk_sync(user_id, payload)
+    values (v_owner_user, '{}'::jsonb)
+    on conflict (user_id) do nothing;
+
+  select payload into v_existing
+    from public.washdesk_sync
+    where user_id = v_owner_user
+    for update;
+
+  select coalesce(jsonb_object_agg(key, to_jsonb(max_stamp)), '{}'::jsonb)
+    into v_deleted
+    from (
+      select key, max(public.washdesk_safe_number(value)) as max_stamp
+      from (
+        select key, value
+          from jsonb_each_text(coalesce(v_existing->'_deletedIds', '{}'::jsonb))
+        union all
+        select key, value
+          from jsonb_each_text(coalesce(p_payload->'_deletedIds', '{}'::jsonb))
+      ) marker_rows
+      group by key
+    ) merged_markers;
+
+  v_merged := v_existing || p_payload;
+  v_merged := jsonb_set(v_merged, '{_deletedIds}', v_deleted, true);
+
+  foreach v_collection in array array[
+    'customers', 'vehicles', 'services', 'invoices', 'products', 'stockMovements',
+    'purchases', 'expenses', 'staff', 'staffAdvances', 'attendance', 'payments', 'messageRecipients'
+  ] loop
+    execute format(
+      'select public.washdesk_merge_records($1->%L, $2->%L, $3)',
+      v_collection, v_collection
+    )
+    into v_records
+    using v_existing, p_payload, v_deleted;
+
+    v_merged := jsonb_set(
+      v_merged,
+      array[v_collection],
+      coalesce(v_records, '[]'::jsonb),
+      true
+    );
+  end loop;
+
+  perform public.washdesk_assert_unique_customer_keys(v_merged);
+
+  if public.washdesk_record_stamp(coalesce(v_existing->'business', '{}'::jsonb))
+     > public.washdesk_record_stamp(coalesce(p_payload->'business', '{}'::jsonb)) then
+    v_merged := jsonb_set(v_merged, '{business}', v_existing->'business', true);
+  end if;
+
+  if public.washdesk_record_stamp(coalesce(v_existing->'settings', '{}'::jsonb))
+     > public.washdesk_record_stamp(coalesce(p_payload->'settings', '{}'::jsonb)) then
+    v_merged := jsonb_set(v_merged, '{settings}', v_existing->'settings', true);
+  end if;
+
+  v_merged := jsonb_set(
+    v_merged,
+    '{meta}',
+    coalesce(v_existing->'meta', '{}'::jsonb) || coalesce(p_payload->'meta', '{}'::jsonb),
+    true
+  );
+
+  -- The canonical opening quantity is captured from the current server snapshot
+  -- on first migration. New/edited stock is never taken from a stale client qty;
+  -- only unique append-only stock movement rows change the authoritative balance.
+  for v_product in
+    select item
+      from jsonb_array_elements(coalesce(v_merged->'products', '[]'::jsonb)) as product_rows(item)
+  loop
+    v_product_id := coalesce(v_product->>'id', '');
+    select item into v_existing_product
+      from jsonb_array_elements(coalesce(v_existing->'products', '[]'::jsonb)) as existing_rows(item)
+      where item->>'id' = v_product_id
+      limit 1;
+
+    if v_existing_product is not null then
+      v_opening := public.washdesk_safe_number(
+        coalesce(v_existing_product->>'stockOpeningQty', v_existing_product->>'qty')
+      );
+    else
+      v_opening := public.washdesk_safe_number(
+        coalesce(v_product->>'stockOpeningQty', v_product->>'qty')
+      );
+    end if;
+
+    select coalesce(sum(public.washdesk_safe_number(item->>'delta')), 0)
+      into v_movement_delta
+      from jsonb_array_elements(coalesce(v_merged->'stockMovements', '[]'::jsonb)) as movement_rows(item)
+      where item->>'productId' = v_product_id;
+
+    v_stock_qty := v_opening + coalesce(v_movement_delta, 0);
+    if v_stock_qty < -0.000001 then
+      raise exception using
+        errcode = '23514',
+        message = 'INSUFFICIENT_STOCK',
+        detail = 'The combined stock movements would make product ' || v_product_id || ' negative. The cloud transaction was rejected; review the pending invoice or adjustment on its source device.';
+    end if;
+
+    v_product := jsonb_set(v_product, '{stockOpeningQty}', to_jsonb(v_opening), true);
+    v_product := jsonb_set(v_product, '{qty}', to_jsonb(greatest(0, v_stock_qty)), true);
+    v_products := v_products || jsonb_build_array(v_product);
+    v_existing_product := null;
+  end loop;
+
+  v_merged := jsonb_set(v_merged, '{products}', v_products, true);
+  v_merged := jsonb_set(
+    v_merged,
+    '{meta,serverStockLedgerVersion}',
+    '1'::jsonb,
+    true
+  );
+
+  update public.washdesk_sync
+     set payload = v_merged, updated_at = now()
+   where user_id = v_owner_user;
+
+  return v_merged;
+end;
+$$;
+
+revoke all on function public.washdesk_merge_sync(jsonb) from public, anon;
+grant execute on function public.washdesk_merge_sync(jsonb) to authenticated;
+
+create table if not exists public.washdesk_invoice_counters (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  invoice_date date not null,
+  next_value integer not null default 1,
+  primary key (user_id, invoice_date)
+);
+alter table public.washdesk_invoice_counters enable row level security;
+revoke all on public.washdesk_invoice_counters from anon, authenticated;
+
+create or replace function public.washdesk_next_invoice_number(
+  p_prefix text default 'CW',
+  p_date date default current_date,
+  p_min_next_value integer default 1
+) returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_auth_user uuid := auth.uid();
+  v_owner_user uuid;
+  v_seq integer;
+  v_prefix text;
+begin
+  if v_auth_user is null then
+    raise exception 'Authentication required';
+  end if;
+
+  select w.owner_auth_user_id into v_owner_user
+    from public.washdesk_workspace_members m
+    join public.washdesk_workspaces w on w.id = m.workspace_id
+    where m.auth_user_id = v_auth_user
+    limit 1;
+
+  if v_owner_user is null then
+    raise exception 'DEVICE_NOT_PAIRED: Connect this device with the shared pairing code.';
+  end if;
+
+  v_prefix := upper(left(regexp_replace(coalesce(p_prefix, 'CW'), '[^A-Za-z0-9-]', '', 'g'), 4));
+  if v_prefix = '' then v_prefix := 'CW'; end if;
+
+  insert into public.washdesk_invoice_counters(user_id, invoice_date, next_value)
+    values (v_owner_user, p_date, greatest(1, coalesce(p_min_next_value, 1)))
+  on conflict (user_id, invoice_date) do update
+    set next_value = greatest(
+      public.washdesk_invoice_counters.next_value + 1,
+      excluded.next_value
+    )
+  returning next_value into v_seq;
+
+  return v_prefix || '-' || to_char(p_date, 'YYMMDD') || '-' || lpad(v_seq::text, 3, '0');
+end;
+$$;
+
+revoke all on function public.washdesk_next_invoice_number(text, date, integer) from public, anon;
+grant execute on function public.washdesk_next_invoice_number(text, date, integer) to authenticated;
+
+-- Enable change events so all paired phones and the laptop update live.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'washdesk_sync'
+  ) then
+    alter publication supabase_realtime add table public.washdesk_sync;
+  end if;
+end $$;
+
+-- The final query returns a long random pairing code. Keep it private and use it
+-- once on every device. Re-running this file returns the same code.
+-- Final migration step: seed current stock as opening balances and only then publish
+-- stock-ledger version 1. Until this statement completes, the read-only status RPC
+-- returns NULL and upgraded apps refuse to send any shared data writes.
+-- Mark existing shared payloads as migrated without replaying historical invoices.
+-- The current cloud quantity is the opening balance; only new movement rows affect it.
+update public.washdesk_sync as sync
+set payload = jsonb_set(
+  jsonb_set(
+    jsonb_set(
+      coalesce(sync.payload, '{}'::jsonb),
+      '{products}',
+      coalesce((
+        select jsonb_agg(
+          case
+            when product.item ? 'stockOpeningQty' then product.item
+            else jsonb_set(
+              product.item,
+              '{stockOpeningQty}',
+              to_jsonb(public.washdesk_safe_number(product.item->>'qty')),
+              true
+            )
+          end
+          order by product.item->>'id'
+        )
+        from jsonb_array_elements(
+          case when jsonb_typeof(sync.payload->'products') = 'array'
+            then sync.payload->'products' else '[]'::jsonb end
+        ) as product(item)
+      ), '[]'::jsonb),
+      true
+    ),
+    '{stockMovements}',
+    case when jsonb_typeof(sync.payload->'stockMovements') = 'array'
+      then sync.payload->'stockMovements' else '[]'::jsonb end,
+    true
+  ),
+  '{meta}',
+  coalesce(sync.payload->'meta', '{}'::jsonb) ||
+    jsonb_build_object('stockLedgerVersion', 1, 'serverStockLedgerVersion', 1),
+  true
+);
+
+
+insert into public.washdesk_schema_version(singleton, stock_ledger_version)
+values (true, 1)
+on conflict (singleton) do update
+  set stock_ledger_version = greatest(public.washdesk_schema_version.stock_ledger_version, excluded.stock_ledger_version),
+      updated_at = now();
+
+do $migration$
+declare
+  v_definition text;
+  v_original text;
+begin
+  v_definition := pg_get_functiondef('public.washdesk_merge_sync(jsonb)'::regprocedure);
+  v_original := v_definition;
+  if position('and m.role = ''owner''' in lower(v_definition)) = 0 then
+    v_definition := replace(
+      v_definition,
+      'where m.auth_user_id = v_auth_user',
+      'where m.auth_user_id = v_auth_user' || E'\n    and m.role = ''owner'''
+    );
+    if v_definition = v_original then
+      raise exception 'Could not safely apply Owner-only guard to washdesk_merge_sync(jsonb)';
+    end if;
+    execute v_definition;
+  end if;
+
+  v_definition := pg_get_functiondef('public.washdesk_next_invoice_number(text,date,integer)'::regprocedure);
+  v_original := v_definition;
+  if position('and m.role = ''owner''' in lower(v_definition)) = 0 then
+    v_definition := replace(
+      v_definition,
+      'where m.auth_user_id = v_auth_user',
+      'where m.auth_user_id = v_auth_user' || E'\n    and m.role = ''owner'''
+    );
+    if v_definition = v_original then
+      raise exception 'Could not safely apply Owner-only guard to washdesk_next_invoice_number(text,date,integer)';
+    end if;
+    execute v_definition;
+  end if;
+end
+$migration$;
+
+select public.washdesk_create_pairing_code() as "Prime Auto Care device pairing code";
+ then substring(digits from 3)
+        when digits ~ '^0[6-9][0-9]{9}
+    from (
+      select regexp_replace(coalesce(item->>'phone', ''), '[^0-9]', '', 'g') as digits
+      from jsonb_array_elements(
+        case when jsonb_typeof(p_payload->'customers') = 'array'
+          then p_payload->'customers' else '[]'::jsonb end
+      ) as customer_rows(item)
+    ) raw_phones
+  ) normalized_phones
+  where normalized_phone <> ''
+  group by normalized_phone
+  having count(*) > 1
+  limit 1;
+
+  if v_duplicate is not null then
+    raise exception using
+      errcode = '23505',
+      message = 'DUPLICATE_CUSTOMER_MOBILE',
+      detail = 'The same normalized mobile number is assigned to more than one customer: ' || v_duplicate;
+  end if;
+
+  select normalized_registration into v_duplicate
+  from (
+    select regexp_replace(upper(coalesce(item->>'number', '')), '[^A-Z0-9]', '', 'g') as normalized_registration
+    from jsonb_array_elements(
+      case when jsonb_typeof(p_payload->'vehicles') = 'array'
+        then p_payload->'vehicles' else '[]'::jsonb end
+    ) as vehicle_rows(item)
+  ) normalized_vehicles
+  where normalized_registration <> ''
+  group by normalized_registration
+  having count(*) > 1
+  limit 1;
+
+  if v_duplicate is not null then
+    raise exception using
+      errcode = '23505',
+      message = 'DUPLICATE_VEHICLE_REGISTRATION',
+      detail = 'The same normalized vehicle registration number is assigned to more than one vehicle: ' || v_duplicate;
+  end if;
+end;
+$$;
+
+create or replace function public.washdesk_merge_sync(p_payload jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_auth_user uuid := auth.uid();
+  v_owner_user uuid;
+  v_existing jsonb := '{}'::jsonb;
+  v_merged jsonb;
+  v_deleted jsonb := '{}'::jsonb;
+  v_records jsonb;
+  v_collection text;
+  v_product jsonb;
+  v_existing_product jsonb;
+  v_products jsonb := '[]'::jsonb;
+  v_product_id text;
+  v_opening numeric;
+  v_movement_delta numeric;
+  v_stock_qty numeric;
+begin
+  if v_auth_user is null then
+    raise exception 'Authentication required';
+  end if;
+
+  select w.owner_auth_user_id into v_owner_user
+    from public.washdesk_workspace_members m
+    join public.washdesk_workspaces w on w.id = m.workspace_id
+    where m.auth_user_id = v_auth_user
+    limit 1;
+
+  if v_owner_user is null then
+    raise exception 'DEVICE_NOT_PAIRED: Connect this device to the Prime Auto Care workspace using the pairing code.';
+  end if;
+  if p_payload is null or jsonb_typeof(p_payload) <> 'object' then
+    raise exception 'A valid business data object is required';
+  end if;
+  if octet_length(p_payload::text) > 8000000 then
+    raise exception 'Business data exceeds the 8 MB sync limit. Export a backup and contact support.';
+  end if;
+  if coalesce(p_payload->'meta'->>'stockLedgerVersion','') <> '1' then
+    raise exception using
+      errcode = 'P0001',
+      message = 'APP_UPDATE_REQUIRED',
+      detail = 'Install Prime Auto Care 2.5.2 on this device before syncing stock changes.';
+  end if;
+
+  insert into public.washdesk_sync(user_id, payload)
+    values (v_owner_user, '{}'::jsonb)
+    on conflict (user_id) do nothing;
+
+  select payload into v_existing
+    from public.washdesk_sync
+    where user_id = v_owner_user
+    for update;
+
+  select coalesce(jsonb_object_agg(key, to_jsonb(max_stamp)), '{}'::jsonb)
+    into v_deleted
+    from (
+      select key, max(public.washdesk_safe_number(value)) as max_stamp
+      from (
+        select key, value
+          from jsonb_each_text(coalesce(v_existing->'_deletedIds', '{}'::jsonb))
+        union all
+        select key, value
+          from jsonb_each_text(coalesce(p_payload->'_deletedIds', '{}'::jsonb))
+      ) marker_rows
+      group by key
+    ) merged_markers;
+
+  v_merged := v_existing || p_payload;
+  v_merged := jsonb_set(v_merged, '{_deletedIds}', v_deleted, true);
+
+  foreach v_collection in array array[
+    'customers', 'vehicles', 'services', 'invoices', 'products', 'stockMovements',
+    'purchases', 'expenses', 'staff', 'staffAdvances', 'attendance', 'payments', 'messageRecipients'
+  ] loop
+    execute format(
+      'select public.washdesk_merge_records($1->%L, $2->%L, $3)',
+      v_collection, v_collection
+    )
+    into v_records
+    using v_existing, p_payload, v_deleted;
+
+    v_merged := jsonb_set(
+      v_merged,
+      array[v_collection],
+      coalesce(v_records, '[]'::jsonb),
+      true
+    );
+  end loop;
+
+  perform public.washdesk_assert_unique_customer_keys(v_merged);
+
+  if public.washdesk_record_stamp(coalesce(v_existing->'business', '{}'::jsonb))
+     > public.washdesk_record_stamp(coalesce(p_payload->'business', '{}'::jsonb)) then
+    v_merged := jsonb_set(v_merged, '{business}', v_existing->'business', true);
+  end if;
+
+  if public.washdesk_record_stamp(coalesce(v_existing->'settings', '{}'::jsonb))
+     > public.washdesk_record_stamp(coalesce(p_payload->'settings', '{}'::jsonb)) then
+    v_merged := jsonb_set(v_merged, '{settings}', v_existing->'settings', true);
+  end if;
+
+  v_merged := jsonb_set(
+    v_merged,
+    '{meta}',
+    coalesce(v_existing->'meta', '{}'::jsonb) || coalesce(p_payload->'meta', '{}'::jsonb),
+    true
+  );
+
+  -- The canonical opening quantity is captured from the current server snapshot
+  -- on first migration. New/edited stock is never taken from a stale client qty;
+  -- only unique append-only stock movement rows change the authoritative balance.
+  for v_product in
+    select item
+      from jsonb_array_elements(coalesce(v_merged->'products', '[]'::jsonb)) as product_rows(item)
+  loop
+    v_product_id := coalesce(v_product->>'id', '');
+    select item into v_existing_product
+      from jsonb_array_elements(coalesce(v_existing->'products', '[]'::jsonb)) as existing_rows(item)
+      where item->>'id' = v_product_id
+      limit 1;
+
+    if v_existing_product is not null then
+      v_opening := public.washdesk_safe_number(
+        coalesce(v_existing_product->>'stockOpeningQty', v_existing_product->>'qty')
+      );
+    else
+      v_opening := public.washdesk_safe_number(
+        coalesce(v_product->>'stockOpeningQty', v_product->>'qty')
+      );
+    end if;
+
+    select coalesce(sum(public.washdesk_safe_number(item->>'delta')), 0)
+      into v_movement_delta
+      from jsonb_array_elements(coalesce(v_merged->'stockMovements', '[]'::jsonb)) as movement_rows(item)
+      where item->>'productId' = v_product_id;
+
+    v_stock_qty := v_opening + coalesce(v_movement_delta, 0);
+    if v_stock_qty < -0.000001 then
+      raise exception using
+        errcode = '23514',
+        message = 'INSUFFICIENT_STOCK',
+        detail = 'The combined stock movements would make product ' || v_product_id || ' negative. The cloud transaction was rejected; review the pending invoice or adjustment on its source device.';
+    end if;
+
+    v_product := jsonb_set(v_product, '{stockOpeningQty}', to_jsonb(v_opening), true);
+    v_product := jsonb_set(v_product, '{qty}', to_jsonb(greatest(0, v_stock_qty)), true);
+    v_products := v_products || jsonb_build_array(v_product);
+    v_existing_product := null;
+  end loop;
+
+  v_merged := jsonb_set(v_merged, '{products}', v_products, true);
+  v_merged := jsonb_set(
+    v_merged,
+    '{meta,serverStockLedgerVersion}',
+    '1'::jsonb,
+    true
+  );
+
+  update public.washdesk_sync
+     set payload = v_merged, updated_at = now()
+   where user_id = v_owner_user;
+
+  return v_merged;
+end;
+$$;
+
+revoke all on function public.washdesk_merge_sync(jsonb) from public, anon;
+grant execute on function public.washdesk_merge_sync(jsonb) to authenticated;
+
+create table if not exists public.washdesk_invoice_counters (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  invoice_date date not null,
+  next_value integer not null default 1,
+  primary key (user_id, invoice_date)
+);
+alter table public.washdesk_invoice_counters enable row level security;
+revoke all on public.washdesk_invoice_counters from anon, authenticated;
+
+create or replace function public.washdesk_next_invoice_number(
+  p_prefix text default 'CW',
+  p_date date default current_date,
+  p_min_next_value integer default 1
+) returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_auth_user uuid := auth.uid();
+  v_owner_user uuid;
+  v_seq integer;
+  v_prefix text;
+begin
+  if v_auth_user is null then
+    raise exception 'Authentication required';
+  end if;
+
+  select w.owner_auth_user_id into v_owner_user
+    from public.washdesk_workspace_members m
+    join public.washdesk_workspaces w on w.id = m.workspace_id
+    where m.auth_user_id = v_auth_user
+    limit 1;
+
+  if v_owner_user is null then
+    raise exception 'DEVICE_NOT_PAIRED: Connect this device with the shared pairing code.';
+  end if;
+
+  v_prefix := upper(left(regexp_replace(coalesce(p_prefix, 'CW'), '[^A-Za-z0-9-]', '', 'g'), 4));
+  if v_prefix = '' then v_prefix := 'CW'; end if;
+
+  insert into public.washdesk_invoice_counters(user_id, invoice_date, next_value)
+    values (v_owner_user, p_date, greatest(1, coalesce(p_min_next_value, 1)))
+  on conflict (user_id, invoice_date) do update
+    set next_value = greatest(
+      public.washdesk_invoice_counters.next_value + 1,
+      excluded.next_value
+    )
+  returning next_value into v_seq;
+
+  return v_prefix || '-' || to_char(p_date, 'YYMMDD') || '-' || lpad(v_seq::text, 3, '0');
+end;
+$$;
+
+revoke all on function public.washdesk_next_invoice_number(text, date, integer) from public, anon;
+grant execute on function public.washdesk_next_invoice_number(text, date, integer) to authenticated;
+
+-- Enable change events so all paired phones and the laptop update live.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'washdesk_sync'
+  ) then
+    alter publication supabase_realtime add table public.washdesk_sync;
+  end if;
+end $$;
+
+-- The final query returns a long random pairing code. Keep it private and use it
+-- once on every device. Re-running this file returns the same code.
+-- Final migration step: seed current stock as opening balances and only then publish
+-- stock-ledger version 1. Until this statement completes, the read-only status RPC
+-- returns NULL and upgraded apps refuse to send any shared data writes.
+-- Mark existing shared payloads as migrated without replaying historical invoices.
+-- The current cloud quantity is the opening balance; only new movement rows affect it.
+update public.washdesk_sync as sync
+set payload = jsonb_set(
+  jsonb_set(
+    jsonb_set(
+      coalesce(sync.payload, '{}'::jsonb),
+      '{products}',
+      coalesce((
+        select jsonb_agg(
+          case
+            when product.item ? 'stockOpeningQty' then product.item
+            else jsonb_set(
+              product.item,
+              '{stockOpeningQty}',
+              to_jsonb(public.washdesk_safe_number(product.item->>'qty')),
+              true
+            )
+          end
+          order by product.item->>'id'
+        )
+        from jsonb_array_elements(
+          case when jsonb_typeof(sync.payload->'products') = 'array'
+            then sync.payload->'products' else '[]'::jsonb end
+        ) as product(item)
+      ), '[]'::jsonb),
+      true
+    ),
+    '{stockMovements}',
+    case when jsonb_typeof(sync.payload->'stockMovements') = 'array'
+      then sync.payload->'stockMovements' else '[]'::jsonb end,
+    true
+  ),
+  '{meta}',
+  coalesce(sync.payload->'meta', '{}'::jsonb) ||
+    jsonb_build_object('stockLedgerVersion', 1, 'serverStockLedgerVersion', 1),
+  true
+);
+
+
+insert into public.washdesk_schema_version(singleton, stock_ledger_version)
+values (true, 1)
+on conflict (singleton) do update
+  set stock_ledger_version = greatest(public.washdesk_schema_version.stock_ledger_version, excluded.stock_ledger_version),
+      updated_at = now();
+
+do $migration$
+declare
+  v_definition text;
+  v_original text;
+begin
+  v_definition := pg_get_functiondef('public.washdesk_merge_sync(jsonb)'::regprocedure);
+  v_original := v_definition;
+  if position('and m.role = ''owner''' in lower(v_definition)) = 0 then
+    v_definition := replace(
+      v_definition,
+      'where m.auth_user_id = v_auth_user',
+      'where m.auth_user_id = v_auth_user' || E'\n    and m.role = ''owner'''
+    );
+    if v_definition = v_original then
+      raise exception 'Could not safely apply Owner-only guard to washdesk_merge_sync(jsonb)';
+    end if;
+    execute v_definition;
+  end if;
+
+  v_definition := pg_get_functiondef('public.washdesk_next_invoice_number(text,date,integer)'::regprocedure);
+  v_original := v_definition;
+  if position('and m.role = ''owner''' in lower(v_definition)) = 0 then
+    v_definition := replace(
+      v_definition,
+      'where m.auth_user_id = v_auth_user',
+      'where m.auth_user_id = v_auth_user' || E'\n    and m.role = ''owner'''
+    );
+    if v_definition = v_original then
+      raise exception 'Could not safely apply Owner-only guard to washdesk_next_invoice_number(text,date,integer)';
+    end if;
+    execute v_definition;
+  end if;
+end
+$migration$;
+
+select public.washdesk_create_pairing_code() as "Prime Auto Care device pairing code";
+ then '91' || right(digits, 10)
+        when digits ~ '^[6-9][0-9]{9}
+    from (
+      select regexp_replace(coalesce(item->>'phone', ''), '[^0-9]', '', 'g') as digits
+      from jsonb_array_elements(
+        case when jsonb_typeof(p_payload->'customers') = 'array'
+          then p_payload->'customers' else '[]'::jsonb end
+      ) as customer_rows(item)
+    ) raw_phones
+  ) normalized_phones
+  where normalized_phone <> ''
+  group by normalized_phone
+  having count(*) > 1
+  limit 1;
+
+  if v_duplicate is not null then
+    raise exception using
+      errcode = '23505',
+      message = 'DUPLICATE_CUSTOMER_MOBILE',
+      detail = 'The same normalized mobile number is assigned to more than one customer: ' || v_duplicate;
+  end if;
+
+  select normalized_registration into v_duplicate
+  from (
+    select regexp_replace(upper(coalesce(item->>'number', '')), '[^A-Z0-9]', '', 'g') as normalized_registration
+    from jsonb_array_elements(
+      case when jsonb_typeof(p_payload->'vehicles') = 'array'
+        then p_payload->'vehicles' else '[]'::jsonb end
+    ) as vehicle_rows(item)
+  ) normalized_vehicles
+  where normalized_registration <> ''
+  group by normalized_registration
+  having count(*) > 1
+  limit 1;
+
+  if v_duplicate is not null then
+    raise exception using
+      errcode = '23505',
+      message = 'DUPLICATE_VEHICLE_REGISTRATION',
+      detail = 'The same normalized vehicle registration number is assigned to more than one vehicle: ' || v_duplicate;
+  end if;
+end;
+$$;
+
+create or replace function public.washdesk_merge_sync(p_payload jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_auth_user uuid := auth.uid();
+  v_owner_user uuid;
+  v_existing jsonb := '{}'::jsonb;
+  v_merged jsonb;
+  v_deleted jsonb := '{}'::jsonb;
+  v_records jsonb;
+  v_collection text;
+  v_product jsonb;
+  v_existing_product jsonb;
+  v_products jsonb := '[]'::jsonb;
+  v_product_id text;
+  v_opening numeric;
+  v_movement_delta numeric;
+  v_stock_qty numeric;
+begin
+  if v_auth_user is null then
+    raise exception 'Authentication required';
+  end if;
+
+  select w.owner_auth_user_id into v_owner_user
+    from public.washdesk_workspace_members m
+    join public.washdesk_workspaces w on w.id = m.workspace_id
+    where m.auth_user_id = v_auth_user
+    limit 1;
+
+  if v_owner_user is null then
+    raise exception 'DEVICE_NOT_PAIRED: Connect this device to the Prime Auto Care workspace using the pairing code.';
+  end if;
+  if p_payload is null or jsonb_typeof(p_payload) <> 'object' then
+    raise exception 'A valid business data object is required';
+  end if;
+  if octet_length(p_payload::text) > 8000000 then
+    raise exception 'Business data exceeds the 8 MB sync limit. Export a backup and contact support.';
+  end if;
+  if coalesce(p_payload->'meta'->>'stockLedgerVersion','') <> '1' then
+    raise exception using
+      errcode = 'P0001',
+      message = 'APP_UPDATE_REQUIRED',
+      detail = 'Install Prime Auto Care 2.5.2 on this device before syncing stock changes.';
+  end if;
+
+  insert into public.washdesk_sync(user_id, payload)
+    values (v_owner_user, '{}'::jsonb)
+    on conflict (user_id) do nothing;
+
+  select payload into v_existing
+    from public.washdesk_sync
+    where user_id = v_owner_user
+    for update;
+
+  select coalesce(jsonb_object_agg(key, to_jsonb(max_stamp)), '{}'::jsonb)
+    into v_deleted
+    from (
+      select key, max(public.washdesk_safe_number(value)) as max_stamp
+      from (
+        select key, value
+          from jsonb_each_text(coalesce(v_existing->'_deletedIds', '{}'::jsonb))
+        union all
+        select key, value
+          from jsonb_each_text(coalesce(p_payload->'_deletedIds', '{}'::jsonb))
+      ) marker_rows
+      group by key
+    ) merged_markers;
+
+  v_merged := v_existing || p_payload;
+  v_merged := jsonb_set(v_merged, '{_deletedIds}', v_deleted, true);
+
+  foreach v_collection in array array[
+    'customers', 'vehicles', 'services', 'invoices', 'products', 'stockMovements',
+    'purchases', 'expenses', 'staff', 'staffAdvances', 'attendance', 'payments', 'messageRecipients'
+  ] loop
+    execute format(
+      'select public.washdesk_merge_records($1->%L, $2->%L, $3)',
+      v_collection, v_collection
+    )
+    into v_records
+    using v_existing, p_payload, v_deleted;
+
+    v_merged := jsonb_set(
+      v_merged,
+      array[v_collection],
+      coalesce(v_records, '[]'::jsonb),
+      true
+    );
+  end loop;
+
+  perform public.washdesk_assert_unique_customer_keys(v_merged);
+
+  if public.washdesk_record_stamp(coalesce(v_existing->'business', '{}'::jsonb))
+     > public.washdesk_record_stamp(coalesce(p_payload->'business', '{}'::jsonb)) then
+    v_merged := jsonb_set(v_merged, '{business}', v_existing->'business', true);
+  end if;
+
+  if public.washdesk_record_stamp(coalesce(v_existing->'settings', '{}'::jsonb))
+     > public.washdesk_record_stamp(coalesce(p_payload->'settings', '{}'::jsonb)) then
+    v_merged := jsonb_set(v_merged, '{settings}', v_existing->'settings', true);
+  end if;
+
+  v_merged := jsonb_set(
+    v_merged,
+    '{meta}',
+    coalesce(v_existing->'meta', '{}'::jsonb) || coalesce(p_payload->'meta', '{}'::jsonb),
+    true
+  );
+
+  -- The canonical opening quantity is captured from the current server snapshot
+  -- on first migration. New/edited stock is never taken from a stale client qty;
+  -- only unique append-only stock movement rows change the authoritative balance.
+  for v_product in
+    select item
+      from jsonb_array_elements(coalesce(v_merged->'products', '[]'::jsonb)) as product_rows(item)
+  loop
+    v_product_id := coalesce(v_product->>'id', '');
+    select item into v_existing_product
+      from jsonb_array_elements(coalesce(v_existing->'products', '[]'::jsonb)) as existing_rows(item)
+      where item->>'id' = v_product_id
+      limit 1;
+
+    if v_existing_product is not null then
+      v_opening := public.washdesk_safe_number(
+        coalesce(v_existing_product->>'stockOpeningQty', v_existing_product->>'qty')
+      );
+    else
+      v_opening := public.washdesk_safe_number(
+        coalesce(v_product->>'stockOpeningQty', v_product->>'qty')
+      );
+    end if;
+
+    select coalesce(sum(public.washdesk_safe_number(item->>'delta')), 0)
+      into v_movement_delta
+      from jsonb_array_elements(coalesce(v_merged->'stockMovements', '[]'::jsonb)) as movement_rows(item)
+      where item->>'productId' = v_product_id;
+
+    v_stock_qty := v_opening + coalesce(v_movement_delta, 0);
+    if v_stock_qty < -0.000001 then
+      raise exception using
+        errcode = '23514',
+        message = 'INSUFFICIENT_STOCK',
+        detail = 'The combined stock movements would make product ' || v_product_id || ' negative. The cloud transaction was rejected; review the pending invoice or adjustment on its source device.';
+    end if;
+
+    v_product := jsonb_set(v_product, '{stockOpeningQty}', to_jsonb(v_opening), true);
+    v_product := jsonb_set(v_product, '{qty}', to_jsonb(greatest(0, v_stock_qty)), true);
+    v_products := v_products || jsonb_build_array(v_product);
+    v_existing_product := null;
+  end loop;
+
+  v_merged := jsonb_set(v_merged, '{products}', v_products, true);
+  v_merged := jsonb_set(
+    v_merged,
+    '{meta,serverStockLedgerVersion}',
+    '1'::jsonb,
+    true
+  );
+
+  update public.washdesk_sync
+     set payload = v_merged, updated_at = now()
+   where user_id = v_owner_user;
+
+  return v_merged;
+end;
+$$;
+
+revoke all on function public.washdesk_merge_sync(jsonb) from public, anon;
+grant execute on function public.washdesk_merge_sync(jsonb) to authenticated;
+
+create table if not exists public.washdesk_invoice_counters (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  invoice_date date not null,
+  next_value integer not null default 1,
+  primary key (user_id, invoice_date)
+);
+alter table public.washdesk_invoice_counters enable row level security;
+revoke all on public.washdesk_invoice_counters from anon, authenticated;
+
+create or replace function public.washdesk_next_invoice_number(
+  p_prefix text default 'CW',
+  p_date date default current_date,
+  p_min_next_value integer default 1
+) returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_auth_user uuid := auth.uid();
+  v_owner_user uuid;
+  v_seq integer;
+  v_prefix text;
+begin
+  if v_auth_user is null then
+    raise exception 'Authentication required';
+  end if;
+
+  select w.owner_auth_user_id into v_owner_user
+    from public.washdesk_workspace_members m
+    join public.washdesk_workspaces w on w.id = m.workspace_id
+    where m.auth_user_id = v_auth_user
+    limit 1;
+
+  if v_owner_user is null then
+    raise exception 'DEVICE_NOT_PAIRED: Connect this device with the shared pairing code.';
+  end if;
+
+  v_prefix := upper(left(regexp_replace(coalesce(p_prefix, 'CW'), '[^A-Za-z0-9-]', '', 'g'), 4));
+  if v_prefix = '' then v_prefix := 'CW'; end if;
+
+  insert into public.washdesk_invoice_counters(user_id, invoice_date, next_value)
+    values (v_owner_user, p_date, greatest(1, coalesce(p_min_next_value, 1)))
+  on conflict (user_id, invoice_date) do update
+    set next_value = greatest(
+      public.washdesk_invoice_counters.next_value + 1,
+      excluded.next_value
+    )
+  returning next_value into v_seq;
+
+  return v_prefix || '-' || to_char(p_date, 'YYMMDD') || '-' || lpad(v_seq::text, 3, '0');
+end;
+$$;
+
+revoke all on function public.washdesk_next_invoice_number(text, date, integer) from public, anon;
+grant execute on function public.washdesk_next_invoice_number(text, date, integer) to authenticated;
+
+-- Enable change events so all paired phones and the laptop update live.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'washdesk_sync'
+  ) then
+    alter publication supabase_realtime add table public.washdesk_sync;
+  end if;
+end $$;
+
+-- The final query returns a long random pairing code. Keep it private and use it
+-- once on every device. Re-running this file returns the same code.
+-- Final migration step: seed current stock as opening balances and only then publish
+-- stock-ledger version 1. Until this statement completes, the read-only status RPC
+-- returns NULL and upgraded apps refuse to send any shared data writes.
+-- Mark existing shared payloads as migrated without replaying historical invoices.
+-- The current cloud quantity is the opening balance; only new movement rows affect it.
+update public.washdesk_sync as sync
+set payload = jsonb_set(
+  jsonb_set(
+    jsonb_set(
+      coalesce(sync.payload, '{}'::jsonb),
+      '{products}',
+      coalesce((
+        select jsonb_agg(
+          case
+            when product.item ? 'stockOpeningQty' then product.item
+            else jsonb_set(
+              product.item,
+              '{stockOpeningQty}',
+              to_jsonb(public.washdesk_safe_number(product.item->>'qty')),
+              true
+            )
+          end
+          order by product.item->>'id'
+        )
+        from jsonb_array_elements(
+          case when jsonb_typeof(sync.payload->'products') = 'array'
+            then sync.payload->'products' else '[]'::jsonb end
+        ) as product(item)
+      ), '[]'::jsonb),
+      true
+    ),
+    '{stockMovements}',
+    case when jsonb_typeof(sync.payload->'stockMovements') = 'array'
+      then sync.payload->'stockMovements' else '[]'::jsonb end,
+    true
+  ),
+  '{meta}',
+  coalesce(sync.payload->'meta', '{}'::jsonb) ||
+    jsonb_build_object('stockLedgerVersion', 1, 'serverStockLedgerVersion', 1),
+  true
+);
+
+
+insert into public.washdesk_schema_version(singleton, stock_ledger_version)
+values (true, 1)
+on conflict (singleton) do update
+  set stock_ledger_version = greatest(public.washdesk_schema_version.stock_ledger_version, excluded.stock_ledger_version),
+      updated_at = now();
+
+do $migration$
+declare
+  v_definition text;
+  v_original text;
+begin
+  v_definition := pg_get_functiondef('public.washdesk_merge_sync(jsonb)'::regprocedure);
+  v_original := v_definition;
+  if position('and m.role = ''owner''' in lower(v_definition)) = 0 then
+    v_definition := replace(
+      v_definition,
+      'where m.auth_user_id = v_auth_user',
+      'where m.auth_user_id = v_auth_user' || E'\n    and m.role = ''owner'''
+    );
+    if v_definition = v_original then
+      raise exception 'Could not safely apply Owner-only guard to washdesk_merge_sync(jsonb)';
+    end if;
+    execute v_definition;
+  end if;
+
+  v_definition := pg_get_functiondef('public.washdesk_next_invoice_number(text,date,integer)'::regprocedure);
+  v_original := v_definition;
+  if position('and m.role = ''owner''' in lower(v_definition)) = 0 then
+    v_definition := replace(
+      v_definition,
+      'where m.auth_user_id = v_auth_user',
+      'where m.auth_user_id = v_auth_user' || E'\n    and m.role = ''owner'''
+    );
+    if v_definition = v_original then
+      raise exception 'Could not safely apply Owner-only guard to washdesk_next_invoice_number(text,date,integer)';
+    end if;
+    execute v_definition;
+  end if;
+end
+$migration$;
+
+select public.washdesk_create_pairing_code() as "Prime Auto Care device pairing code";
+ then '91' || digits
         else digits
       end as normalized_phone
     from (
