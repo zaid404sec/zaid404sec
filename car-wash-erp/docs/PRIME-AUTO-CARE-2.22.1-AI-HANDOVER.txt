@@ -32,7 +32,7 @@ Loyalty: 4 fully paid eligible wash invoices earn 1 free wash for the same custo
 4. WEBSITE DESIGN AND VIDEO REFERENCES
 Use the cinematic premium automotive direction from the supplied Range Rover wash video: dark luxury palette, realistic reflections, dramatic controlled lighting, premium typography and staged wash-to-shine storytelling.
 Use the supplied product showcase video only for pacing, layered visual presentation and mobile/desktop responsiveness. Do not copy unrelated branding or airline content.
-Current 3D car is a custom procedural SUV model, not an OEM scan or guaranteed exact Range Rover/BMW/Mini model. Do not describe it as a licensed manufacturer model. Optimize for phones and provide reduced-motion, data-saver and WebGL/CDN fallbacks. Keep booking controls unobstructed and usable without 3D.
+Current 3D car is a pinned generic SUV GLB model (Tevy, CC0 1.0; 44,605 triangles, 718 KB), not an OEM scan or guaranteed exact Range Rover/BMW/Mini model. It is loaded at runtime from https://tevy.dev/models/suv/v1/lod0.glb using Three.js GLTFLoader, MeshoptDecoder and KTX2Loader. Drag horizontally to rotate; scroll controls the wash stages. Optimize for phones and provide reduced-motion, data-saver, WebGL, CDN and model-load fallbacks. Keep booking controls unobstructed and usable without 3D.
 
 5. EXISTING APP MODULES TO PRESERVE
 Dashboard, CRM/CRN, billing/invoices, bookings, customers/vehicles, staff/attendance/payroll, payments, reports, inventory, business management, settings, cloud sync, vehicle OCR and existing WhatsApp PDF flows.
