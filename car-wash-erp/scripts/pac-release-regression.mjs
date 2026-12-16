@@ -8,7 +8,7 @@ const scene=await readFile(new URL('../website/pac-3d-scene.js',import.meta.url)
 const nativeWhatsApp=await readFile(new URL('../android-native/WhatsAppBusinessPlugin.java',import.meta.url),'utf8');
 const api=await readFile(new URL('../supabase/functions/booking-api/index.ts',import.meta.url),'utf8');
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
-const excludedServiceTerms=[/\\bPPF\\b/i,/\\bpaint\\s+protection\\s+film\\b/i];
+const excludedServiceTerms=[/\bPPF\b/i,/\bpaint\s+protection\s+film\b/i];
 
 assert.equal(pkg.version,'2.22.1','package version');
 assert.match(app,/openingTime:'08:30',closingTime:'19:30'/,'new workspaces use confirmed hours');
