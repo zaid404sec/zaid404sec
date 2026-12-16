@@ -5,9 +5,7 @@ APP VERSION
 Android package: com.washdesk.carwash.v53
 Windows application: existing WashDesk Electron app; preserve its userData directory.
 GitHub candidate PR: https://github.com/zaid404sec/zaid404sec/pull/125
-Successful CI run 799: https://github.com/zaid404sec/zaid404sec/actions/runs/49879578406
-Candidate branch head: 4fa9d853044d6616667846d28617b81775e3a830
-CI checkout merge commit: 2ff684fe12441f9f110f760b1e96dd0b3fd7738a
+Exact successful CI run URL and tested commit SHA: see START-HERE.txt inside this exact release package. The workflow generates those values for every build.
 
 WHAT IS INCLUDED
 - Public and booking websites use a pinned generic SUV GLB with Three.js, GLTFLoader, MeshoptDecoder and KTX2Loader.
