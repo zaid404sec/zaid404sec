@@ -130,6 +130,7 @@
     @media(max-width:850px){.pac-hero{min-height:auto}.pac-hero-grid{grid-template-columns:1fr;gap:4px;padding-top:30px;padding-bottom:55px}.pac-hero .hero-copy{padding:35px 0 12px}.pac-vehicle-wrap{padding:14px 2px 25px}.pac-vehicle-card{transform:none}.pac-floating-tag{right:8px}.pac-hero h1{font-size:clamp(45px,10vw,70px)}}
     @media(prefers-reduced-motion:reduce){.pac-vehicle-card{transition:none;transform:none!important}}
 
+.pac-vehicle-controls{display:flex;justify-content:center;gap:8px;margin-top:14px;position:relative;z-index:3}.pac-vehicle-controls button{border:1px solid rgba(216,180,103,.35);background:rgba(18,19,22,.88);color:#d8c59e;border-radius:999px;padding:9px 15px;font-size:10px;font-weight:800;letter-spacing:.06em;cursor:pointer;transition:.2s}.pac-vehicle-controls button.active,.pac-vehicle-controls button:hover{background:linear-gradient(135deg,#e4c887,#a47a34);color:#17120a;border-color:#e4c887;box-shadow:0 8px 20px rgba(190,147,72,.2)}.pac-vehicle-card img{transition:opacity .18s ease,transform .5s ease}
 </style>
   <script type="application/ld+json">
   {
@@ -182,10 +183,11 @@
         <div class="pac-vehicle-wrap">
           <div class="pac-vehicle-glow"></div>
           <div class="pac-vehicle-card" id="pac-vehicle-card">
-            <img src="./assets/pac-range-rover-hero.webp" alt="Owner-supplied cinematic Range Rover vehicle reference" fetchpriority="high">
+            <img id="pac-vehicle-image" src="./assets/pac-range-rover-hero.webp" data-side-view="./assets/pac-range-rover-hero.webp" data-front-view="./assets/pac-range-rover-front.webp" alt="Owner-supplied cinematic Range Rover vehicle reference" fetchpriority="high">
             <div class="pac-vehicle-caption"><span>THE DETAILING EXPERIENCE</span><b>Every surface. Every reflection.</b></div>
             <div class="pac-vehicle-index">PRIME AUTO CARE <i>·</i> SURAT</div>
           </div>
+          <div class="pac-vehicle-controls" aria-label="Vehicle photo angles"><button type="button" class="active" data-pac-view="side">Studio angle</button><button type="button" data-pac-view="front">Front angle</button></div>
           <div class="pac-floating-tag">PREMIUM <b>CARE</b></div>
         </div>
       </div>
@@ -338,7 +340,7 @@
   </script>
 
 <script>
-(()=>{const card=document.getElementById('pac-vehicle-card');if(!card||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const fine=matchMedia('(pointer:fine)').matches;if(!fine)return;card.addEventListener('pointermove',e=>{const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;card.style.transform='rotateY('+(-7+x*8)+'deg) rotateX('+(2-y*5)+'deg) translateY(-3px)'});card.addEventListener('pointerleave',()=>card.style.transform='rotateY(-7deg) rotateX(2deg)')})();
+(()=>{const card=document.getElementById('pac-vehicle-card'),img=document.getElementById('pac-vehicle-image');if(!card||!img)return;document.querySelectorAll('[data-pac-view]').forEach(btn=>btn.addEventListener('click',()=>{const front=btn.dataset.pacView==='front';img.style.opacity='.25';const next=front?img.dataset.frontView:img.dataset.sideView;const preload=new Image();preload.onload=()=>{img.src=next;img.style.opacity='1';document.querySelectorAll('[data-pac-view]').forEach(x=>x.classList.toggle('active',x===btn))};preload.onerror=()=>{img.style.opacity='1'};preload.src=next}));if(matchMedia('(prefers-reduced-motion: reduce)').matches||!matchMedia('(pointer:fine)').matches)return;card.addEventListener('pointermove',e=>{const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;card.style.transform='rotateY('+(-7+x*8)+'deg) rotateX('+(2-y*5)+'deg) translateY(-3px)'});card.addEventListener('pointerleave',()=>card.style.transform='rotateY(-7deg) rotateX(2deg)')})();
 </script>
 </body>
 </html>
