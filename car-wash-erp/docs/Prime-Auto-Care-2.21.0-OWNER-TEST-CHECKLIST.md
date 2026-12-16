@@ -37,7 +37,7 @@ BOOKING WEBSITE
 [ ] Select private 7-seater / SUV and compare rates.
 [ ] Taxi/commercial must show only the confirmed regular wash ₹250 rate; other service prices must remain unpriced.
 [ ] Submit one test booking and confirm it remains Pending until staff accepts it.
-[ ] PPF/interior/polishing/detailing must go through the separate quote/enquiry route, not the wash booking flow.
+[ ] Interior Cleaning and Cutter Polish must go through the separate quote/enquiry route, not the wash booking flow.
 
 LOYALTY
 [ ] Test four fully paid eligible wash invoices with one customer and the same registration.
