@@ -79,9 +79,10 @@ Translate the experience to Prime Auto Care:
 
 ## Implementation state at this revision
 
-- Existing website source already includes a procedural Three.js SUV and a scroll-led dirt/foam transformation.
-- This branch extends that sequence with a rinse phase (animated droplets and spray ribbons), a moving polish light sweep, and subtle camera movement.
-- The homepage hero and booking hero use the clean vehicle presentation; the dedicated transformation section is scroll-controlled.
+- The website now loads a pinned generic mid-size SUV GLB model (44,605 triangles, 718 KB) under CC0 1.0 from Tevy. Three.js GLTFLoader uses the Meshopt and KTX2 decoders; the paint material is recoloured to a pearl finish where the model material name identifies the body.
+- The model supports full horizontal pointer/touch drag rotation. The wash story retains dirt, foam, rinse particles, spray ribbons and a moving polish light sweep.
+- Model source: https://tevy.dev/models/suv/v1/lod0.glb. License and model facts: https://tevy.dev/models/suv (CC0 1.0; commercial use and redistribution permitted).
+- The homepage hero and booking hero use the clean vehicle presentation; the dedicated transformation section is scroll-controlled. The GLB is fetched from the model host at runtime, so the existing WebGL/CDN/model-load fallback remains important.
 - This is source implementation, not proof of deployed production behavior. Run CI, inspect the preview on desktop and mobile, and verify WebGL fallback before release.
 - Do not mark the 3D feature complete until the live preview is visually reviewed on real devices.
 
