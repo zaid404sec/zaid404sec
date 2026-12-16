@@ -3,7 +3,7 @@ PRIME AUTO CARE / WASHDESK 2.22.1 - RELEASE STATUS
 SOURCE SCOPE
 - Existing WashDesk app retained; no replacement workspace or destructive migration.
 - Public website adds a scroll-led dirty -> foam -> clean wash story.
-- Public and booking pages share an original procedural pearl-white SUV scene.
+- Public and booking pages share a pinned CC0 generic SUV GLB scene with 360-degree drag rotation and scroll-led dirt/foam/rinse/shine effects.
 - WashDesk dashboard includes a lightweight CSS 3D vehicle treatment. Data-entry workflows remain usable without 3D.
 - Existing booking API, live slot validation and Pending-until-staff-confirmed wording are retained.
 - Default business hours remain 08:30-19:30 Asia/Kolkata.
