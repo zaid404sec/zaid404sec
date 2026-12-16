@@ -74,3 +74,9 @@ Never add service keys, Supabase secrets, WhatsApp tokens, Android keystores, si
 - `ANDROID_KEY_PASSWORD`
 
 Never ask the Owner to paste these values into chat.
+
+## 16 Dec implementation update — international records and offline assistant
+- Customer, booking, WhatsApp and native PDF phone parsing now accepts canonical E.164 digits for international numbers. Plain 10-digit Indian mobile numbers default to +91; all other countries must include their country code. Cloud duplicate detection now canonicalises 00-prefixed international numbers and India local formats. The function-only migration does not rewrite stored customer data.
+- Vehicle OCR now recognizes Indian state-coded and Bharat series plates, Dubai/UAE letter-number and number-letter formats, UAE numeric-only plates when an emirate is detected, and generic alphanumeric plate tokens. It returns a jurisdiction hint; staff must manually verify the plate before saving. Registration country/region is stored on vehicle and invoice records.
+- The Business Assistant page is a first offline, deterministic, read-only query layer for daily collections/expenses, monthly summaries, outstanding customers, payroll, customer/vehicle lookup, follow-up drafts and low stock. It does not send messages or mutate records. It is not a generative LLM; local open-source model integration remains outstanding.
+- The unused event-trigger helper rls_auto_enable() has EXECUTE revoked from anon/authenticated. Authenticated workspace RPCs were reviewed for auth.uid() and workspace membership checks. Supabase leaked-password protection remains disabled and must be enabled in Auth settings.
