@@ -68,3 +68,14 @@ CLOUD PORTABILITY IDENTITY MAPPING — MIGRATION VERIFIED
 - washdesk_merge_sync resolves the canonical owner UUID from the authenticated user's Owner membership and writes the shared payload under that UUID. Therefore, these two identities must remain distinct in any future portable export/import; do not merge their records or rewrite the owner pointer.
 - This is an intentional legacy compatibility design, not proof of data corruption. No production rows or permissions were changed.
 - Cloud export/import still requires a tested identity map, attachment handling, secret exclusion, dry-run and transactional rollback in a separate target Supabase project.
+
+MASTER-BOOK GAP AUDIT — NOT YET IMPLEMENTED
+The application build does not satisfy every feature in the Master Product Requirements. Source inspection identified these missing or incomplete product areas:
+- PPF/detailing operations: no end-to-end PPF lead, inspection, quote revision/approval, installation-stage, before/during/after photo, QC and handover workflow.
+- Public customer chatbot: no production website chatbot with approved service knowledge, live availability, pending-booking confirmation and human handoff.
+- Automation Centre: no complete rules/queue/retry/quiet-hours/frequency-cap/opt-out engine covering reminders, service due, outstanding balances, reviews, PPF follow-up and campaigns with provider-confirmed delivery.
+- Vehicle OCR/ANPR: no tested India/UAE/global plate recognition pipeline with confidence scores; manual entry remains the dependable path.
+- Internal AI agent: current offline assistant is read-only and Gemini is text-generation only; permission-scoped business tools, approvals and audit logging are not complete.
+- Production WhatsApp API automation and message-delivery webhooks are not configured.
+- Full cloud export/import and cross-project restore are not implemented.
+These areas must remain explicitly marked BLOCKED/NOT IMPLEMENTED until source code and the acceptance evidence exist.
