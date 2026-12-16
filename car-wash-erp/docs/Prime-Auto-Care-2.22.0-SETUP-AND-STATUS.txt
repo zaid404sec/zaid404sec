@@ -73,3 +73,7 @@ Existing production aliases are unchanged:
 https://prime-auto-care-sigma.vercel.app/
 https://prime-auto-care-sigma.vercel.app/booking/
 Do not change production aliases until the Owner approves the preview.
+
+CLOUD OWNER MAPPING — SAFE RESTORE BLOCKER
+Read-only inspection found that the workspace owner reference does not match the only member marked role=owner. That owner-marked member has no washdesk_sync snapshot, while two different workspace-member accounts have shared sync snapshots. No production data was edited.
+Do not create a cloud export/import or move shared payloads to a new owner until the canonical business-data owner is confirmed. Membership roles and workspace-owner pointers must not be silently rewritten. A separate test Supabase project is required for dry-run and rollback validation.
