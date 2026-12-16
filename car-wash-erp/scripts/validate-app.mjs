@@ -578,34 +578,37 @@ if (!html.includes('google-auto-reply-enabled') || !html.includes('google-review
 }
 const googleReviewWorkerSource = await readFile(new URL('../supabase/functions/google-review-worker/index.ts', import.meta.url), 'utf8');
 const googleReviewApiSource = await readFile(new URL('../supabase/functions/google-review-api/index.ts', import.meta.url), 'utf8');
-if (!googleReviewApiSource.includes("env('OPENROUTER_API_KEY')") ||
+if (!googleReviewApiSource.includes("env('GEMINI_API_KEY')") ||
     googleReviewApiSource.includes('body.api_key') ||
     !googleReviewApiSource.includes('save-google-project-number') ||
     !googleReviewApiSource.includes('oauth_callback_url') ||
-    !googleReviewApiSource.includes('openrouter_api_key_configured') ||
+    !googleReviewApiSource.includes('gemini_api_key_configured') ||
+    googleReviewApiSource.includes('openrouter') ||
     !googleReviewApiSource.includes('save-google-oauth-config') ||
     !googleReviewApiSource.includes('pac_store_google_oauth_app_config') ||
     !googleReviewApiSource.includes('pac_get_google_oauth_app_config') ||
-    !googleReviewApiSource.includes('save-openrouter-key') ||
-    !googleReviewApiSource.includes('pac_store_openrouter_key') ||
+    googleReviewApiSource.includes('save-openrouter-key') ||
+    googleReviewApiSource.includes('pac_store_openrouter_key') ||
     !googleReviewApiSource.includes('save-google-pubsub-settings') ||
     !googleReviewApiSource.includes('pac_store_google_review_worker_secret') ||
     !googleReviewApiSource.includes('google_pubsub_audience')) {
-  throw new Error('Google setup must save OAuth, AI and Pub/Sub credentials through the paired owner session into Supabase Vault.');
+  throw new Error('Google setup must use server-only Gemini configuration and save OAuth/Pub/Sub credentials through the paired owner session into Supabase Vault.');
 }
 const googleVaultSetupClient = await readFile(new URL('../src/google-reviews.js', import.meta.url), 'utf8');
 if (!html.includes('google-oauth-client-id') ||
     !html.includes('google-oauth-client-secret') ||
-    !html.includes('google-openrouter-api-key') ||
+    !html.includes('GEMINI_API_KEY') ||
+    !html.includes('Gemini AI key') ||
     !html.includes('google-pubsub-topic') ||
     !html.includes('google-pubsub-service-account') ||
     !html.includes('google-review-save-oauth-config') ||
-    !html.includes('google-review-save-openrouter-key') ||
     !html.includes('google-review-save-pubsub-settings') ||
+    html.includes('google-openrouter-api-key') ||
+    html.includes('google-review-save-openrouter-key') ||
     !googleVaultSetupClient.includes('saveGoogleOAuthConfig') ||
-    !googleVaultSetupClient.includes('saveOpenRouterKey') ||
+    googleVaultSetupClient.includes('saveOpenRouterKey') ||
     !googleVaultSetupClient.includes('savePubSubSettings')) {
-  throw new Error('Google Review Center must expose the paired-session Vault setup fields and save actions.');
+  throw new Error('Google Review Center must expose OAuth/PubSub owner setup and server-only Gemini configuration without a client-side API-key field.');
 }
 const googleVaultSetupCallback = await readFile(new URL('../supabase/functions/google-review-oauth-callback/index.ts', import.meta.url), 'utf8');
 const googleVaultSetupWebhook = await readFile(new URL('../supabase/functions/google-review-pubsub-webhook/index.ts', import.meta.url), 'utf8');
