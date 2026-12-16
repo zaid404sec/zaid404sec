@@ -31,7 +31,7 @@
     header{position:sticky;top:0;z-index:10;background:rgba(9,10,12,.9);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.07)}
     .nav{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:22px}.brand{display:flex;align-items:center;gap:12px}.brand img{width:48px;height:48px;object-fit:contain;border-radius:12px;background:#fff}.brand strong{display:block;font-family:Manrope,sans-serif;font-size:14px;letter-spacing:.14em}.brand small{display:block;color:var(--gold);font-size:9px;letter-spacing:.19em;font-weight:700}.navlinks{display:flex;align-items:center;gap:26px;color:#d1d1d1;font-size:13px}.navlinks a:hover{color:var(--gold2)}
     .btn{display:inline-flex;justify-content:center;align-items:center;gap:9px;min-height:47px;padding:0 19px;border-radius:999px;font-weight:700;font-size:13px;transition:transform .2s,background .2s;border:1px solid transparent}.btn:hover{transform:translateY(-2px)}.btn-gold{color:#17130c;background:linear-gradient(135deg,var(--gold2),var(--gold));box-shadow:0 10px 28px rgba(216,180,103,.17)}.btn-outline{border-color:var(--line);color:var(--gold2);background:rgba(255,255,255,.025)}
-    .hero{position:relative;isolation:isolate;min-height:610px;display:flex;align-items:center;overflow:hidden;border-bottom:1px solid rgba(255,255,255,.07)}.hero:before{content:"";position:absolute;z-index:-2;inset:0;background:linear-gradient(90deg,rgba(7,8,10,.97) 0%,rgba(7,8,10,.82) 48%,rgba(7,8,10,.28) 100%),url("https://raw.githubusercontent.com/zaid404sec/zaid404sec/main/car-wash-erp/prime-auto-care-car-photo.jpg") center/cover no-repeat}.hero:after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:140px;background:linear-gradient(transparent,var(--bg))}
+    .hero{position:relative;isolation:isolate;min-height:610px;display:flex;align-items:center;overflow:hidden;border-bottom:1px solid rgba(255,255,255,.07)}.hero:before{content:"";position:absolute;z-index:-2;inset:0;background:linear-gradient(90deg,rgba(7,8,10,.97) 0%,rgba(7,8,10,.82) 48%,rgba(7,8,10,.28) 100%),none}.hero:after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:140px;background:linear-gradient(transparent,var(--bg))}
     .hero-copy{max-width:650px;padding:78px 0 100px}.eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--gold2);font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:700}.eyebrow:before{content:"";width:28px;height:1px;background:var(--gold)}h1,h2,h3{font-family:Manrope,sans-serif;line-height:1.15}h1{font-size:clamp(42px,7vw,76px);letter-spacing:-.055em;margin:20px 0 18px;max-width:680px}h1 span{color:var(--gold2)}.hero p{max-width:530px;color:#d0d0d2;font-size:16px}.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.micro{display:flex;gap:18px;flex-wrap:wrap;margin-top:34px;color:#bfc0c2;font-size:12px}.micro span:before{content:"✦";color:var(--gold);margin-right:8px}
     .strip{border-bottom:1px solid rgba(255,255,255,.07);background:#0e1013}.strip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:22px 0}.strip-item{display:flex;align-items:center;gap:13px}.strip-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--line);color:var(--gold2);font-size:18px}.strip-item b{display:block;font-size:13px}.strip-item small{display:block;color:var(--muted);font-size:11px}
     section{padding:86px 0}.section-head{max-width:620px;margin-bottom:32px}.section-head h2{font-size:clamp(30px,4vw,44px);letter-spacing:-.04em;margin:12px 0}.section-head p{color:var(--muted);margin:0}.services{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.service{background:linear-gradient(145deg,#171a20,#101216);border:1px solid rgba(255,255,255,.075);border-radius:18px;padding:24px;min-height:190px}.service .num{font-size:11px;color:var(--gold);letter-spacing:.16em}.service h3{font-size:18px;margin:20px 0 8px}.service p{font-size:13px;color:var(--muted);margin:0}
@@ -98,6 +98,38 @@
 @media(max-width:820px){.transformation{height:155vh}.transformation-sticky{top:62px;min-height:calc(100vh - 62px);grid-template-columns:1fr;gap:2px;align-content:center}.transformation-copy{padding:26px 0 10px}.transformation-copy h2{font-size:clamp(34px,9vw,48px);margin:12px 0}.transformation-copy p{font-size:12px;margin-bottom:0}.transformation-steps{grid-template-columns:repeat(3,1fr);gap:5px;margin:13px 0}.transformation-steps div{display:grid;gap:5px;justify-items:start;font-size:8px;letter-spacing:.08em}.transformation-steps b{width:24px;height:24px}.transformation-copy .btn{min-height:39px}.transformation-hint{display:none}.transformation-stage{height:42vh;min-height:230px;border-radius:20px}.transformation-caption{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.transformation{height:auto}.transformation-sticky{position:relative;top:auto;min-height:auto;padding-top:28px;padding-bottom:28px}}
 
+
+    /* Cinematic owner-supplied vehicle showcase — no procedural low-poly car. */
+    .pac-hero{min-height:760px;background:radial-gradient(ellipse at 78% 45%,rgba(188,151,83,.17),transparent 34%),linear-gradient(112deg,#08090b 0%,#101114 54%,#08090b 100%);border-bottom:1px solid rgba(218,184,116,.22)}
+    .pac-hero:before{background:radial-gradient(ellipse at 76% 50%,rgba(210,173,103,.12),transparent 34%),linear-gradient(90deg,#08090b 0%,rgba(8,9,11,.94) 38%,rgba(8,9,11,.48) 100%)}
+    .pac-hero:after{height:180px;background:linear-gradient(transparent,#090a0c)}
+    .pac-hero-grid{display:grid;grid-template-columns:minmax(320px,.78fr) minmax(0,1.22fr);gap:clamp(24px,4vw,64px);align-items:center;position:relative;z-index:1;padding-top:52px;padding-bottom:70px}
+    .pac-hero .hero-copy{max-width:610px;padding:40px 0 46px}
+    .pac-kicker{margin-top:22px;color:#d8b467;font-size:10px;font-weight:800;letter-spacing:.24em}
+    .pac-hero h1{font-family:Manrope,sans-serif;font-size:clamp(48px,6.1vw,86px);line-height:.99;letter-spacing:-.065em;margin:18px 0 22px;text-wrap:balance}
+    .pac-hero h1 span{color:#d8b467;text-shadow:0 8px 34px rgba(216,180,103,.15)}
+    .pac-hero .hero-copy>p{max-width:480px;color:#c0c0c1;font-size:15px;line-height:1.85}
+    .pac-hero .hero-actions{margin-top:30px;display:flex;flex-wrap:wrap;gap:10px}
+    .pac-hero .micro{margin-top:30px;display:flex;flex-wrap:wrap;gap:10px 18px;color:#a6a5a1;font-size:10px;letter-spacing:.05em}
+    .pac-hero-proof{margin-top:38px;padding-left:14px;border-left:2px solid #b58b43;display:grid;grid-template-columns:30px 1fr;column-gap:10px;align-items:center}
+    .pac-hero-proof>span{grid-row:1/3;color:#d8b467;font-family:Georgia,serif;font-size:20px}
+    .pac-hero-proof b{font-size:12px;color:#f1e4c8;letter-spacing:.04em}
+    .pac-hero-proof small{font-size:10px;color:#96928a}
+    .pac-vehicle-wrap{position:relative;min-width:0;perspective:1200px;padding:18px 4px 35px}
+    .pac-vehicle-glow{position:absolute;inset:18% 5% 8%;background:radial-gradient(ellipse,rgba(198,157,85,.24),transparent 68%);filter:blur(35px);pointer-events:none}
+    .pac-vehicle-card{position:relative;isolation:isolate;border:1px solid rgba(221,190,133,.45);border-radius:24px;overflow:hidden;background:#08090b;box-shadow:0 38px 95px rgba(0,0,0,.62),0 0 0 8px rgba(255,255,255,.018),inset 0 1px rgba(255,255,255,.2);transform:rotateY(-7deg) rotateX(2deg);transition:transform .35s ease,box-shadow .35s ease;transform-style:preserve-3d}
+    .pac-vehicle-card:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.02) 48%,rgba(0,0,0,.88) 100%);pointer-events:none}
+    .pac-vehicle-card img{display:block;width:100%;aspect-ratio:1.78;object-fit:cover;object-position:center;filter:contrast(1.04) saturate(.94);transform:scale(1.025)}
+    .pac-vehicle-caption{position:absolute;z-index:2;left:clamp(18px,3vw,34px);bottom:clamp(18px,3vw,30px);display:grid;gap:7px;transform:translateZ(36px)}
+    .pac-vehicle-caption span{color:#e5c989;font-size:9px;font-weight:900;letter-spacing:.2em}
+    .pac-vehicle-caption b{font-family:Manrope,sans-serif;font-size:clamp(17px,2vw,25px);letter-spacing:-.03em;color:#fff}
+    .pac-vehicle-index{position:absolute;z-index:2;right:22px;top:20px;color:#f1dfb8;font-size:8px;font-weight:900;letter-spacing:.18em}
+    .pac-vehicle-index i{color:#d8b467;font-style:normal}
+    .pac-floating-tag{position:absolute;right:-12px;bottom:4px;z-index:3;padding:13px 18px;border:1px solid rgba(220,186,119,.5);border-radius:999px;background:rgba(14,15,17,.86);backdrop-filter:blur(16px);box-shadow:0 14px 32px rgba(0,0,0,.35);font-size:9px;letter-spacing:.17em;color:#d8c59e}
+    .pac-floating-tag b{color:#f4e2bb}
+    @media(max-width:850px){.pac-hero{min-height:auto}.pac-hero-grid{grid-template-columns:1fr;gap:4px;padding-top:30px;padding-bottom:55px}.pac-hero .hero-copy{padding:35px 0 12px}.pac-vehicle-wrap{padding:14px 2px 25px}.pac-vehicle-card{transform:none}.pac-floating-tag{right:8px}.pac-hero h1{font-size:clamp(45px,10vw,70px)}}
+    @media(prefers-reduced-motion:reduce){.pac-vehicle-card{transition:none;transform:none!important}}
+
 </style>
   <script type="application/ld+json">
   {
@@ -133,18 +165,30 @@
     </div>
   </header>
   <main id="home">
-    <section class="hero">
-      <div class="pac-3d-stage" id="pac-site-3d" aria-hidden="true"></div>
-      <div class="wrap"><div class="hero-copy">
-        <div class="eyebrow">Fulwadi · Surat · Gujarat</div>
-        <h1>Bring back the <span>shine.</span><br>Love every drive.</h1>
-        <p>Give your vehicle a clean, fresh finish at Prime Auto Care. From a regular wash to foam wash and wax & shine, our team is ready to help.</p>
-        <div class="hero-actions">
-          <a class="btn btn-gold" href="./booking/">Book a wash ↗</a><a class="btn btn-outline" href="https://wa.me/917777970261?text=Hello%20Prime%20Auto%20Care%2C%20I%27d%20like%20to%20know%20about%20your%20car%20wash%20services." target="_blank" rel="noopener">Chat on WhatsApp ↗</a>
-          <a class="btn btn-outline" href="https://share.google/6g3f0aJqTezi6JH5T" target="_blank" rel="noopener">View Google Profile ↗</a>
+    <section class="hero pac-hero">
+      <div class="wrap pac-hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">FULWADI · SURAT · GUJARAT</div>
+          <div class="pac-kicker">AUTOMOTIVE CARE STUDIO</div>
+          <h1>Precision care.<br><span>Exceptional shine.</span></h1>
+          <p>Professional car washing, foam wash, wax, interior cleaning and paint correction—delivered with care at Prime Auto Care.</p>
+          <div class="hero-actions">
+            <a class="btn btn-gold" href="./booking/">Book a wash ↗</a>
+            <a class="btn btn-outline" href="https://wa.me/917777970261?text=Hello%20Prime%20Auto%20Care%2C%20I%27d%20like%20to%20know%20about%20your%20car%20care%20services." target="_blank" rel="noopener">Chat on WhatsApp ↗</a>
+          </div>
+          <div class="micro"><span>Professional vehicle care</span><span>Premium finish</span><span>Fulwadi, Surat</span></div>
+          <div class="pac-hero-proof"><span>01</span><b>Care for every detail</b><small>From the first wash to the final finish.</small></div>
         </div>
-        <div class="micro"><span>Professional vehicle care</span><span>Convenient Fulwadi location</span><span>Customer-first service</span></div>
-      </div></div>
+        <div class="pac-vehicle-wrap">
+          <div class="pac-vehicle-glow"></div>
+          <div class="pac-vehicle-card" id="pac-vehicle-card">
+            <img src="./assets/pac-range-rover-hero.webp" alt="Owner-supplied cinematic Range Rover vehicle reference" fetchpriority="high">
+            <div class="pac-vehicle-caption"><span>THE DETAILING EXPERIENCE</span><b>Every surface. Every reflection.</b></div>
+            <div class="pac-vehicle-index">PRIME AUTO CARE <i>·</i> SURAT</div>
+          </div>
+          <div class="pac-floating-tag">PREMIUM <b>CARE</b></div>
+        </div>
+      </div>
     </section>
     <div class="strip"><div class="wrap strip-grid">
       <div class="strip-item"><div class="strip-icon">✦</div><div><b>Professional Care</b><small>Careful exterior cleaning</small></div></div>
@@ -292,6 +336,9 @@
       });
     })();
   </script>
-<script type="module" src="./pac-3d-scene.js"></script>
+
+<script>
+(()=>{const card=document.getElementById('pac-vehicle-card');if(!card||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const fine=matchMedia('(pointer:fine)').matches;if(!fine)return;card.addEventListener('pointermove',e=>{const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;card.style.transform='rotateY('+(-7+x*8)+'deg) rotateX('+(2-y*5)+'deg) translateY(-3px)'});card.addEventListener('pointerleave',()=>card.style.transform='rotateY(-7deg) rotateX(2deg)')})();
+</script>
 </body>
 </html>
