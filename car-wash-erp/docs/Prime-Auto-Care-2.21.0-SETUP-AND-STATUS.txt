@@ -7,7 +7,7 @@ WHAT IS NEW
 - Owner-controlled 4 paid + 1 free private wash offer.
 - Corrected booking hours/defaults to 08:30 AM–07:30 PM.
 - Corrected the booking API price guide to the confirmed values.
-- PPF, interior cleaning, polishing and detailing remain enquiry/inspection/quote-only; no unapproved fixed prices are shown.
+- Interior Cleaning and Cutter Polish remain enquiry/inspection/quote-only; no unapproved fixed prices are shown.
 
 APP / PLATFORM
 Version: 2.21.0
@@ -22,7 +22,7 @@ Taxi/commercial 5- and 7-seater: Regular Wash ₹250 only.
 No unapproved prices are to be added.
 
 LOYALTY RULE
-Four fully paid eligible wash invoices earn one free wash for the same customer and exact normalized vehicle registration. Taxi/commercial/fleet vehicles are excluded. PPF, interior cleaning, polishing, detailing, partial payments, cancelled invoices, refunded invoices and complimentary invoices do not earn paid-wash progress.
+Four fully paid eligible wash invoices earn one free wash for the same customer and exact normalized vehicle registration. Taxi/commercial/fleet vehicles are excluded. Interior Cleaning, Cutter Polish, detailing, partial payments, cancelled invoices, refunded invoices and complimentary invoices do not earn paid-wash progress.
 
 SIGNING SAFETY
 The Android package ID remains v52. Android installation over the existing v52 app requires the exact same signing certificate. The GitHub Actions workflow can use a release keystore only when these four encrypted repository secrets are configured:
