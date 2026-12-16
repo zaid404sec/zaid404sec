@@ -45,8 +45,11 @@ assert.match(booking,/Additional service enquiries/,'quote-only services use a s
 assert.match(booking,/Interior Cleaning and Cutter Polish/,'specialist enquiries name the current services');
 assert.doesNotMatch(booking,/rubbing polish/i,'obsolete rubbing-polish wording is absent from booking');
 
-assert.match(scene,/three@0\.160\.0/,'3D engine pinned');
-assert.match(scene,/buildSUV|Sculpted SUV side profile/,'3D scene builds a custom SUV rather than a flat card');
+assert.match(scene,/THREE_VERSION = '0\.186\.1'/,'3D engine version pinned');
+assert.match(scene,/GLTFLoader/,'3D scene loads a real GLB vehicle mesh');
+assert.match(scene,/tevy\.dev\/models\/suv\/v1\/lod0\.glb/,'3D scene uses the pinned CC0 SUV model');
+assert.match(scene,/MeshoptDecoder/,'compressed GLB geometry decoder configured');
+assert.match(scene,/userRotation\+=delta\*\.009/,'vehicle supports full horizontal pointer/touch rotation');
 assert.match(scene,/dirtGroup/,'3D scene includes the dirty-arrival state');
 assert.match(scene,/foamGroup/,'3D scene includes the foam-wash state');
 assert.match(scene,/const rinseAlpha=/,'3D scene includes the scroll-driven rinse stage');
@@ -71,4 +74,4 @@ assert.match(api,/settings\.closing_time \|\| '19:30'/,'booking slot closing def
 assert.match(api,/digits\.length > 15/,'international mobile number maximum');
 assert.match(api,/digits\.startsWith\('00'\)/,'international 00 prefix normalisation');
 
-console.log('PASS: Prime Auto Care 2.22.0 release checks — version, hours, private 4+1 loyalty, business exclusion, 3D public/booking sites, quote-only services and confirmed API prices.');
+console.log('PASS: Prime Auto Care regression checks — business rules, Cutter Polish and Interior Cleaning enquiries, real GLB loader, 360-degree drag rotation, scroll wash stages and confirmed booking prices.');
