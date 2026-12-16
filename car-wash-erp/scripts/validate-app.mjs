@@ -162,6 +162,11 @@ console.log('PASS: OCR jurisdiction hints are saved with vehicle and invoice rec
 
 
 
+const assistantStart=html.indexOf('function assistantAsk('),assistantEnd=html.indexOf('\n  function ',assistantStart+10);
+if(!html.includes('function businessAssistant()')||assistantStart<0||assistantEnd<0||!html.includes('OFFLINE · READ ONLY')||!html.includes('data-assistant-prompt'))throw new Error('Offline business assistant page is missing.');
+const assistantSource=html.slice(assistantStart,assistantEnd);
+if(/\b(?:save|fetch|shareInvoice|crmWhatsApp|queueMarketingCampaign)\s*\(/.test(assistantSource))throw new Error('Business assistant must remain read-only and must not send messages.');
+console.log('PASS: offline business assistant answers from saved data and remains read-only');
 if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filter') || !html.includes('advance-month-filter') || !html.includes('Advance grand total')) throw new Error('Historical dashboard and staff advance filters are missing.');
 console.log('PASS: historical dashboard and staff/month advance summary');
 if (!html.includes('data-page="crm"') || !html.includes('CRM & follow-ups') || !html.includes('function crmAiDraft(') || !html.includes("googleAiRun('crm-follow-up'") || !html.includes('staff-payroll-mobile') || !html.includes('This month advance') || !html.includes('previousAdvanceBalance')) throw new Error('CRM, responsive payroll or separate carry-forward balances are missing.');
