@@ -165,7 +165,7 @@ if (stages.length) {
           userRotation+=delta*.009;
         },{passive:true});
         const stopDrag=event=>{dragging=false;mount.style.cursor='grab';try{if(event?.pointerId!==undefined&&mount.hasPointerCapture(event.pointerId))mount.releasePointerCapture(event.pointerId)}catch{}};
-        const rotateKeyboard=event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();userRotation+=(event.key==='ArrowLeft'?.12:-.12)}};
+        const rotateKeyboard=event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();userRotation += event.key === 'ArrowLeft' ? 0.12 : -0.12;}};
         mount.addEventListener('keydown',rotateKeyboard);
         mount.addEventListener('pointerup',stopDrag);
         mount.addEventListener('pointercancel',stopDrag);
