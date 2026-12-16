@@ -77,3 +77,14 @@ Do not change production aliases until the Owner approves the preview.
 CLOUD PORTABILITY IDENTITY MAPPING
 The owner UUID stored in washdesk_workspaces.owner_auth_user_id is a legacy canonical data-store key and is intentionally different from the primary registered login marked role=owner. Migration 20261121102050_prime_auto_care_single_owner_login_20261121.sql explicitly preserves the old canonical UUID and business snapshot while assigning the primary verified login the Owner role. The washdesk_merge_sync RPC resolves the canonical owner UUID from the authenticated Owner membership and writes business data under that UUID.
 Preserve both identities during any future export/import. Do not move the sync payload to the primary Owner login, merge secondary-member snapshots, or change workspace owner pointers. No production records or permissions were changed. A separate target Supabase project, identity mapping, dry-run and rollback tests are still required.
+
+MASTER BOOK — REMAINING PRODUCT WORK
+This 2.22.1 candidate is not the complete Master Product Requirements implementation. The following substantial features are not delivered:
+- PPF/detailing lead-to-installation lifecycle and job/photo/quality/handover workflow.
+- Production customer website chatbot with approved facts, live booking availability, explicit confirmation and human handoff.
+- Full Automation Centre with booking/service/outstanding/review/PPF/campaign rules, opt-in/out, quiet hours, frequency caps, retries and provider delivery callbacks.
+- Tested vehicle plate OCR/ANPR for India/UAE/other countries with confidence scores; manual entry remains.
+- Permission-scoped tool-using internal AI agent with confirmation and audit trail; current Gemini integration is text generation only.
+- Official WhatsApp Cloud API, templates, webhooks and real delivery states.
+- Full cloud backup/export/import to another Supabase project, with identity mapping and attachments.
+Do not describe these features as complete because a build succeeded. Each requires implementation and evidence in the Master Acceptance Test Matrix.
