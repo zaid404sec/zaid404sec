@@ -5,6 +5,7 @@ const app=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const site=await readFile(new URL('../website/index.html',import.meta.url),'utf8');
 const booking=await readFile(new URL('../website/booking/index.html',import.meta.url),'utf8');
 const scene=await readFile(new URL('../website/pac-3d-scene.js',import.meta.url),'utf8');
+const nativeWhatsApp=await readFile(new URL('../android-native/WhatsAppBusinessPlugin.java',import.meta.url),'utf8');
 const api=await readFile(new URL('../supabase/functions/booking-api/index.ts',import.meta.url),'utf8');
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 
@@ -44,11 +45,17 @@ assert.match(scene,/three@0\.160\.0/,'3D engine pinned');
 assert.match(scene,/buildSUV|Sculpted SUV side profile/,'3D scene builds a custom SUV rather than a flat card');
 assert.match(scene,/dirtGroup/,'3D scene includes the dirty-arrival state');
 assert.match(scene,/foamGroup/,'3D scene includes the foam-wash state');
+assert.match(scene,/const rinseAlpha=/,'3D scene includes the scroll-driven rinse stage');
+assert.match(scene,/const polishAlpha=/,'3D scene includes the final polish reveal');
+assert.match(scene,/waterGroup/,'3D rinse uses procedural animated water particles');
+assert.match(scene,/polishSweep/,'3D polish includes a moving studio reflection');
 assert.match(scene,/readProgress/,'wash transformation is controlled by scroll progress');
 assert.match(scene,/prefers-reduced-motion/,'reduced motion supported');
 assert.match(scene,/navigator\.connection\?\.saveData/,'data saver respected');
 assert.match(scene,/new IntersectionObserver/,'3D scene is lazy loaded');
 assert.match(scene,/catch\(error\).*pac-3d-fallback/s,'fallback retained when WebGL or CDN fails');
+assert.match(nativeWhatsApp,/JSObject result = shareGeneratedPdf\(bytes, filename, phone, message\)/,'generic Android PDF share reuses the resilient native share pipeline');
+assert.match(nativeWhatsApp,/Intent\.createChooser\(chooserIntent, "Share with WhatsApp Business"\)/,'WhatsApp PDF share keeps the system chooser fallback');
 
 assert.match(api,/'Private Car': \{ 'Regular Wash': 250, 'Foam Wash': 350, 'Wax & Shine': 450, 'Outside Wash': 150 \}/,'private 5-seater price guide');
 assert.match(api,/'Private SUV': \{ 'Regular Wash': 300, 'Foam Wash': 400, 'Wax & Shine': 500, 'Outside Wash': 200 \}/,'private 7-seater price guide');
