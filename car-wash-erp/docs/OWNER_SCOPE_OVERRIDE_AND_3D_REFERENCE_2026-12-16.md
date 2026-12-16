@@ -2,9 +2,9 @@
 
 This file is the current owner-approved implementation override. It takes precedence over older handover documents where they conflict.
 
-## Business scope — PPF is excluded
+## Current business service scope
 
-Prime Auto Care does **not** provide PPF / paint protection film work. Do not build, advertise, price, book, quote, report, automate, or show PPF leads/jobs anywhere in the app, public website, booking website, chatbot, internal AI, CRM, reports, demo data, or release documentation.
+The current service catalogue must focus on car washing, interior cleaning and cutter polish. Do not add unconfirmed services, prices or booking durations.
 
 The business scope is car washing and cleaning:
 - Regular car wash
@@ -13,10 +13,10 @@ The business scope is car washing and cleaning:
 - Exterior wash
 - Interior cleaning
 - Engine cleaning
-- Car polishing
+- Cutter Polish
 - Other owner-configurable wash and cleaning services
 
-Do not silently reintroduce PPF because it appears in older requirements, source comments, migration names, or historic records. Preserve historical records if they exist; hide/deprecate PPF workflows from current operational UI and do not delete historic data.
+Keep historical business records intact. Only the current service catalogue and customer-facing workflows should show currently offered services.
 
 ## Owner-confirmed contact and public identity
 
