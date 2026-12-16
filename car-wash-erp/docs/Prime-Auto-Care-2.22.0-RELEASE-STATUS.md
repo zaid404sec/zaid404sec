@@ -24,7 +24,7 @@ Taxi/commercial 5- and 7-seater: Regular Wash ₹250 only.
 Do not invent additional rates or durations.
 
 BUILD AND AUTOMATED VALIDATION
-- All four jobs passed in run 799: Android APK build, Windows EXE installer build, Google Reviews/booking Edge Function type-check, and source/handover/full-release packaging.
+- All four jobs in the matching successful run listed in START-HERE.txt passed: Android APK, Windows EXE installer, Google Reviews/booking Edge Function type-check, and source/handover/full-release packaging.
 - Application validation and backup/release regression scripts passed as part of the Android build job.
 - SHA-256 for every file listed in the packaged release manifest was checked after download and matched.
 - Android signing variant for this run is DEBUG. This APK is a separate test build, not a compatible update to an existing production install.
