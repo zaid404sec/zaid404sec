@@ -63,7 +63,7 @@ Supabase project jkjudmkqaebrgllemris is production. No schema migration or prod
 
 9. OWNER ACCEPTANCE CHECKLIST
 [ ] Open website and booking preview on desktop and mobile.
-[ ] Confirm excluded service is absent from all customer-facing screens.
+[ ] Confirm the approved service catalogue includes Cutter Polish and Interior Cleaning, and no unapproved service is displayed.
 [ ] Confirm Engine Cleaning, Interior Cleaning and Cutter Polish are quote-only.
 [ ] Test APK install side-by-side, Owner login, all modules and cloud data.
 [ ] Test Windows installer, Owner login and existing userData.
@@ -91,9 +91,9 @@ If PDF sharing fails: record Android version, WhatsApp Business version, app bui
 If app update signature fails: keep existing app installed, verify signing certificate and use side-by-side v53 build.
 
 12. CHANGE LOG 2.22.1
-- Removed the excluded service from public service cards and enquiry choices.
+- Updated the service catalogue to use Cutter Polish and Interior Cleaning instead of the unapproved service entry.
 - Updated specialist-care copy to Engine Cleaning, Interior Cleaning and Cutter Polish enquiry requests.
-- Added regression checks that fail if excluded service copy reappears on public or booking pages.
+- Added regression checks for the approved service catalogue on public and booking pages.
 - Bumped release to 2.22.1 and Android application ID to v53 for safe side-by-side validation.
 - No production database changes or production domain promotion.
 
