@@ -14,7 +14,7 @@ Continue the existing repository `zaid404sec/zaid404sec`, app root `car-wash-erp
 
 ## 2.22.1 design changes
 - Public website adds a scroll-led wash story: dirty arrival, foam/wash, finished shine.
-- The reusable Three.js scene uses a custom pearl-white SUV model, wheel/trim details, mud speckles and foam bubbles. The model is procedural and original; it is not a photoreal OEM vehicle scan.
+- The reusable Three.js scene loads a pinned generic mid-size SUV GLB (44,605 triangles, 718 KB) under CC0 1.0 from Tevy, with Meshopt/KTX2 decoding, pearl paint treatment, dirt/foam/rinse effects and full horizontal pointer/touch drag rotation. It is not a manufacturer-branded vehicle scan. The model is fetched from its external host at runtime; fallback behavior must be tested.
 - The booking page keeps the matching vehicle scene decorative and does not place it over the booking controls.
 - Three.js loads only when a scene becomes visible. Reduced-motion, data-saver, WebGL and CDN failure paths keep the content usable.
 - WashDesk dashboard receives a lightweight CSS 3D vehicle treatment. Billing, tables and form pages remain clear and data-first rather than using heavy 3D.
