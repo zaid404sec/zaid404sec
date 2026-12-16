@@ -31,8 +31,8 @@ assert.match(site,/id="pac-transformation-3d"/,'public site includes a scroll-le
 assert.match(app,/class="pac-dashboard-art"/,'WashDesk dashboard includes the premium 3D vehicle treatment');
 assert.match(site,/pac-3d-scene\.js/,'public site loads Three.js scene');
 assert.match(site,/"opens":"08:30","closes":"19:30"/,'public structured opening hours');
-assert.match(site,/<h3>Interior Cleaning<\\/h3>/,'interior cleaning is listed on the public website');
-assert.match(site,/<h3>Cutter Polish<\\/h3>/,'cutter polish is listed on the public website');
+assert.equal(site.includes('<h3>Interior Cleaning</h3>'),true,'interior cleaning is listed on the public website');
+assert.equal(site.includes('<h3>Cutter Polish</h3>'),true,'cutter polish is listed on the public website');
 assert.match(site,/Interior Cleaning — quote request/,'interior cleaning enquiry is available');
 assert.match(site,/Cutter Polish — quote request/,'cutter polish enquiry is available');
 assert.doesNotMatch(site,/rubbing polish/i,'obsolete rubbing-polish wording is absent');
