@@ -32,9 +32,14 @@ assert.match(app,/class="pac-dashboard-art"/,'WashDesk dashboard includes the pr
 assert.match(site,/pac-3d-scene\.js/,'public site loads Three.js scene');
 assert.match(site,/"opens":"08:30","closes":"19:30"/,'public structured opening hours');
 assert.equal(site.includes('<h3>Interior Cleaning</h3>'),true,'interior cleaning is listed on the public website');
+assert.equal(site.includes('<h3>Engine Cleaning</h3>'),true,'engine cleaning is listed on the public website');
 assert.equal(site.includes('<h3>Cutter Polish</h3>'),true,'cutter polish is listed on the public website');
 assert.match(site,/Interior Cleaning — quote request/,'interior cleaning enquiry is available');
 assert.match(site,/Cutter Polish — quote request/,'cutter polish enquiry is available');
+assert.match(site,/Engine Cleaning — quote request/,'engine cleaning enquiry is available');
+assert.doesNotMatch(app, /\\bPPF\\b|paint protection film/i, 'PPF is excluded from the app service catalogue');
+assert.doesNotMatch(site, /\\bPPF\\b|paint protection film/i, 'PPF is excluded from public website content');
+assert.doesNotMatch(booking, /\\bPPF\\b|paint protection film/i, 'PPF is excluded from booking content');
 assert.doesNotMatch(site,/rubbing polish/i,'obsolete rubbing-polish wording is absent');
 assert.match(booking,/id="pac-booking-3d"/,'booking page includes 3D stage');
 assert.match(booking,/pac-3d-scene\.js/,'booking loads same 3D scene');
@@ -42,7 +47,7 @@ assert.match(booking,/08:30 AM – 07:30 PM/,'booking shows confirmed hours');
 assert.match(booking,/function updatePriceEstimate\(\)/,'booking has rate estimate logic');
 assert.match(booking,/updateSummary\(\);updatePriceEstimate\(\);if\(\$\('service_type'\)\.value\)void refreshSlots\(\)/,'booking prefill updates price estimate');
 assert.match(booking,/Additional service enquiries/,'quote-only services use a separate enquiry');
-assert.match(booking,/Interior Cleaning and Cutter Polish/,'specialist enquiries name the current services');
+assert.match(booking,/Interior Cleaning, Engine Cleaning and Cutter Polish/,'specialist enquiries name the current services');
 assert.doesNotMatch(booking,/rubbing polish/i,'obsolete rubbing-polish wording is absent from booking');
 
 assert.match(scene,/THREE_VERSION = '0\.186\.1'/,'3D engine version pinned');
