@@ -7,16 +7,17 @@ const WHATSAPP_BUSINESS_NUMBER='917777970261';
 const WHATSAPP_BUSINESS_PACKAGE='com.whatsapp.w4b';
 const WhatsAppBusiness=registerPlugin('WhatsAppBusiness');
 
-function normalizeIndianMobile(value) {
-  let digits=String(value||'').replace(/\D/g,'');
-  if(digits.length===10)digits='91'+digits;
-  else if(digits.length===11&&digits.startsWith('0'))digits='91'+digits.slice(1);
-  if(digits.length<11||digits.length>15)throw new Error('Enter a valid customer mobile number including country code.');
+function normalizeE164Phone(value) {
+  let digits=String(value||'').trim().replace(/\D/g,'');
+  if(digits.startsWith('00'))digits=digits.slice(2);
+  if(digits.length===10&&/^[6-9]\d{9}$/.test(digits))digits='91'+digits;
+  else if(digits.length===11&&digits.startsWith('0')&&/^[6-9]\d{9}$/.test(digits.slice(1)))digits='91'+digits.slice(1);
+  if(digits.length<8||digits.length>15||!/^[1-9]\d+$/.test(digits))throw new Error('Enter a valid mobile number with country code, e.g. +91 or +971.');
   return digits;
 }
 
 async function openSms(phone, body) {
-  const digits=normalizeIndianMobile(phone),message=String(body||'').trim();
+  const digits=normalizeE164Phone(phone),message=String(body||'').trim();
   if(!message)throw new Error('The SMS message is empty.');
   if(!Capacitor.isNativePlatform())throw new Error('The SIM-based SMS composer is available in the Android app only.');
   const result=await AppLauncher.openUrl({url:'smsto:+'+digits+'?body='+encodeURIComponent(message)});
@@ -25,7 +26,7 @@ async function openSms(phone, body) {
 }
 
 async function openWhatsApp(phone, body) {
-  const digits=normalizeIndianMobile(phone),message=String(body||'').trim();
+  const digits=normalizeE164Phone(phone),message=String(body||'').trim();
   if(!message)throw new Error('The WhatsApp message is empty.');
   if(Capacitor.isNativePlatform()){
     try{
@@ -62,14 +63,14 @@ async function shareOutstandingStatement(statement) {
   if (!statement || !Array.isArray(statement.rows) || !statement.rows.length) throw new Error('The outstanding statement has no bill rows.');
   const result = await WhatsAppBusiness.shareOutstandingStatement({ statement });
   if (!result?.completed || !result?.attachment || !result?.uri || !(Number(result.sizeBytes) > 500)) throw new Error('Android did not confirm the Outstanding PDF attachment handoff.');
-  if (String(result.destination || '') !== normalizeIndianMobile(statement.phone)) throw new Error('Android returned a different customer destination.');
+  if (String(result.destination || '') !== normalizeE164Phone(statement.phone)) throw new Error('Android returned a different customer destination.');
   return result;
 }
 
 async function createInvoicePdfAndShare(payload) {
   if (!Capacitor.isNativePlatform()) throw new Error('Native invoice PDF generation is available in the Android app only.');
   if (!payload || !payload.invoice || !payload.customer || !payload.business) throw new Error('The invoice PDF data is incomplete.');
-  const normalizedPhone = normalizeIndianMobile(payload.phone);
+  const normalizedPhone = normalizeE164Phone(payload.phone);
   const normalizedPayload = { ...payload, phone: normalizedPhone };
   const result = await WhatsAppBusiness.createInvoicePdfAndShare(normalizedPayload);
   if (!result?.completed || !result?.attachment || !(Number(result.sizeBytes) > 500)) {
@@ -81,7 +82,7 @@ async function createInvoicePdfAndShare(payload) {
 }
 
 async function shareWhatsAppFile(phone, body, file={}) {
-  const digits=normalizeIndianMobile(phone),message=String(body||'').trim();
+  const digits=normalizeE164Phone(phone),message=String(body||'').trim();
   if(!message)throw new Error('The WhatsApp message is empty.');
   const filename=String(file.filename||'Prime-Auto-Care-Statement.pdf');
   const contentType=String(file.contentType||'application/pdf');
