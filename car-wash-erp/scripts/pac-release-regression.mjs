@@ -26,6 +26,8 @@ assert.match(app,/loyaltyRewardEarned/,'earned reward stored on qualifying invoi
 assert.doesNotMatch(app,/visitsBefore%5===4|visitCount%5===4/,'obsolete 5th-visit counting formula removed');
 
 assert.match(site,/id="pac-site-3d"/,'public site includes 3D stage');
+assert.match(site,/\.pac-3d-stage\{[^}]*pointer-events:auto/,'public 3D stage accepts pointer input for vehicle rotation');
+assert.doesNotMatch(site,/id="pac-site-3d" aria-hidden="true"/,'interactive 3D stage is not hidden from assistive technology');
 assert.match(site,/href="\.\/booking\/"/,'public site booking CTA stays on the same deployment');
 assert.doesNotMatch(site,/prime-auto-care-sigma\.vercel\.app\/booking/,'preview navigation does not jump back to production');
 assert.match(site,/id="pac-transformation-3d"/,'public site includes a scroll-led 3D wash transformation');
@@ -51,6 +53,7 @@ assert.match(site,/Engine cleaning is available by enquiry/,'engine cleaning enq
 assert.match(booking,/Interior Cleaning and Cutter Polish require inspection and an owner-approved quote/,'quote-only services stay separate from standard wash bookings');
 assert.doesNotMatch(site,/rubbing polish/i,'obsolete rubbing-polish wording is absent');
 assert.match(booking,/id="pac-booking-3d"/,'booking page includes 3D stage');
+assert.match(booking,/\.pac-3d-stage\{[^}]*pointer-events:auto/,'booking 3D stage accepts pointer input for vehicle rotation');
 assert.match(booking,/pac-3d-scene\.js/,'booking loads same 3D scene');
 assert.match(booking,/08:30 AM – 07:30 PM/,'booking shows confirmed hours');
 assert.match(booking,/function updatePriceEstimate\(\)/,'booking has rate estimate logic');
@@ -65,6 +68,7 @@ assert.match(scene,/GLTFLoader/,'3D scene loads a real GLB vehicle mesh');
 assert.match(scene,/tevy\.dev\/models\/suv\/v1\/lod0\.glb/,'3D scene uses the pinned CC0 SUV model');
 assert.match(scene,/MeshoptDecoder/,'compressed GLB geometry decoder configured');
 assert.match(scene,/userRotation\+=delta\*\.009/,'vehicle supports full horizontal pointer/touch rotation');
+assert.match(scene,/rotateKeyboard/,'vehicle supports keyboard rotation when the 3D stage is focused');
 assert.match(scene,/dirtGroup/,'3D scene includes the dirty-arrival state');
 assert.match(scene,/foamGroup/,'3D scene includes the foam-wash state');
 assert.match(scene,/const rinseAlpha=/,'3D scene includes the scroll-driven rinse stage');
