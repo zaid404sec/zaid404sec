@@ -94,3 +94,15 @@ assert.match(api,/digits\.length > 15/,'international mobile number maximum');
 assert.match(api,/digits\.startsWith\('00'\)/,'international 00 prefix normalisation');
 
 console.log('PASS: Prime Auto Care regression checks — business rules, Cutter Polish and Interior Cleaning enquiries, real GLB loader, 360-degree drag rotation, scroll wash stages and confirmed booking prices.');
+
+const googleAiApi=await readFile(new URL('../supabase/functions/google-review-api/index.ts',import.meta.url),'utf8');
+const googleAiClient=await readFile(new URL('../src/google-reviews.js',import.meta.url),'utf8');
+const withoutLegacyKeyCleanup=app.replace("localStorage.removeItem('pac_washdesk_openrouter_free_key_v1')",'');
+assert.match(googleAiApi,/async function runGeminiAi\(ctx: Context, body: any\)/,'AI generation uses the server-side Gemini provider');
+assert.match(googleAiApi,/env\('GEMINI_API_KEY'\)/,'Gemini key is read only from Edge Function Secrets');
+assert.match(googleAiApi,/gemini\(prompt\.system \+ '\\n\\n' \+ prompt\.user/,'AI tasks are executed through the Gemini helper');
+assert.doesNotMatch(googleAiApi,/openrouter/i,'OpenRouter is removed from the Google Review Edge Function');
+assert.match(googleAiApi,/gemini_api_key_configured: geminiKeyReady/,'setup reports Gemini server configuration without exposing the key');
+assert.match(app,/gemini_api_key_configured/,'app UI reads only Gemini configured/not-configured status');
+assert.doesNotMatch(withoutLegacyKeyCleanup,/openrouter/i,'OpenRouter is removed from the runtime UI; only legacy local-key cleanup remains');
+assert.doesNotMatch(googleAiClient,/openrouter/i,'app API client no longer exposes OpenRouter key actions');
