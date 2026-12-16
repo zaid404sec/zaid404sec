@@ -55,7 +55,7 @@ If absent, CI creates a debug-signed APK. Do not assume it can update an install
 Never request secrets in chat or commit keystores/passwords.
 
 8. PREVIEW AND PRODUCTION
-Preview deployment must be checked at both / and /booking/ on desktop and phone. Verify 3D load, fallback, reduced motion, service cards, enquiry form, booking form, live slot checks and pending-until-staff-confirmed wording.
+Current preview website: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/\nCurrent preview booking: https://prime-auto-care-j2fdwmqdb-mz03200786-2785s-projects.vercel.app/booking/\nBoth pages and the shared 3D script returned HTTP 200. This preview was deployed from source files because the Vercel Git-source integration returns git_info_fail. Check both routes on desktop and phone; verify 3D load/fallback, reduced motion, service cards, enquiry form, live booking slots and pending-until-staff-confirmed wording. Do not change production aliases until owner approval.
 Production domain: https://prime-auto-care-sigma.vercel.app/
 Production booking: https://prime-auto-care-sigma.vercel.app/booking/
 Do not change production aliases until owner approves the preview.
