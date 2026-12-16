@@ -37,9 +37,12 @@ assert.equal(site.includes('<h3>Cutter Polish</h3>'),true,'cutter polish is list
 assert.match(site,/Interior Cleaning — quote request/,'interior cleaning enquiry is available');
 assert.match(site,/Cutter Polish — quote request/,'cutter polish enquiry is available');
 assert.match(site,/Engine Cleaning — quote request/,'engine cleaning enquiry is available');
-assert.doesNotMatch(app, /\\bPPF\\b|paint protection film/i, 'PPF is excluded from the app service catalogue');
-assert.doesNotMatch(site, /\\bPPF\\b|paint protection film/i, 'PPF is excluded from public website content');
-assert.doesNotMatch(booking, /\\bPPF\\b|paint protection film/i, 'PPF is excluded from booking content');
+assert.doesNotMatch(app, /\bPPF\b|paint protection film/i, 'PPF is excluded from the app service catalogue');
+assert.match(app,/category==='Interior'/,'service editor supports Interior Cleaning category');
+assert.match(app,/Cutter Polish/,'service editor supports Cutter Polish');
+assert.match(app,/category==='Engine Cleaning'/,'service editor supports Engine Cleaning category');
+assert.doesNotMatch(site, /\bPPF\b|paint protection film/i, 'PPF is excluded from public website content');
+assert.doesNotMatch(booking, /\bPPF\b|paint protection film/i, 'PPF is excluded from booking content');
 assert.doesNotMatch(site,/rubbing polish/i,'obsolete rubbing-polish wording is absent');
 assert.match(booking,/id="pac-booking-3d"/,'booking page includes 3D stage');
 assert.match(booking,/pac-3d-scene\.js/,'booking loads same 3D scene');
