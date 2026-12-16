@@ -93,10 +93,14 @@ function durationFor(service: string) {
   return found.duration_minutes;
 }
 function normalizePhone(value: unknown) {
-  let digits = String(value || '').replace(/\D/g, '');
+  let digits = String(value || '').trim().replace(/\D/g, '');
   if (digits.startsWith('00')) digits = digits.slice(2);
-  if (digits.length < 10 || digits.length > 15) throw new Error('Enter a valid mobile number with country code if needed.');
-  return digits.length === 10 ? '91' + digits : digits;
+  if (digits.length === 10 && /^[6-9]\d{9}$/.test(digits)) digits = '91' + digits;
+  else if (digits.length === 11 && digits.startsWith('0') && /^[6-9]\d{9}$/.test(digits.slice(1))) digits = '91' + digits.slice(1);
+  if (digits.length < 8 || digits.length > 15 || !/^[1-9]\d+$/.test(digits)) {
+    throw new Error('Enter a valid international mobile number with country code, e.g. +91 or +971.');
+  }
+  return digits;
 }
 function validateVehicle(value: unknown) {
   const vehicle = String(value || '').trim().toUpperCase().replace(/\s+/g, ' ');
