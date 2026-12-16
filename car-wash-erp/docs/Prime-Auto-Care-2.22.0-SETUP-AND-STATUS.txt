@@ -31,7 +31,7 @@ Taxi/commercial/fleet/transport and non-wash, partial, cancelled, refunded or co
 The calculation is not an atomic server-side ledger; simultaneous redemptions across devices can race. Keep redemption supervised until an additive ledger is tested and deployed.
 
 ANDROID SIGNING AND DATA
-The CI APK for run 799 is DEBUG-signed because the original production keystore was not supplied.
+The CI APK for the successful run listed in START-HERE.txt is DEBUG-signed because the original production keystore was not supplied.
 Android package ID v53 is com.washdesk.carwash.v53. Do not assume signature compatibility or install over an existing app.
 v53 uses a separate local storage sandbox. Verify Owner login, cloud-synced records and a fresh backup before retiring the older app. Unsynced offline-only records do not migrate automatically.
 For a release-signed APK, configure the matching existing keystore using encrypted GitHub Actions secrets:
