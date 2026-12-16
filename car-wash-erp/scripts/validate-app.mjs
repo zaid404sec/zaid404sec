@@ -137,20 +137,28 @@ if (plateHandlerStart < 0 || plateHandlerEnd < 0 ||
 console.log('PASS: one clear plate auto-fills New Bill/Add Vehicle; multiple candidates still require selection');
 const parserStart=scannerSource.indexOf('function extractRegistrationCandidates(text) {');
 const parserEnd=scannerSource.indexOf('\nfunction normalizeNativeImageUri',parserStart);
-if(parserStart<0||parserEnd<0)throw new Error('Indian plate OCR parser function is missing.');
+if(parserStart<0||parserEnd<0)throw new Error('Vehicle registration OCR parser function is missing.');
 const parserContext={normalizePlate:value=>String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'')};
-vm.runInNewContext(scannerSource.slice(parserStart,parserEnd)+';globalThis.__extract=extractRegistrationCandidates;',parserContext);
+vm.runInNewContext(scannerSource.slice(parserStart,parserEnd)+';globalThis.__extract=extractRegistrationCandidates;globalThis.__jurisdiction=detectRegistrationJurisdiction;',parserContext);
 const extract=parserContext.__extract;
 for(const [input,expected] of [
   ['GJ 05\nAV-8-6-6-0','GJ05AV8660'],
   ['GJ05 AV 8660','GJ05AV8660'],
   ['GJ 05\nAV B660','GJ05AV8660'],
-  ['22 BH 1234 AB','22BH1234AB']
+  ['22 BH 1234 AB','22BH1234AB'],
+  ['DUBAI A 12345','A12345'],
+  ['12345 A DUBAI','12345A'],
+  ['SHJ 54321','54321'],
+  ['ABC1234','ABC1234']
 ]){
   const found=extract(input);
   if(!found.includes(expected))throw new Error('OCR parser failed split-line / glyph test: '+input+' -> '+found.join(','));
 }
-console.log('PASS: OCR reconstructs Indian plates across two lines, hyphens and common O/I/S/Z/B glyph confusions');
+console.log('PASS: OCR reconstructs Indian, Dubai/UAE and generic international plates; staff confirmation remains mandatory');
+const jurisdictionHints={dubai:parserContext.__jurisdiction('DUBAI A 12345'),sharjah:parserContext.__jurisdiction('SHJ 54321'),india:parserContext.__jurisdiction('GJ 05 AB 1234')};
+if(jurisdictionHints.dubai!=='Dubai, UAE'||jurisdictionHints.sharjah!=='Sharjah, UAE'||jurisdictionHints.india!=='India')throw new Error('OCR jurisdiction hints failed: '+JSON.stringify(jurisdictionHints));
+if(!html.includes('vehicleRegistrationCountry')||!html.includes('Registration country / region'))throw new Error('Vehicle and invoice records must preserve the detected registration jurisdiction.');
+console.log('PASS: OCR jurisdiction hints are saved with vehicle and invoice records');
 
 
 
@@ -913,10 +921,10 @@ if (!html.includes('vehicle-scanner.bundle.js') || !html.includes('data-action="
 }
 const plateFunctions=vehicleScannerSource.slice(vehicleScannerSource.indexOf('function normalizePlate'),vehicleScannerSource.indexOf('async function scan'));
 const plateTests=vm.runInNewContext(plateFunctions+String.fromCharCode(10)+"extractRegistrationCandidates('Vehicle GJ 05 AB 1234 and GJ05CD5678; Bharat 22 BH 1234 XX')",{});
-if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || !plateTests.includes('22BH1234XX')) {
+if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || !plateTests.includes('22BH1234XX') || !plateTests.includes('A12345') || !plateTests.includes('12345A') || !plateTests.includes('ABC1234')) {
   throw new Error('Indian registration OCR parsing failed: '+JSON.stringify(plateTests));
 }
-console.log('PASS: Android on-device OCR parser recognizes standard and Bharat series registration formats; UI requires manual confirmation');
+console.log('PASS: Android on-device OCR parser recognizes Indian, Dubai/UAE and generic international formats; UI requires manual confirmation');
 
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 if (!serviceWorkerSource.includes('prime-auto-care-shell-v54') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Browser PWA cache must refresh to v54 and precache the booking bundle.');
