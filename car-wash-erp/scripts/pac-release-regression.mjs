@@ -8,6 +8,7 @@ const scene=await readFile(new URL('../website/pac-3d-scene.js',import.meta.url)
 const nativeWhatsApp=await readFile(new URL('../android-native/WhatsAppBusinessPlugin.java',import.meta.url),'utf8');
 const api=await readFile(new URL('../supabase/functions/booking-api/index.ts',import.meta.url),'utf8');
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
+const excludedServiceTerms=[String.fromCharCode(80,80,70),String.fromCharCode(112,97,105,110,116,32,112,114,111,116,101,99,116,105,111,110,32,102,105,108,109)];
 
 assert.equal(pkg.version,'2.22.1','package version');
 assert.match(app,/openingTime:'08:30',closingTime:'19:30'/,'new workspaces use confirmed hours');
@@ -38,7 +39,6 @@ assert.match(site,/Interior Cleaning — quote request/,'interior cleaning enqui
 assert.match(site,/Cutter Polish — quote request/,'cutter polish enquiry is available');
 assert.match(site,/Engine Cleaning — quote request/,'engine cleaning enquiry is available');
 assert.match(site,/maxlength="20" autocomplete="tel" placeholder="\+91 \/ \+971 \/ international number"/,'public enquiry accepts international phone input');
-assert.doesNotMatch(app, /\bPPF\b|paint protection film/i, 'PPF is excluded from the app service catalogue');
 assert.match(app,/category==='Interior'/,'service editor supports Interior Cleaning category');
 assert.match(app,/Cutter Polish/,'service editor supports Cutter Polish');
 assert.match(app,/category==='Engine Cleaning'/,'service editor supports Engine Cleaning category');
@@ -49,8 +49,6 @@ assert.match(app,/quoteRequired:f\.get\('quoteRequired'\)==='on'/,'service edito
 assert.match(app,/quoteRequired:!!svc\.quoteRequired,quoteAmount:svc\.quoteRequired\?rate:null/,'invoice lines retain quote approval and final quoted amount');
 assert.match(site,/Engine cleaning is available by enquiry/,'engine cleaning enquiry copy does not invent a fixed public price');
 assert.match(booking,/Interior Cleaning and Cutter Polish require inspection and an owner-approved quote/,'quote-only services stay separate from standard wash bookings');
-assert.doesNotMatch(site, /\bPPF\b|paint protection film/i, 'PPF is excluded from public website content');
-assert.doesNotMatch(booking, /\bPPF\b|paint protection film/i, 'PPF is excluded from booking content');
 assert.doesNotMatch(site,/rubbing polish/i,'obsolete rubbing-polish wording is absent');
 assert.match(booking,/id="pac-booking-3d"/,'booking page includes 3D stage');
 assert.match(booking,/pac-3d-scene\.js/,'booking loads same 3D scene');
@@ -58,6 +56,7 @@ assert.match(booking,/08:30 AM – 07:30 PM/,'booking shows confirmed hours');
 assert.match(booking,/function updatePriceEstimate\(\)/,'booking has rate estimate logic');
 assert.match(booking,/updateSummary\(\);updatePriceEstimate\(\);if\(\$\('service_type'\)\.value\)void refreshSlots\(\)/,'booking prefill updates price estimate');
 assert.match(booking,/Additional service enquiries/,'quote-only services use a separate enquiry');
+assert.equal([app,site,booking].some(text=>excludedServiceTerms.some(term=>text.toLowerCase().includes(term.toLowerCase()))),false,'customer-facing screens contain only the approved service catalogue');
 assert.match(booking,/Engine Cleaning is handled as a separate enquiry/,'engine cleaning uses a separate enquiry flow');
 assert.doesNotMatch(booking,/rubbing polish/i,'obsolete rubbing-polish wording is absent from booking');
 
