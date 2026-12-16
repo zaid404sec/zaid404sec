@@ -871,7 +871,7 @@ async function status(ctx: Context) {
 async function handle(ctx: Context, body: any) {
   const action = String(body.action || '');
   if (action === 'status') return status(ctx);
-  if (action === 'ai-generate') return runFreeAi(ctx, body);
+  if (action === 'ai-generate') return runGeminiAi(ctx, body);
   if (action === 'ensure-daily-growth-posts') return ensureDailyGrowthPosts(ctx, body);
   if (action === 'list-growth-posts') return listGrowthPosts(ctx);
   if (action === 'list-growth-keywords') return listGrowthKeywords(ctx);
