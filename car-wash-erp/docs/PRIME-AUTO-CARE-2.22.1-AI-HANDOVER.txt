@@ -96,3 +96,9 @@ If app update signature fails: keep existing app installed, verify signing certi
 - Added regression checks that fail if excluded service copy reappears on public or booking pages.
 - Bumped release to 2.22.1 and Android application ID to v53 for safe side-by-side validation.
 - No production database changes or production domain promotion.
+
+16 DEC 2026 UPDATE — INTERNATIONAL RECORDS + BUSINESS ASSISTANT
+- Phone parsing: canonical E.164 digits across customer, booking, WhatsApp and native PDF handoff. Ten-digit Indian mobile numbers default to +91; other countries must include their country code. Cloud duplicate checks canonicalise international 00-prefix and Indian local formats. No customer rows were rewritten.
+- Vehicle OCR: Indian state/Bharat plates, Dubai/UAE code-number and number-code plates, UAE numeric-only when emirate context is detected, and generic alphanumeric plate candidates. OCR returns a jurisdiction hint; staff must verify the original plate before saving. Registration country/region is retained on vehicle and invoice records.
+- Business Assistant: offline deterministic read-only tools for daily collections/expenses, monthly business summary, outstanding customers, payroll, customer/vehicle lookup, follow-up drafts and low-stock items. It does not mutate finance records or send messages. This is not a generative LLM; a local open-source model is still a separate integration gate.
+- Security: EXECUTE revoked from anon/authenticated for the unused rls_auto_enable() event-trigger helper. Workspace RPCs remain because the app uses them; their auth.uid()/membership checks were reviewed. Enable leaked-password protection in Supabase Auth settings.
