@@ -80,9 +80,9 @@ Preserve both identities during any future export/import. Do not move the sync p
 
 MASTER BOOK — REMAINING PRODUCT WORK
 This 2.22.1 candidate is not the complete Master Product Requirements implementation. The following substantial features are not delivered:
-- PPF/detailing lead-to-installation lifecycle and job/photo/quality/handover workflow.
+- Service enquiry, quote approval, job-stage, optional photo-evidence, quality-check and handover workflow for interior cleaning, engine cleaning, car polishing and cutter polish.
 - Production customer website chatbot with approved facts, live booking availability, explicit confirmation and human handoff.
-- Full Automation Centre with booking/service/outstanding/review/PPF/campaign rules, opt-in/out, quiet hours, frequency caps, retries and provider delivery callbacks.
+- Full Automation Centre with booking/service/outstanding/review/campaign rules, opt-in/out, quiet hours, frequency caps, retries and provider delivery callbacks.
 - Tested vehicle plate OCR/ANPR for India/UAE/other countries with confidence scores; manual entry remains.
 - Permission-scoped tool-using internal AI agent with confirmation and audit trail; current Gemini integration is text generation only.
 - Official WhatsApp Cloud API, templates, webhooks and real delivery states.
