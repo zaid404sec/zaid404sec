@@ -1877,7 +1877,7 @@ if (!growthClient.includes('ensureDailyGrowthPosts') ||
   throw new Error('The browser API client must not store or transmit AI provider keys.');
 }
 console.log('PASS: browser and APK no longer store OpenRouter keys; AI runs through server-side secrets');
-for (const token of ['canonical','og:title','twitter:card','AutoWash','openingHoursSpecification','Prime Auto Care','wash-enquiry-form','WhatsApp','href="./booking/"','08:00 AM – 07:00 PM']) {
+for (const token of ['canonical','og:title','twitter:card','AutoWash','openingHoursSpecification','Prime Auto Care','wash-enquiry-form','WhatsApp','href="./booking/"','08:30 AM – 07:30 PM']) {
   if (!website.includes(token)) throw new Error('Public website SEO or enquiry markup is missing: '+token);
 }
 if (!html.includes('--bg:#f3efe6') || !html.includes('backdrop-filter:blur(22px)')) throw new Error('The warm liquid-glass interface styles are missing.');
