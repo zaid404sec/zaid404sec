@@ -384,7 +384,7 @@ jobs:
           cp car-wash-erp/docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt release-package/Prime-Auto-Care-${VERSION}-SETUP-AND-STATUS.txt
           cp car-wash-erp/docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md release-package/Prime-Auto-Care-${VERSION}-RELEASE-STATUS.md
           cp car-wash-erp/docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md release-package/Prime-Auto-Care-${VERSION}-OWNER-TEST-CHECKLIST.md
-          cp car-wash-erp/docs/PRIME-AUTO-CARE-${VERSION}-AI-HANDOVER.txt release-package/PRIME-AUTO-CARE-${VERSION}-AI-HANDOVER.txt
+          cp car-wash-erp/docs/PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt release-package/PRIME-AUTO-CARE-${VERSION}-AI-HANDOVER.txt
           cat > release-package/START-HERE.txt <<EOF
           PRIME AUTO CARE / WASHDESK — VERSION ${VERSION}
           Android: Android/Prime-Auto-Care-${VERSION}.apk
