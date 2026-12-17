@@ -43,7 +43,7 @@ The current repository and 2.22.2 candidate are **not release-ready**. The lates
 - Current feature branch package version: `2.22.2`.
 - PR #124 and PR #125 are draft/open, not merged.
 - The most recent branch head `b562b3c54a81d19a5ec62cb869366bf0d5df6d33` has no verified workflow run/status at the time of this audit.
-- A successful 2.22.1 CI build exists for an earlier commit recorded in its release package. That confirms compilation and static backend checks for that older commit only; it is not proof of 2.22.2 or of real-device acceptance.
+- The supplied 2.22.1 START-HERE manifest identifies commit `722c9b8c6ddac8bdba718e9301ebbee04710ceba` and workflow run `49816163226`. The run's four jobs (Windows installer, Android APK, booking/Google Reviews backend type-check, source/handover release packaging) all report success and its artifacts remain available. This confirms build/static-check completion for that older release only; it is not proof of the current 2.22.2 head or of real-device acceptance.
 - The current workflow builds Android using Capacitor and Windows with Electron/NSIS. Android becomes a production-signed release only when the original keystore secrets are configured; otherwise CI intentionally produces a debug APK.
 - The supplied v2.22.1 release status itself lists open acceptance gates. The release ZIP must not be described as a fully accepted production release.
 
