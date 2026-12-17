@@ -338,7 +338,7 @@ jobs:
           test -n "$apk" || { echo 'Android APK artifact was not found.'; exit 1; }
           test -n "$exe" || { echo 'Windows EXE artifact was not found.'; exit 1; }
           mkdir -p release-package/Android release-package/Windows
-          cat > release-package/WINDOWS-OWNER-ACCESS-RECOVERY.txt <<'EOF'
+          cat > release-package/WINDOWS-OWNER-ACCESS-RECOVERY.txt <<EOF
           PRIME AUTO CARE / WASHDESK ${VERSION} — WINDOWS OWNER ACCESS RECOVERY
 
           The Windows app includes the full business-manager interface. Bookings-only
@@ -356,7 +356,7 @@ jobs:
           included in release artifacts. Never place private keys or service-role secrets
           in the source ZIP, APK, EXE, or handover ZIP.
           EOF
-          cat > release-package/NOTIFICATION-STABILITY-CONFIRMATION.txt <<'EOF'
+          cat > release-package/NOTIFICATION-STABILITY-CONFIRMATION.txt <<EOF
           PRIME AUTO CARE / WASHDESK ${VERSION} — BOOKING NOTIFICATION STATUS
 
           The app retains the guarded Firebase Cloud Messaging registration
