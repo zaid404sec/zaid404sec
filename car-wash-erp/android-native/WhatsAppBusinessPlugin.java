@@ -4,9 +4,12 @@ import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.pdf.PdfDocument;
 import android.os.Build;
@@ -334,9 +337,11 @@ public class WhatsAppBusinessPlugin extends Plugin {
         canvas.drawColor(Color.WHITE);
         Paint navy = paint(0xff1d2938, true);
         canvas.drawRect(0, 0, 595, 112, navy);
-        drawText(canvas, business.optString("name", "PRIME AUTO CARE").toUpperCase(), 32, 42, 21, Color.WHITE, true);
-        drawText(canvas, "CUSTOMER ACCOUNT · OUTSTANDING STATEMENT" + (continued ? " · CONTINUED" : ""), 32, 64, 9, 0xffe8c98b, true);
-        drawText(canvas, business.optString("phone", "+91 77779 70261") + "  ·  " + business.optString("address", "Surat, Gujarat"), 32, 88, 8, 0xffe1e6ed, false);
+        drawPageFrame(canvas);
+        drawBrandLogo(canvas, 30, 20, 78, 72);
+        drawText(canvas, business.optString("name", "PRIME AUTO CARE").toUpperCase(), 122, 42, 19, Color.WHITE, true);
+        drawText(canvas, "CUSTOMER ACCOUNT · OUTSTANDING STATEMENT" + (continued ? " · CONTINUED" : ""), 122, 64, 8, 0xffe8c98b, true);
+        drawWrapped(canvas, business.optString("phone", "+91 77779 70261") + "  ·  " + business.optString("address", "Surat, Gujarat"), 122, 87, 438, 7, 9, 2, 0xffe1e6ed, false);
         drawText(canvas, "CUSTOMER", 32, 139, 7, 0xff9a7438, true);
         drawText(canvas, customer.optString("name", "Customer"), 32, 161, 14, 0xff202a36, true);
         drawText(canvas, "Mobile: " + customer.optString("phone", "—"), 32, 180, 8, 0xff536071, false);
@@ -387,9 +392,11 @@ public class WhatsAppBusinessPlugin extends Plugin {
         canvas.drawColor(Color.WHITE);
         Paint navy = paint(0xff1d2938, true);
         canvas.drawRect(0, 0, 595, 105, navy);
-        drawText(canvas, business.optString("name", "PRIME AUTO CARE").toUpperCase(), 32, 42, 22, Color.WHITE, true);
-        drawText(canvas, "INVOICE / VEHICLE SERVICE BILL", 32, 65, 9, 0xffe8c98b, true);
-        drawText(canvas, business.optString("phone", "+91 77779 70261") + " · " + business.optString("address", "Surat, Gujarat"), 32, 87, 8, 0xffe1e6ed, false);
+        drawPageFrame(canvas);
+        drawBrandLogo(canvas, 30, 18, 82, 74);
+        drawText(canvas, business.optString("name", "PRIME AUTO CARE").toUpperCase(), 122, 42, 20, Color.WHITE, true);
+        drawText(canvas, "INVOICE / VEHICLE SERVICE BILL", 122, 65, 9, 0xffe8c98b, true);
+        drawWrapped(canvas, business.optString("phone", "+91 77779 70261") + " · " + business.optString("address", "Surat, Gujarat"), 122, 87, 438, 7, 9, 2, 0xffe1e6ed, false);
         drawText(canvas, "INVOICE NO. " + invoice.optString("number", "—"), 32, 133, 12, 0xff202a36, true);
         drawText(canvas, "DATE " + invoice.optString("date", "—"), 390, 133, 10, 0xff536071, true);
         drawText(canvas, "BILL TO", 32, 169, 7, 0xff9a7438, true);
@@ -418,6 +425,8 @@ public class WhatsAppBusinessPlugin extends Plugin {
                 page = document.startPage(new PdfDocument.PageInfo.Builder(595, 842, pageNumber).create());
                 canvas = page.getCanvas();
                 canvas.drawColor(Color.WHITE);
+                drawPageFrame(canvas);
+                drawBrandLogo(canvas, 30, 18, 82, 74);
                 drawText(canvas, "PRIME AUTO CARE · INVOICE " + invoice.optString("number", ""), 32, 42, 12, 0xff202a36, true);
                 y = 70;
             }
@@ -464,6 +473,31 @@ public class WhatsAppBusinessPlugin extends Plugin {
         byte[] bytes = output.toByteArray();
         if (bytes.length < 500 || bytes[0] != '%' || bytes[1] != 'P' || bytes[2] != 'D' || bytes[3] != 'F') throw new IllegalStateException("Android invoice renderer returned an invalid PDF.");
         return bytes;
+    }
+
+    private void drawPageFrame(Canvas canvas) {
+        Paint frame = paint(0xffc6a15b, false);
+        frame.setStyle(Paint.Style.STROKE);
+        frame.setStrokeWidth(1.1f);
+        canvas.drawRect(12, 12, 583, 830, frame);
+    }
+
+    private void drawBrandLogo(Canvas canvas, float left, float top, float maxWidth, float maxHeight) {
+        int resource = getContext().getResources().getIdentifier("prime_auto_care_logo", "drawable", getContext().getPackageName());
+        if (resource == 0) return;
+        Bitmap bitmap = BitmapFactory.decodeResource(getContext().getResources(), resource);
+        if (bitmap == null) return;
+        try {
+            float scale = Math.min(maxWidth / bitmap.getWidth(), maxHeight / bitmap.getHeight());
+            float width = bitmap.getWidth() * scale;
+            float height = bitmap.getHeight() * scale;
+            float x = left + (maxWidth - width) / 2f;
+            float y = top + (maxHeight - height) / 2f;
+            Paint imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            canvas.drawBitmap(bitmap, null, new RectF(x, y, x + width, y + height), imagePaint);
+        } finally {
+            bitmap.recycle();
+        }
     }
 
     private void drawTotalBand(Canvas canvas, float y, String total, String label) {
