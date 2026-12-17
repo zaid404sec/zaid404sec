@@ -284,6 +284,8 @@ jobs:
           deno check car-wash-erp/supabase/functions/prime-auto-care-site/index.ts
           deno check car-wash-erp/supabase/functions/prime-auto-care-website/index.ts
           deno check car-wash-erp/supabase/functions/prime-auto-care-booking/index.ts
+      - name: Smoke-test live public booking configuration and availability (read-only)
+        run: node car-wash-erp/scripts/pac-public-booking-smoke.mjs
 
   source:
     name: WashDesk source, handover and full release package

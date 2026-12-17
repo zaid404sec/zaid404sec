@@ -1,6 +1,6 @@
-/* Prime Auto Care - interactive real-geometry SUV wash scene.
- * Loads a pinned CC0 GLB only when a scene enters view; wash effects remain scroll-led.
- * Reduced-motion, data-saver and WebGL/CDN/model failures keep a readable fallback.
+/* Prime Auto Care - interactive procedural SUV wash scene.
+ * Vehicle geometry is built locally with Three.js; no external model download is required.
+ * Reduced-motion renders a static 3D vehicle; wash effects remain scroll-led.
  */
 const PAC_SCENE_SELECTOR = '#pac-site-3d,#pac-booking-3d,#pac-transformation-3d';
 const stages = Array.from(document.querySelectorAll(PAC_SCENE_SELECTOR));
