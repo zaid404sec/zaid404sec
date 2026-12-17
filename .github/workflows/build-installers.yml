@@ -409,10 +409,10 @@ jobs:
           The release includes a service reminder CRM flow, invoice TXT export, customer outstanding PDF and interactive public website/booking flow.
           This package excludes passwords, API tokens, OAuth secrets, private SSH keys and workspace pairing codes.
           EOF
-          test -f release-package/Prime-Auto-Care-2.22.1-SETUP-AND-STATUS.txt
-          test -f release-package/Prime-Auto-Care-2.22.1-RELEASE-STATUS.md
-          test -f release-package/Prime-Auto-Care-2.22.1-OWNER-TEST-CHECKLIST.md
-          test -f release-package/PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt
+          test -f "release-package/Prime-Auto-Care-${VERSION}-SETUP-AND-STATUS.txt"
+          test -f "release-package/Prime-Auto-Care-${VERSION}-RELEASE-STATUS.md"
+          test -f "release-package/Prime-Auto-Care-${VERSION}-OWNER-TEST-CHECKLIST.md"
+          test -f "release-package/PRIME-AUTO-CARE-${VERSION}-AI-HANDOVER.txt"
           grep -F "VERSION $VERSION" release-package/START-HERE.txt
           grep -F "Android package ID: $APP_ID" release-package/START-HERE.txt
           grep -F "Android/Prime-Auto-Care-$VERSION.apk" release-package/START-HERE.txt
