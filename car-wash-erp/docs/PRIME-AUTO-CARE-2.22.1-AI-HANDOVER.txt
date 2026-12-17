@@ -128,9 +128,9 @@ Full cloud portability remains unimplemented: it needs explicit mappings for aut
 
 MASTER BOOK GAP AUDIT — EXPLICITLY NOT COMPLETE
 A source review against 04_PRODUCT_REQUIREMENTS_AND_MODULES.md and 06_ACCEPTANCE_TEST_MATRIX.md identified important requirements that are not present as complete production workflows in this candidate:
-- PPF/detailing lead intake, inspection, versioned quote/approval, installation schedule/stages, photo evidence, QC and customer handover.
-- Public customer chatbot with approved knowledge only, dynamic slot availability, explicit pending-booking confirmation, PPF quote request and human handoff.
-- Complete Automation Centre for booking reminders, service due, post-service reviews, outstanding follow-up, PPF quote follow-up and consent-based campaigns, including quiet hours, frequency caps, retries and provider-confirmed status.
+- Owner-approved enquiries and quotes for interior cleaning, engine cleaning, car polishing and cutter polish, with notes, consented photos, quote approval and job handover.
+- Public customer FAQ with approved service knowledge, dynamic slot availability, explicit pending-booking confirmation and human handoff for services requiring inspection or quotation.
+- Automation Centre for booking reminders, service-due reminders, post-service reviews, outstanding follow-up and consent-based campaigns, including quiet hours, frequency caps, retries and provider-confirmed status.
 - Tested camera-based India/UAE/global OCR/ANPR with confidence score, staff correction and manual fallback.
 - Tool-using internal AI agent with server-side role checks, confirmation gates and audit logs. Existing deterministic assistant is read-only; Gemini route only generates text and requires GEMINI_API_KEY.
 - Production WhatsApp Business Platform integration, approved templates and delivery webhooks.
