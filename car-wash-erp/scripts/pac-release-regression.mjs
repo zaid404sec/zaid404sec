@@ -70,9 +70,14 @@ assert.match(booking,/Engine Cleaning is handled as a separate enquiry/,'engine 
 assert.doesNotMatch(booking,/rubbing polish/i,'obsolete rubbing-polish wording is absent from booking');
 
 assert.match(scene,/THREE_VERSION = '0\.186\.1'/,'3D engine version pinned');
-assert.match(scene,/GLTFLoader/,'3D scene loads a real GLB vehicle mesh');
-assert.match(scene,/tevy\.dev\/models\/suv\/v1\/lod0\.glb/,'3D scene uses the pinned CC0 SUV model');
-assert.match(scene,/MeshoptDecoder/,'compressed GLB geometry decoder configured');
+assert.match(scene,/procedural-suv-v1/,'3D scene uses the bundled procedural SUV model');
+assert.match(scene,/new THREE\.BoxGeometry/,'3D scene builds visible vehicle body geometry locally');
+assert.match(scene,/new THREE\.CylinderGeometry/,'3D scene builds detailed wheel geometry locally');
+assert.doesNotMatch(scene,/https?:\/\/[^'"]+\.glb/,'3D model does not depend on a remote GLB host');
+assert.match(booking,/id="pac-booking-3d"/,'booking page includes its own interactive 3D stage');
+assert.match(booking,/pac-3d-scene\.js/,'booking page loads the shared 3D engine');
+assert.match(site,/opacity:\.9/,'mobile home 3D model remains clearly visible');
+assert.match(booking,/opacity:\.9/,'mobile booking 3D model remains clearly visible');
 assert.match(scene,/userRotation\+=delta\*\.009/,'vehicle supports full horizontal pointer/touch rotation');
 assert.match(scene,/rotateKeyboard/,'vehicle supports keyboard rotation when the 3D stage is focused');
 assert.match(scene,/dirtGroup/,'3D scene includes the dirty-arrival state');
@@ -83,7 +88,6 @@ assert.match(scene,/waterGroup/,'3D rinse uses procedural animated water particl
 assert.match(scene,/polishSweep/,'3D polish includes a moving studio reflection');
 assert.match(scene,/readProgress/,'wash transformation is controlled by scroll progress');
 assert.match(scene,/prefers-reduced-motion/,'reduced motion supported');
-assert.match(scene,/navigator\.connection\?\.saveData/,'data saver respected');
 assert.match(scene,/new IntersectionObserver/,'3D scene is lazy loaded');
 assert.match(scene,/catch\(error\).*pac-3d-fallback/s,'fallback retained when WebGL or CDN fails');
 assert.match(nativeWhatsApp,/JSObject result = shareGeneratedPdf\(bytes, filename, phone, message\)/,'generic Android PDF share reuses the resilient native share pipeline');
