@@ -93,11 +93,23 @@ assert.match(nativeWhatsApp,/prime_auto_care_logo/,'native PDF loads the approve
 assert.match(androidSetup,/copyFile\(approvedLogo,path\.join\(drawableDir,'prime_auto_care_logo\.jpg'\)\)/,'Android release build packages the approved logo for PDF rendering');
 assert.equal([app,site,booking,scene,api,...currentDocs].some(text=>excludedServiceTerms.some(term=>term.test(text))),false,'current app, website, booking, backend and handover docs contain no excluded PPF scope');
 
-assert.match(api,/'Private Car': \{ 'Regular Wash': 250, 'Foam Wash': 350, 'Wax & Shine': 450, 'Outside Wash': 150 \}/,'private 5-seater price guide');
-assert.match(api,/'Private SUV': \{ 'Regular Wash': 300, 'Foam Wash': 400, 'Wax & Shine': 500, 'Outside Wash': 200 \}/,'private 7-seater price guide');
-assert.match(api,/'Taxi': \{ 'Regular Wash': 250 \}/,'taxi regular price only');
-assert.match(api,/'Commercial Transport \/ Traveller': \{ 'Regular Wash': 250 \}/,'commercial regular price only');
-assert.match(api,/price_guide: priceGuide/,'booking API publishes price guide');
+
+
+
+
+
+assert.match(api,/function buildBookingCatalogue\(serviceRows: any\[\]\)/,'public booking catalogue is built from saved owner service rows');
+assert.match(api,/function priceForBookingVehicle\(row: any, meta: any, vehicleType: string\)/,'public booking prices are resolved from owner-managed service prices');
+assert.match(api,/prices\[key\]/,'booking price resolution reads per-vehicle saved prices');
+assert.match(api,/price_guide: catalogue\.price_guide/,'booking API publishes dynamically configured price guide');
+assert.match(api,/loadBookingCatalogue\(admin, settings\.workspace_id\)/,'public config, availability and booking use the current owner catalogue');
+assert.match(api,/row\.publicBookingDurationMinutes/,'booking duration is owner-configurable per service');
+assert.doesNotMatch(api,/const priceGuide: Record<string, Record<string, number>>/,'booking API does not hard-code the owner price list');
+assert.match(app,/function defaultPublicBookingSettings\(service\)/,'legacy wash services receive safe public-booking defaults');
+assert.match(app,/name="publicBookingEnabled"/,'owner can enable or disable a service on the public booking page');
+assert.match(app,/name="publicBookingName"/,'owner can set the public booking service name');
+assert.match(app,/name="publicBookingDurationMinutes"/,'owner can set the public booking duration');
+assert.match(app,/publicBookingDurationMinutes:Number\(f\.get\('publicBookingDurationMinutes'\)\|\|30\)/,'owner booking service settings are saved to the shared service catalogue');
 assert.match(api,/settings\.opening_time \|\| '08:30'/,'booking slot opening default');
 assert.match(api,/settings\.closing_time \|\| '19:30'/,'booking slot closing default');
 assert.match(api,/digits\.length > 15/,'international mobile number maximum');
