@@ -9,7 +9,6 @@ const smooth = (a, b, v) => { const t = clamp((v-a)/(b-a), 0, 1); return t*t*(3-
 
 if (stages.length) {
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-  const saveData = navigator.connection?.saveData === true;
   const webgl = (() => {
     try {
       const canvas = document.createElement('canvas');
