@@ -9,6 +9,7 @@ const nativeWhatsApp=await readFile(new URL('../android-native/WhatsAppBusinessP
 const androidSetup=await readFile(new URL('./configure-android-whatsapp.mjs',import.meta.url),'utf8');
 const currentDocs=await Promise.all(['../docs/PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt','../docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md','../docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt','../docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
 const api=await readFile(new URL('../supabase/functions/booking-api/index.ts',import.meta.url),'utf8');
+const catalogue=await readFile(new URL('../supabase/functions/booking-api/catalogue.mjs',import.meta.url),'utf8');
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const excludedServiceTerms=[/\bPPF\b/i,/\bpaint\s+protection\s+film\b/i];
 
@@ -98,12 +99,12 @@ assert.equal([app,site,booking,scene,api,...currentDocs].some(text=>excludedServ
 
 
 
-assert.match(api,/function buildBookingCatalogue\(serviceRows: any\[\]\)/,'public booking catalogue is built from saved owner service rows');
-assert.match(api,/function priceForBookingVehicle\(row: any, meta: any, vehicleType: string\)/,'public booking prices are resolved from owner-managed service prices');
-assert.match(api,/prices\[key\]/,'booking price resolution reads per-vehicle saved prices');
+assert.match(catalogue,/function buildBookingCatalogue\(serviceRows\)/,'public booking catalogue is built from saved owner service rows');
+assert.match(catalogue,/function priceForBookingVehicle\(row, meta, vehicleType\)/,'public booking prices are resolved from owner-managed service prices');
+assert.match(catalogue,/prices\[key\]/,'booking price resolution reads per-vehicle saved prices');
 assert.match(api,/price_guide: catalogue\.price_guide/,'booking API publishes dynamically configured price guide');
 assert.match(api,/loadBookingCatalogue\(admin, settings\.workspace_id\)/,'public config, availability and booking use the current owner catalogue');
-assert.match(api,/row\.publicBookingDurationMinutes/,'booking duration is owner-configurable per service');
+assert.match(catalogue,/row\.publicBookingDurationMinutes/,'booking duration is owner-configurable per service');
 assert.doesNotMatch(api,/const priceGuide: Record<string, Record<string, number>>/,'booking API does not hard-code the owner price list');
 assert.match(app,/function defaultPublicBookingSettings\(service\)/,'legacy wash services receive safe public-booking defaults');
 assert.match(app,/name="publicBookingEnabled"/,'owner can enable or disable a service on the public booking page');
