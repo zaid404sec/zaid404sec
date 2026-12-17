@@ -50,11 +50,6 @@ async function googleOAuthConfig(ctx: Context) {
     encryption_key: String(data?.encryption_key || env('GOOGLE_TOKEN_ENCRYPTION_KEY')).trim()
   };
 }
-async function getOpenRouterKey(ctx: Context) {
-  const { data, error } = await ctx.service.rpc('pac_get_openrouter_key', { p_workspace_id: ctx.workspace.id });
-  if (error) throw new Error('The AI provider key could not be read from Supabase Vault.');
-  return String(data || env('OPENROUTER_API_KEY') || '').trim();
-}
 function randomToken(bytes = 32) { return base64Url(crypto.getRandomValues(new Uint8Array(bytes))); }
 async function sha256(value: string) {
   return base64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))));
@@ -139,18 +134,6 @@ async function saveGoogleOAuthConfig(ctx: Context, input: any) {
   if (error || data !== true) throw new Error('Google OAuth credentials could not be saved securely in Supabase Vault: ' + (error?.message || 'save failed'));
   return { saved: true, oauth_credentials_ready: true, redirect_uri: redirectUri, secret_storage: 'Supabase Vault' };
 }
-async function saveOpenRouterKey(ctx: Context, value: unknown) {
-  requireOriginalWorkspaceOwner(ctx);
-  const key = String(value || '').trim();
-  if (!/^sk-or-v1-[A-Za-z0-9_-]{20,}$/.test(key) || key.length > 512) throw new Error('Enter a valid replacement OpenRouter API key beginning with sk-or-v1-.');
-  const { data, error } = await ctx.service.rpc('pac_store_openrouter_key', {
-    p_workspace_id: ctx.workspace.id,
-    p_auth_user_id: ctx.user.id,
-    p_secret: key
-  });
-  if (error || data !== true) throw new Error('The AI key could not be stored securely in Supabase Vault.');
-  return { saved: true, provider: 'openrouter', key_configured: true, secret_storage: 'Supabase Vault' };
-}
 async function saveGooglePubSubConfig(ctx: Context, input: any) {
   requireOriginalWorkspaceOwner(ctx);
   const topic = String(input?.topic_name || '').trim();
@@ -202,8 +185,8 @@ async function saveAutoReplySettings(ctx: Context, settings: any) {
     if (readiness.notifications_enabled !== true) {
       throw new Error('Enable Google Pub/Sub review notifications and confirm the notification setting before enabling automatic replies.');
     }
-    if (!(await getOpenRouterKey(ctx))) {
-      throw new Error('Save a replacement OpenRouter AI key in Google Review Center → Setup wizard before enabling automatic replies.');
+    if (!env('GEMINI_API_KEY')) {
+      throw new Error('Gemini AI is not configured. Add GEMINI_API_KEY to Supabase Edge Function Secrets before enabling automatic replies.');
     }
     const { data: workerSecret } = await ctx.service.rpc('pac_get_google_review_worker_secret', { p_workspace_id: ctx.workspace.id });
     if (!workerSecret) throw new Error('Save the internal Pub/Sub worker token in Google Review Center → Setup wizard.');
@@ -492,44 +475,15 @@ function growthPrompt(task: string, context: any) {
   }
   throw new Error('The requested AI task is not supported.');
 }
-async function runFreeAi(ctx: Context, body: any) {
+async function runGeminiAi(ctx: Context, body: any) {
   requireGoogleReviewAdmin(ctx);
-  const provider = String(body.provider || 'openrouter');
-  if (provider !== 'openrouter') throw new Error('This build supports the OpenRouter free-model route only.');
-  const apiKey = await getOpenRouterKey(ctx);
-  if (!apiKey || apiKey.length < 20 || apiKey.length > 512) {
-    throw new Error('The server-side AI key is not configured. The original Workspace Owner must save a replacement key in Google Review Center → Setup wizard.');
+  if (!env('GEMINI_API_KEY')) {
+    throw new Error('Gemini AI is not configured. Add GEMINI_API_KEY to Supabase Edge Function Secrets; never put it in the APK or website.');
   }
-  const model = String(body.model || 'openrouter/free').trim();
-  if (model !== 'openrouter/free' && !model.endsWith(':free')) throw new Error('Paid model IDs are blocked. Use openrouter/free or a model whose ID ends in :free.');
   const task = String(body.task || '');
   const prompt = growthPrompt(task, body.context || {});
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': 'Bearer ' + apiKey,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': 'https://jkjudmkqaebrgllemris.supabase.co/functions/v1/prime-auto-care-website',
-      'X-Title': 'Prime Auto Care WashDesk'
-    },
-    body: JSON.stringify({
-      model,
-      messages: [{ role: 'system', content: prompt.system }, { role: 'user', content: prompt.user }],
-      temperature: 0.45,
-      max_tokens: task === 'daily-posts' ? 1800 : task === 'keywords' ? 1400 : 600
-    }),
-    signal: AbortSignal.timeout(35000)
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    if (response.status === 401 || response.status === 403) throw new Error('OpenRouter rejected this API key. Check the key and try again.');
-    if (response.status === 429) throw new Error('The free AI request limit has been reached. Try again after the provider quota resets.');
-    throw new Error('OpenRouter AI request failed (' + response.status + '). Try again later.');
-  }
-  const content = result?.choices?.[0]?.message?.content;
-  const text = Array.isArray(content) ? content.map((part: any) => part?.text || '').join('\n').trim() : String(content || '').trim();
-  if (!text) throw new Error('The free AI model returned an empty response. Try again.');
-  return { text, provider: 'openrouter', model: result?.model || model, usage: result?.usage || null };
+  const result = await gemini(prompt.system + '\n\n' + prompt.user, task !== 'connection-test');
+  return { text: result.text, provider: 'google', model: result.model, usage: null };
 }
 async function ensureDailyGrowthPosts(ctx: Context, body: any) {
   requireGoogleReviewAdmin(ctx);
@@ -588,9 +542,9 @@ async function ensureDailyGrowthPosts(ctx: Context, body: any) {
       }).eq('id', runId);
       return { date: dateKey, generated: false, already_generated: true, generated_count: 0, posts: existingPosts };
     }
-    const ai = await runFreeAi(ctx, {
-      provider: body.provider || 'openrouter',
-      model: body.model || 'openrouter/free',
+    const ai = await runGeminiAi(ctx, {
+      provider: 'google',
+      model: env('GEMINI_MODEL') || 'gemini-3.8-flash',
       task: 'daily-posts',
       context: { ...(body.context || {}), date: dateKey, posts_needed: remaining }
     });
@@ -616,7 +570,7 @@ async function ensureDailyGrowthPosts(ctx: Context, body: any) {
         image_prompt: growthClean(idea?.imagePrompt, 800) || null,
         photo_checklist: Array.isArray(idea?.photoChecklist) ? idea.photoChecklist.filter((x:any)=>typeof x==='string').map((x:string)=>growthClean(x,180)).filter(Boolean).slice(0,6) : [],
         suggested_publish_at: suggested, status: 'draft',
-        model_provider: 'openrouter', model_name: growthClean(ai.model,120) || 'openrouter/free',
+        model_provider: 'google', model_name: growthClean(ai.model,120) || (env('GEMINI_MODEL') || 'gemini-3.8-flash'),
         updated_at: new Date().toISOString()
       };
       const { data: item, error: saveError } = await ctx.service.from('pac_google_growth_posts').insert(row)
@@ -676,7 +630,7 @@ async function saveGrowthPost(ctx: Context, input: any) {
     image_url: imageUrl,
     suggested_publish_at: input?.suggested_publish_at ? new Date(input.suggested_publish_at).toISOString() : null,
     status: input?.status === 'ready' ? 'ready' : 'draft',
-    model_provider: 'openrouter', model_name: growthClean(input?.model_name, 120) || 'openrouter/free',
+    model_provider: 'google', model_name: growthClean(input?.model_name, 120) || (env('GEMINI_MODEL') || 'gemini-3.8-flash'),
     updated_at: new Date().toISOString()
   };
   const id = String(input?.id || '');
@@ -864,7 +818,7 @@ async function status(ctx: Context) {
   const pubsubPushAccountReady = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.iam\.gserviceaccount\.com$/i.test(String(settings.pubsub_push_service_account || ''));
   const { data: workerSecret } = await ctx.service.rpc('pac_get_google_review_worker_secret', { p_workspace_id: ctx.workspace.id });
   const workerSecretReady = !!workerSecret;
-  const openRouterKeyReady = !!(await getOpenRouterKey(ctx).catch(() => ''));
+  const geminiKeyReady = !!env('GEMINI_API_KEY');
   const oauthCredentialsReady = oauthClientIdReady && oauthClientSecretReady && oauthRedirectReady && encryptionKeyReady;
   const pubsubCredentialsReady = pubsubTopicReady && pubsubAudienceReady && pubsubPushAccountReady && workerSecretReady;
   return {
@@ -886,7 +840,7 @@ async function status(ctx: Context) {
       worker_secret_configured: workerSecretReady,
       pubsub_credentials_ready: pubsubCredentialsReady,
       notifications_enabled: settings.notifications_enabled === true,
-      openrouter_api_key_configured: openRouterKeyReady,
+      gemini_api_key_configured: geminiKeyReady,
       auto_reply_enabled: settings.auto_reply_enabled === true
     },
     permissions: {
@@ -917,7 +871,7 @@ async function status(ctx: Context) {
 async function handle(ctx: Context, body: any) {
   const action = String(body.action || '');
   if (action === 'status') return status(ctx);
-  if (action === 'ai-generate') return runFreeAi(ctx, body);
+  if (action === 'ai-generate') return runGeminiAi(ctx, body);
   if (action === 'ensure-daily-growth-posts') return ensureDailyGrowthPosts(ctx, body);
   if (action === 'list-growth-posts') return listGrowthPosts(ctx);
   if (action === 'list-growth-keywords') return listGrowthKeywords(ctx);
@@ -937,7 +891,7 @@ async function handle(ctx: Context, body: any) {
   if (action === 'save-settings') return ownerSettings(ctx, body.settings || {});
   if (action === 'save-google-project-number') return saveGoogleProjectNumber(ctx, body.project_number);
   if (action === 'save-google-oauth-config') return saveGoogleOAuthConfig(ctx, body.credentials || {});
-  if (action === 'save-openrouter-key') return saveOpenRouterKey(ctx, body.secret);
+  
   if (action === 'save-google-pubsub-settings') return saveGooglePubSubConfig(ctx, body.settings || {});
   if (action === 'save-auto-reply-settings') return saveAutoReplySettings(ctx, body.settings || {});
   if (action === 'connect') return startOAuth(ctx);

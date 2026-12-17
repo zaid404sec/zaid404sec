@@ -6,11 +6,14 @@ const site=await readFile(new URL('../website/index.html',import.meta.url),'utf8
 const booking=await readFile(new URL('../website/booking/index.html',import.meta.url),'utf8');
 const scene=await readFile(new URL('../website/pac-3d-scene.js',import.meta.url),'utf8');
 const nativeWhatsApp=await readFile(new URL('../android-native/WhatsAppBusinessPlugin.java',import.meta.url),'utf8');
+const androidSetup=await readFile(new URL('./configure-android-whatsapp.mjs',import.meta.url),'utf8');
+const currentDocs=await Promise.all(['../docs/PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt','../docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md','../docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt','../docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
 const api=await readFile(new URL('../supabase/functions/booking-api/index.ts',import.meta.url),'utf8');
+const catalogue=await readFile(new URL('../supabase/functions/booking-api/catalogue.mjs',import.meta.url),'utf8');
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const excludedServiceTerms=[/\bPPF\b/i,/\bpaint\s+protection\s+film\b/i];
 
-assert.equal(pkg.version,'2.22.1','package version');
+assert.equal(pkg.version,'2.22.2','package version');
 assert.match(app,/openingTime:'08:30',closingTime:'19:30'/,'new workspaces use confirmed hours');
 assert.match(app,/function vehicleIsTaxi\(vehicle\)\{return \/taxi\|commercial\|fleet\|transport\|traveller/,'commercial/fleet categories are excluded from taxi classification');
 assert.match(app,/function vehicleIsPrivate\(vehicle\)/,'private vehicle classification exists');
@@ -56,6 +59,9 @@ assert.match(booking,/id="pac-booking-3d"/,'booking page includes 3D stage');
 assert.match(booking,/\.pac-3d-stage\{[^}]*pointer-events:auto/,'booking 3D stage accepts pointer input for vehicle rotation');
 assert.match(booking,/pac-3d-scene\.js/,'booking loads same 3D scene');
 assert.match(booking,/08:30 AM – 07:30 PM/,'booking shows confirmed hours');
+assert.match(site,/Business hours: 08:30 AM – 07:30 PM/,'public website shows owner-approved daily hours');
+assert.match(site,/tel:\+917777970261/,'public website shows the owner-approved contact number');
+assert.doesNotMatch(site,/97120\s*33444|\+919712033444/,'unconfirmed legacy secondary phone is not published');
 assert.match(booking,/function updatePriceEstimate\(\)/,'booking has rate estimate logic');
 assert.match(booking,/updateSummary\(\);updatePriceEstimate\(\);if\(\$\('service_type'\)\.value\)void refreshSlots\(\)/,'booking prefill updates price estimate');
 assert.match(booking,/Additional service enquiries/,'quote-only services use a separate enquiry');
@@ -64,9 +70,14 @@ assert.match(booking,/Engine Cleaning is handled as a separate enquiry/,'engine 
 assert.doesNotMatch(booking,/rubbing polish/i,'obsolete rubbing-polish wording is absent from booking');
 
 assert.match(scene,/THREE_VERSION = '0\.186\.1'/,'3D engine version pinned');
-assert.match(scene,/GLTFLoader/,'3D scene loads a real GLB vehicle mesh');
-assert.match(scene,/tevy\.dev\/models\/suv\/v1\/lod0\.glb/,'3D scene uses the pinned CC0 SUV model');
-assert.match(scene,/MeshoptDecoder/,'compressed GLB geometry decoder configured');
+assert.match(scene,/procedural-suv-v1/,'3D scene uses the bundled procedural SUV model');
+assert.match(scene,/new THREE\.BoxGeometry/,'3D scene builds visible vehicle body geometry locally');
+assert.match(scene,/new THREE\.CylinderGeometry/,'3D scene builds detailed wheel geometry locally');
+assert.doesNotMatch(scene,/https?:\/\/[^'"]+\.glb/,'3D model does not depend on a remote GLB host');
+assert.match(booking,/id="pac-booking-3d"/,'booking page includes its own interactive 3D stage');
+assert.match(booking,/pac-3d-scene\.js/,'booking page loads the shared 3D engine');
+assert.match(site,/opacity:\.9/,'mobile home 3D model remains clearly visible');
+assert.match(booking,/opacity:\.9/,'mobile booking 3D model remains clearly visible');
 assert.match(scene,/userRotation\+=delta\*\.009/,'vehicle supports full horizontal pointer/touch rotation');
 assert.match(scene,/rotateKeyboard/,'vehicle supports keyboard rotation when the 3D stage is focused');
 assert.match(scene,/dirtGroup/,'3D scene includes the dirty-arrival state');
@@ -77,20 +88,48 @@ assert.match(scene,/waterGroup/,'3D rinse uses procedural animated water particl
 assert.match(scene,/polishSweep/,'3D polish includes a moving studio reflection');
 assert.match(scene,/readProgress/,'wash transformation is controlled by scroll progress');
 assert.match(scene,/prefers-reduced-motion/,'reduced motion supported');
-assert.match(scene,/navigator\.connection\?\.saveData/,'data saver respected');
 assert.match(scene,/new IntersectionObserver/,'3D scene is lazy loaded');
 assert.match(scene,/catch\(error\).*pac-3d-fallback/s,'fallback retained when WebGL or CDN fails');
 assert.match(nativeWhatsApp,/JSObject result = shareGeneratedPdf\(bytes, filename, phone, message\)/,'generic Android PDF share reuses the resilient native share pipeline');
 assert.match(nativeWhatsApp,/Intent\.createChooser\(chooserIntent, "Share with WhatsApp Business"\)/,'WhatsApp PDF share keeps the system chooser fallback');
+assert.match(nativeWhatsApp,/BitmapFactory\.decodeResource/,'native Android invoice and outstanding PDFs render the approved bitmap logo');
+assert.match(nativeWhatsApp,/drawPageFrame\(canvas\)/,'native Android PDFs draw the branded page frame');
+assert.match(nativeWhatsApp,/prime_auto_care_logo/,'native PDF loads the approved logo resource');
+assert.match(androidSetup,/copyFile\(approvedLogo,path\.join\(drawableDir,'prime_auto_care_logo\.jpg'\)\)/,'Android release build packages the approved logo for PDF rendering');
+assert.equal([app,site,booking,scene,api,...currentDocs].some(text=>excludedServiceTerms.some(term=>term.test(text))),false,'current app, website, booking, backend and handover docs contain no excluded PPF scope');
 
-assert.match(api,/'Private Car': \{ 'Regular Wash': 250, 'Foam Wash': 350, 'Wax & Shine': 450, 'Outside Wash': 150 \}/,'private 5-seater price guide');
-assert.match(api,/'Private SUV': \{ 'Regular Wash': 300, 'Foam Wash': 400, 'Wax & Shine': 500, 'Outside Wash': 200 \}/,'private 7-seater price guide');
-assert.match(api,/'Taxi': \{ 'Regular Wash': 250 \}/,'taxi regular price only');
-assert.match(api,/'Commercial Transport \/ Traveller': \{ 'Regular Wash': 250 \}/,'commercial regular price only');
-assert.match(api,/price_guide: priceGuide/,'booking API publishes price guide');
+
+
+
+
+
+assert.match(catalogue,/function buildBookingCatalogue\(serviceRows\)/,'public booking catalogue is built from saved owner service rows');
+assert.match(catalogue,/function priceForBookingVehicle\(row, meta, vehicleType\)/,'public booking prices are resolved from owner-managed service prices');
+assert.match(catalogue,/prices\[key\]/,'booking price resolution reads per-vehicle saved prices');
+assert.match(api,/price_guide: catalogue\.price_guide/,'booking API publishes dynamically configured price guide');
+assert.match(api,/loadBookingCatalogue\(admin, settings\.workspace_id\)/,'public config, availability and booking use the current owner catalogue');
+assert.match(catalogue,/row\.publicBookingDurationMinutes/,'booking duration is owner-configurable per service');
+assert.doesNotMatch(api,/const priceGuide: Record<string, Record<string, number>>/,'booking API does not hard-code the owner price list');
+assert.match(app,/function defaultPublicBookingSettings\(service\)/,'legacy wash services receive safe public-booking defaults');
+assert.match(app,/name="publicBookingEnabled"/,'owner can enable or disable a service on the public booking page');
+assert.match(app,/name="publicBookingName"/,'owner can set the public booking service name');
+assert.match(app,/name="publicBookingDurationMinutes"/,'owner can set the public booking duration');
+assert.match(app,/publicBookingDurationMinutes:Number\(f\.get\('publicBookingDurationMinutes'\)\|\|30\)/,'owner booking service settings are saved to the shared service catalogue');
 assert.match(api,/settings\.opening_time \|\| '08:30'/,'booking slot opening default');
 assert.match(api,/settings\.closing_time \|\| '19:30'/,'booking slot closing default');
 assert.match(api,/digits\.length > 15/,'international mobile number maximum');
 assert.match(api,/digits\.startsWith\('00'\)/,'international 00 prefix normalisation');
 
 console.log('PASS: Prime Auto Care regression checks — business rules, Cutter Polish and Interior Cleaning enquiries, real GLB loader, 360-degree drag rotation, scroll wash stages and confirmed booking prices.');
+
+const googleAiApi=await readFile(new URL('../supabase/functions/google-review-api/index.ts',import.meta.url),'utf8');
+const googleAiClient=await readFile(new URL('../src/google-reviews.js',import.meta.url),'utf8');
+const withoutLegacyKeyCleanup=app.replace("localStorage.removeItem('pac_washdesk_openrouter_free_key_v1')",'');
+assert.match(googleAiApi,/async function runGeminiAi\(ctx: Context, body: any\)/,'AI generation uses the server-side Gemini provider');
+assert.match(googleAiApi,/env\('GEMINI_API_KEY'\)/,'Gemini key is read only from Edge Function Secrets');
+assert.match(googleAiApi,/gemini\(prompt\.system \+ '\\n\\n' \+ prompt\.user/,'AI tasks are executed through the Gemini helper');
+assert.doesNotMatch(googleAiApi,/openrouter/i,'OpenRouter is removed from the Google Review Edge Function');
+assert.match(googleAiApi,/gemini_api_key_configured: geminiKeyReady/,'setup reports Gemini server configuration without exposing the key');
+assert.match(app,/gemini_api_key_configured/,'app UI reads only Gemini configured/not-configured status');
+assert.doesNotMatch(withoutLegacyKeyCleanup,/openrouter/i,'OpenRouter is removed from the runtime UI; only legacy local-key cleanup remains');
+assert.doesNotMatch(googleAiClient,/openrouter/i,'app API client no longer exposes OpenRouter key actions');

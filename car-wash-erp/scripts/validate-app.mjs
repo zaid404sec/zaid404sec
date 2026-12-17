@@ -10,11 +10,13 @@ const publicWebsiteHtml = (await readFile(new URL('../website/index.html', impor
 const nativeLinksSource = await readFile(new URL('../src/native-links.js', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.22.1') throw new Error('The package version must be 2.22.1.');
-if (capacitorConfig.appId !== 'com.washdesk.carwash.v53') {
-  throw new Error('The 2.22.1 APK must use new side-by-side application ID v53 so v48 and older remain installed.');
+if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(String(packageJson.version || ''))) {
+  throw new Error('The package version must be a valid semantic version.');
 }
-console.log('PASS: Android 2.22.1 uses v53 side-by-side; v48 and older remain installed until data continuity is verified.');
+if (capacitorConfig.appId !== 'com.washdesk.carwash.v53') {
+  throw new Error('The current Android candidate must use the side-by-side v53 application ID until signing and data continuity are verified.');
+}
+console.log(`PASS: Android ${packageJson.version} uses v53 side-by-side; the existing installation must remain until signing and data continuity are verified.`);
 if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
 if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('Individual staff statements must calculate salary using the rate effective in each month.');
 if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||!nativeLinksSource.includes('FileSharer.share(')||!nativeLinksSource.includes("fallback:'android-share-sheet'")||!nativeLinksSource.includes("if(String(result.destination||'')!==digits)")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp actions must use direct customer routing and a caption-preserving Android share-sheet fallback.');
@@ -247,6 +249,7 @@ if (!existsSync(new URL('../src/bookings.js', import.meta.url)) ||
 }
 console.log('PASS: public booking portal, staff bookings module, additive migration and API files exist');
 const bookingApiSource = await readFile(new URL('../supabase/functions/booking-api/index.ts', import.meta.url), 'utf8');
+const bookingCatalogueSource = await readFile(new URL('../supabase/functions/booking-api/catalogue.mjs', import.meta.url), 'utf8');
 
 const pushClientSource = await readFile(new URL('../src/local-notifications.js', import.meta.url), 'utf8');
 const pushBookingsSource = await readFile(new URL('../src/bookings.js', import.meta.url), 'utf8');
@@ -278,11 +281,11 @@ if (!html.includes('navigator.onLine!==false') ||
 }
 console.log('PASS: booking animation, guarded opt-in Android FCM, server-only token storage and offline smart draft');
 
-if (!bookingApiSource.includes("'Private Car'") ||
-    !bookingApiSource.includes("'Private SUV'") ||
+if (!bookingCatalogueSource.includes("'Private Car'") ||
+    !bookingCatalogueSource.includes("'Private SUV'") ||
     !bookingApiSource.includes("'Private Car / SUV'") ||
-    !bookingApiSource.includes("'Taxi'") ||
-    !bookingApiSource.includes("'Commercial Transport / Traveller'") ||
+    !bookingCatalogueSource.includes("'Taxi'") ||
+    !bookingCatalogueSource.includes("'Commercial Transport / Traveller'") ||
     bookingApiSource.includes("'Taxi / Commercial'") ||
     !bookingApiSource.includes("'rejected'") ||
     !bookingApiSource.includes("pac_update_booking_status_and_notify") ||
@@ -578,34 +581,37 @@ if (!html.includes('google-auto-reply-enabled') || !html.includes('google-review
 }
 const googleReviewWorkerSource = await readFile(new URL('../supabase/functions/google-review-worker/index.ts', import.meta.url), 'utf8');
 const googleReviewApiSource = await readFile(new URL('../supabase/functions/google-review-api/index.ts', import.meta.url), 'utf8');
-if (!googleReviewApiSource.includes("env('OPENROUTER_API_KEY')") ||
+if (!googleReviewApiSource.includes("env('GEMINI_API_KEY')") ||
     googleReviewApiSource.includes('body.api_key') ||
     !googleReviewApiSource.includes('save-google-project-number') ||
     !googleReviewApiSource.includes('oauth_callback_url') ||
-    !googleReviewApiSource.includes('openrouter_api_key_configured') ||
+    !googleReviewApiSource.includes('gemini_api_key_configured') ||
+    googleReviewApiSource.includes('openrouter') ||
     !googleReviewApiSource.includes('save-google-oauth-config') ||
     !googleReviewApiSource.includes('pac_store_google_oauth_app_config') ||
     !googleReviewApiSource.includes('pac_get_google_oauth_app_config') ||
-    !googleReviewApiSource.includes('save-openrouter-key') ||
-    !googleReviewApiSource.includes('pac_store_openrouter_key') ||
+    googleReviewApiSource.includes('save-openrouter-key') ||
+    googleReviewApiSource.includes('pac_store_openrouter_key') ||
     !googleReviewApiSource.includes('save-google-pubsub-settings') ||
     !googleReviewApiSource.includes('pac_store_google_review_worker_secret') ||
     !googleReviewApiSource.includes('google_pubsub_audience')) {
-  throw new Error('Google setup must save OAuth, AI and Pub/Sub credentials through the paired owner session into Supabase Vault.');
+  throw new Error('Google setup must use server-only Gemini configuration and save OAuth/Pub/Sub credentials through the paired owner session into Supabase Vault.');
 }
 const googleVaultSetupClient = await readFile(new URL('../src/google-reviews.js', import.meta.url), 'utf8');
 if (!html.includes('google-oauth-client-id') ||
     !html.includes('google-oauth-client-secret') ||
-    !html.includes('google-openrouter-api-key') ||
+    !html.includes('GEMINI_API_KEY') ||
+    !html.includes('Gemini AI key') ||
     !html.includes('google-pubsub-topic') ||
     !html.includes('google-pubsub-service-account') ||
     !html.includes('google-review-save-oauth-config') ||
-    !html.includes('google-review-save-openrouter-key') ||
     !html.includes('google-review-save-pubsub-settings') ||
+    html.includes('google-openrouter-api-key') ||
+    html.includes('google-review-save-openrouter-key') ||
     !googleVaultSetupClient.includes('saveGoogleOAuthConfig') ||
-    !googleVaultSetupClient.includes('saveOpenRouterKey') ||
+    googleVaultSetupClient.includes('saveOpenRouterKey') ||
     !googleVaultSetupClient.includes('savePubSubSettings')) {
-  throw new Error('Google Review Center must expose the paired-session Vault setup fields and save actions.');
+  throw new Error('Google Review Center must expose OAuth/PubSub owner setup and server-only Gemini configuration without a client-side API-key field.');
 }
 const googleVaultSetupCallback = await readFile(new URL('../supabase/functions/google-review-oauth-callback/index.ts', import.meta.url), 'utf8');
 const googleVaultSetupWebhook = await readFile(new URL('../supabase/functions/google-review-pubsub-webhook/index.ts', import.meta.url), 'utf8');
@@ -963,7 +969,7 @@ console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
 if(!(await readFile(new URL('../scripts/configure-push-build.mjs',import.meta.url),'utf8')).includes("const expectedPackage = 'com.washdesk.carwash.v53';"))throw new Error('Firebase build gate must target the exact v53 Android application ID.');
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
-if (appId !== 'com.washdesk.carwash.v53') throw new Error('Android 2.22.1 application ID v53 was not set.');
+if (appId !== 'com.washdesk.carwash.v53') throw new Error('Android candidate application ID v53 was not set.');
 console.log('PASS: app manifest uses the v53 Android package ID.');
 
 // Test the actual daily counter and invoice total functions extracted from the app.
@@ -1883,11 +1889,17 @@ for (const token of ['pac_google_growth_posts','pac_google_growth_keywords','ena
 for (const token of ['pac_google_growth_daily_runs','unique (workspace_id, run_date)','revoke all on public.pac_google_growth_daily_runs from public, anon, authenticated','grant all on public.pac_google_growth_daily_runs to service_role']) {
   if (!dailyGrowthMigration.includes(token)) throw new Error('Daily AI Growth migration is missing its workspace idempotency or service-only security safeguard: '+token);
 }
-for (const token of ['Server-connected free AI','AI GROWTH STUDIO','Generate 2 additional drafts','AI relevance estimates','data-growth-photo','openrouter.ai/keys','googleGrowthMarkup','Daily post autopilot','Create gold-glass poster','ensureDailyGrowthPosts','[vehicle number removed]']) {
+for (const token of ['Server-connected free AI','AI GROWTH STUDIO','Generate 2 additional drafts','AI relevance estimates','data-growth-photo','aistudio.google.com/apikey','Gemini AI assistant','GEMINI_API_KEY','googleGrowthMarkup','Daily post autopilot','Create gold-glass poster','ensureDailyGrowthPosts','[vehicle number removed]']) {
   if (!html.includes(token)) throw new Error('Google AI Growth Studio UI is missing: '+token);
 }
-for (const token of ['ai-generate','ensure-daily-growth-posts','Asia/Kolkata','list-growth-posts','save-growth-post','save-growth-keywords','upload-growth-photo','publish-growth-post','openrouter/free','Paid model IDs are blocked','Photo must be between 10 KB and 5 MB','250 × 250 pixels','pac_google_growth_posts','pac_google_growth_daily_runs']) {
+if (html.includes('openrouter.ai/keys') || html.includes('google-openrouter-api-key')) {
+  throw new Error('Google AI Growth Studio must not expose the retired OpenRouter key setup.');
+}
+for (const token of ['ai-generate','ensure-daily-growth-posts','Asia/Kolkata','list-growth-posts','save-growth-post','save-growth-keywords','upload-growth-photo','publish-growth-post',"env('GEMINI_API_KEY')",'GEMINI_MODEL','gemini-3.8-flash','Photo must be between 10 KB and 5 MB','250 × 250 pixels','pac_google_growth_posts','pac_google_growth_daily_runs']) {
   if (!growthApi.includes(token)) throw new Error('Google AI Growth backend is missing: '+token);
+}
+if (growthApi.includes('openrouter') || growthApi.includes('OPENROUTER_API_KEY')) {
+  throw new Error('Google AI Growth backend must use the Gemini server-side provider, not OpenRouter.');
 }
 if (!growthClient.includes('ensureDailyGrowthPosts') ||
     growthClient.includes('GOOGLE_OAUTH_CLIENT_SECRET') ||

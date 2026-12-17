@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
+import { vehicleTypes, buildBookingCatalogue } from './catalogue.mjs';
 
 const allowedOrigins = new Set([
   'https://zaid404sec.github.io',
@@ -12,29 +13,18 @@ const allowedOrigins = new Set([
   'http://localhost:5173'
 ]);
 
-const services = [
-  { name: 'Regular Wash', duration_minutes: 30 },
-  { name: 'Foam Wash', duration_minutes: 30 },
-  { name: 'Wax & Shine', duration_minutes: 60 },
-  { name: 'Outside Wash', duration_minutes: 30 }
-];
-const vehicleTypes = [
-  'Private Car',
-  'Private SUV',
-  'Taxi',
-  'Commercial Transport / Traveller',
-  'Auto Rickshaw',
-  'Other'
-];
-const priceGuide: Record<string, Record<string, number>> = {
-  'Private Car': { 'Regular Wash': 250, 'Foam Wash': 350, 'Wax & Shine': 450, 'Outside Wash': 150 },
-  'Private SUV': { 'Regular Wash': 300, 'Foam Wash': 400, 'Wax & Shine': 500, 'Outside Wash': 200 },
-  'Taxi': { 'Regular Wash': 250 },
-  'Commercial Transport / Traveller': { 'Regular Wash': 250 }
-};
-// Accept the legacy combined category for historical records/imports, but do not offer it for new bookings.
+// Accept the legacy combined category for historical records/imports, but do not offer it to new customers.
 const acceptedVehicleTypes = [...vehicleTypes, 'Private Car / SUV'];
-
+async function loadBookingCatalogue(admin: any, workspaceId: string) {
+  const { data: workspace, error: workspaceError } = await admin.from('washdesk_workspaces')
+    .select('business_name,owner_auth_user_id').eq('id', workspaceId).single();
+  if (workspaceError || !workspace?.owner_auth_user_id) throw new Error('The Prime Auto Care Owner workspace could not be loaded.');
+  const { data: sync, error: syncError } = await admin.from('washdesk_sync')
+    .select('payload').eq('user_id', workspace.owner_auth_user_id).maybeSingle();
+  if (syncError) throw new Error('The current Owner service catalogue could not be loaded.');
+  const catalogue = buildBookingCatalogue(sync?.payload?.services || []);
+  return { business_name: workspace.business_name || 'PRIME AUTO CARE', ...catalogue };
+}
 function env(name: string) { return Deno.env.get(name)?.trim() || ''; }
 function headersFor(req: Request) {
   const origin = req.headers.get('Origin') || '';
@@ -87,10 +77,11 @@ function minutes(value: string) {
 function timeString(value: number) {
   return String(Math.floor(value / 60)).padStart(2, '0') + ':' + String(value % 60).padStart(2, '0');
 }
-function durationFor(service: string) {
-  const found = services.find(item => item.name === service);
-  if (!found) throw new Error('Choose one of the available services.');
-  return found.duration_minutes;
+function durationFor(service: string, catalogueServices: any[], allowStaffFallback = false) {
+  const found = (catalogueServices || []).find((item: any) => item.name === service);
+  if (found) return Number(found.duration_minutes);
+  if (allowStaffFallback) return 30;
+  throw new Error('This service is not currently available for online booking. Please choose another service or contact Prime Auto Care.');
 }
 function normalizePhone(value: unknown) {
   let digits = String(value || '').trim().replace(/\D/g, '');
@@ -223,7 +214,7 @@ async function publicSettings(admin: any, slug: string) {
   if (!data || !data.public_enabled) throw new Error('Online booking is temporarily unavailable. Please call Prime Auto Care.');
   return data;
 }
-async function createBooking(admin: any, settings: any, input: any, source: 'public' | 'staff', userId: string | null) {
+async function createBooking(admin: any, settings: any, input: any, source: 'public' | 'staff', userId: string | null, catalogueServices: any[] = []) {
   if (source === 'public' && String(input.website || '').trim()) throw new Error('Booking request could not be accepted.');
   const name = String(input.customer_name || '').trim().replace(/\s+/g, ' ');
   if (name.length < 2 || name.length > 80) throw new Error('Enter the customer name.');
@@ -232,7 +223,7 @@ async function createBooking(admin: any, settings: any, input: any, source: 'pub
   const vehicleType = String(input.vehicle_type || '').trim();
   if (!acceptedVehicleTypes.includes(vehicleType)) throw new Error('Choose a valid vehicle category.');
   const service = String(input.service_type || '').trim();
-  const duration = durationFor(service);
+  const duration = durationFor(service, catalogueServices, source === 'staff');
   const bookingDate = parseDate(input.booking_date);
   const startTime = String(input.start_time || '');
   if (!/^\d{2}:\d{2}$/.test(startTime)) throw new Error('Choose an available time slot.');
@@ -466,9 +457,9 @@ async function trySendBookingPush(admin: any, workspaceId: string, event: any) {
   }
 }
 
-async function slotsFor(admin: any, settings: any, dateValue: unknown, serviceValue: unknown) {
+async function slotsFor(admin: any, settings: any, dateValue: unknown, serviceValue: unknown, catalogueServices: any[]) {
   const date = parseDate(dateValue);
-  const duration = durationFor(String(serviceValue || ''));
+  const duration = durationFor(String(serviceValue || ''), catalogueServices);
   const localToday = new Intl.DateTimeFormat('en-CA', {
     timeZone: settings.timezone || 'Asia/Kolkata',
     year: 'numeric', month: '2-digit', day: '2-digit'
@@ -509,11 +500,9 @@ async function handle(req: Request, body: any) {
   const admin = adminClient();
   if (action === 'public-config') {
     const settings = await publicSettings(admin, String(body.slug || 'prime-auto-care'));
-    const { data: workspace, error } = await admin.from('washdesk_workspaces')
-      .select('business_name').eq('id', settings.workspace_id).single();
-    if (error) throw error;
+    const catalogue = await loadBookingCatalogue(admin, settings.workspace_id);
     return {
-      business_name: workspace.business_name || 'Prime Auto Care',
+      business_name: catalogue.business_name,
       settings: {
         timezone: settings.timezone,
         opening_time: String(settings.opening_time).slice(0, 5),
@@ -522,18 +511,20 @@ async function handle(req: Request, body: any) {
         horizon_days: settings.horizon_days,
         contact_phone: settings.contact_phone
       },
-      services,
+      services: catalogue.services,
       vehicle_types: vehicleTypes,
-      price_guide: priceGuide
+      price_guide: catalogue.price_guide
     };
   }
   if (action === 'availability') {
     const settings = await publicSettings(admin, String(body.slug || 'prime-auto-care'));
-    return await slotsFor(admin, settings, body.date, body.service_type);
+    const catalogue = await loadBookingCatalogue(admin, settings.workspace_id);
+    return await slotsFor(admin, settings, body.date, body.service_type, catalogue.services);
   }
   if (action === 'create-public') {
     const settings = await publicSettings(admin, String(body.slug || 'prime-auto-care'));
-    const booking = await createBooking(admin, settings, body.booking || {}, 'public', null);
+    const catalogue = await loadBookingCatalogue(admin, settings.workspace_id);
+    const booking = await createBooking(admin, settings, body.booking || {}, 'public', null, catalogue.services);
     return { ok: true, booking, message: 'Your request is received. Prime Auto Care will confirm the appointment shortly.' };
   }
 
@@ -798,7 +789,8 @@ async function handle(req: Request, body: any) {
     if (!ctx.isOwner) throw new Error('Staff devices can only review existing bookings. Only the Owner can create staff bookings.');
     const settingsResult = await ctx.admin.from('pac_booking_settings').select('*').eq('workspace_id', ctx.workspace.id).single();
     if (settingsResult.error) throw settingsResult.error;
-    const booking = await createBooking(ctx.admin, settingsResult.data, body.booking || {}, 'staff', ctx.user.id);
+    const catalogue = await loadBookingCatalogue(ctx.admin, settingsResult.data.workspace_id);
+    const booking = await createBooking(ctx.admin, settingsResult.data, body.booking || {}, 'staff', ctx.user.id, catalogue.services);
     return { ok: true, booking };
   }
   if (action === 'update-status') {

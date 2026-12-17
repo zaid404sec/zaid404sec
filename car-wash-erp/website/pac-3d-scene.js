@@ -1,6 +1,6 @@
-/* Prime Auto Care - interactive real-geometry SUV wash scene.
- * Loads a pinned CC0 GLB only when a scene enters view; wash effects remain scroll-led.
- * Reduced-motion, data-saver and WebGL/CDN/model failures keep a readable fallback.
+/* Prime Auto Care - interactive procedural SUV wash scene.
+ * Vehicle geometry is built locally with Three.js; no external model download is required.
+ * Reduced-motion renders a static 3D vehicle; wash effects remain scroll-led.
  */
 const PAC_SCENE_SELECTOR = '#pac-site-3d,#pac-booking-3d,#pac-transformation-3d';
 const stages = Array.from(document.querySelectorAll(PAC_SCENE_SELECTOR));
@@ -9,7 +9,6 @@ const smooth = (a, b, v) => { const t = clamp((v-a)/(b-a), 0, 1); return t*t*(3-
 
 if (stages.length) {
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-  const saveData = navigator.connection?.saveData === true;
   const webgl = (() => {
     try {
       const canvas = document.createElement('canvas');
@@ -17,7 +16,7 @@ if (stages.length) {
     } catch { return false; }
   })();
 
-  if (reduced || saveData || !webgl) {
+  if (!webgl) {
     stages.forEach(stage => stage.classList.add('pac-3d-fallback'));
   } else {
     const mountScene = async mount => {
@@ -52,41 +51,54 @@ if (stages.length) {
         const frontGlow = new THREE.PointLight(0xf5e4bd, 5, 6); frontGlow.position.set(4, 1.1, 0); scene.add(frontGlow);
 
         const car = new THREE.Group(); scene.add(car);
-        const ktx2Loader = new KTX2Loader()
-          .setTranscoderPath(`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/libs/basis/`)
-          .detectSupport(renderer);
-        const gltfLoader = new GLTFLoader().setKTX2Loader(ktx2Loader).setMeshoptDecoder(MeshoptDecoder);
-        // Generic mid-size SUV, CC0 1.0, pinned immutable asset (not a manufacturer-branded scan).
-        const gltf = await gltfLoader.loadAsync('https://tevy.dev/models/suv/v1/lod0.glb');
-        const vehicleModel = gltf.scene;
-        const vehicleBounds = new THREE.Box3().setFromObject(vehicleModel);
-        const vehicleCenter = vehicleBounds.getCenter(new THREE.Vector3());
-        vehicleModel.position.x -= vehicleCenter.x;
-        vehicleModel.position.z -= vehicleCenter.z;
-        vehicleModel.position.y -= vehicleBounds.min.y;
-        vehicleModel.traverse(object => {
-          if (!object.isMesh) return;
-          object.castShadow = true;
-          object.receiveShadow = true;
-          const hadMaterialArray = Array.isArray(object.material);
-          const materials = hadMaterialArray ? object.material : [object.material];
-          const recolored = materials.map(original => {
-            const material = original.clone();
-            if (/paint|body|exterior/i.test(`${material.name || ''} ${object.name || ''}`)) {
-              material.color?.set('#e9edf2');
-              if ('metalness' in material) material.metalness = .58;
-              if ('roughness' in material) material.roughness = .2;
-              if ('clearcoat' in material) material.clearcoat = 1;
-              if ('clearcoatRoughness' in material) material.clearcoatRoughness = .12;
-            }
-            return material;
-          });
-          object.material = hadMaterialArray ? recolored : recolored[0];
-        });
-        car.add(vehicleModel);
-        const wheelNodes = ['wheel_FL','wheel_FR','wheel_RL','wheel_RR']
-          .map(name => vehicleModel.getObjectByName(name)).filter(Boolean);
-
+        // Bundled procedural SUV geometry: no remote GLB dependency, so the real 3D car
+        // renders reliably on mobile, desktop, and inside the Android WebView.
+        const paint = new THREE.MeshPhysicalMaterial({color:0xe9edf2,metalness:.52,roughness:.22,clearcoat:1,clearcoatRoughness:.12});
+        const darkPaint = new THREE.MeshStandardMaterial({color:0x18212b,metalness:.62,roughness:.28});
+        const glass = new THREE.MeshPhysicalMaterial({color:0x172b3b,metalness:.32,roughness:.12,transparent:true,opacity:.94,clearcoat:1});
+        const rubber = new THREE.MeshStandardMaterial({color:0x101216,roughness:.92});
+        const alloy = new THREE.MeshStandardMaterial({color:0xb7c0c9,metalness:.86,roughness:.22});
+        const lamp = new THREE.MeshStandardMaterial({color:0xffedc4,emissive:0xffd98a,emissiveIntensity:1.2});
+        const tailLamp = new THREE.MeshStandardMaterial({color:0xc62f24,emissive:0x8c120b,emissiveIntensity:.65});
+        const addPart=(geometry,material,x,y,z,rx=0,ry=0,rz=0)=>{
+          const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);
+          mesh.castShadow=true;mesh.receiveShadow=true;car.add(mesh);return mesh;
+        };
+        // Main body, bonnet, rear quarter, passenger cabin and roof.
+        addPart(new THREE.BoxGeometry(2.12,.58,4.35),paint,0,.72,0);
+        addPart(new THREE.BoxGeometry(2.04,.28,1.28),paint,0,.99,1.43);
+        addPart(new THREE.BoxGeometry(2.04,.30,.92),paint,0,.98,-1.63);
+        addPart(new THREE.BoxGeometry(1.78,.66,2.18),paint,0,1.27,-.22);
+        addPart(new THREE.BoxGeometry(1.82,.16,1.94),darkPaint,0,1.68,-.24);
+        // Deep tinted side glazing and front/rear windscreens.
+        for(const side of [-1,1]){
+          addPart(new THREE.BoxGeometry(.025,.37,1.62),glass,side*.905,1.34,-.22);
+          addPart(new THREE.BoxGeometry(.12,.12,.25),darkPaint,side*1.08,1.18,.82);
+          addPart(new THREE.BoxGeometry(.08,.10,.28),paint,side*1.12,1.19,.82);
+          addPart(new THREE.BoxGeometry(.035,.10,3.35),darkPaint,side*1.075,.66,0);
+        }
+        addPart(new THREE.BoxGeometry(1.66,.38,.035),glass,0,1.34,.91,-.16);
+        addPart(new THREE.BoxGeometry(1.62,.34,.035),glass,0,1.34,-1.34,.16);
+        // Four detailed wheels with machined alloy hubs.
+        for(const x of [-1.055,1.055]) for(const z of [-1.43,1.43]){
+          addPart(new THREE.CylinderGeometry(.43,.43,.24,36),rubber,x,.43,z,0,0,Math.PI/2);
+          addPart(new THREE.CylinderGeometry(.255,.255,.255,32),alloy,x,.43,z,0,0,Math.PI/2);
+          addPart(new THREE.CylinderGeometry(.105,.105,.27,24),darkPaint,x,.43,z,0,0,Math.PI/2);
+          for(let spoke=0;spoke<5;spoke++){
+            const angle=spoke*Math.PI*2/5;
+            addPart(new THREE.BoxGeometry(.045,.19,.035),alloy,x,.43+Math.cos(angle)*.14,z+Math.sin(angle)*.14,angle,0,0);
+          }
+        }
+        // Front grille, bumper, headlights, rear lamps and side mirrors.
+        addPart(new THREE.BoxGeometry(1.12,.22,.055),darkPaint,0,.67,2.205);
+        addPart(new THREE.BoxGeometry(.62,.075,.06),alloy,0,.69,2.24);
+        for(const x of [-.72,.72]){
+          addPart(new THREE.BoxGeometry(.34,.16,.075),lamp,x,.88,2.20);
+          addPart(new THREE.BoxGeometry(.28,.13,.075),tailLamp,x,.88,-2.20);
+          addPart(new THREE.BoxGeometry(.22,.13,.28),darkPaint,x*1.28,1.28,.62);
+        }
+        addPart(new THREE.BoxGeometry(1.92,.12,.18),darkPaint,0,.43,2.16);
+        addPart(new THREE.BoxGeometry(1.92,.12,.18),darkPaint,0,.43,-2.16);
         // Mud speckles on the lower doors and wheel arches.
         const dirtGroup=new THREE.Group(); car.add(dirtGroup);
         const dirtMat=new THREE.MeshStandardMaterial({color:0x61452c,roughness:.96,transparent:true,opacity:.94,depthWrite:false});
@@ -154,6 +166,7 @@ if (stages.length) {
         const sizeObserver = new ResizeObserver(resize); sizeObserver.observe(mount); resize();
         let active=!document.hidden,dragging=false,lastPointerX=0,userRotation=.22;
         mount.style.touchAction='pan-y';
+        if(reduced){mount.style.cursor='default';mount.style.pointerEvents='none';}
         mount.style.cursor='grab';
         mount.addEventListener('pointerdown',event=>{
           dragging=true;lastPointerX=event.clientX;mount.style.cursor='grabbing';
@@ -183,7 +196,7 @@ if (stages.length) {
         const clock=new THREE.Clock();
         let frame=0;
         const draw=()=>{
-          frame=requestAnimationFrame(draw);
+          if(!reduced) frame=requestAnimationFrame(draw);
           if(!active||!mount.isConnected)return;
           const time=clock.getElapsedTime(),p=readProgress();
           const dirtAlpha=1-smooth(.05,.72,p);
@@ -215,11 +228,11 @@ if (stages.length) {
         draw();
         mount.classList.add('pac-3d-ready');
         mount.dataset.pacProgress='scroll';
-        mount.dataset.pacModel='tevy-suv-v1';
+        mount.dataset.pacModel='procedural-suv-v1';
         mount.setAttribute('aria-label','Interactive 3D SUV. Drag left or right to rotate the vehicle. Scroll the transformation section to view the wash stages.');
         window.addEventListener('resize',resize,{passive:true});
         mount.addEventListener('pac:dispose',()=>{
-          cancelAnimationFrame(frame);sizeObserver.disconnect();renderer.dispose();ktx2Loader.dispose();
+          cancelAnimationFrame(frame);sizeObserver.disconnect();renderer.dispose();
           mount.removeEventListener('keydown',rotateKeyboard);
           scene.traverse(obj=>{obj.geometry?.dispose?.();if(Array.isArray(obj.material))obj.material.forEach(m=>m.dispose?.());else obj.material?.dispose?.()});
           document.removeEventListener('visibilitychange',visibility);
