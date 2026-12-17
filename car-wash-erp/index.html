@@ -3293,6 +3293,20 @@ async function loadBookingCenter(force=false){
       else{render();notify('Customer saved. To invite them, open View → Invite to Prime Auto Care Group. The customer must join, or an admin must add them manually.')}
     });
   }
+  function defaultPublicBookingSettings(service){
+    const key=String(service?.name||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    const rules=[
+      [/^regular wash 5 seater$/,'Regular Wash','Private Car',30],
+      [/^regular big car$/,'Regular Wash','Private SUV',30],
+      [/^foam wash small car$/,'Foam Wash','Private Car',30],
+      [/^foam wash big car$/,'Foam Wash','Private SUV',30],
+      [/^wax and shine small car$/,'Wax & Shine','Private Car',60],
+      [/^wax and shine big car$/,'Wax & Shine','Private SUV',60],
+      [/^outer washing car$/,'Outside Wash','All',30]
+    ];
+    for(const [pattern,name,vehicleClass,durationMinutes] of rules)if(pattern.test(key))return {enabled:true,name,vehicleClass,durationMinutes};
+    return {enabled:false,name:service?.name||'',vehicleClass:'All',durationMinutes:30};
+  }
   function serviceConsumptionRowHtml(value={}){
     const selectedProduct=db.products.find(p=>p.id===value.productId),baseUnit=String(selectedProduct?.unit||'Unit');
     const unitOptions=['mL','Litre','g','Kg','Bottle','Piece','Packet','Unit'];
@@ -3301,6 +3315,7 @@ async function loadBookingCenter(force=false){
     return '<div class="field-grid service-consumption-row" data-service-consumption-row style="margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:12px"><div class="field"><label>Consumable</label><select data-consumption-product><option value="">Choose inventory item</option>'+db.products.map(p=>'<option value="'+esc(p.id)+'" '+(value.productId===p.id?'selected':'')+'>'+esc(p.name)+' · '+esc(p.unit||'Unit')+'</option>').join('')+'</select></div><div class="field"><label>Quantity per service</label><input data-consumption-qty type="number" min="0" step=".001" value="'+(Number(value.qtyPerService)||'')+'" placeholder="e.g. 500"></div><div class="field"><label>Usage unit</label><select data-consumption-unit>'+unitOptions.map(u=>'<option value="'+u+'" '+(selectedUsageUnit===u?'selected':'')+'>'+u+'</option>').join('')+'</select><small class="help">mL converts to Litre; g converts to Kg.</small></div><div class="field" style="align-self:end"><button type="button" class="btn" data-remove-consumption>Remove</button></div></div>';
   }
   function addServiceForm(s){
+    const bookingDefaults=defaultPublicBookingSettings(s),publicBookingEnabled=s?.publicBookingEnabled==null?bookingDefaults.enabled:s.publicBookingEnabled===true,publicBookingName=s?.publicBookingName??bookingDefaults.name,publicBookingVehicleClass=s?.publicBookingVehicleClass??bookingDefaults.vehicleClass,publicBookingDuration=s?.publicBookingDurationMinutes??bookingDefaults.durationMinutes;
     const edit=!!s,consumption=Array.isArray(s?.consumption)&&s.consumption.length?s.consumption:[{}];
     openModal(edit?'Edit service':'Add service',`<form id="service-form"><div class="field-grid">
       <div class="field"><label>Service name *</label><input name="name" required value="${esc(s?.name||'')}" /></div>
@@ -3315,7 +3330,15 @@ async function loadBookingCenter(force=false){
       <div class="field"><label>SAC code (ask your CA)</label><input name="sac" value="${esc(s?.sac||'')}" /></div>
       <div class="field full"><label style="display:flex;align-items:center;gap:9px"><input name="quoteRequired" type="checkbox" style="width:auto" ${s?.quoteRequired?'checked':''} /> Require an owner-approved quote before billing</label><small class="help">When enabled, the stored reference price is never charged automatically. Enter the final agreed amount on each invoice.</small></div>
       <div class="field full"><label>Description</label><input name="description" value="${esc(s?.description||'')}" /></div>
-    </div><div class="card-head" style="margin-top:16px"><h3>Consumables used per service</h3><button type="button" class="btn small" id="service-add-consumption">＋ Add item</button></div>
+    </div>
+    <div class="card-head" style="margin-top:16px"><h3>Public booking catalogue</h3><span class="help">Owner-controlled service and duration</span></div>
+    <div class="field-grid">
+      <div class="field full"><label style="display:flex;align-items:center;gap:9px"><input name="publicBookingEnabled" type="checkbox" style="width:auto" ${publicBookingEnabled?'checked':''} /> Allow customers to book this service on the website</label><small class="help">Only enabled services are exposed by the public booking API. Prices come from this service's saved rate fields.</small></div>
+      <div class="field"><label>Public booking service name</label><input name="publicBookingName" value="${esc(publicBookingName||'')}" placeholder="e.g. Regular Wash" /></div>
+      <div class="field"><label>Online slot duration (minutes)</label><input name="publicBookingDurationMinutes" type="number" min="15" max="240" step="15" required value="${Number(publicBookingDuration)||30}" /></div>
+      <div class="field"><label>Price category for this online service</label><select name="publicBookingVehicleClass">${['All','Private Car','Private SUV','Taxi','Commercial Transport / Traveller'].map(v=>'<option value="'+esc(v)+'" '+(publicBookingVehicleClass===v?'selected':'')+'>'+esc(v)+'</option>').join('')}</select></div>
+    </div>
+    <div class="card-head" style="margin-top:16px"><h3>Consumables used per service</h3><button type="button" class="btn small" id="service-add-consumption">＋ Add item</button></div>
     <div id="service-consumption-rows">${consumption.map(x=>serviceConsumptionRowHtml(x)).join('')}</div>
     <p class="help">Add multiple products. For stock stored in Litres, enter usage in mL or Litres (500 mL = 0.5 L). For stock stored in Kg, enter g or Kg. Existing one-item mappings are preserved.</p>
     <div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button class="btn primary">Save service</button></div></form>`);
@@ -3340,7 +3363,7 @@ async function loadBookingCenter(force=false){
         if((unit==='mL'&&String(product.unit).toLowerCase()!=='litre')||(unit==='g'&&String(product.unit).toLowerCase()!=='kg')||(!['mL','g'].includes(unit)&&unit!==product.unit)){notify('Usage unit must match the inventory unit. Use mL for Litre stock or g for Kg stock.');return}
         consumptionRows.push({productId,qtyPerService:qty,unit});
       }
-      const sObj={id:s?.id||id(),name:f.get('name').trim(),category:f.get('category'),vehicleClass:f.get('vehicleClass'),price:Number(f.get('price')),prices:{private:f.get('pricePrivate')===''?null:Number(f.get('pricePrivate')),taxi:f.get('priceTaxi')===''?null:Number(f.get('priceTaxi')),commercial:f.get('priceCommercial')===''?null:Number(f.get('priceCommercial')),suv:f.get('priceSuv')===''?null:Number(f.get('priceSuv'))},taxRate:Number(f.get('taxRate')||0),sac:f.get('sac').trim(),description:f.get('description').trim(),quoteRequired:f.get('quoteRequired')==='on',consumption:consumptionRows};
+      const sObj={id:s?.id||id(),name:f.get('name').trim(),category:f.get('category'),vehicleClass:f.get('vehicleClass'),price:Number(f.get('price')),prices:{private:f.get('pricePrivate')===''?null:Number(f.get('pricePrivate')),taxi:f.get('priceTaxi')===''?null:Number(f.get('priceTaxi')),commercial:f.get('priceCommercial')===''?null:Number(f.get('priceCommercial')),suv:f.get('priceSuv')===''?null:Number(f.get('priceSuv'))},taxRate:Number(f.get('taxRate')||0),sac:f.get('sac').trim(),description:f.get('description').trim(),quoteRequired:f.get('quoteRequired')==='on',publicBookingEnabled:f.get('publicBookingEnabled')==='on',publicBookingName:String(f.get('publicBookingName')||'').trim(),publicBookingVehicleClass:String(f.get('publicBookingVehicleClass')||'All'),publicBookingDurationMinutes:Number(f.get('publicBookingDurationMinutes')||30),consumption:consumptionRows};
       if(s)db.services=db.services.map(x=>x.id===s.id?sObj:x);else db.services.push(sObj);
       if(!save())return;closeModal();render();notify('Service saved.');
     });
