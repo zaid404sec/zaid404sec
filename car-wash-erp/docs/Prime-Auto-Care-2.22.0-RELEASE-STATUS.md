@@ -71,9 +71,9 @@ CLOUD PORTABILITY IDENTITY MAPPING — MIGRATION VERIFIED
 
 MASTER-BOOK GAP AUDIT — NOT YET IMPLEMENTED
 The application build does not satisfy every feature in the Master Product Requirements. Source inspection identified these missing or incomplete product areas:
-- PPF/detailing operations: no end-to-end PPF lead, inspection, quote revision/approval, installation-stage, before/during/after photo, QC and handover workflow.
+- Service enquiry operations: this release does not include a complete quote approval, job-stage, optional photo-evidence, quality-check and handover workflow for interior cleaning, engine cleaning, car polishing and cutter polish.
 - Public customer chatbot: no production website chatbot with approved service knowledge, live availability, pending-booking confirmation and human handoff.
-- Automation Centre: no complete rules/queue/retry/quiet-hours/frequency-cap/opt-out engine covering reminders, service due, outstanding balances, reviews, PPF follow-up and campaigns with provider-confirmed delivery.
+- Automation Centre: no complete rules/queue/retry/quiet-hours/frequency-cap/opt-out engine covering booking reminders, service due, outstanding balances, reviews and consent-based campaigns with provider-confirmed delivery.
 - Vehicle OCR/ANPR: no tested India/UAE/global plate recognition pipeline with confidence scores; manual entry remains the dependable path.
 - Internal AI agent: current offline assistant is read-only and Gemini is text-generation only; permission-scoped business tools, approvals and audit logging are not complete.
 - Production WhatsApp API automation and message-delivery webhooks are not configured.
