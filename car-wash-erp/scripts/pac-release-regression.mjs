@@ -87,10 +87,10 @@ assert.match(scene,/new IntersectionObserver/,'3D scene is lazy loaded');
 assert.match(scene,/catch\(error\).*pac-3d-fallback/s,'fallback retained when WebGL or CDN fails');
 assert.match(nativeWhatsApp,/JSObject result = shareGeneratedPdf\(bytes, filename, phone, message\)/,'generic Android PDF share reuses the resilient native share pipeline');
 assert.match(nativeWhatsApp,/Intent\.createChooser\(chooserIntent, "Share with WhatsApp Business"\)/,'WhatsApp PDF share keeps the system chooser fallback');
-assert.match(nativeWhatsApp,/BitmapFactory\\.decodeResource/,'native Android invoice and outstanding PDFs render the approved bitmap logo');
+assert.match(nativeWhatsApp,/BitmapFactory\.decodeResource/,'native Android invoice and outstanding PDFs render the approved bitmap logo');
 assert.match(nativeWhatsApp,/drawPageFrame\\(canvas\\)/,'native Android PDFs draw the branded page frame');
 assert.match(nativeWhatsApp,/prime_auto_care_logo/,'native PDF loads the approved logo resource');
-assert.match(androidSetup,/copyFile\\(approvedLogo,path\\.join\\(drawableDir,'prime_auto_care_logo\\.jpg'\\)\\)/,'Android release build packages the approved logo for PDF rendering');
+assert.match(androidSetup,/copyFile\\(approvedLogo,path\.join\\(drawableDir,'prime_auto_care_logo\.jpg'\\)\\)/,'Android release build packages the approved logo for PDF rendering');
 assert.equal([app,site,booking,scene,api,...currentDocs].some(text=>excludedServiceTerms.some(term=>term.test(text))),false,'current app, website, booking, backend and handover docs contain no excluded PPF scope');
 
 assert.match(api,/'Private Car': \{ 'Regular Wash': 250, 'Foam Wash': 350, 'Wax & Shine': 450, 'Outside Wash': 150 \}/,'private 5-seater price guide');
