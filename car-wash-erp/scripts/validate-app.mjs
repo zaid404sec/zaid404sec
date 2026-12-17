@@ -249,6 +249,7 @@ if (!existsSync(new URL('../src/bookings.js', import.meta.url)) ||
 }
 console.log('PASS: public booking portal, staff bookings module, additive migration and API files exist');
 const bookingApiSource = await readFile(new URL('../supabase/functions/booking-api/index.ts', import.meta.url), 'utf8');
+const bookingCatalogueSource = await readFile(new URL('../supabase/functions/booking-api/catalogue.mjs', import.meta.url), 'utf8');
 
 const pushClientSource = await readFile(new URL('../src/local-notifications.js', import.meta.url), 'utf8');
 const pushBookingsSource = await readFile(new URL('../src/bookings.js', import.meta.url), 'utf8');
@@ -280,11 +281,11 @@ if (!html.includes('navigator.onLine!==false') ||
 }
 console.log('PASS: booking animation, guarded opt-in Android FCM, server-only token storage and offline smart draft');
 
-if (!bookingApiSource.includes("'Private Car'") ||
-    !bookingApiSource.includes("'Private SUV'") ||
+if (!bookingCatalogueSource.includes("'Private Car'") ||
+    !bookingCatalogueSource.includes("'Private SUV'") ||
     !bookingApiSource.includes("'Private Car / SUV'") ||
-    !bookingApiSource.includes("'Taxi'") ||
-    !bookingApiSource.includes("'Commercial Transport / Traveller'") ||
+    !bookingCatalogueSource.includes("'Taxi'") ||
+    !bookingCatalogueSource.includes("'Commercial Transport / Traveller'") ||
     bookingApiSource.includes("'Taxi / Commercial'") ||
     !bookingApiSource.includes("'rejected'") ||
     !bookingApiSource.includes("pac_update_booking_status_and_notify") ||
