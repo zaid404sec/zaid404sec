@@ -6,11 +6,13 @@ const site=await readFile(new URL('../website/index.html',import.meta.url),'utf8
 const booking=await readFile(new URL('../website/booking/index.html',import.meta.url),'utf8');
 const scene=await readFile(new URL('../website/pac-3d-scene.js',import.meta.url),'utf8');
 const nativeWhatsApp=await readFile(new URL('../android-native/WhatsAppBusinessPlugin.java',import.meta.url),'utf8');
+const androidSetup=await readFile(new URL('./configure-android-whatsapp.mjs',import.meta.url),'utf8');
+const currentDocs=await Promise.all(['../docs/PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt','../docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md','../docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt','../docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
 const api=await readFile(new URL('../supabase/functions/booking-api/index.ts',import.meta.url),'utf8');
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const excludedServiceTerms=[/\bPPF\b/i,/\bpaint\s+protection\s+film\b/i];
 
-assert.equal(pkg.version,'2.22.1','package version');
+assert.equal(pkg.version,'2.22.2','package version');
 assert.match(app,/openingTime:'08:30',closingTime:'19:30'/,'new workspaces use confirmed hours');
 assert.match(app,/function vehicleIsTaxi\(vehicle\)\{return \/taxi\|commercial\|fleet\|transport\|traveller/,'commercial/fleet categories are excluded from taxi classification');
 assert.match(app,/function vehicleIsPrivate\(vehicle\)/,'private vehicle classification exists');
@@ -85,6 +87,11 @@ assert.match(scene,/new IntersectionObserver/,'3D scene is lazy loaded');
 assert.match(scene,/catch\(error\).*pac-3d-fallback/s,'fallback retained when WebGL or CDN fails');
 assert.match(nativeWhatsApp,/JSObject result = shareGeneratedPdf\(bytes, filename, phone, message\)/,'generic Android PDF share reuses the resilient native share pipeline');
 assert.match(nativeWhatsApp,/Intent\.createChooser\(chooserIntent, "Share with WhatsApp Business"\)/,'WhatsApp PDF share keeps the system chooser fallback');
+assert.match(nativeWhatsApp,/BitmapFactory\\.decodeResource/,'native Android invoice and outstanding PDFs render the approved bitmap logo');
+assert.match(nativeWhatsApp,/drawPageFrame\\(canvas\\)/,'native Android PDFs draw the branded page frame');
+assert.match(nativeWhatsApp,/prime_auto_care_logo/,'native PDF loads the approved logo resource');
+assert.match(androidSetup,/copyFile\\(approvedLogo,path\\.join\\(drawableDir,'prime_auto_care_logo\\.jpg'\\)\\)/,'Android release build packages the approved logo for PDF rendering');
+assert.equal([app,site,booking,scene,api,...currentDocs].some(text=>excludedServiceTerms.some(term=>term.test(text))),false,'current app, website, booking, backend and handover docs contain no excluded PPF scope');
 
 assert.match(api,/'Private Car': \{ 'Regular Wash': 250, 'Foam Wash': 350, 'Wax & Shine': 450, 'Outside Wash': 150 \}/,'private 5-seater price guide');
 assert.match(api,/'Private SUV': \{ 'Regular Wash': 300, 'Foam Wash': 400, 'Wax & Shine': 500, 'Outside Wash': 200 \}/,'private 7-seater price guide');
