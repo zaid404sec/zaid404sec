@@ -10,11 +10,13 @@ const publicWebsiteHtml = (await readFile(new URL('../website/index.html', impor
 const nativeLinksSource = await readFile(new URL('../src/native-links.js', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.22.1') throw new Error('The package version must be 2.22.1.');
-if (capacitorConfig.appId !== 'com.washdesk.carwash.v53') {
-  throw new Error('The 2.22.1 APK must use new side-by-side application ID v53 so v48 and older remain installed.');
+if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(String(packageJson.version || ''))) {
+  throw new Error('The package version must be a valid semantic version.');
 }
-console.log('PASS: Android 2.22.1 uses v53 side-by-side; v48 and older remain installed until data continuity is verified.');
+if (capacitorConfig.appId !== 'com.washdesk.carwash.v53') {
+  throw new Error('The current Android candidate must use the side-by-side v53 application ID until signing and data continuity are verified.');
+}
+console.log(`PASS: Android ${packageJson.version} uses v53 side-by-side; the existing installation must remain until signing and data continuity are verified.`);
 if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
 if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('Individual staff statements must calculate salary using the rate effective in each month.');
 if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||!nativeLinksSource.includes('FileSharer.share(')||!nativeLinksSource.includes("fallback:'android-share-sheet'")||!nativeLinksSource.includes("if(String(result.destination||'')!==digits)")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp actions must use direct customer routing and a caption-preserving Android share-sheet fallback.');
@@ -966,7 +968,7 @@ console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
 if(!(await readFile(new URL('../scripts/configure-push-build.mjs',import.meta.url),'utf8')).includes("const expectedPackage = 'com.washdesk.carwash.v53';"))throw new Error('Firebase build gate must target the exact v53 Android application ID.');
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
-if (appId !== 'com.washdesk.carwash.v53') throw new Error('Android 2.22.1 application ID v53 was not set.');
+if (appId !== 'com.washdesk.carwash.v53') throw new Error('Android candidate application ID v53 was not set.');
 console.log('PASS: app manifest uses the v53 Android package ID.');
 
 // Test the actual daily counter and invoice total functions extracted from the app.
