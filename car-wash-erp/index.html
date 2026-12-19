@@ -2927,8 +2927,8 @@ async function loadBookingCenter(force=false){
     const saveButton=document.querySelector('[data-action="save-bill"]');if(saveButton)saveButton.disabled=true;
     let dbBefore=null;
     try{
-      // Reserve the globally unique invoice number for the chosen date before mutating local stock.
-      // If the network/counter fails, no inventory quantity is changed.
+      // Shared invoice numbers are allocated inside the atomic backend transaction.
+      // Local-only invoices use the offline counter and never pretend to be cloud-confirmed.
       const biz=JSON.parse(JSON.stringify(db.business));
       const invoiceId=billAttemptId;
       const invoiceNumber=useCloudCommit?'PENDING-'+invoiceId:await reserveInvoiceNo(invoiceDate);
