@@ -4,12 +4,12 @@ name: Build WashDesk Installers
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, work/prime-auto-care-2.22.3-release]
     paths:
       - 'car-wash-erp/**'
       - '.github/workflows/build-installers.yml'
   push:
-    branches: [main]
+    branches: [main, work/prime-auto-care-2.22.3-release]
     paths:
       - 'car-wash-erp/**'
       - '.github/workflows/build-installers.yml'
@@ -42,7 +42,7 @@ jobs:
           $attempt = 0
           do {
             $attempt++
-            npm install
+            npm ci --no-audit --no-fund
             if ($LASTEXITCODE -eq 0) { break }
             if ($attempt -ge 3) { exit $LASTEXITCODE }
             Start-Sleep -Seconds (15 * $attempt)
@@ -126,7 +126,9 @@ jobs:
           python -m pip install --disable-pip-version-check Pillow
           python scripts/generate-brand-assets.py
       - name: Install Capacitor without desktop-only development dependencies
-        run: npm install --omit=dev --no-save esbuild@^0.25.0 @capacitor/core@^8 @capacitor/cli@^8 @capacitor/android@^8
+        run: npm ci --omit=dev --no-audit --no-fund
+      - name: Install Capacitor Android build tooling without changing the committed manifest
+        run: npm install --omit=dev --no-save --no-audit --no-fund @capacitor/cli@^8 @capacitor/android@^8
       - name: Configure native Firebase push build gate
         env:
           FIREBASE_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
@@ -383,10 +385,10 @@ jobs:
 
           cp "$apk" release-package/Android/Prime-Auto-Care-${VERSION}.apk
           cp "$exe" release-package/Windows/Prime-Auto-Care-Setup-${VERSION}-x64.exe
-          cp car-wash-erp/docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt release-package/Prime-Auto-Care-${VERSION}-SETUP-AND-STATUS.txt
-          cp car-wash-erp/docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md release-package/Prime-Auto-Care-${VERSION}-RELEASE-STATUS.md
-          cp car-wash-erp/docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md release-package/Prime-Auto-Care-${VERSION}-OWNER-TEST-CHECKLIST.md
-          cp car-wash-erp/docs/PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt release-package/PRIME-AUTO-CARE-${VERSION}-AI-HANDOVER.txt
+          cp car-wash-erp/docs/Prime-Auto-Care-2.22.3-SETUP-AND-STATUS.txt release-package/Prime-Auto-Care-${VERSION}-SETUP-AND-STATUS.txt
+          cp car-wash-erp/docs/Prime-Auto-Care-2.22.3-RELEASE-STATUS.md release-package/Prime-Auto-Care-${VERSION}-RELEASE-STATUS.md
+          cp car-wash-erp/docs/Prime-Auto-Care-2.22.3-OWNER-TEST-CHECKLIST.md release-package/Prime-Auto-Care-${VERSION}-OWNER-TEST-CHECKLIST.md
+          cp car-wash-erp/docs/PRIME-AUTO-CARE-2.22.3-AI-HANDOVER.txt release-package/PRIME-AUTO-CARE-${VERSION}-AI-HANDOVER.txt
           cat > release-package/START-HERE.txt <<EOF
           PRIME AUTO CARE / WASHDESK — VERSION ${VERSION}
           Android: Android/Prime-Auto-Care-${VERSION}.apk
