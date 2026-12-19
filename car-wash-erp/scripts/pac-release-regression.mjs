@@ -36,6 +36,13 @@ assert.ok(app.includes('function crmShouldSuppressServiceDue(customer,lastServic
 assert.ok(app.includes('function openCrmFollowUpHistory(customerId)'), 'CRM exposes full saved follow-up message history');
 assert.ok(app.includes('crmFollowUpHistory=history.slice(-100)'), 'CRM retains up to 100 follow-up message events per customer');
 assert.ok(app.includes('crmIsAwaitingReply(c)'), 'CRM prevents duplicate follow-up messages while awaiting a reply');
+
+assert.ok(app.includes('async function assistantAsk(raw)'), 'Business Assistant can await live read-only data sources');
+assert.ok(app.includes("String(b.source||'')==='public'"), 'online booking answers count only public booking records');
+assert.ok(app.includes('Unpaid / partially paid invoices:'), 'Business Assistant lists unpaid invoices from the invoice ledger');
+assert.ok(app.includes('Customers due for a 7-day service follow-up:'), 'Business Assistant lists overdue CRM service follow-ups');
+assert.ok(app.includes('Most popular services by invoiced quantity:'), 'Business Assistant ranks services from actual invoice lines');
+assert.ok(app.includes('Total saved customers:'), 'Business Assistant reports current customer and vehicle counts');
 assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:50,gstRate:0,approvalNote:'',registered:false}),/customer approval/i,'additional work requires an approval note');
 assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:0,gstRate:0,approvalNote:'Customer approved',registered:false}),/greater than ₹0/i,'additional work rejects zero charges');
 
