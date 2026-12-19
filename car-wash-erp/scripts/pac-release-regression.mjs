@@ -22,6 +22,13 @@ const standardWash={kind:'service',name:'Regular Wash',qty:1,rate:100,discount:0
 assert.equal(standardWash.rate+extraLine.rate,150,'₹100 standard service + ₹50 additional work = ₹150 before applicable tax');
 assert.equal(extraLine.kind,'additional-work','additional work is a separate non-stock invoice line');
 assert.equal(additionalWork.isWashEligible([standardWash,extraLine],new Set(['regular wash'])),true,'additional work does not invalidate the qualifying wash visit');
+
+assert.match(app,/function dashboardStat\\(label,value,icon,note,key\\)/,'dashboard KPI cards are implemented as interactive controls');
+assert.match(app,/data-dashboard-stat=/,'dashboard KPI controls expose delegated click targets');
+assert.match(app,/function openDashboardDrilldown\\(key\\)/,'dashboard metrics open database-backed detail views');
+assert.match(app,/Customer-wise outstanding/,'total outstanding opens a customer-wise balance register');
+assert.match(app,/data-dashboard-customer-due=/,'each outstanding customer can open their own unpaid invoices');
+assert.match(app,/bookingState\\.loaded\\?String\\(bookingState\\.bookings/,'online booking KPI does not invent a count before live booking data loads');
 assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:50,gstRate:0,approvalNote:'',registered:false}),/customer approval/i,'additional work requires an approval note');
 assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:0,gstRate:0,approvalNote:'Customer approved',registered:false}),/greater than ₹0/i,'additional work rejects zero charges');
 
