@@ -29,6 +29,13 @@ assert.ok(app.includes('function openDashboardDrilldown(key)'), 'dashboard metri
 assert.match(app,/Customer-wise outstanding/,'total outstanding opens a customer-wise balance register');
 assert.match(app,/data-dashboard-customer-due=/,'each outstanding customer can open their own unpaid invoices');
 assert.ok(app.includes('bookingState.loaded?String(bookingState.bookings'), 'online booking KPI does not invent a count before live booking data loads');
+
+assert.ok(app.includes('function crmConfirmMessageSent(customerId)'), 'CRM requires explicit owner confirmation after WhatsApp send');
+assert.ok(app.includes('function crmRecordReply(customerId,status)'), 'CRM stores an explicit reply or booking-confirmed outcome');
+assert.ok(app.includes('function crmShouldSuppressServiceDue(customer,lastServiceDate)'), 'CRM suppresses service reminders during a live reply window or after a recorded reply');
+assert.ok(app.includes('function openCrmFollowUpHistory(customerId)'), 'CRM exposes full saved follow-up message history');
+assert.ok(app.includes('crmFollowUpHistory=history.slice(-100)'), 'CRM retains up to 100 follow-up message events per customer');
+assert.ok(app.includes('if(crmIsAwaitingReply(c)){notify(\'This customer is already awaiting a reply.'), 'CRM prevents duplicate follow-up messages while awaiting a reply');
 assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:50,gstRate:0,approvalNote:'',registered:false}),/customer approval/i,'additional work requires an approval note');
 assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:0,gstRate:0,approvalNote:'Customer approved',registered:false}),/greater than ₹0/i,'additional work rejects zero charges');
 
