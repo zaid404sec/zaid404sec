@@ -24,6 +24,7 @@ files:
   - google-reviews.bundle.js
   - bookings.bundle.js
   - vehicle-scanner.bundle.js
+  - additional-work.bundle.js
   - pac-app-uiux.css
   - pac-platform.js
   - cloud-sync-setup.sql
