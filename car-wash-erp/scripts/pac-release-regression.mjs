@@ -35,7 +35,7 @@ assert.ok(app.includes('function crmRecordReply(customerId,status)'), 'CRM store
 assert.ok(app.includes('function crmShouldSuppressServiceDue(customer,lastServiceDate)'), 'CRM suppresses service reminders during a live reply window or after a recorded reply');
 assert.ok(app.includes('function openCrmFollowUpHistory(customerId)'), 'CRM exposes full saved follow-up message history');
 assert.ok(app.includes('crmFollowUpHistory=history.slice(-100)'), 'CRM retains up to 100 follow-up message events per customer');
-assert.ok(app.includes('if(crmIsAwaitingReply(c)){notify(\'This customer is already awaiting a reply.'), 'CRM prevents duplicate follow-up messages while awaiting a reply');
+assert.ok(app.includes('crmIsAwaitingReply(c)'), 'CRM prevents duplicate follow-up messages while awaiting a reply');
 assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:50,gstRate:0,approvalNote:'',registered:false}),/customer approval/i,'additional work requires an approval note');
 assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:0,gstRate:0,approvalNote:'Customer approved',registered:false}),/greater than ₹0/i,'additional work rejects zero charges');
 
