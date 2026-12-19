@@ -1,0 +1,31 @@
+PRIME AUTO CARE / WASHDESK 2.22.3 — ENGINEERING HANDOVER
+
+Canonical source repository:
+https://github.com/zaid404sec/zaid404sec
+
+Working branch:
+work/prime-auto-care-2.22.3-release
+
+The application is under car-wash-erp/. The shared internal application uses Capacitor for Android and Electron/electron-builder for Windows. The public website and booking portal are under car-wash-erp/website/. Supabase functions and SQL migrations are under car-wash-erp/supabase/.
+
+The candidate's package metadata and lockfile must remain in sync. Use Node.js 22 and npm ci for reproducible package installation. Do not remove the committed lockfile or install esbuild as an untracked manual workaround.
+
+The current source validation success is recorded at:
+https://github.com/zaid404sec/zaid404sec/actions/runs/50461479301
+
+This run did not create APK/EXE release artifacts. Do not describe it as a completed product release.
+
+Android application ID is com.washdesk.carwash.v53. Preserve the current production v52 installation while verifying v53. Original Android release signing credentials must be confirmed through encrypted GitHub Actions secrets; never commit credentials or ask the owner to paste them into chat.
+
+Production Supabase data is authoritative. Do not reset the project or apply migrations until the full migration ledger and live schema have been reconciled. The owner-provided blueprint notes a 36-migration live history; the candidate tree currently contains 33 migration files. Investigate the discrepancy without modifying production.
+
+Closed-app FCM and official WhatsApp Cloud API delivery require correctly configured provider credentials and end-to-end tests. A manual Android share sheet, local notification or source-code function is not evidence of provider delivery.
+
+The website and booking portal must use the shared approved business configuration. A green source CI or a READY preview is not production approval. Keep the production Vercel alias untouched until browser/device smoke tests and booking persistence are verified.
+
+Read these files before release:
+- docs/Prime-Auto-Care-2.22.3-SETUP-AND-STATUS.txt
+- docs/Prime-Auto-Care-2.22.3-RELEASE-STATUS.md
+- docs/Prime-Auto-Care-2.22.3-OWNER-TEST-CHECKLIST.md
+
+Never add PPF, reset customer/financial data, force-push production branches, expose secrets, change package/signing identity without approval, or claim acceptance without evidence.
