@@ -1,0 +1,31 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const must=(ok,message)=>{if(!ok)throw new Error(message)};
+const app=read('index.html');
+const site=read('website/index.html');
+const booking=read('website/booking/index.html');
+const builder=read('electron-builder.yml');
+const workflow=read('../.github/workflows/build-installers.yml');
+const pages=['dashboard','billing','invoices','bookings','customers','crm','services','inventory','purchases','expenses','staff','reports','assistant','google-reviews','offers','settings'];
+for(const page of pages)must(app.includes('data-page="'+page+'"'),'Existing navigation item missing: '+page);
+for(const file of ['pac-app-uiux.css','pac-platform.js']){
+ must(fs.existsSync(path.join(root,file)),'Missing app UI asset: '+file);
+ must(app.includes('./'+file),'App shell does not load: '+file);
+ must(builder.includes('- '+file),'Electron package allow-list omits: '+file);
+ must(workflow.includes(file),'Android asset copy omits: '+file);
+}
+must(app.includes('function saveBill()')&&app.includes('data-action="save-bill"'),'Save Invoice control or handler missing');
+must(app.includes("a==='save-bill'"),'Save Invoice click dispatcher missing');
+must(app.includes('function calcLines(')&&app.includes('function updateBillSummary('),'Invoice calculation and live summary missing');
+must(app.includes('syncInvoicePayload'),'Atomic cloud invoice commit integration missing');
+must(app.includes('function openDashboardDrilldown(')&&app.includes('function openDashboardCustomerOutstanding('),'Dashboard drill-down handlers missing');
+must(app.includes('data-dashboard-stat')&&app.includes('data-dashboard-customer-due'),'Dashboard drill-down controls missing');
+must(app.includes('function saveInvoicePdf('),'Invoice PDF flow missing');
+must(site.includes('./pac-public-uiux.css')&&site.includes('./pac-3d-scene.js'),'Public site style/3D scene missing');
+must(booking.includes('../pac-booking-uiux.css'),'Booking UI style missing');
+for(const endpoint of ['public-config','availability','create-public'])must(booking.includes(endpoint),'Live booking API endpoint missing: '+endpoint);
+must(booking.includes('formSubmitting')&&/PENDING until Prime Auto Care confirms/i.test(booking),'Booking duplicate guard/Pending confirmation missing');
+console.log('PASS: all original navigation routes, Save Invoice, calculations, dashboard drill-downs, PDF, public 3D and booking API protections remain in source.');
