@@ -11,13 +11,19 @@ const builder=read('electron-builder.yml');
 const workflow=read('../.github/workflows/build-installers.yml');
 const pages=['dashboard','billing','invoices','bookings','customers','crm','services','inventory','purchases','expenses','staff','reports','assistant','google-reviews','offers','settings'];
 for(const page of pages)must(app.includes('data-page="'+page+'"'),'Existing navigation item missing: '+page);
-for(const file of ['pac-app-uiux.css','pac-platform.js']){
+for(const file of ['pac-app-uiux.css','pac-platform.js','additional-work.bundle.js']){
  must(fs.existsSync(path.join(root,file)),'Missing app UI asset: '+file);
  must(app.includes('./'+file),'App shell does not load: '+file);
  must(builder.includes('- '+file),'Electron package allow-list omits: '+file);
  must(workflow.includes(file),'Android asset copy omits: '+file);
 }
 must(app.includes('function saveBill()')&&app.includes('data-action="save-bill"'),'Save Invoice control or handler missing');
+must(app.includes('<script src="./additional-work.bundle.js"></script>'),'App shell does not load the Additional Work helper before its invoice save handler');
+must(app.includes("typeof helper?.isWashEligible!=='function'")&&app.includes('saving this invoice without applying a loyalty reward'),'Missing loyalty helper must not crash or block normal invoice saving');
+must(builder.includes('additional-work.bundle.js')&&workflow.includes('additional-work.bundle.js'),'Android and Windows installer manifests must both include the Additional Work helper bundle');
+must(fs.readFileSync(path.join(root,'additional-work.bundle.js'),'utf8').includes('PrimeAutoCareAdditionalWork'),'Generated Additional Work bundle does not expose the expected browser global');
+must(fs.readFileSync(path.join(root,'additional-work.bundle.js'),'utf8').includes('isWashEligible'),'Generated Additional Work bundle is missing the loyalty eligibility function');
+
 const billWireStart=app.indexOf('function wirePage(){');
 const billWireEnd=app.indexOf('if(page===\'staff\')',billWireStart);
 const billWire=app.slice(billWireStart,billWireEnd);
