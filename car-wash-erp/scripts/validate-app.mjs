@@ -25,17 +25,24 @@ console.log('PASS: direct WhatsApp Business routing retains a native share-sheet
 const crmReminderStart=html.indexOf('function crmServiceReminderDraft(customerId){');
 const crmReminderEnd=html.indexOf('async function crmAiDraft(',crmReminderStart);
 const crmReminderSource=html.slice(crmReminderStart,crmReminderEnd);
-if(crmReminderStart<0||crmReminderEnd<0||
+const crmDueStart=html.indexOf('function crmLastServiceInfo(customer){');
+const crmDueEnd=html.indexOf('function crmCampaignHistoryRows(',crmDueStart);
+const crmDueSource=html.slice(crmDueStart,crmDueEnd);
+if(crmReminderStart<0||crmReminderEnd<0||crmDueStart<0||crmDueEnd<0||
    !crmReminderSource.includes('const last=rows[0],interval=7')||
-   !crmReminderSource.includes('dueDate=addDateDays(last.date,interval)')||
+   !crmReminderSource.includes('dueDate=addDateDays(invoiceDateKey(last.date),interval)')||
    !crmReminderSource.includes('late=!!dueDate&&dueDate<=today()')||
    !crmReminderSource.includes('bookingDate=addDateDays(today(),1)')||
    !crmReminderSource.includes('7-day service interval has passed')||
+   !crmDueSource.includes('const last=rows[0],dueDate=addDateDays(invoiceDateKey(last.date),7)')||
+   !crmDueSource.includes('overdue:days>=0&&!crmShouldSuppressServiceDue(customer,invoiceDateKey(last.date))')||
+   !html.includes('function crmShouldSuppressServiceDue(customer,lastServiceDate)')||
+   !html.includes('crmFollowUpReplyStatus')||
    !html.includes('min="7" max="7" step="1" data-crm-service-days value="7" readonly')||
    !html.includes('c.serviceReminderDays=7;')) {
-  throw new Error('CRM must enforce exactly seven days from the last recorded service date and suggest tomorrow when the due date is overdue.');
+  throw new Error('CRM must enforce seven days from the last invoice, suppress customers after a recorded follow-up/reply, and suggest tomorrow when overdue.');
 }
-console.log('PASS: CRM computes last invoice date + 7 days; overdue messages offer tomorrow; UI and saved interval are fixed at 7 days.');
+console.log('PASS: CRM computes last invoice date + 7 days; respects confirmed follow-up/reply state; overdue messages offer tomorrow; UI and saved interval are fixed at 7 days.');
 if(!html.includes('function editCustomerForm(customerId)')||!html.includes('data-customer-edit=')||!html.includes('Customer details and WhatsApp destination updated.')||!html.includes('const billRows=open.map')||!html.includes('async function downloadCustomerOutstandingPdf(cid)')||!html.includes('async function shareCustomerOutstanding(cid)')||!html.includes('data-customer-outstanding-save=')||!html.includes('FAILED: Outstanding PDF was not confirmed in Downloads.')||!html.includes('FAILED: Outstanding PDF was not handed to WhatsApp.')||!html.includes('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT')||!html.includes('function invoiceTextContent(')||!html.includes('data-invoice-txt=')||!html.includes('window.WashDeskFileSharer?.save')||!html.includes('function openPaymentConfirmationWhatsApp(')||!html.includes('openPaymentConfirmationWhatsApp(invId,amount'))throw new Error('Customer outstanding PDF must have independent generation/save and WhatsApp actions, invoice TXT, mobile editing and payment confirmation.');
 if(!publicWebsiteHtml.includes('quick-wash-panel')||!publicWebsiteHtml.includes('quick-book-link')||!publicWebsiteHtml.includes('new URLSearchParams({vehicle:quickVehicle.value,service})'))throw new Error('Business website interactive wash planner and booking prefill are missing.');
 if(!publicBookingHtml.includes('booking-progress-bar')||!publicBookingHtml.includes('requestedVehicle')||!publicBookingHtml.includes('requestedService'))throw new Error('Booking page progress indicator and service/vehicle prefill are missing.');
