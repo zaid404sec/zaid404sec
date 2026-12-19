@@ -41,6 +41,16 @@ jobs:
           cache: npm
           cache-dependency-path: car-wash-erp/package-lock.json
 
+      - name: Set up Python 3.12 for brand asset generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate required branded PNG, PWA and Windows assets
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/generate-brand-assets.py
+
       - name: Install reproducibly from the committed lockfile
         run: npm ci --no-audit --no-fund
 
