@@ -1630,7 +1630,7 @@ if (!(initialSyncSource.indexOf('await refreshStockLedgerSchemaStatus()') < init
   throw new Error('The app must check the read-only SQL version before loading or writing the shared workspace.');
 }
 const rollbackWorkflows=[
-  ['async function saveBill()', 'function applyConsumption', 'if(!save()){restoreDatabase(dbBefore)'],
+  ['async function saveBill()', 'function applyConsumption', 'if(!save({scheduleCloudSync:!useCloudCommit,persistLocal:!useCloudCommit})){restoreDatabase(dbBefore)'],
   ['function cancelInvoice(', 'function invoiceEditLineRows', 'if(!save()){restoreDatabase(dbBefore)'],
   ['function saveInvoiceEdits(', 'function invoiceTaxLines', 'if(!save()){restoreDatabase(dbBefore)'],
   ['function addPurchaseForm(', 'function saveStaffAttendance', 'if(!save()){restoreDatabase(dbBefore)'],
