@@ -67,12 +67,16 @@ assert.match(cloudSql,/update public\.washdesk_sync[\s\S]*?return v_merged/,'mer
 assert.match(cloudSql,/select distinct on \(item->>\'id\'\)/,'record retries deduplicate by stable record ID');
 assert.ok(cloud.includes('function serializeCloudWrite(operation)'), 'generic and invoice cloud writes are serialized per device');
 assert.ok(cloud.includes("supabase.rpc('washdesk_commit_invoice', args)"), 'invoice persistence calls the atomic invoice RPC with stable metadata');
+assert.ok(cloudSql.includes('create or replace function public.washdesk_commit_invoice'), 'owner invoice API is in the cloud setup SQL');
+assert.ok(cloudSql.includes('washdesk_invoice_idempotency'), 'invoice id and allocated number have a unique idempotency ledger');
+assert.ok(cloudSql.includes('pg_advisory_xact_lock'), 'simultaneous invoice commits serialize per owner');
+assert.ok(cloudSql.includes("set statement_timeout TO '30s'"), 'atomic invoice transaction has a bounded extended timeout');
 assert.match(cloud,/for \(let attempt = 0; attempt < 2; attempt \+= 1\)/,'invoice commit retries a transient lock/timeout failure once');
 assert.ok(app.includes('function save(options={})'), 'local persistence can skip the separate cloud snapshot during invoice commit');
 assert.match(saveBillSource,/PENDING-['+]invoiceId/,'cloud invoice numbers are allocated as part of the backend transaction');
 assert.match(saveBillSource,/billAttemptId/,'invoice id stays stable across a retry after an unknown response');
 assert.match(saveBillSource,/billAttemptVehicleId/,'new vehicle id stays stable across invoice retry');
-assert.match(saveBillSource,/save\(\{scheduleCloudSync:!useCloudCommit\}\)/,'shared bill save does not send a competing background full-workspace push');
+assert.match(saveBillSource,/save\(\{scheduleCloudSync:!useCloudCommit,persistLocal:!useCloudCommit\}\)/,'shared bill save is not persisted locally before the backend transaction commits');
 assert.match(saveBillSource,/localStorage\.setItem\(STORE,dbBefore\)/,'failed atomic commit restores the local database snapshot');
 assert.ok(app.includes('function invoiceRecoveryHTML(i)'), 'saved invoices remain viewable when the premium preview renderer fails');
 assert.ok(app.includes('function openInvoice(invId)'), 'invoice detail view is available from invoice list and after bill save');
