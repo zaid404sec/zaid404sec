@@ -81,7 +81,7 @@ async function ownerContext(req: Request) {
   }
   return { admin, userId: auth.user.id, workspace };
 }
-async function listStorage(admin: ReturnType<typeof createClient>, bucket: string, prefix = "", collected: any[] = []): Promise<any[]> {
+async function listStorage(admin: any, bucket: string, prefix = "", collected: any[] = []): Promise<any[]> {
   const { data, error } = await admin.storage.from(bucket).list(prefix, { limit: 100, offset: 0, sortBy: { column: "name", order: "asc" } });
   if (error) throw new Error("Could not list the " + bucket + " storage backup: " + error.message);
   for (const entry of data || []) {
