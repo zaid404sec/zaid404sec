@@ -24,6 +24,7 @@ let queuedPayload = null;
 let lastPayloadString = '';
 let lastRemoteUpdatedAt = '';
 let statusText = 'Not connected';
+let lastSyncError = '';
 let syncing = false;
 let retryDelay = 1500;
 let schemaBlocked = false;
@@ -516,11 +517,13 @@ async function publishPayload(payload) {
     } catch { lastRemoteUpdatedAt = ''; }
     const local = applyRemote(canonical);
     if (local && stableStringify(local) !== lastPayloadString) queuedPayload = local;
+    lastSyncError = '';
     setStatus('Connected · all devices synced');
     return true;
   } catch (error) {
     queuedPayload = queuedPayload || body;
     const message = String(error?.message || error || '');
+    lastSyncError = message;
     if (message.includes('CLOUD_SCHEMA_UPDATE_REQUIRED')) {
       schemaBlocked = true;
       stockLedgerSchemaReady = false;
@@ -757,6 +760,36 @@ async function syncNow(payload) {
   queuedPayload = null;
   return await publishPayload(payload);
 }
+async function syncInvoicePayload(payload) {
+  if (!supabase || !user || !workspace) {
+    return { ok: false, error: 'The shared cloud session is not connected. Sign in as the Workspace Owner and reconnect.' };
+  }
+  if (workspace.role !== 'owner') {
+    return { ok: false, error: 'Only the Workspace Owner can save business invoices to the shared cloud workspace.' };
+  }
+  if (!navigator.onLine) {
+    return { ok: false, error: 'The device is offline. The invoice remains saved on this device only.' };
+  }
+  try {
+    await refreshStockLedgerSchemaStatus();
+    schemaBlocked = false;
+    if (syncing) {
+      queuedPayload = payload;
+      return { ok: false, error: 'A previous cloud write is still completing. This invoice payload is queued for retry.' };
+    }
+    clearTimeout(pushTimer);
+    queuedPayload = null;
+    const ok = await publishPayload(payload);
+    return {
+      ok: ok === true,
+      error: ok === true ? '' : (lastSyncError || 'Supabase did not confirm the invoice and payment payload.')
+    };
+  } catch (error) {
+    const message = String(error?.message || error || 'Cloud invoice persistence failed.');
+    lastSyncError = message;
+    return { ok: false, error: message };
+  }
+}
 async function nextInvoiceNumber({ prefix, date, minNext }) {
   if (!supabase || !user || !workspace) throw new Error('Shared cloud database is not connected.');
   if (workspace.role !== 'owner') throw new Error('Staff devices cannot create invoices.');
@@ -813,6 +846,7 @@ window.WashDeskCloud = {
   resume,
   schedulePush,
   syncNow,
+  syncInvoicePayload,
   nextInvoiceNumber,
   disconnect,
   getStatus: () => statusText,

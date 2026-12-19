@@ -2918,12 +2918,14 @@ async function loadBookingCenter(force=false){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(invoiceDate)||Number.isNaN(Date.parse(invoiceDate+'T00:00:00'))){notify('Choose a valid invoice date before saving the bill.');return}
     billSaving=true;
     const saveButton=document.querySelector('[data-action="save-bill"]');if(saveButton)saveButton.disabled=true;
+    let dbBefore=null;
+    let localPersisted=false;
     try{
       // Reserve the globally unique invoice number for the chosen date before mutating local stock.
       // If the network/counter fails, no inventory quantity is changed.
       const biz=JSON.parse(JSON.stringify(db.business));
       const invoiceNumber=await reserveInvoiceNo(invoiceDate),invoiceId=id();
-      const dbBefore=snapshotDatabase();
+      dbBefore=snapshotDatabase();
       const stockCost=applyConsumption(billLines,invoiceId);
       const vehicleType=selectedVehicle?.type||document.getElementById('bill-type').value;
       const vehicleName=String(document.getElementById('bill-vehicle-name')?.value||selectedVehicle?.vehicleName||selectedVehicle?.make||'').trim();
@@ -2946,13 +2948,43 @@ async function loadBookingCenter(force=false){
         paymentMode:complimentary?'Complimentary':document.getElementById('bill-mode').value
       };
       db.invoices.push(inv);
-      if(amountPaid>0)db.payments.push({id:id(),invoiceId:inv.id,date:invoiceDate,amount:amountPaid,mode:inv.paymentMode,reference:String(document.getElementById('bill-payment-reference')?.value||'').trim().slice(0,100),createdAt:Date.now()});
+      if(amountPaid>0){
+        const paymentId=id();
+        db.payments.push({id:paymentId,invoiceId:inv.id,date:invoiceDate,amount:amountPaid,mode:inv.paymentMode,reference:inv.paymentMode==='UPI'?String(document.getElementById('bill-payment-reference')?.value||'').trim().slice(0,100):'',createdAt:Date.now()});
+      }
       if(custId&&number&&!selectedVehicle){
         db.vehicles.push({id:id(),customerId:custId,number,type:vehicleType,make:vehicleName,vehicleName,registrationCountry,freeServiceEnabled:true,createdAt:Date.now(),updatedAt:Date.now()});
       }else if(selectedVehicle){if(vehicleName){selectedVehicle.vehicleName=vehicleName;selectedVehicle.make=vehicleName;}if(registrationCountry)selectedVehicle.registrationCountry=registrationCountry;selectedVehicle.updatedAt=Date.now()}
       if(!save()){restoreDatabase(dbBefore);throw new Error('The invoice could not be saved locally. No inventory or invoice changes were kept. Please free storage space and retry.')}
-      billLines=[];setPage('invoices');openInvoice(inv.id);if(loyaltyFreeService)notify('Free wash applied under the 4 paid + 1 free offer for this customer and vehicle.');else if(selectedVehicle&&vehicleEligibleForLoyalty(selectedVehicle)&&eligibleWashBill&&amountPaid>=calc.grand-0.009&&(loyaltySummary.paidWashCount+1)%4===0)notify('Four fully paid eligible washes recorded. One free wash is now available for this customer and vehicle.');if(custId&&cust?.phone){notify('Invoice saved. Preparing its PDF and customer message for WhatsApp Business…');void shareInvoice(inv.id)}else{notify(custId?'Invoice saved. Add a valid customer mobile number to share the bill.':'Invoice saved. Add the customer first, then use Share PDF / WhatsApp.')}
+      localPersisted=true;
+      let sharedWorkspace=null,cloudConfirmed=false,cloudFailure='';
+      try{sharedWorkspace=window.WashDeskCloud?.getWorkspace?.()||null}catch(workspaceError){cloudFailure=String(workspaceError?.message||workspaceError||'Workspace status unavailable')}
+      if(sharedWorkspace?.workspace_id){
+        if(!navigator.onLine)cloudFailure='This device is offline. The invoice and payment are saved locally only.';
+        else if(typeof window.WashDeskCloud?.syncInvoicePayload!=='function')cloudFailure='The cloud invoice-save function is unavailable in this app build.';
+        else{
+          notify('Saving invoice to the shared workspace…');
+          try{
+            const cloudResult=await window.WashDeskCloud.syncInvoicePayload(db);
+            cloudConfirmed=cloudResult?.ok===true;
+            if(!cloudConfirmed)cloudFailure=String(cloudResult?.error||'Supabase did not confirm the invoice payload.');
+          }catch(syncError){cloudFailure=String(syncError?.message||syncError||'Cloud sync failed');console.error('Invoice cloud persistence failed:',syncError)}
+        }
+      }
+      billLines=[];
+      try{setPage('invoices');openInvoice(inv.id)}catch(viewError){console.error('Saved invoice could not be opened immediately:',viewError);setPage('invoices')}
+      const received=paid(inv),balance=invoiceDue(inv);
+      const amountSummary='Invoice '+invoiceNumber+' · Total '+INR(inv.grandTotal)+' · Received '+INR(received)+' · Balance '+INR(balance);
+      let confirmation='';
+      if(sharedWorkspace?.workspace_id&&cloudConfirmed)confirmation='Invoice Saved Successfully.';
+      else if(sharedWorkspace?.workspace_id)confirmation='Invoice is saved on this device, but cloud persistence is NOT confirmed. Do not create this bill again. Retry cloud sync after the connection/session issue is fixed. '+cloudFailure;
+      else confirmation='Invoice is saved on this device only. No shared workspace is connected, so it is not yet available on other devices.';
+      if(loyaltyFreeService)confirmation+=' Complimentary loyalty reward applied.';
+      else if(selectedVehicle&&vehicleEligibleForLoyalty(selectedVehicle)&&eligibleWashBill&&amountPaid>=calc.grand-0.009&&(loyaltySummary.paidWashCount+1)%4===0)confirmation+=' One loyalty reward is now available for this customer and vehicle.';
+      notify(confirmation+' '+amountSummary);
+      if(custId&&cust?.phone)void shareInvoice(inv.id);
     }catch(error){
+      if(dbBefore&&!localPersisted){try{restoreDatabase(dbBefore)}catch(restoreError){console.error('Invoice pre-commit rollback failed:',restoreError)}}
       console.error('Invoice save failed:',error);
       notify(error?.message||'The invoice could not be saved. Check the data and retry.');
     }finally{

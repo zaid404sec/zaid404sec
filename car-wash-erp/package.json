@@ -1,6 +1,6 @@
 {
   "name": "prime-auto-care-manager",
-  "version": "2.22.3",
+  "version": "2.22.4",
   "private": true,
   "description": "Prime Auto Care Business Manager - release 2.22.3",
   "main": "electron/main.cjs",

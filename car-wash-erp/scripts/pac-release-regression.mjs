@@ -5,6 +5,8 @@ const require=createRequire(import.meta.url);
 const additionalWork=require('../src/additional-work.js');
 
 const app=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const cloud=await readFile(new URL('../src/cloud-sync.js',import.meta.url),'utf8');
+const cloudSql=await readFile(new URL('../cloud-sync-setup.sql',import.meta.url),'utf8');
 const site=await readFile(new URL('../website/index.html',import.meta.url),'utf8');
 const booking=await readFile(new URL('../website/booking/index.html',import.meta.url),'utf8');
 const scene=await readFile(new URL('../website/pac-3d-scene.js',import.meta.url),'utf8');
@@ -16,7 +18,7 @@ const catalogue=await readFile(new URL('../supabase/functions/booking-api/catalo
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const excludedServiceTerms=[/\bPPF\b/i,/\bpaint\s+protection\s+film\b/i];
 
-assert.equal(pkg.version,'2.22.3','package version');
+assert.equal(pkg.version,'2.22.4','package version');
 const extraLine=additionalWork.createLine({description:'Extra interior vacuuming',amount:50,gstRate:0,approvalNote:'Customer approved the additional vacuuming',registered:false});
 const standardWash={kind:'service',name:'Regular Wash',qty:1,rate:100,discount:0,taxRate:0};
 assert.equal(standardWash.rate+extraLine.rate,150,'₹100 standard service + ₹50 additional work = ₹150 before applicable tax');
@@ -45,6 +47,24 @@ assert.ok(app.includes('Most popular services by invoiced quantity:'), 'Business
 assert.ok(app.includes('Total saved customers:'), 'Business Assistant reports current customer and vehicle counts');
 assert.ok(app.includes('async function reserveInvoiceNo(date=today())'), 'invoice numbering uses an explicit safe reservation path');
 assert.ok(app.includes("return offlineInvoiceNo(date)"), 'invoice creation has a unique offline fallback when shared numbering is unavailable');
+const saveBillStart=app.indexOf('async function saveBill()');
+const saveBillEnd=app.indexOf('\n  function applyConsumption(',saveBillStart);
+assert.ok(saveBillStart>=0&&saveBillEnd>saveBillStart,'invoice Save handler is present');
+const saveBillSource=app.slice(saveBillStart,saveBillEnd);
+const cloudAckIndex=saveBillSource.indexOf('await window.WashDeskCloud.syncInvoicePayload(db)');
+const successIndex=saveBillSource.indexOf('Invoice Saved Successfully');
+assert.ok(cloudAckIndex>=0&&successIndex>cloudAckIndex,'success confirmation is gated on an awaited cloud persistence result');
+assert.match(saveBillSource,/if\(billSaving\)/,'rapid duplicate Save clicks are guarded');
+assert.match(saveBillSource,/const paymentId=id\(\)/,'payment ID remains stable in the same retried payload');
+assert.match(saveBillSource,/id:paymentId,invoiceId:inv\.id/,'payment record is linked to its invoice');
+assert.match(saveBillSource,/if\(dbBefore&&!localPersisted\)\{try\{restoreDatabase\(dbBefore\)/,'pre-persistence failures roll back local invoice and stock changes');
+assert.match(saveBillSource,/cloud persistence is NOT confirmed/,'failed cloud persistence is never shown as a completed shared invoice');
+assert.ok(cloud.includes('async function syncInvoicePayload(payload)'), 'invoice save has a dedicated awaited cloud operation');
+assert.ok(cloud.includes("supabase.rpc('washdesk_merge_sync', { p_payload: body })"), 'invoice and payment are committed through the atomic workspace RPC');
+assert.ok(cloud.includes('lastSyncError = message;'), 'Supabase failures are retained for the invoice response');
+assert.match(cloudSql,/foreach v_collection in array array\[[\s\S]*?'invoices',[\s\S]*?'payments'/,'invoice and payment collections merge in one database function');
+assert.match(cloudSql,/update public\.washdesk_sync[\s\S]*?return v_merged/,'merged payload is committed through one database transaction');
+assert.match(cloudSql,/select distinct on \(item->>\'id\'\)/,'record retries deduplicate by stable record ID');
 assert.ok(app.includes('function invoiceRecoveryHTML(i)'), 'saved invoices remain viewable when the premium preview renderer fails');
 assert.ok(app.includes('function openInvoice(invId)'), 'invoice detail view is available from invoice list and after bill save');
 assert.ok(app.includes('Share PDF + WhatsApp caption'), 'invoice detail exposes one clear PDF plus caption share action');
