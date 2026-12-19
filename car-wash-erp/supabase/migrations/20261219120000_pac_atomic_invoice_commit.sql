@@ -25,6 +25,13 @@ declare
   v_invoice_number text;
   v_existing_date date;
   v_grand_total numeric;
+  v_gross numeric;
+  v_line_discount numeric;
+  v_pre_taxable numeric;
+  v_overall_discount numeric;
+  v_expected_taxable numeric;
+  v_expected_tax numeric;
+  v_expected_grand numeric;
   v_amount_received numeric;
   v_invoice_rows jsonb;
   v_payload jsonb;
@@ -118,7 +125,64 @@ begin
       )
   ) then raise exception 'One or more selected products are missing from the invoice payload.'; end if;
 
+
+  if jsonb_typeof(coalesce(v_invoice->'lines','[]'::jsonb)) <> 'array' or jsonb_array_length(coalesce(v_invoice->'lines','[]'::jsonb)) = 0 then
+    raise exception 'At least one service or product line is required.';
+  end if;
+  if exists (
+    select 1 from jsonb_array_elements(v_invoice->'lines') lines(item)
+    where public.washdesk_safe_number(item->>'qty') <= 0
+       or public.washdesk_safe_number(item->>'rate') < 0
+       or public.washdesk_safe_number(item->>'discount') < 0
+       or public.washdesk_safe_number(item->>'discount') > public.washdesk_safe_number(item->>'qty') * public.washdesk_safe_number(item->>'rate') + 0.009
+       or public.washdesk_safe_number(item->>'taxRate') < 0
+       or public.washdesk_safe_number(item->>'taxRate') > 100
+  ) then
+    raise exception 'Invoice line quantity, rate, line discount or GST rate is invalid.';
+  end if;
+  select coalesce(sum(public.washdesk_safe_number(item->>'qty') * public.washdesk_safe_number(item->>'rate')),0),
+         coalesce(sum(public.washdesk_safe_number(item->>'discount')),0)
+    into v_gross, v_line_discount
+    from jsonb_array_elements(v_invoice->'lines') lines(item);
+  v_pre_taxable := greatest(0, v_gross - v_line_discount);
+  v_overall_discount := public.washdesk_safe_number(v_invoice->>'discount');
+  if v_overall_discount < 0 or v_overall_discount > v_pre_taxable + 0.009 then
+    raise exception 'Overall discount cannot exceed the remaining line value.';
+  end if;
+  if coalesce((v_invoice->>'complimentary')::boolean,false) then
+    if abs(v_overall_discount - v_pre_taxable) > 0.02 then
+      raise exception 'Complimentary invoice discount must cancel the full remaining line value.';
+    end if;
+    v_expected_taxable := 0; v_expected_tax := 0; v_expected_grand := 0;
+  else
+    v_expected_taxable := greatest(0, v_pre_taxable - v_overall_discount);
+    select coalesce(sum(
+      greatest(0,
+        greatest(0, public.washdesk_safe_number(item->>'qty') * public.washdesk_safe_number(item->>'rate') - public.washdesk_safe_number(item->>'discount'))
+        - case when v_pre_taxable > 0 then v_overall_discount * greatest(0, public.washdesk_safe_number(item->>'qty') * public.washdesk_safe_number(item->>'rate') - public.washdesk_safe_number(item->>'discount')) / v_pre_taxable else 0 end
+      ) * case when coalesce((v_invoice->>'gstRegistered')::boolean,false) then public.washdesk_safe_number(item->>'taxRate') else 0 end / 100
+    ),0)
+      into v_expected_tax
+      from jsonb_array_elements(v_invoice->'lines') lines(item);
+    v_expected_grand := v_expected_taxable + v_expected_tax;
+  end if;
+  if abs(public.washdesk_safe_number(v_invoice->>'subtotal') - v_gross) > 0.02 then
+    raise exception 'Invoice subtotal does not match its service and product lines.';
+  end if;
+  if abs(public.washdesk_safe_number(v_invoice->>'lineDiscount') - v_line_discount) > 0.02 then
+    raise exception 'Invoice line discount does not match its line items.';
+  end if;
+  if abs(public.washdesk_safe_number(v_invoice->>'taxable') - v_expected_taxable) > 0.02 then
+    raise exception 'Invoice taxable amount does not match the validated discount calculation.';
+  end if;
+  if abs(public.washdesk_safe_number(v_invoice->>'tax') - v_expected_tax) > 0.02 then
+    raise exception 'Invoice GST amount does not match the validated service and product tax rates.';
+  end if;
   v_grand_total := public.washdesk_safe_number(v_invoice->>'grandTotal');
+  if abs(v_grand_total - v_expected_grand) > 0.02 then
+    raise exception 'Invoice grand total does not match the validated subtotal, discount and GST calculation.';
+  end if;
+
   if v_grand_total < 0 then raise exception 'Invoice total cannot be negative.'; end if;
 
   select coalesce(sum(public.washdesk_safe_number(item->>'amount')), 0)
@@ -180,7 +244,6 @@ begin
   );
 end;
 $function$
-
-
+;
 revoke all on function public.washdesk_commit_invoice(jsonb, text, date, text, integer) from public, anon;
 grant execute on function public.washdesk_commit_invoice(jsonb, text, date, text, integer) to authenticated;
