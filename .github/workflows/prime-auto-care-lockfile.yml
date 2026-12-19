@@ -1,0 +1,68 @@
+name: Prime Auto Care dependency lock and validation
+
+on:
+  push:
+    branches:
+      - work/prime-auto-care-2.22.3-release
+    paths:
+      - car-wash-erp/package.json
+      - .github/workflows/prime-auto-care-lockfile.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pac-2-22-3-dependencies
+  cancel-in-progress: false
+
+jobs:
+  lock-and-validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: car-wash-erp
+    steps:
+      - name: Checkout verified working branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: car-wash-erp/package.json
+
+      - name: Generate reproducible package lock
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Commit package lock to the working branch
+        working-directory: .
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add car-wash-erp/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Package lock is already current."
+          else
+            git commit -m "build: add reproducible Prime Auto Care dependency lock"
+            git push origin HEAD:work/prime-auto-care-2.22.3-release
+          fi
+
+      - name: Install exactly from the generated lockfile
+        run: npm ci --no-audit --no-fund
+
+      - name: Prepare PDF, report, cloud and desktop assets
+        run: npm run prepare:assets
+
+      - name: Run complete source and business regression validation
+        run: npm run validate
+
+      - name: Verify 3D viewer and native integration syntax
+        run: |
+          node --check website/pac-3d-scene.js
+          node --check src/native-links.js
+          node --check src/cloud-sync.js
+
