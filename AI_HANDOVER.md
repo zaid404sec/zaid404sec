@@ -1,13 +1,30 @@
-# Prime Auto Care / WashDesk — AI Handover Entry Point
+# PRIME AUTO CARE / WASHDESK — AI HANDOVER ENTRY POINT
 
-**Current release candidate: 2.20.2 — WhatsApp Business PDF share hotfix with safe v41 side-by-side installation.**
+**Latest verified production baseline:** WashDesk 2.20.13, Android package `com.washdesk.carwash.v52` (last production baseline recorded in `AI_HANDOVER/PROJECT_STATE.md`).
 
-Owner evidence: in the installed 2.20.1 v40 APK, invoice and outstanding PDFs saved to Downloads but failed during the WhatsApp Business PDF handoff. 2.20.2 isolates its FileProvider class/authority and provides stage-specific native diagnostics.
+**Current update candidate:** 2.21.0 on branch `update/prime-auto-care-premium-3d-release`. This is a source candidate only until the matching GitHub Actions run, Vercel preview, package signing and real-device acceptance are verified. It has not been merged into `main` and must not be described as deployed production.
 
-Read [AI_HANDOVER/RELEASE_2.20.2_STATUS.md](AI_HANDOVER/RELEASE_2.20.2_STATUS.md) and [AI_HANDOVER/QUICK_REFERENCE_2.20.2.txt](AI_HANDOVER/QUICK_REFERENCE_2.20.2.txt) first. They contain the likely provider-collision cause, native plugin, testing scope, build evidence and required device acceptance.
+## Read these first
+1. [2.21.0 AI handover](car-wash-erp/docs/AI-HANDOVER-2.21.0.md) — current architecture, requirements, business rules, safety constraints and next steps.
+2. [2.21.0 release status](car-wash-erp/docs/Prime-Auto-Care-2.21.0-RELEASE-STATUS.md) — implemented changes and release gates.
+3. [Owner acceptance checklist](car-wash-erp/docs/Prime-Auto-Care-2.21.0-OWNER-TEST-CHECKLIST.md).
+4. [Production project state / historical evidence](AI_HANDOVER/PROJECT_STATE.md).
+5. [Setup notes](car-wash-erp/docs/Prime-Auto-Care-2.21.0-SETUP-AND-STATUS.txt).
 
-Current hotfix branch: `fix/2.20.2-v41-safe-side-by-side-install`. Follow-up PR #105 will update the Android application ID to `com.washdesk.carwash.v41` so it installs beside the existing v40 application.
+## Repository and environment
+- Repository: https://github.com/zaid404sec/zaid404sec
+- App root: `car-wash-erp/`
+- Existing Vercel production site: https://prime-auto-care-sigma.vercel.app/
+- Existing customer booking page: https://prime-auto-care-sigma.vercel.app/booking/
+- Existing Supabase project: `jkjudmkqaebrgllemris` — production data; preserve it.
 
-Important: CI APKs are debug-signed and the original production signing keystore was not supplied. Do not assume an in-place update over v40. Keep v40 installed while v41 is tested. v41 has a separate local storage sandbox; synced records should return through the existing Owner account/cloud workspace, but unsynced offline-only records do not migrate automatically. Verify data and backup before retiring v40.
+## Non-negotiable rules
+- Continue the existing project; do not rebuild from scratch.
+- No destructive database reset, no replacement Owner account, no new workspace, no erasing local/offline records.
+- Never include credentials, keystores, signing passwords, private keys or access tokens in Git, archives, logs or chat.
+- Android updates over the existing package require an exact signing-certificate match. Debug builds are not automatically compatible.
+- The 4 paid + 1 free reward must be for the same customer and same normalized vehicle registration; taxi/commercial/fleet are excluded. No unapproved service price may be invented.
+- The 2.21.0 loyalty UI calculation is not yet protected by an atomic server-side ledger; multi-device concurrent redemptions remain a release gate.
+- Do not alter production Vercel aliases or the live Supabase schema until preview, CI and acceptance checks pass.
 
-Preserve all existing business data. Never reset Supabase, create a new workspace, clear the v40 app data, or uninstall v40 as a troubleshooting shortcut.
+Continue from the latest branch commit, inspect the actual files, run tests and update this handover after every verified release. Never report source-only work as a completed deployment.

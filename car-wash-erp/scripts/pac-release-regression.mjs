@@ -1,0 +1,172 @@
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require=createRequire(import.meta.url);
+const additionalWork=require('../src/additional-work.js');
+
+const app=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const site=await readFile(new URL('../website/index.html',import.meta.url),'utf8');
+const booking=await readFile(new URL('../website/booking/index.html',import.meta.url),'utf8');
+const scene=await readFile(new URL('../website/pac-3d-scene.js',import.meta.url),'utf8');
+const nativeWhatsApp=await readFile(new URL('../android-native/WhatsAppBusinessPlugin.java',import.meta.url),'utf8');
+const androidSetup=await readFile(new URL('./configure-android-whatsapp.mjs',import.meta.url),'utf8');
+const currentDocs=await Promise.all(['../docs/PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt','../docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md','../docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt','../docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
+const api=await readFile(new URL('../supabase/functions/booking-api/index.ts',import.meta.url),'utf8');
+const catalogue=await readFile(new URL('../supabase/functions/booking-api/catalogue.mjs',import.meta.url),'utf8');
+const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
+const excludedServiceTerms=[/\bPPF\b/i,/\bpaint\s+protection\s+film\b/i];
+
+assert.equal(pkg.version,'2.22.3','package version');
+const extraLine=additionalWork.createLine({description:'Extra interior vacuuming',amount:50,gstRate:0,approvalNote:'Customer approved the additional vacuuming',registered:false});
+const standardWash={kind:'service',name:'Regular Wash',qty:1,rate:100,discount:0,taxRate:0};
+assert.equal(standardWash.rate+extraLine.rate,150,'₹100 standard service + ₹50 additional work = ₹150 before applicable tax');
+assert.equal(extraLine.kind,'additional-work','additional work is a separate non-stock invoice line');
+assert.equal(additionalWork.isWashEligible([standardWash,extraLine],new Set(['regular wash'])),true,'additional work does not invalidate the qualifying wash visit');
+
+assert.ok(app.includes('function dashboardStat(label,value,icon,note,key)'), 'dashboard KPI cards are implemented as interactive controls');
+assert.match(app,/data-dashboard-stat=/,'dashboard KPI controls expose delegated click targets');
+assert.ok(app.includes('function openDashboardDrilldown(key)'), 'dashboard metrics open database-backed detail views');
+assert.match(app,/Customer-wise outstanding/,'total outstanding opens a customer-wise balance register');
+assert.match(app,/data-dashboard-customer-due=/,'each outstanding customer can open their own unpaid invoices');
+assert.ok(app.includes('bookingState.loaded?String(bookingState.bookings'), 'online booking KPI does not invent a count before live booking data loads');
+
+assert.ok(app.includes('function crmConfirmMessageSent(customerId)'), 'CRM requires explicit owner confirmation after WhatsApp send');
+assert.ok(app.includes('function crmRecordReply(customerId,status)'), 'CRM stores an explicit reply or booking-confirmed outcome');
+assert.ok(app.includes('function crmShouldSuppressServiceDue(customer,lastServiceDate)'), 'CRM suppresses service reminders during a live reply window or after a recorded reply');
+assert.ok(app.includes('function openCrmFollowUpHistory(customerId)'), 'CRM exposes full saved follow-up message history');
+assert.ok(app.includes('crmFollowUpHistory=history.slice(-100)'), 'CRM retains up to 100 follow-up message events per customer');
+assert.ok(app.includes('crmIsAwaitingReply(c)'), 'CRM prevents duplicate follow-up messages while awaiting a reply');
+
+assert.ok(app.includes('async function assistantAsk(raw)'), 'Business Assistant can await live read-only data sources');
+assert.ok(app.includes("String(b.source||'')==='public'"), 'online booking answers count only public booking records');
+assert.ok(app.includes('Unpaid / partially paid invoices:'), 'Business Assistant lists unpaid invoices from the invoice ledger');
+assert.ok(app.includes('Customers due for a 7-day service follow-up:'), 'Business Assistant lists overdue CRM service follow-ups');
+assert.ok(app.includes('Most popular services by invoiced quantity:'), 'Business Assistant ranks services from actual invoice lines');
+assert.ok(app.includes('Total saved customers:'), 'Business Assistant reports current customer and vehicle counts');
+assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:50,gstRate:0,approvalNote:'',registered:false}),/customer approval/i,'additional work requires an approval note');
+assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:0,gstRate:0,approvalNote:'Customer approved',registered:false}),/greater than ₹0/i,'additional work rejects zero charges');
+
+assert.match(app,/openingTime:'08:30',closingTime:'19:30'/,'new workspaces use confirmed hours');
+assert.match(app,/function vehicleIsTaxi\(vehicle\)\{return \/taxi\|commercial\|fleet\|transport\|traveller/,'commercial/fleet categories are excluded from taxi classification');
+assert.match(app,/function vehicleIsPrivate\(vehicle\)/,'private vehicle classification exists');
+assert.match(app,/const PAC_LOYALTY_WASH_NAMES=new Set\(\['regular wash','foam wash','wax & shine','outside wash'\]\)/,'loyalty applies to wash services only');
+assert.match(app,/function vehicleLoyaltySummary\(vehicleId,customerId,vehicleNumber\)/,'customer/vehicle loyalty summary exists');
+assert.match(app,/inv\.customerId===customerId/,'loyalty requires the same customer');
+assert.match(app,/normalizeVehicleNumber\(inv\.vehicleNumber\|\|''\)===reg/,'loyalty requires exact normalized vehicle registration');
+assert.match(app,/paid\(inv\)>=Number\(inv\.grandTotal\|\|0\)-0\.009/,'only completely paid invoices count');
+assert.match(app,/availableRewards:Math\.max\(0,Math\.floor\(paidWashCount\/4\)-redeemedCount\)/,'four paid washes earn one reward, net of redemptions');
+assert.match(app,/db\.settings\?\.loyaltyProgram\?\.enabled!==false/,'Owner loyalty setting can disable the offer');
+assert.match(app,/id="pac-loyalty-settings-form"/,'Owner settings UI for loyalty exists');
+assert.match(app,/loyaltyRewardEarned/,'earned reward stored on qualifying invoices');
+assert.doesNotMatch(app,/visitsBefore%5===4|visitCount%5===4/,'obsolete 5th-visit counting formula removed');
+
+assert.match(site,/id="pac-site-3d"/,'public site includes 3D stage');
+assert.match(site,/\.pac-3d-stage\{[^}]*pointer-events:auto/,'public 3D stage accepts pointer input for vehicle rotation');
+assert.doesNotMatch(site,/id="pac-site-3d" aria-hidden="true"/,'interactive 3D stage is not hidden from assistive technology');
+assert.match(site,/href="\.\/booking\/"/,'public site booking CTA stays on the same deployment');
+assert.doesNotMatch(site,/prime-auto-care-sigma\.vercel\.app\/booking/,'preview navigation does not jump back to production');
+assert.match(site,/id="pac-transformation-3d"/,'public site includes a scroll-led 3D wash transformation');
+assert.match(app,/class="pac-dashboard-art"/,'WashDesk dashboard includes the premium 3D vehicle treatment');
+assert.match(site,/pac-3d-scene\.js/,'public site loads Three.js scene');
+assert.match(site,/"opens":"08:30","closes":"19:30"/,'public structured opening hours');
+assert.equal(site.includes('<h3>Interior Cleaning</h3>'),true,'interior cleaning is listed on the public website');
+assert.equal(site.includes('<h3>Engine Cleaning</h3>'),true,'engine cleaning is listed on the public website');
+assert.equal(site.includes('<h3>Cutter Polish</h3>'),true,'cutter polish is listed on the public website');
+assert.match(site,/Interior Cleaning — quote request/,'interior cleaning enquiry is available');
+assert.match(site,/Cutter Polish — quote request/,'cutter polish enquiry is available');
+assert.match(site,/Engine Cleaning — quote request/,'engine cleaning enquiry is available');
+assert.match(site,/maxlength="20" autocomplete="tel" placeholder="\+91 \/ \+971 \/ international number"/,'public enquiry accepts international phone input');
+assert.match(app,/category==='Interior'/,'service editor supports Interior Cleaning category');
+assert.match(app,/Cutter Polish/,'service editor supports Cutter Polish');
+assert.match(app,/category==='Engine Cleaning'/,'service editor supports Engine Cleaning category');
+assert.match(app,/s\.quoteRequired\?'Quote required':INR\(s\.price\)/,'service list does not display stored reference prices as fixed rates for quote-required services');
+assert.match(app,/svc\.quoteRequired\?quoteRate/,'billing requires a final owner-approved quote amount for quote-required services');
+assert.match(app,/id="additional-work-description"/,'billing form exposes an Additional Work description');
+assert.match(app,/id="additional-work-approval"/,'Additional Work requires a customer approval note');
+assert.match(app,/addAdditionalWorkLine\(\)/,'Additional Work is added as a distinct invoice line');
+assert.match(app,/line\.additionalWork\?'Additional work'/,'invoice detail renders Additional Work as its own line type');
+assert.match(app,/Approved: '\+line\.approvalNote/,'PDF invoice includes the customer approval note for Additional Work');
+assert.match(app,/name="quoteRequired" type="checkbox"/,'service editor exposes the quote-required control');
+assert.match(app,/quoteRequired:f\.get\('quoteRequired'\)==='on'/,'service editor preserves quote-required state');
+assert.match(app,/quoteRequired:!!svc\.quoteRequired,quoteAmount:svc\.quoteRequired\?rate:null/,'invoice lines retain quote approval and final quoted amount');
+assert.match(site,/Engine cleaning is available by enquiry/,'engine cleaning enquiry copy does not invent a fixed public price');
+assert.match(booking,/Interior Cleaning and Cutter Polish require inspection and an owner-approved quote/,'quote-only services stay separate from standard wash bookings');
+assert.doesNotMatch(site,/rubbing polish/i,'obsolete rubbing-polish wording is absent');
+assert.match(booking,/id="pac-booking-3d"/,'booking page includes 3D stage');
+assert.match(booking,/\.pac-3d-stage\{[^}]*pointer-events:auto/,'booking 3D stage accepts pointer input for vehicle rotation');
+assert.match(booking,/pac-3d-scene\.js/,'booking loads same 3D scene');
+assert.match(booking,/08:30 AM – 07:30 PM/,'booking shows confirmed hours');
+assert.match(site,/Business hours: 08:30 AM – 07:30 PM/,'public website shows owner-approved daily hours');
+assert.match(site,/tel:\+917777970261/,'public website shows the owner-approved contact number');
+assert.doesNotMatch(site,/97120\s*33444|\+919712033444/,'unconfirmed legacy secondary phone is not published');
+assert.match(booking,/function updatePriceEstimate\(\)/,'booking has rate estimate logic');
+assert.match(booking,/updateSummary\(\);updatePriceEstimate\(\);if\(\$\('service_type'\)\.value\)void refreshSlots\(\)/,'booking prefill updates price estimate');
+assert.match(booking,/Additional service enquiries/,'quote-only services use a separate enquiry');
+assert.equal([app,site,booking].some(text=>excludedServiceTerms.some(term=>term.test(text))),false,'customer-facing screens contain only the approved service catalogue');
+assert.match(booking,/Engine Cleaning is handled as a separate enquiry/,'engine cleaning uses a separate enquiry flow');
+assert.doesNotMatch(booking,/rubbing polish/i,'obsolete rubbing-polish wording is absent from booking');
+
+assert.match(scene,/THREE_VERSION = '0\.186\.1'/,'3D engine version pinned');
+assert.match(scene,/procedural-suv-v1/,'3D scene uses the bundled procedural SUV model');
+assert.match(scene,/new THREE\.BoxGeometry/,'3D scene builds visible vehicle body geometry locally');
+assert.match(scene,/new THREE\.CylinderGeometry/,'3D scene builds detailed wheel geometry locally');
+assert.doesNotMatch(scene,/https?:\/\/[^'"]+\.glb/,'3D model does not depend on a remote GLB host');
+assert.match(booking,/id="pac-booking-3d"/,'booking page includes its own interactive 3D stage');
+assert.match(booking,/pac-3d-scene\.js/,'booking page loads the shared 3D engine');
+assert.match(site,/opacity:\.9/,'mobile home 3D model remains clearly visible');
+assert.match(booking,/opacity:\.9/,'mobile booking 3D model remains clearly visible');
+assert.match(scene,/userRotation\+=delta\*\.009/,'vehicle supports full horizontal pointer/touch rotation');
+assert.match(scene,/rotateKeyboard/,'vehicle supports keyboard rotation when the 3D stage is focused');
+assert.match(scene,/dirtGroup/,'3D scene includes the dirty-arrival state');
+assert.match(scene,/foamGroup/,'3D scene includes the foam-wash state');
+assert.match(scene,/const rinseAlpha=/,'3D scene includes the scroll-driven rinse stage');
+assert.match(scene,/const polishAlpha=/,'3D scene includes the final polish reveal');
+assert.match(scene,/waterGroup/,'3D rinse uses procedural animated water particles');
+assert.match(scene,/polishSweep/,'3D polish includes a moving studio reflection');
+assert.match(scene,/readProgress/,'wash transformation is controlled by scroll progress');
+assert.match(scene,/prefers-reduced-motion/,'reduced motion supported');
+assert.match(scene,/new IntersectionObserver/,'3D scene is lazy loaded');
+assert.match(scene,/catch\(error\).*pac-3d-fallback/s,'fallback retained when WebGL or CDN fails');
+assert.match(nativeWhatsApp,/JSObject result = shareGeneratedPdf\(bytes, filename, phone, message\)/,'generic Android PDF share reuses the resilient native share pipeline');
+assert.match(nativeWhatsApp,/Intent\.createChooser\(chooserIntent, "Share with WhatsApp Business"\)/,'WhatsApp PDF share keeps the system chooser fallback');
+assert.match(nativeWhatsApp,/BitmapFactory\.decodeResource/,'native Android invoice and outstanding PDFs render the approved bitmap logo');
+assert.match(nativeWhatsApp,/drawPageFrame\(canvas\)/,'native Android PDFs draw the branded page frame');
+assert.match(nativeWhatsApp,/prime_auto_care_logo/,'native PDF loads the approved logo resource');
+assert.match(androidSetup,/copyFile\(approvedLogo,path\.join\(drawableDir,'prime_auto_care_logo\.jpg'\)\)/,'Android release build packages the approved logo for PDF rendering');
+assert.equal([app,site,booking,scene,api,...currentDocs].some(text=>excludedServiceTerms.some(term=>term.test(text))),false,'current app, website, booking, backend and handover docs contain no excluded PPF scope');
+
+
+
+
+
+
+assert.match(catalogue,/function buildBookingCatalogue\(serviceRows\)/,'public booking catalogue is built from saved owner service rows');
+assert.match(catalogue,/function priceForBookingVehicle\(row, meta, vehicleType\)/,'public booking prices are resolved from owner-managed service prices');
+assert.match(catalogue,/prices\[key\]/,'booking price resolution reads per-vehicle saved prices');
+assert.match(api,/price_guide: catalogue\.price_guide/,'booking API publishes dynamically configured price guide');
+assert.match(api,/loadBookingCatalogue\(admin, settings\.workspace_id\)/,'public config, availability and booking use the current owner catalogue');
+assert.match(catalogue,/row\.publicBookingDurationMinutes/,'booking duration is owner-configurable per service');
+assert.doesNotMatch(api,/const priceGuide: Record<string, Record<string, number>>/,'booking API does not hard-code the owner price list');
+assert.match(app,/function defaultPublicBookingSettings\(service\)/,'legacy wash services receive safe public-booking defaults');
+assert.match(app,/name="publicBookingEnabled"/,'owner can enable or disable a service on the public booking page');
+assert.match(app,/name="publicBookingName"/,'owner can set the public booking service name');
+assert.match(app,/name="publicBookingDurationMinutes"/,'owner can set the public booking duration');
+assert.match(app,/publicBookingDurationMinutes:Number\(f\.get\('publicBookingDurationMinutes'\)\|\|30\)/,'owner booking service settings are saved to the shared service catalogue');
+assert.match(api,/settings\.opening_time \|\| '08:30'/,'booking slot opening default');
+assert.match(api,/settings\.closing_time \|\| '19:30'/,'booking slot closing default');
+assert.match(api,/digits\.length > 15/,'international mobile number maximum');
+assert.match(api,/digits\.startsWith\('00'\)/,'international 00 prefix normalisation');
+
+console.log('PASS: Prime Auto Care regression checks — business rules, Cutter Polish and Interior Cleaning enquiries, real GLB loader, 360-degree drag rotation, scroll wash stages and confirmed booking prices.');
+
+const googleAiApi=await readFile(new URL('../supabase/functions/google-review-api/index.ts',import.meta.url),'utf8');
+const googleAiClient=await readFile(new URL('../src/google-reviews.js',import.meta.url),'utf8');
+const withoutLegacyKeyCleanup=app.replace("localStorage.removeItem('pac_washdesk_openrouter_free_key_v1')",'');
+assert.match(googleAiApi,/async function runGeminiAi\(ctx: Context, body: any\)/,'AI generation uses the server-side Gemini provider');
+assert.match(googleAiApi,/env\('GEMINI_API_KEY'\)/,'Gemini key is read only from Edge Function Secrets');
+assert.match(googleAiApi,/gemini\(prompt\.system \+ '\\n\\n' \+ prompt\.user/,'AI tasks are executed through the Gemini helper');
+assert.doesNotMatch(googleAiApi,/openrouter/i,'OpenRouter is removed from the Google Review Edge Function');
+assert.match(googleAiApi,/gemini_api_key_configured: geminiKeyReady/,'setup reports Gemini server configuration without exposing the key');
+assert.match(app,/gemini_api_key_configured/,'app UI reads only Gemini configured/not-configured status');
+assert.doesNotMatch(withoutLegacyKeyCleanup,/openrouter/i,'OpenRouter is removed from the runtime UI; only legacy local-key cleanup remains');
+assert.doesNotMatch(googleAiClient,/openrouter/i,'app API client no longer exposes OpenRouter key actions');

@@ -1,3 +1,19 @@
+# 2.21.0 UPDATE CANDIDATE — 16 December 2026
+
+- Branch: `update/prime-auto-care-premium-3d-release`
+- Target version: 2.21.0
+- Android package: `com.washdesk.carwash.v52`
+- Production baseline remains recorded as 2.20.13 until a new release is verified and promoted.
+- Implemented on branch: new procedural Three.js public/booking hero, booking rate guide, quote-only service enquiries, 08:30–19:30 defaults, private 4 paid + 1 free local loyalty calculations and Owner enable/disable control.
+- Production Supabase settings were read-only checked; hours already 08:30–19:30. No live database mutation or migration was applied.
+- Android CI workflow now supports the original release keystore through encrypted GitHub Actions secrets. It falls back to debug APK only when all signing secrets are absent. APK certificate compatibility still must be checked.
+- CI run, artifact downloads/checksums, Vercel preview and real-device acceptance are pending.
+- Loyalty is not yet protected by an atomic server-side ledger. Do not promise cross-device simultaneous redemption safety.
+- Do not merge to `main` or switch production aliases until all gates pass.
+- Detailed instructions: `car-wash-erp/docs/AI-HANDOVER-2.21.0.md`.
+
+---
+
 # Current verified release — 12 December 2026
 
 ## Build

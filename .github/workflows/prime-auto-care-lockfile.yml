@@ -1,0 +1,72 @@
+name: Prime Auto Care 2.22.3 source validation
+
+on:
+  push:
+    branches:
+      - work/prime-auto-care-2.22.3-release
+    paths:
+      - car-wash-erp/package.json
+      - car-wash-erp/package-lock.json
+      - car-wash-erp/index.html
+      - car-wash-erp/src/**
+      - car-wash-erp/website/**
+      - car-wash-erp/android-native/**
+      - car-wash-erp/scripts/**
+      - .github/workflows/prime-auto-care-lockfile.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pac-2-22-3-validation
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: car-wash-erp
+    steps:
+      - name: Checkout verified source branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: car-wash-erp/package-lock.json
+
+      - name: Set up Python 3.12 for brand asset generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate required branded PNG, PWA and Windows assets
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/generate-brand-assets.py
+
+      - name: Install reproducibly from the committed lockfile
+        run: npm ci --no-audit --no-fund
+
+      - name: Prepare desktop, reports and PDF assets
+        run: npm run prepare:assets
+
+      - name: Run complete application validation
+        run: npm run validate
+
+      - name: Test public website and booking portal structure
+        run: |
+          node scripts/pac-public-website-regression.mjs
+          node scripts/pac-public-booking-smoke.mjs
+
+      - name: Check 3D and native bridge syntax
+        run: |
+          node --check website/pac-3d-scene.js
+          node --check src/native-links.js
+          node --check src/cloud-sync.js

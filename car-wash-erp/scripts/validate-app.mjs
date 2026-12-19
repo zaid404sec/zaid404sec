@@ -3,17 +3,20 @@ import { existsSync, statSync } from 'node:fs';
 import vm from 'node:vm';
 import { transform } from 'esbuild';
 
-const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-const publicBookingHtml = await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8');
-const publicWebsiteHtml = await readFile(new URL('../website/index.html', import.meta.url), 'utf8');
+// Normalize checkout line endings so multiline source assertions behave identically on Windows and Linux.
+const html = (await readFile(new URL('../index.html', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+const publicBookingHtml = (await readFile(new URL('../website/booking/index.html', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+const publicWebsiteHtml = (await readFile(new URL('../website/index.html', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 const nativeLinksSource = await readFile(new URL('../src/native-links.js', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const capacitorConfig = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8'));
-if (packageJson.version !== '2.20.13') throw new Error('The package version must be 2.20.13.');
-if (capacitorConfig.appId !== 'com.washdesk.carwash.v52') {
-  throw new Error('The 2.20.13 APK must use new side-by-side application ID v52 so v48 and older remain installed.');
+if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(String(packageJson.version || ''))) {
+  throw new Error('The package version must be a valid semantic version.');
 }
-console.log('PASS: Android 2.20.13 uses v52 side-by-side; v48 and older remain installed until data continuity is verified.');
+if (capacitorConfig.appId !== 'com.washdesk.carwash.v53') {
+  throw new Error('The current Android candidate must use the side-by-side v53 application ID until signing and data continuity are verified.');
+}
+console.log(`PASS: Android ${packageJson.version} uses v53 side-by-side; the existing installation must remain until signing and data continuity are verified.`);
 if(!html.includes('function staffPayTermsForMonth(')||!html.includes('salaryHistory')||!html.includes('effectiveMonth')||!html.includes("mode==='daily'")||!html.includes('Rate effective from *'))throw new Error('Staff payroll must support effective-dated monthly and daily pay terms.');
 if(!html.includes('staffPayTermsForMonth(st,key.slice(0,7))'))throw new Error('Individual staff statements must calculate salary using the rate effective in each month.');
 if(!nativeLinksSource.includes("registerPlugin('WhatsAppBusiness')")||!nativeLinksSource.includes('shareWhatsAppFile')||!nativeLinksSource.includes("com.whatsapp.w4b")||!nativeLinksSource.includes("const WHATSAPP_BUSINESS_NUMBER='917777970261'")||!nativeLinksSource.includes('FileSharer.share(')||!nativeLinksSource.includes("fallback:'android-share-sheet'")||!nativeLinksSource.includes("if(String(result.destination||'')!==digits)")||nativeLinksSource.includes('intent://send?phone='))throw new Error('Android WhatsApp actions must use direct customer routing and a caption-preserving Android share-sheet fallback.');
@@ -22,17 +25,24 @@ console.log('PASS: direct WhatsApp Business routing retains a native share-sheet
 const crmReminderStart=html.indexOf('function crmServiceReminderDraft(customerId){');
 const crmReminderEnd=html.indexOf('async function crmAiDraft(',crmReminderStart);
 const crmReminderSource=html.slice(crmReminderStart,crmReminderEnd);
-if(crmReminderStart<0||crmReminderEnd<0||
+const crmDueStart=html.indexOf('function crmLastServiceInfo(customer){');
+const crmDueEnd=html.indexOf('function crmCampaignHistoryRows(',crmDueStart);
+const crmDueSource=html.slice(crmDueStart,crmDueEnd);
+if(crmReminderStart<0||crmReminderEnd<0||crmDueStart<0||crmDueEnd<0||
    !crmReminderSource.includes('const last=rows[0],interval=7')||
-   !crmReminderSource.includes('dueDate=addDateDays(last.date,interval)')||
+   !crmReminderSource.includes('dueDate=addDateDays(invoiceDateKey(last.date),interval)')||
    !crmReminderSource.includes('late=!!dueDate&&dueDate<=today()')||
    !crmReminderSource.includes('bookingDate=addDateDays(today(),1)')||
    !crmReminderSource.includes('7-day service interval has passed')||
+   !crmDueSource.includes('const last=rows[0],dueDate=addDateDays(invoiceDateKey(last.date),7)')||
+   !crmDueSource.includes('overdue:days>=0&&!crmShouldSuppressServiceDue(customer,invoiceDateKey(last.date))')||
+   !html.includes('function crmShouldSuppressServiceDue(customer,lastServiceDate)')||
+   !html.includes('crmFollowUpReplyStatus')||
    !html.includes('min="7" max="7" step="1" data-crm-service-days value="7" readonly')||
    !html.includes('c.serviceReminderDays=7;')) {
-  throw new Error('CRM must enforce exactly seven days from the last recorded service date and suggest tomorrow when the due date is overdue.');
+  throw new Error('CRM must enforce seven days from the last invoice, suppress customers after a recorded follow-up/reply, and suggest tomorrow when overdue.');
 }
-console.log('PASS: CRM computes last invoice date + 7 days; overdue messages offer tomorrow; UI and saved interval are fixed at 7 days.');
+console.log('PASS: CRM computes last invoice date + 7 days; respects confirmed follow-up/reply state; overdue messages offer tomorrow; UI and saved interval are fixed at 7 days.');
 if(!html.includes('function editCustomerForm(customerId)')||!html.includes('data-customer-edit=')||!html.includes('Customer details and WhatsApp destination updated.')||!html.includes('const billRows=open.map')||!html.includes('async function downloadCustomerOutstandingPdf(cid)')||!html.includes('async function shareCustomerOutstanding(cid)')||!html.includes('data-customer-outstanding-save=')||!html.includes('FAILED: Outstanding PDF was not confirmed in Downloads.')||!html.includes('FAILED: Outstanding PDF was not handed to WhatsApp.')||!html.includes('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT')||!html.includes('function invoiceTextContent(')||!html.includes('data-invoice-txt=')||!html.includes('window.WashDeskFileSharer?.save')||!html.includes('function openPaymentConfirmationWhatsApp(')||!html.includes('openPaymentConfirmationWhatsApp(invId,amount'))throw new Error('Customer outstanding PDF must have independent generation/save and WhatsApp actions, invoice TXT, mobile editing and payment confirmation.');
 if(!publicWebsiteHtml.includes('quick-wash-panel')||!publicWebsiteHtml.includes('quick-book-link')||!publicWebsiteHtml.includes('new URLSearchParams({vehicle:quickVehicle.value,service})'))throw new Error('Business website interactive wash planner and booking prefill are missing.');
 if(!publicBookingHtml.includes('booking-progress-bar')||!publicBookingHtml.includes('requestedVehicle')||!publicBookingHtml.includes('requestedService'))throw new Error('Booking page progress indicator and service/vehicle prefill are missing.');
@@ -103,7 +113,7 @@ if (!whatsappScript.includes('registerPlugin(WhatsAppBusinessPlugin.class)') ||
     !whatsappPlugin.includes('buildPdfShareIntent') ||
     !whatsappPlugin.includes('whatsapp-business-direct-customer-jid') ||
     !whatsappPlugin.includes('phone + "@s.whatsapp.net"') ||
-    !whatsappPlugin.includes('failed at stage') ||
+    !whatsappPlugin.includes('WhatsApp PDF share failed') ||
     !whatsappProviderTemplate.includes('extends FileProvider') ||
     whatsappProviderTemplate.includes('class FileProvider')) {
   throw new Error('Explicit Android WhatsApp Business chat/PDF plugin or Android registration is incomplete.');
@@ -137,23 +147,36 @@ if (plateHandlerStart < 0 || plateHandlerEnd < 0 ||
 console.log('PASS: one clear plate auto-fills New Bill/Add Vehicle; multiple candidates still require selection');
 const parserStart=scannerSource.indexOf('function extractRegistrationCandidates(text) {');
 const parserEnd=scannerSource.indexOf('\nfunction normalizeNativeImageUri',parserStart);
-if(parserStart<0||parserEnd<0)throw new Error('Indian plate OCR parser function is missing.');
+if(parserStart<0||parserEnd<0)throw new Error('Vehicle registration OCR parser function is missing.');
 const parserContext={normalizePlate:value=>String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'')};
-vm.runInNewContext(scannerSource.slice(parserStart,parserEnd)+';globalThis.__extract=extractRegistrationCandidates;',parserContext);
+vm.runInNewContext(scannerSource.slice(parserStart,parserEnd)+';globalThis.__extract=extractRegistrationCandidates;globalThis.__jurisdiction=detectRegistrationJurisdiction;',parserContext);
 const extract=parserContext.__extract;
 for(const [input,expected] of [
   ['GJ 05\nAV-8-6-6-0','GJ05AV8660'],
   ['GJ05 AV 8660','GJ05AV8660'],
   ['GJ 05\nAV B660','GJ05AV8660'],
-  ['22 BH 1234 AB','22BH1234AB']
+  ['22 BH 1234 AB','22BH1234AB'],
+  ['DUBAI A 12345','A12345'],
+  ['12345 A DUBAI','12345A'],
+  ['SHJ 54321','54321'],
+  ['ABC1234','ABC1234']
 ]){
   const found=extract(input);
   if(!found.includes(expected))throw new Error('OCR parser failed split-line / glyph test: '+input+' -> '+found.join(','));
 }
-console.log('PASS: OCR reconstructs Indian plates across two lines, hyphens and common O/I/S/Z/B glyph confusions');
+console.log('PASS: OCR reconstructs Indian, Dubai/UAE and generic international plates; staff confirmation remains mandatory');
+const jurisdictionHints={dubai:parserContext.__jurisdiction('DUBAI A 12345'),sharjah:parserContext.__jurisdiction('SHJ 54321'),india:parserContext.__jurisdiction('GJ 05 AB 1234')};
+if(jurisdictionHints.dubai!=='Dubai, UAE'||jurisdictionHints.sharjah!=='Sharjah, UAE'||jurisdictionHints.india!=='India')throw new Error('OCR jurisdiction hints failed: '+JSON.stringify(jurisdictionHints));
+if(!html.includes('vehicleRegistrationCountry')||!html.includes('Registration country / region'))throw new Error('Vehicle and invoice records must preserve the detected registration jurisdiction.');
+console.log('PASS: OCR jurisdiction hints are saved with vehicle and invoice records');
 
 
 
+const assistantStart=html.indexOf('function assistantAsk('),assistantEnd=html.indexOf('\n  function ',assistantStart+10);
+if(!html.includes('function businessAssistant()')||assistantStart<0||assistantEnd<0||!html.includes('OFFLINE · READ ONLY')||!html.includes('data-assistant-prompt'))throw new Error('Offline business assistant page is missing.');
+const assistantSource=html.slice(assistantStart,assistantEnd);
+if(/\b(?:save|fetch|shareInvoice|crmWhatsApp|queueMarketingCampaign)\s*\(/.test(assistantSource))throw new Error('Business assistant must remain read-only and must not send messages.');
+console.log('PASS: offline business assistant answers from saved data and remains read-only');
 if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filter') || !html.includes('advance-month-filter') || !html.includes('Advance grand total')) throw new Error('Historical dashboard and staff advance filters are missing.');
 console.log('PASS: historical dashboard and staff/month advance summary');
 if (!html.includes('data-page="crm"') || !html.includes('CRM & follow-ups') || !html.includes('function crmAiDraft(') || !html.includes("googleAiRun('crm-follow-up'") || !html.includes('staff-payroll-mobile') || !html.includes('This month advance') || !html.includes('previousAdvanceBalance')) throw new Error('CRM, responsive payroll or separate carry-forward balances are missing.');
@@ -233,6 +256,7 @@ if (!existsSync(new URL('../src/bookings.js', import.meta.url)) ||
 }
 console.log('PASS: public booking portal, staff bookings module, additive migration and API files exist');
 const bookingApiSource = await readFile(new URL('../supabase/functions/booking-api/index.ts', import.meta.url), 'utf8');
+const bookingCatalogueSource = await readFile(new URL('../supabase/functions/booking-api/catalogue.mjs', import.meta.url), 'utf8');
 
 const pushClientSource = await readFile(new URL('../src/local-notifications.js', import.meta.url), 'utf8');
 const pushBookingsSource = await readFile(new URL('../src/bookings.js', import.meta.url), 'utf8');
@@ -264,11 +288,11 @@ if (!html.includes('navigator.onLine!==false') ||
 }
 console.log('PASS: booking animation, guarded opt-in Android FCM, server-only token storage and offline smart draft');
 
-if (!bookingApiSource.includes("'Private Car'") ||
-    !bookingApiSource.includes("'Private SUV'") ||
+if (!bookingCatalogueSource.includes("'Private Car'") ||
+    !bookingCatalogueSource.includes("'Private SUV'") ||
     !bookingApiSource.includes("'Private Car / SUV'") ||
-    !bookingApiSource.includes("'Taxi'") ||
-    !bookingApiSource.includes("'Commercial Transport / Traveller'") ||
+    !bookingCatalogueSource.includes("'Taxi'") ||
+    !bookingCatalogueSource.includes("'Commercial Transport / Traveller'") ||
     bookingApiSource.includes("'Taxi / Commercial'") ||
     !bookingApiSource.includes("'rejected'") ||
     !bookingApiSource.includes("pac_update_booking_status_and_notify") ||
@@ -564,34 +588,37 @@ if (!html.includes('google-auto-reply-enabled') || !html.includes('google-review
 }
 const googleReviewWorkerSource = await readFile(new URL('../supabase/functions/google-review-worker/index.ts', import.meta.url), 'utf8');
 const googleReviewApiSource = await readFile(new URL('../supabase/functions/google-review-api/index.ts', import.meta.url), 'utf8');
-if (!googleReviewApiSource.includes("env('OPENROUTER_API_KEY')") ||
+if (!googleReviewApiSource.includes("env('GEMINI_API_KEY')") ||
     googleReviewApiSource.includes('body.api_key') ||
     !googleReviewApiSource.includes('save-google-project-number') ||
     !googleReviewApiSource.includes('oauth_callback_url') ||
-    !googleReviewApiSource.includes('openrouter_api_key_configured') ||
+    !googleReviewApiSource.includes('gemini_api_key_configured') ||
+    googleReviewApiSource.includes('openrouter') ||
     !googleReviewApiSource.includes('save-google-oauth-config') ||
     !googleReviewApiSource.includes('pac_store_google_oauth_app_config') ||
     !googleReviewApiSource.includes('pac_get_google_oauth_app_config') ||
-    !googleReviewApiSource.includes('save-openrouter-key') ||
-    !googleReviewApiSource.includes('pac_store_openrouter_key') ||
+    googleReviewApiSource.includes('save-openrouter-key') ||
+    googleReviewApiSource.includes('pac_store_openrouter_key') ||
     !googleReviewApiSource.includes('save-google-pubsub-settings') ||
     !googleReviewApiSource.includes('pac_store_google_review_worker_secret') ||
     !googleReviewApiSource.includes('google_pubsub_audience')) {
-  throw new Error('Google setup must save OAuth, AI and Pub/Sub credentials through the paired owner session into Supabase Vault.');
+  throw new Error('Google setup must use server-only Gemini configuration and save OAuth/Pub/Sub credentials through the paired owner session into Supabase Vault.');
 }
 const googleVaultSetupClient = await readFile(new URL('../src/google-reviews.js', import.meta.url), 'utf8');
 if (!html.includes('google-oauth-client-id') ||
     !html.includes('google-oauth-client-secret') ||
-    !html.includes('google-openrouter-api-key') ||
+    !html.includes('GEMINI_API_KEY') ||
+    !html.includes('Gemini AI key') ||
     !html.includes('google-pubsub-topic') ||
     !html.includes('google-pubsub-service-account') ||
     !html.includes('google-review-save-oauth-config') ||
-    !html.includes('google-review-save-openrouter-key') ||
     !html.includes('google-review-save-pubsub-settings') ||
+    html.includes('google-openrouter-api-key') ||
+    html.includes('google-review-save-openrouter-key') ||
     !googleVaultSetupClient.includes('saveGoogleOAuthConfig') ||
-    !googleVaultSetupClient.includes('saveOpenRouterKey') ||
+    googleVaultSetupClient.includes('saveOpenRouterKey') ||
     !googleVaultSetupClient.includes('savePubSubSettings')) {
-  throw new Error('Google Review Center must expose the paired-session Vault setup fields and save actions.');
+  throw new Error('Google Review Center must expose OAuth/PubSub owner setup and server-only Gemini configuration without a client-side API-key field.');
 }
 const googleVaultSetupCallback = await readFile(new URL('../supabase/functions/google-review-oauth-callback/index.ts', import.meta.url), 'utf8');
 const googleVaultSetupWebhook = await readFile(new URL('../supabase/functions/google-review-pubsub-webhook/index.ts', import.meta.url), 'utf8');
@@ -916,7 +943,7 @@ const plateTests=vm.runInNewContext(plateFunctions+String.fromCharCode(10)+"extr
 if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || !plateTests.includes('22BH1234XX')) {
   throw new Error('Indian registration OCR parsing failed: '+JSON.stringify(plateTests));
 }
-console.log('PASS: Android on-device OCR parser recognizes standard and Bharat series registration formats; UI requires manual confirmation');
+console.log('PASS: Android on-device OCR parser recognizes Indian, Dubai/UAE and generic international formats; UI requires manual confirmation');
 
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 if (!serviceWorkerSource.includes('prime-auto-care-shell-v54') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Browser PWA cache must refresh to v54 and precache the booking bundle.');
@@ -947,10 +974,10 @@ if (carPhotoBytes.length < 1000 ||
 }
 console.log('PASS: PDF car photograph is a complete, decodable JPEG asset');
 
-if(!(await readFile(new URL('../scripts/configure-push-build.mjs',import.meta.url),'utf8')).includes("const expectedPackage = 'com.washdesk.carwash.v52';"))throw new Error('Firebase build gate must target the exact v52 Android application ID.');
+if(!(await readFile(new URL('../scripts/configure-push-build.mjs',import.meta.url),'utf8')).includes("const expectedPackage = 'com.washdesk.carwash.v53';"))throw new Error('Firebase build gate must target the exact v53 Android application ID.');
 const appId = JSON.parse(await readFile(new URL('../capacitor.config.json', import.meta.url), 'utf8')).appId;
-if (appId !== 'com.washdesk.carwash.v52') throw new Error('Android 2.20.13 application ID v52 was not set.');
-console.log('PASS: app manifest uses the v52 Android package ID.');
+if (appId !== 'com.washdesk.carwash.v53') throw new Error('Android candidate application ID v53 was not set.');
+console.log('PASS: app manifest uses the v53 Android package ID.');
 
 // Test the actual daily counter and invoice total functions extracted from the app.
 const nextStart = html.indexOf('function nextInvoiceNo(');
@@ -1316,6 +1343,10 @@ const uniqueResult = vm.runInNewContext(
   uniqueSource + String.fromCharCode(10) + `({
     mobile: normalizeMobile('+91 98248 23200'),
     mobile0091: normalizeMobile('0091 98248 23200'),
+    mobileIndiaLocal: normalizeMobile('9824823200'),
+    mobileUae: normalizeMobile('+971 50 123 4567'),
+    mobileUs: normalizeMobile('+1 415 555 2671'),
+    invalidMobile: normalizeMobile('0000000000'),
     duplicateCustomer: findCustomerByMobile('9824823200')?.id || '',
     duplicateVehicle: findVehicleByNumber('gj 05-ab 1234')?.id || ''
   })`,
@@ -1325,10 +1356,10 @@ const uniqueResult = vm.runInNewContext(
     }
   }
 );
-if (uniqueResult.mobile !== '9824823200' || uniqueResult.mobile0091 !== '9824823200' || uniqueResult.duplicateCustomer !== 'customer-1' || uniqueResult.duplicateVehicle !== 'vehicle-1') {
+if (uniqueResult.mobile !== '919824823200' || uniqueResult.mobile0091 !== '919824823200' || uniqueResult.mobileIndiaLocal !== '919824823200' || uniqueResult.mobileUae !== '971501234567' || uniqueResult.mobileUs !== '14155552671' || uniqueResult.invalidMobile !== '' || uniqueResult.duplicateCustomer !== 'customer-1' || uniqueResult.duplicateVehicle !== 'vehicle-1') {
   throw new Error('Customer mobile / vehicle registration normalization and duplicate lookup test failed: ' + JSON.stringify(uniqueResult));
 }
-console.log('PASS: mobile numbers normalize across +91 formatting and vehicle registrations ignore spaces / punctuation');
+console.log('PASS: India, UAE and US phone numbers normalize to canonical E.164 digits; invalid numbers are rejected and vehicle registration lookup remains normalized');
 
 if (!cloudSource.includes('https://jkjudmkqaebrgllemris.supabase.co') ||
     !cloudSource.includes('sb_publishable_VibeDJoJTLelcmlQl8QvhA_kr6h0BQw')) {
@@ -1523,7 +1554,7 @@ if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,pers
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v54')) {
-  throw new Error('The offline app cache is missing the original Prime Auto Care branding or v52 cache version.');
+  throw new Error('The offline app cache is missing the original Prime Auto Care branding or v53 cache version.');
 }
 console.log('PASS: staff advances are included in Excel exports and the offline logo cache');
 
@@ -1616,8 +1647,10 @@ for (const token of ['washdesk_merge_sync', 'security definer', 'for update', 'e
   if (!sql.toLowerCase().includes(token)) throw new Error('Cloud SQL security/consistency hook missing: ' + token);
 }
 if (!sql.includes("p_value ~ '^-?[0-9]+([.][0-9]+)?$' then")) throw new Error('Cloud SQL numeric validation regex is invalid.');
-const phone0091Rule = String.raw`when digits ~ '^0091[0-9]{10}$' then right(digits, 10)`;
-if (!sql.includes(phone0091Rule)) throw new Error('Cloud SQL does not normalise 0091-prefixed mobile numbers.');
+const phone00Rule = String.raw`when digits ~ '^00[1-9][0-9]{6,13}$' then substring(digits from 3)`;
+const phoneIndiaTrunkRule = String.raw`when digits ~ '^0[6-9][0-9]{9}$' then '91' || right(digits, 10)`;
+const phoneIndiaLocalRule = String.raw`when digits ~ '^[6-9][0-9]{9}$' then '91' || digits`;
+if (!sql.includes(phone00Rule) || !sql.includes(phoneIndiaTrunkRule) || !sql.includes(phoneIndiaLocalRule)) throw new Error('Cloud SQL does not canonicalise international phone formats for duplicate detection.');
 if (!sql.includes("'staffAdvances', 'attendance', 'payments'")) throw new Error('Server-side workspace merge is missing attendance records.');
 if (!sql.includes('on conflict (user_id, invoice_date) do update') || !sql.includes('public.washdesk_invoice_counters.next_value + 1') || !sql.includes('returning next_value into v_seq')) throw new Error('Daily invoice numbers must use an atomic shared PostgreSQL counter.');
 console.log('PASS: cloud schema merges attendance and reserves invoice numbers atomically');
@@ -1863,11 +1896,17 @@ for (const token of ['pac_google_growth_posts','pac_google_growth_keywords','ena
 for (const token of ['pac_google_growth_daily_runs','unique (workspace_id, run_date)','revoke all on public.pac_google_growth_daily_runs from public, anon, authenticated','grant all on public.pac_google_growth_daily_runs to service_role']) {
   if (!dailyGrowthMigration.includes(token)) throw new Error('Daily AI Growth migration is missing its workspace idempotency or service-only security safeguard: '+token);
 }
-for (const token of ['Server-connected free AI','AI GROWTH STUDIO','Generate 2 additional drafts','AI relevance estimates','data-growth-photo','openrouter.ai/keys','googleGrowthMarkup','Daily post autopilot','Create gold-glass poster','ensureDailyGrowthPosts','[vehicle number removed]']) {
+for (const token of ['Server-connected free AI','AI GROWTH STUDIO','Generate 2 additional drafts','AI relevance estimates','data-growth-photo','aistudio.google.com/apikey','Gemini AI assistant','GEMINI_API_KEY','googleGrowthMarkup','Daily post autopilot','Create gold-glass poster','ensureDailyGrowthPosts','[vehicle number removed]']) {
   if (!html.includes(token)) throw new Error('Google AI Growth Studio UI is missing: '+token);
 }
-for (const token of ['ai-generate','ensure-daily-growth-posts','Asia/Kolkata','list-growth-posts','save-growth-post','save-growth-keywords','upload-growth-photo','publish-growth-post','openrouter/free','Paid model IDs are blocked','Photo must be between 10 KB and 5 MB','250 × 250 pixels','pac_google_growth_posts','pac_google_growth_daily_runs']) {
+if (html.includes('openrouter.ai/keys') || html.includes('google-openrouter-api-key')) {
+  throw new Error('Google AI Growth Studio must not expose the retired OpenRouter key setup.');
+}
+for (const token of ['ai-generate','ensure-daily-growth-posts','Asia/Kolkata','list-growth-posts','save-growth-post','save-growth-keywords','upload-growth-photo','publish-growth-post',"env('GEMINI_API_KEY')",'GEMINI_MODEL','gemini-3.8-flash','Photo must be between 10 KB and 5 MB','250 × 250 pixels','pac_google_growth_posts','pac_google_growth_daily_runs']) {
   if (!growthApi.includes(token)) throw new Error('Google AI Growth backend is missing: '+token);
+}
+if (growthApi.includes('openrouter') || growthApi.includes('OPENROUTER_API_KEY')) {
+  throw new Error('Google AI Growth backend must use the Gemini server-side provider, not OpenRouter.');
 }
 if (!growthClient.includes('ensureDailyGrowthPosts') ||
     growthClient.includes('GOOGLE_OAUTH_CLIENT_SECRET') ||
@@ -1956,7 +1995,7 @@ console.log('PASS: native Android PDF generation/download/share, interactive seg
 
 if(!html.includes("crmCampaignJobsLoaded=true;\n      console.warn('CRM campaign history could not be loaded:"))throw new Error('CRM campaign history fetch failures must not trigger an automatic re-render/retry loop.');
 if(!html.includes("interactiveStat('Other / unclassified',segments.other"))throw new Error('CRM must provide a clickable Other / unclassified segment filter.');
-if(!nativeLinksSource.includes('const normalizedPhone = normalizeIndianMobile(payload.phone)')||!nativeLinksSource.includes('const normalizedPayload = { ...payload, phone: normalizedPhone }'))throw new Error('Invoice PDF handoff must normalize 10-digit saved customer mobiles to the Indian country-code form.');
+if(!nativeLinksSource.includes('const normalizedPhone = normalizeE164Phone(payload.phone)')||!nativeLinksSource.includes('const normalizedPayload = { ...payload, phone: normalizedPhone }'))throw new Error('Invoice PDF handoff must normalize customer mobile numbers to canonical E.164 digits.');
 
 if(!html.includes('function customerMarketingCampaignHtml()')||!html.includes('data-offer-customer')||!html.includes('customer-campaign-channel')||!html.includes('customer-campaign-segment')||!html.includes('customer-campaign-message')||!html.includes('marketing-select-all')||!html.includes('queue-selected-campaign'))throw new Error('Offers must provide a separate customer-targeted campaign picker with consent-based recipient selection and vehicle segment filtering.');
 if(!html.includes("const consentField=channel==='whatsapp'?'waOptIn':channel==='sms'?'smsOptIn':'voiceOptIn'")||!html.includes('c[consentField]===true'))throw new Error('Customer marketing campaign recipient eligibility must be filtered by the selected channel’s explicit consent.');

@@ -1,14 +1,14 @@
 {
   "name": "prime-auto-care-manager",
-  "version": "2.20.13",
+  "version": "2.22.3",
   "private": true,
-  "description": "Prime Auto Care Business Manager",
+  "description": "Prime Auto Care Business Manager - release 2.22.3",
   "main": "electron/main.cjs",
   "scripts": {
     "desktop": "npm run prepare:assets && electron .",
     "dist:win": "npm run prepare:assets && npm run validate && electron-builder --win nsis --x64",
     "prepare:assets": "node scripts/prepare-assets.mjs",
-    "validate": "node scripts/validate-app.mjs",
+    "validate": "node scripts/validate-app.mjs && node scripts/pac-release-regression.mjs && node scripts/pac-backup-regression.mjs",
     "prepare:branding": "python scripts/generate-brand-assets.py"
   },
   "devDependencies": {
