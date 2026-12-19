@@ -1,0 +1,41 @@
+PRIME AUTO CARE / WASHDESK 2.22.3 — SETUP AND STATUS
+Date: 19 December 2026
+Repository: https://github.com/zaid404sec/zaid404sec
+Working branch: work/prime-auto-care-2.22.3-release
+Release classification: CANDIDATE — NOT APPROVED FOR PRODUCTION
+
+SOURCE AND BUILD BASELINE
+- The verified source of truth is the populated repository above, with the ERP application under car-wash-erp/.
+- Production main is preserved. All 2.22.3 work is isolated to the named working branch.
+- The branch's original main ancestor was aa2d00cb89ebc8f6d99b4b325c2dda541a773eb1.
+- The source-validation workflow passed on commit 3cecca73ea95321e8928322f6abdd4c39a78c507: npm ci, asset generation, prepare:assets, full source validation, website/booking regression checks and native/3D syntax checks.
+- That run was source validation only. It did not produce an APK or Windows installer.
+
+ANDROID COMPATIBILITY
+- Candidate package ID: com.washdesk.carwash.v53.
+- This is a side-by-side candidate. Keep the existing production installation and its local data.
+- The original production signing keystore has not been verified in the supplied handoff. If release signing secrets are absent, CI creates a debug-signed APK. Do not uninstall the existing app or assume an in-place update.
+- Compare signing certificate fingerprints before any replacement/update install.
+- Closed-app FCM requires matching Firebase configuration for the exact package ID and the corresponding backend credential. Do not claim closed-app push unless verified on the owner's handset.
+
+WINDOWS
+- The application uses Electron and electron-builder NSIS x64 packaging.
+- Test the generated installer on a real supported Windows device, including Owner sign-in, file/PDF operations, printer/share paths, app data and uninstall/rollback.
+
+BUSINESS DATA AND SUPABASE
+- Treat the connected Supabase project as production. Do not reset it, create a second workspace, or apply unreviewed migrations.
+- Reconcile the repository migration history with the live migration ledger and schema before any database change. The supplied blueprint recorded 36 live migrations and a latest live migration not present in its earlier source snapshot; the current candidate tree has 33 migration files. This discrepancy is a release blocker for schema-changing work, not permission to alter production.
+- No production migration, production record reset, or production alias promotion is part of this candidate source-validation run.
+- WhatsApp Cloud API delivery and closed-app push remain separate provider/configuration gates. Manual PDF/message handoff is not proof of automated delivery.
+
+RELEASE GATES
+- Successful Windows EXE and Android APK builds with artifacts.
+- Android signing identity and side-by-side/update decision.
+- Real-device Android and Windows acceptance.
+- PDF visual checks and exact WhatsApp attachment/caption handoff.
+- Booking creation, duplicate prevention, owner notification and cancellation/reschedule checks.
+- Supabase schema/migration reconciliation, RLS and backup/restore rehearsal.
+- Production website/booking smoke tests and approved deployment commit.
+- SHA-256 manifest, source ZIP, SBOM, rollback and full handover.
+
+Until these gates pass, use this package only as a release candidate. Preserve existing production apps, website, Supabase data and current Vercel aliases.
