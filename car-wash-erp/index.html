@@ -1155,9 +1155,9 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     if(!save())return;
     try{
       const result=open(c.phone,text);
-      if(result&&typeof result.then==='function')result.then(()=>notify('WhatsApp opened. Review and press Send, then return to CRM and tap “I pressed Send”.')).catch(error=>{c.crmPendingFollowUpMessage='';c.crmPendingShareOpenedAt=0;c.crmPendingShareChannel='';save();notify(error?.message||'Could not open WhatsApp.')});
+      if(result&&typeof result.then==='function')result.then(()=>notify('WhatsApp opened. Review and press Send, then return to CRM and tap “I pressed Send”.')).catch(error=>{c.crmPendingFollowUpMessage='';c.crmPendingShareOpenedAt=0;c.crmPendingShareChannel='';if(!save())return;notify(error?.message||'Could not open WhatsApp.')});
       else notify('WhatsApp opened. Press Send, then return to CRM and tap “I pressed Send”.');
-    }catch(error){c.crmPendingFollowUpMessage='';c.crmPendingShareOpenedAt=0;c.crmPendingShareChannel='';save();notify(error?.message||'Could not open WhatsApp.')}
+    }catch(error){c.crmPendingFollowUpMessage='';c.crmPendingShareOpenedAt=0;c.crmPendingShareChannel='';if(!save())return;notify(error?.message||'Could not open WhatsApp.')}
   }
   function crmCancelPendingMessage(customerId){
     const c=db.customers.find(x=>x.id===customerId);if(!c)return;
