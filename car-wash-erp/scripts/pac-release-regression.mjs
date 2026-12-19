@@ -18,7 +18,7 @@ const catalogue=await readFile(new URL('../supabase/functions/booking-api/catalo
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const excludedServiceTerms=[/\bPPF\b/i,/\bpaint\s+protection\s+film\b/i];
 
-assert.equal(pkg.version,'2.22.6','package version');
+assert.equal(pkg.version,'2.22.7','package version');
 const extraLine=additionalWork.createLine({description:'Extra interior vacuuming',amount:50,gstRate:0,approvalNote:'Customer approved the additional vacuuming',registered:false});
 const standardWash={kind:'service',name:'Regular Wash',qty:1,rate:100,discount:0,taxRate:0};
 assert.equal(standardWash.rate+extraLine.rate,150,'₹100 standard service + ₹50 additional work = ₹150 before applicable tax');
