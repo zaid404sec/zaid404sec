@@ -73,7 +73,7 @@ assert.ok(cloudSql.toLowerCase().includes('pg_advisory_xact_lock'), 'simultaneou
 assert.ok(cloudSql.toLowerCase().includes("set statement_timeout to '30s'"), 'atomic invoice transaction has a bounded extended timeout');
 assert.match(cloud,/for \(let attempt = 0; attempt < 2; attempt \+= 1\)/,'invoice commit retries a transient lock/timeout failure once');
 assert.ok(app.includes('function save(options={})'), 'local persistence can skip the separate cloud snapshot during invoice commit');
-assert.match(saveBillSource,/PENDING-['+]invoiceId/,'cloud invoice numbers are allocated as part of the backend transaction');
+assert.ok(saveBillSource.includes("'PENDING-'+invoiceId"),'cloud invoice numbers are allocated as part of the backend transaction');
 assert.match(saveBillSource,/billAttemptId/,'invoice id stays stable across a retry after an unknown response');
 assert.match(saveBillSource,/billAttemptVehicleId/,'new vehicle id stays stable across invoice retry');
 assert.match(saveBillSource,/save\(\{scheduleCloudSync:!useCloudCommit,persistLocal:!useCloudCommit\}\)/,'shared bill save is not persisted locally before the backend transaction commits');
