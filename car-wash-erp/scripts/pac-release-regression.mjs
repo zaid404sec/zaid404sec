@@ -1,5 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require=createRequire(import.meta.url);
+const additionalWork=require('../src/additional-work.js');
 
 const app=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const site=await readFile(new URL('../website/index.html',import.meta.url),'utf8');
@@ -14,6 +17,14 @@ const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'
 const excludedServiceTerms=[/\bPPF\b/i,/\bpaint\s+protection\s+film\b/i];
 
 assert.equal(pkg.version,'2.22.3','package version');
+const extraLine=additionalWork.createLine({description:'Extra interior vacuuming',amount:50,gstRate:0,approvalNote:'Customer approved the additional vacuuming',registered:false});
+const standardWash={kind:'service',name:'Regular Wash',qty:1,rate:100,discount:0,taxRate:0};
+assert.equal(standardWash.rate+extraLine.rate,150,'₹100 standard service + ₹50 additional work = ₹150 before applicable tax');
+assert.equal(extraLine.kind,'additional-work','additional work is a separate non-stock invoice line');
+assert.equal(additionalWork.isWashEligible([standardWash,extraLine],new Set(['regular wash'])),true,'additional work does not invalidate the qualifying wash visit');
+assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:50,gstRate:0,approvalNote:'',registered:false}),/customer approval/i,'additional work requires an approval note');
+assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:0,gstRate:0,approvalNote:'Customer approved',registered:false}),/greater than ₹0/i,'additional work rejects zero charges');
+
 assert.match(app,/openingTime:'08:30',closingTime:'19:30'/,'new workspaces use confirmed hours');
 assert.match(app,/function vehicleIsTaxi\(vehicle\)\{return \/taxi\|commercial\|fleet\|transport\|traveller/,'commercial/fleet categories are excluded from taxi classification');
 assert.match(app,/function vehicleIsPrivate\(vehicle\)/,'private vehicle classification exists');
@@ -49,6 +60,11 @@ assert.match(app,/Cutter Polish/,'service editor supports Cutter Polish');
 assert.match(app,/category==='Engine Cleaning'/,'service editor supports Engine Cleaning category');
 assert.match(app,/s\.quoteRequired\?'Quote required':INR\(s\.price\)/,'service list does not display stored reference prices as fixed rates for quote-required services');
 assert.match(app,/svc\.quoteRequired\?quoteRate/,'billing requires a final owner-approved quote amount for quote-required services');
+assert.match(app,/id="additional-work-description"/,'billing form exposes an Additional Work description');
+assert.match(app,/id="additional-work-approval"/,'Additional Work requires a customer approval note');
+assert.match(app,/addAdditionalWorkLine\(\)/,'Additional Work is added as a distinct invoice line');
+assert.match(app,/line\.additionalWork\?'Additional work'/,'invoice detail renders Additional Work as its own line type');
+assert.match(app,/Approved: '\+line\.approvalNote/,'PDF invoice includes the customer approval note for Additional Work');
 assert.match(app,/name="quoteRequired" type="checkbox"/,'service editor exposes the quote-required control');
 assert.match(app,/quoteRequired:f\.get\('quoteRequired'\)==='on'/,'service editor preserves quote-required state');
 assert.match(app,/quoteRequired:!!svc\.quoteRequired,quoteAmount:svc\.quoteRequired\?rate:null/,'invoice lines retain quote approval and final quoted amount');
