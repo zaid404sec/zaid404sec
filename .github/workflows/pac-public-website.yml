@@ -1,0 +1,33 @@
+name: Prime Auto Care Public Website Checks
+
+on:
+  pull_request:
+    paths:
+      - 'car-wash-erp/website/**'
+      - 'car-wash-erp/scripts/pac-public-website-regression.mjs'
+      - 'car-wash-erp/scripts/pac-public-booking-smoke.mjs'
+      - '.github/workflows/pac-public-website.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'car-wash-erp/website/**'
+      - 'car-wash-erp/scripts/pac-public-website-regression.mjs'
+      - 'car-wash-erp/scripts/pac-public-booking-smoke.mjs'
+      - '.github/workflows/pac-public-website.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  public-website:
+    name: 3D website and live public booking smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the 3D home and booking experiences
+        run: node car-wash-erp/scripts/pac-public-website-regression.mjs
+      - name: Smoke-test live booking configuration and availability (read-only)
+        run: node car-wash-erp/scripts/pac-public-booking-smoke.mjs

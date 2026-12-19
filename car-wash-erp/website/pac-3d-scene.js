@@ -1,79 +1,253 @@
-/* Prime Auto Care GLB showroom: Three.js + GLTFLoader + OrbitControls.
-   Pointer/touch orbit and pinch/wheel zoom use the real camera and loaded mesh.
-*/
-(() => {
-'use strict';
-const THREE_VERSION='0.186.1';
-const MODEL_URL='https://tevy.dev/models/suv/v1/lod0.glb';
-const MODEL_LICENSE='CC0 1.0';
-const POSTER='../prime-auto-care-car-photo.jpg';
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const mobile=matchMedia('(max-width: 760px)').matches;
-const mounts=[...document.querySelectorAll('#pac-site-3d,#pac-booking-3d,#pac-transformation-3d')];
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-if(!mounts.length)return;
-const css='.pac-3d-stage{position:relative;isolation:isolate;min-height:330px;overflow:hidden;touch-action:pan-y;outline:none}.pac-3d-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}.pac-3d-loader{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#f6f1e7;background:radial-gradient(ellipse at 50% 60%,#d4b16a22,transparent 65%);font:800 10px Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase}.pac-3d-loader[hidden]{display:none}.pac-3d-spinner{width:30px;height:30px;border:2px solid #d4b16a33;border-top-color:#efd49a;border-radius:50%;animation:pac-spin .8s linear infinite}.pac-3d-progress{width:160px;height:3px;background:#ffffff25;border-radius:9px;overflow:hidden}.pac-3d-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ad8346,#f0d7a0);transition:width .2s}.pac-3d-controls{position:absolute;z-index:5;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;padding:7px;border:1px solid #d6b36b55;border-radius:15px;background:#080c11d9;box-shadow:0 12px 32px #0007;backdrop-filter:blur(18px)}.pac-3d-controls button{min-height:34px;min-width:34px;padding:0 9px;border:1px solid #ffffff22;border-radius:9px;background:#ffffff0b;color:#f6f1e7;font:800 9px Inter,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}.pac-3d-controls button[aria-pressed=true],.pac-3d-controls button:hover{background:#d8b775;color:#17120a;border-color:#efd49a}.pac-3d-controls .pac-colour{width:25px;min-width:25px;height:25px;min-height:25px;padding:0;border-radius:50%;border:2px solid #ffffff88}.pac-3d-controls .pac-colour[aria-pressed=true]{outline:2px solid #efd49a;outline-offset:2px}.pac-3d-angle{position:absolute;z-index:3;top:14px;left:15px;padding:7px 10px;border:1px solid #d6b36b55;border-radius:999px;background:#080c11b8;color:#efd49a;font:800 9px Inter,system-ui,sans-serif;letter-spacing:.15em}.pac-3d-fallback{background-image:linear-gradient(90deg,#090d12a8,#090d1205),url('+POSTER+');background-size:cover;background-position:center}.pac-3d-error{position:absolute;z-index:4;left:12px;right:12px;bottom:62px;padding:9px 12px;background:#0a0e14e8;border:1px solid #d6b36b55;border-radius:10px;color:#f3e8d1;font:600 11px/1.5 Inter,system-ui,sans-serif}@keyframes pac-spin{to{transform:rotate(360deg)}}@media(max-width:760px){.pac-3d-stage{min-height:270px}.pac-3d-controls{bottom:6px;gap:4px;padding:5px}.pac-3d-controls button{min-height:31px;padding:0 7px;font-size:8px}.pac-3d-angle{top:8px;left:8px}}@media(prefers-reduced-motion:reduce){.pac-3d-spinner{animation:none}}';
-if(!document.querySelector('[data-pac-3d-css]')){const s=document.createElement('style');s.dataset.pac3dCss='1';s.textContent=css;document.head.appendChild(s)}
-function shell(mount){
-mount.classList.add('pac-3d-stage');
-const angle=document.createElement('div');angle.className='pac-3d-angle';angle.textContent='REAL-TIME 360° SHOWROOM';mount.appendChild(angle);
-const loader=document.createElement('div');loader.className='pac-3d-loader';loader.innerHTML='<span class="pac-3d-spinner"></span><span data-label>Loading 3D vehicle</span><span class="pac-3d-progress"><i data-progress></i></span>';mount.appendChild(loader);
-const controls=document.createElement('div');controls.className='pac-3d-controls';controls.setAttribute('role','group');controls.setAttribute('aria-label','3D vehicle camera controls');
-controls.innerHTML='<button data-view="front" type="button">FRONT</button><button data-view="side" type="button">SIDE</button><button data-view="rear" type="button">REAR</button><button data-view="top" type="button">TOP</button><button data-zoom="out" type="button" aria-label="Zoom out">−</button><button data-zoom="in" type="button" aria-label="Zoom in">+</button><button data-reset type="button">RESET</button><button data-fullscreen type="button" aria-label="Toggle fullscreen">⛶</button><span data-colours hidden></span>';
-mount.appendChild(controls);return {angle,loader,controls};
+/* Prime Auto Care - interactive procedural SUV wash scene.
+ * Vehicle geometry is built locally with Three.js; no external model download is required.
+ * Reduced-motion renders a static 3D vehicle; wash effects remain scroll-led.
+ */
+const PAC_SCENE_SELECTOR = '#pac-site-3d,#pac-booking-3d,#pac-transformation-3d';
+const stages = Array.from(document.querySelectorAll(PAC_SCENE_SELECTOR));
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const smooth = (a, b, v) => { const t = clamp((v-a)/(b-a), 0, 1); return t*t*(3-2*t); };
+
+if (stages.length) {
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  const webgl = (() => {
+    try {
+      const canvas = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')));
+    } catch { return false; }
+  })();
+
+  if (!webgl) {
+    stages.forEach(stage => stage.classList.add('pac-3d-fallback'));
+  } else {
+    const mountScene = async mount => {
+      if (mount.dataset.pacReady === '1') return;
+      mount.dataset.pacReady = '1';
+      try {
+        const THREE_VERSION = '0.186.1';
+        const THREE = await import(`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/build/three.module.js`);
+        const [{ GLTFLoader }, { KTX2Loader }, { MeshoptDecoder }] = await Promise.all([
+          import(`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/loaders/GLTFLoader.js`),
+          import(`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/loaders/KTX2Loader.js`),
+          import(`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/libs/meshopt_decoder.module.js`)
+        ]);
+        if (!mount.isConnected) return;
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(33, 1, .1, 80);
+        camera.position.set(5.15, 2.85, 6.2);
+        camera.lookAt(0, .86, 0);
+
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+        renderer.shadowMap.enabled = false;
+        mount.appendChild(renderer.domElement);
+
+        scene.add(new THREE.HemisphereLight(0xe8f1ff, 0x17202a, 2.0));
+        const key = new THREE.DirectionalLight(0xfff1d5, 3.5); key.position.set(3.5, 6, 4); scene.add(key);
+        const rim = new THREE.PointLight(0xd7ad63, 27, 14); rim.position.set(-3.7, 2.5, -2.5); scene.add(rim);
+        const fill = new THREE.PointLight(0x8db5d6, 8, 10); fill.position.set(2.3, 2.2, 4.5); scene.add(fill);
+        const frontGlow = new THREE.PointLight(0xf5e4bd, 5, 6); frontGlow.position.set(4, 1.1, 0); scene.add(frontGlow);
+
+        const car = new THREE.Group(); scene.add(car);
+        // Bundled procedural SUV geometry: no remote GLB dependency, so the real 3D car
+        // renders reliably on mobile, desktop, and inside the Android WebView.
+        const paint = new THREE.MeshPhysicalMaterial({color:0xe9edf2,metalness:.52,roughness:.22,clearcoat:1,clearcoatRoughness:.12});
+        const darkPaint = new THREE.MeshStandardMaterial({color:0x18212b,metalness:.62,roughness:.28});
+        const glass = new THREE.MeshPhysicalMaterial({color:0x172b3b,metalness:.32,roughness:.12,transparent:true,opacity:.94,clearcoat:1});
+        const rubber = new THREE.MeshStandardMaterial({color:0x101216,roughness:.92});
+        const alloy = new THREE.MeshStandardMaterial({color:0xb7c0c9,metalness:.86,roughness:.22});
+        const lamp = new THREE.MeshStandardMaterial({color:0xffedc4,emissive:0xffd98a,emissiveIntensity:1.2});
+        const tailLamp = new THREE.MeshStandardMaterial({color:0xc62f24,emissive:0x8c120b,emissiveIntensity:.65});
+        const addPart=(geometry,material,x,y,z,rx=0,ry=0,rz=0)=>{
+          const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,ry,rz);
+          mesh.castShadow=true;mesh.receiveShadow=true;car.add(mesh);return mesh;
+        };
+        // Main body, bonnet, rear quarter, passenger cabin and roof.
+        addPart(new THREE.BoxGeometry(2.12,.58,4.35),paint,0,.72,0);
+        addPart(new THREE.BoxGeometry(2.04,.28,1.28),paint,0,.99,1.43);
+        addPart(new THREE.BoxGeometry(2.04,.30,.92),paint,0,.98,-1.63);
+        addPart(new THREE.BoxGeometry(1.78,.66,2.18),paint,0,1.27,-.22);
+        addPart(new THREE.BoxGeometry(1.82,.16,1.94),darkPaint,0,1.68,-.24);
+        // Deep tinted side glazing and front/rear windscreens.
+        for(const side of [-1,1]){
+          addPart(new THREE.BoxGeometry(.025,.37,1.62),glass,side*.905,1.34,-.22);
+          addPart(new THREE.BoxGeometry(.12,.12,.25),darkPaint,side*1.08,1.18,.82);
+          addPart(new THREE.BoxGeometry(.08,.10,.28),paint,side*1.12,1.19,.82);
+          addPart(new THREE.BoxGeometry(.035,.10,3.35),darkPaint,side*1.075,.66,0);
+        }
+        addPart(new THREE.BoxGeometry(1.66,.38,.035),glass,0,1.34,.91,-.16);
+        addPart(new THREE.BoxGeometry(1.62,.34,.035),glass,0,1.34,-1.34,.16);
+        // Four detailed wheels with machined alloy hubs.
+        for(const x of [-1.055,1.055]) for(const z of [-1.43,1.43]){
+          addPart(new THREE.CylinderGeometry(.43,.43,.24,36),rubber,x,.43,z,0,0,Math.PI/2);
+          addPart(new THREE.CylinderGeometry(.255,.255,.255,32),alloy,x,.43,z,0,0,Math.PI/2);
+          addPart(new THREE.CylinderGeometry(.105,.105,.27,24),darkPaint,x,.43,z,0,0,Math.PI/2);
+          for(let spoke=0;spoke<5;spoke++){
+            const angle=spoke*Math.PI*2/5;
+            addPart(new THREE.BoxGeometry(.045,.19,.035),alloy,x,.43+Math.cos(angle)*.14,z+Math.sin(angle)*.14,angle,0,0);
+          }
+        }
+        // Front grille, bumper, headlights, rear lamps and side mirrors.
+        addPart(new THREE.BoxGeometry(1.12,.22,.055),darkPaint,0,.67,2.205);
+        addPart(new THREE.BoxGeometry(.62,.075,.06),alloy,0,.69,2.24);
+        for(const x of [-.72,.72]){
+          addPart(new THREE.BoxGeometry(.34,.16,.075),lamp,x,.88,2.20);
+          addPart(new THREE.BoxGeometry(.28,.13,.075),tailLamp,x,.88,-2.20);
+          addPart(new THREE.BoxGeometry(.22,.13,.28),darkPaint,x*1.28,1.28,.62);
+        }
+        addPart(new THREE.BoxGeometry(1.92,.12,.18),darkPaint,0,.43,2.16);
+        addPart(new THREE.BoxGeometry(1.92,.12,.18),darkPaint,0,.43,-2.16);
+        // Mud speckles on the lower doors and wheel arches.
+        const dirtGroup=new THREE.Group(); car.add(dirtGroup);
+        const dirtMat=new THREE.MeshStandardMaterial({color:0x61452c,roughness:.96,transparent:true,opacity:.94,depthWrite:false});
+        let seed=731;
+        const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+        for(const side of [-1,1]){
+          for(let i=0;i<92;i++){
+            const z=-2.18+random()*4.36, y=.32+random()*.62, r=.012+random()*.035;
+            const spot=new THREE.Mesh(new THREE.SphereGeometry(r,7,6),dirtMat);
+            spot.position.set(side*(1.05+random()*.018),y,z); spot.scale.set(.24,.85,1.6); dirtGroup.add(spot);
+          }
+        }
+        // Foam bubbles sit just off both sides of the body and rise over the roof.
+        const foamGroup=new THREE.Group(); car.add(foamGroup);
+        const foamMat=new THREE.MeshPhysicalMaterial({color:0xf2f7fa,roughness:.12,metalness:.02,transparent:true,opacity:0,depthWrite:false,clearcoat:1});
+        for(let i=0;i<74;i++){
+          const side=i%2?1:-1, angle=random()*Math.PI*2;
+          const x=side*(1.08+random()*.14), y=.55+random()*1.2, z=-2.25+random()*4.5;
+          const radius=.035+random()*.085;
+          const bubble=new THREE.Mesh(new THREE.SphereGeometry(radius,10,8),foamMat);
+          bubble.position.set(x,y,z); bubble.userData.baseY=y; bubble.userData.phase=random()*Math.PI*2;
+          foamGroup.add(bubble);
+        }
+
+        // Rinse stage: lightweight animated water droplets and twin spray ribbons.
+        // These are procedural meshes (no stock image/video), tied to the scroll timeline.
+        const waterGroup=new THREE.Group(); scene.add(waterGroup);
+        const waterMat=new THREE.MeshPhysicalMaterial({color:0x8fd7f4,roughness:.08,metalness:.08,
+          transparent:true,opacity:0,depthWrite:false,clearcoat:1,clearcoatRoughness:.04});
+        const droplets=[];
+        for(let i=0;i<54;i++){
+          const side=i%2?1:-1;
+          const drop=new THREE.Mesh(new THREE.SphereGeometry(.018+random()*.022,8,6),waterMat);
+          drop.position.set(side*(1.15+random()*.42),.45+random()*1.35,-2.25+random()*4.5);
+          drop.userData={base:drop.position.clone(),phase:random()*Math.PI*2,speed:.65+random()*.9};
+          waterGroup.add(drop); droplets.push(drop);
+        }
+        const sprayMat=new THREE.MeshBasicMaterial({color:0x9bdcf4,transparent:true,opacity:0,depthWrite:false});
+        const sprays=[];
+        for(const side of [-1,1]){
+          const points=[];
+          for(let i=0;i<18;i++){
+            const t=i/17;
+            points.push(new THREE.Vector3(side*(1.55-t*.55),1.35+Math.sin(t*Math.PI)*.38,-2.15+t*4.3));
+          }
+          const curve=new THREE.CatmullRomCurve3(points);
+          const spray=new THREE.Mesh(new THREE.TubeGeometry(curve,42,.012,5,false),sprayMat);
+          waterGroup.add(spray); sprays.push(spray);
+        }
+        // A moving warm reflection gives the final polished paint a cinematic reveal.
+        const polishSweep=new THREE.PointLight(0xf5d99e,0,8);
+        polishSweep.position.set(-3.4,2.6,2.4); scene.add(polishSweep);
+
+        const platform = new THREE.Mesh(new THREE.CircleGeometry(3.55,80),new THREE.MeshBasicMaterial({color:0xc49b57,transparent:true,opacity:.07,side:THREE.DoubleSide}));
+        platform.rotation.x=-Math.PI/2; platform.position.y=.025; scene.add(platform);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(2.88,.014,8,120),new THREE.MeshBasicMaterial({color:0xd8b66e,transparent:true,opacity:.58}));
+        ring.rotation.x=-Math.PI/2; ring.position.y=.035; scene.add(ring);
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x0c1119,roughness:.82,metalness:.16}));
+        ground.rotation.x=-Math.PI/2; ground.position.y=-.005; scene.add(ground);
+
+        const resize = () => {
+          const w=Math.max(1,mount.clientWidth),h=Math.max(1,mount.clientHeight);
+          camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h,false);
+        };
+        const sizeObserver = new ResizeObserver(resize); sizeObserver.observe(mount); resize();
+        let active=!document.hidden,dragging=false,lastPointerX=0,userRotation=.22;
+        mount.style.touchAction='pan-y';
+        if(reduced){mount.style.cursor='default';mount.style.pointerEvents='none';}
+        mount.style.cursor='grab';
+        mount.addEventListener('pointerdown',event=>{
+          dragging=true;lastPointerX=event.clientX;mount.style.cursor='grabbing';
+          try{mount.setPointerCapture(event.pointerId)}catch{}
+        });
+        mount.addEventListener('pointermove',event=>{
+          if(!dragging)return;
+          const delta=event.clientX-lastPointerX;lastPointerX=event.clientX;
+          userRotation+=delta*.009;
+        },{passive:true});
+        const stopDrag=event=>{dragging=false;mount.style.cursor='grab';try{if(event?.pointerId!==undefined&&mount.hasPointerCapture(event.pointerId))mount.releasePointerCapture(event.pointerId)}catch{}};
+        const rotateKeyboard=event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();userRotation += event.key === 'ArrowLeft' ? 0.12 : -0.12;}};
+        mount.addEventListener('keydown',rotateKeyboard);
+        mount.addEventListener('pointerup',stopDrag);
+        mount.addEventListener('pointercancel',stopDrag);
+        mount.addEventListener('lostpointercapture',stopDrag);
+        const visibility=()=>{active=!document.hidden;};
+        document.addEventListener('visibilitychange',visibility);
+
+        const transformation = mount.id==='pac-transformation-3d' ? mount.closest('#experience') : null;
+        const readProgress=()=>{
+          if(!transformation) return 1; // Hero and booking views start with the clean finish.
+          const top=transformation.getBoundingClientRect().top+window.scrollY;
+          const travel=Math.max(1,transformation.offsetHeight-window.innerHeight);
+          return clamp((window.scrollY-top)/travel,0,1);
+        };
+        const clock=new THREE.Clock();
+        let frame=0;
+        const draw=()=>{
+          if(!reduced) frame=requestAnimationFrame(draw);
+          if(!active||!mount.isConnected)return;
+          const time=clock.getElapsedTime(),p=readProgress();
+          const dirtAlpha=1-smooth(.05,.72,p);
+          const foamAlpha=smooth(.12,.42,p)*(1-smooth(.58,.94,p));
+          const rinseAlpha=smooth(.43,.59,p)*(1-smooth(.73,.88,p));
+          const polishAlpha=smooth(.78,.97,p);
+          dirtMat.opacity=dirtAlpha*.94;
+          foamMat.opacity=foamAlpha*.86;
+          waterMat.opacity=rinseAlpha*.82;
+          sprayMat.opacity=rinseAlpha*.5;
+          polishSweep.intensity=polishAlpha*18;
+          polishSweep.position.x=-3.4+polishAlpha*6.8+Math.sin(time*.42)*.22;
+          dirtGroup.visible=dirtAlpha>.015;
+          foamGroup.visible=foamAlpha>.015;
+          waterGroup.visible=rinseAlpha>.015;
+          foamGroup.children.forEach(bubble=>{bubble.position.y=bubble.userData.baseY+Math.sin(time*1.25+bubble.userData.phase)*.035});
+          droplets.forEach(drop=>{
+            const b=drop.userData.base;
+            const phase=time*drop.userData.speed+drop.userData.phase;
+            drop.position.set(b.x+Math.sin(phase)*.11,b.y+Math.sin(phase*1.4)*.17,b.z);
+          });
+          car.rotation.y=userRotation+Math.sin(time*.25)*.018;
+          car.position.y=Math.sin(time*.8)*.018;
+          camera.position.x=5.15+Math.sin(time*.16)*.14;
+          camera.position.y=2.85+Math.sin(time*.22)*.045;
+          camera.lookAt(0,.82,0);
+          renderer.render(scene,camera);
+        };
+        draw();
+        mount.classList.add('pac-3d-ready');
+        mount.dataset.pacProgress='scroll';
+        mount.dataset.pacModel='procedural-suv-v1';
+        mount.setAttribute('aria-label','Interactive 3D SUV. Drag left or right to rotate the vehicle. Scroll the transformation section to view the wash stages.');
+        window.addEventListener('resize',resize,{passive:true});
+        mount.addEventListener('pac:dispose',()=>{
+          cancelAnimationFrame(frame);sizeObserver.disconnect();renderer.dispose();
+          mount.removeEventListener('keydown',rotateKeyboard);
+          scene.traverse(obj=>{obj.geometry?.dispose?.();if(Array.isArray(obj.material))obj.material.forEach(m=>m.dispose?.());else obj.material?.dispose?.()});
+          document.removeEventListener('visibilitychange',visibility);
+          window.removeEventListener('resize',resize);
+        },{once:true});
+      } catch(error) {
+        mount.classList.add('pac-3d-fallback');
+        console.info('Prime Auto Care 3D scene unavailable; the branded fallback remains active.',error?.message||error);
+      }
+    };
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting){observer.unobserve(entry.target);void mountScene(entry.target);}
+      });
+    },{rootMargin:'180px'});
+    stages.forEach(stage=>observer.observe(stage));
+  }
 }
-async function mountViewer(mount){
-if(mount.dataset.pacReady)return;mount.dataset.pacReady='loading';const ui=shell(mount);
-const say=(message,pct)=>{ui.loader.querySelector('[data-label]').textContent=message;if(pct!==undefined)ui.loader.querySelector('[data-progress]').style.width=clamp(pct,0,100)+'%'};
-let renderer,controls,observer,resizeObserver,raf=0,disposed=false,visible=true;
-try{
-say('Preparing premium showroom',5);
-const THREE=await import('https://cdn.jsdelivr.net/npm/three@'+THREE_VERSION+'/build/three.module.js');
-const modules=await Promise.all([
-import('https://cdn.jsdelivr.net/npm/three@'+THREE_VERSION+'/examples/jsm/loaders/GLTFLoader.js'),
-import('https://cdn.jsdelivr.net/npm/three@'+THREE_VERSION+'/examples/jsm/controls/OrbitControls.js'),
-import('https://cdn.jsdelivr.net/npm/three@'+THREE_VERSION+'/examples/jsm/environments/RoomEnvironment.js')
-]);
-const GLTFLoader=modules[0].GLTFLoader,OrbitControls=modules[1].OrbitControls,RoomEnvironment=modules[2].RoomEnvironment;
-renderer=new THREE.WebGLRenderer({alpha:true,antialias:!mobile,powerPreference:'low-power'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.2:1.65));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;renderer.shadowMap.enabled=!mobile;
-renderer.domElement.setAttribute('aria-label','Real 3D vehicle. Drag to orbit, pinch or scroll to zoom, and choose a camera angle.');renderer.domElement.setAttribute('role','img');renderer.domElement.tabIndex=0;renderer.domElement.style.touchAction='none';mount.insertBefore(renderer.domElement,ui.loader);
-const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,1,.1,80),target=new THREE.Vector3(0,.8,0);camera.position.set(4.8,2.6,6.3);camera.lookAt(target);
-scene.add(new THREE.HemisphereLight(0xf2f5ff,0x191d24,1.9));
-const key=new THREE.DirectionalLight(0xffedc8,3.1);key.position.set(4,7,4);key.castShadow=!mobile;scene.add(key);
-const rim=new THREE.DirectionalLight(0xd2a55d,2.4);rim.position.set(-5,3,-4);scene.add(rim);
-const fill=new THREE.PointLight(0x9cbad9,13,18);fill.position.set(-3,2,5);scene.add(fill);
-const pmrem=new THREE.PMREMGenerator(renderer);const env=pmrem.fromScene(new RoomEnvironment(),.04);scene.environment=env.texture;
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x0d1219,metalness:.38,roughness:.3}));ground.rotation.x=-Math.PI/2;ground.position.y=-.03;ground.receiveShadow=true;scene.add(ground);
-const platform=new THREE.Mesh(new THREE.CylinderGeometry(3,3,.06,96),new THREE.MeshPhysicalMaterial({color:0x252a30,metalness:.72,roughness:.22,clearcoat:1}));platform.position.y=.015;platform.receiveShadow=true;scene.add(platform);
-const ring=new THREE.Mesh(new THREE.TorusGeometry(2.82,.013,8,120),new THREE.MeshBasicMaterial({color:0xc8a15f}));ring.rotation.x=Math.PI/2;ring.position.y=.052;scene.add(ring);
-say('Loading GLB model',14);
-const loader=new GLTFLoader();
-const gltf=await new Promise((resolve,reject)=>loader.load(MODEL_URL,resolve,event=>say('Downloading vehicle model',event.lengthComputable?14+event.loaded/event.total*80:25),reject));
-if(disposed||!mount.isConnected)return;
-const model=gltf.scene,bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),centre=bounds.getCenter(new THREE.Vector3()),scale=4.25/(Math.max(size.x,size.y,size.z)||1);
-model.scale.setScalar(scale);model.position.set(-centre.x*scale,-bounds.min.y*scale+.08,-centre.z*scale);
-const paint=[];
-model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const materials=Array.isArray(o.material)?o.material:[o.material];const next=materials.map(m=>{const copy=m.clone();copy.envMapIntensity=.95;if(copy.color&&/(body|paint|exterior|coachwork|shell)/i.test((m.name||'')+' '+(o.name||''))){copy.color.set('#6d2730');if('metalness'in copy)copy.metalness=.55;if('roughness'in copy)copy.roughness=.22;if('clearcoat'in copy)copy.clearcoat=1;paint.push(copy)}return copy});o.material=Array.isArray(o.material)?next:next[0]});
-scene.add(model);
-if(paint.length){const panel=ui.controls.querySelector('[data-colours]');panel.hidden=false;panel.innerHTML='<span style="display:inline-flex;gap:5px;vertical-align:middle;margin:0 3px">'+['#6d2730','#15191f','#a9b5c2','#e7e2d6'].map((c,i)=>'<button class="pac-colour" type="button" data-colour="'+c+'" aria-label="Vehicle colour" aria-pressed="'+(i===0)+'" style="background:'+c+'"></button>').join('')+'</span>';panel.querySelectorAll('[data-colour]').forEach(b=>b.addEventListener('click',()=>{paint.forEach(m=>m.color.set(b.dataset.colour));panel.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}))}
-const sphere=new THREE.Sphere();new THREE.Box3().setFromObject(model).getBoundingSphere(sphere);const radius=Math.max(2.5,sphere.radius*1.35);
-controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,Math.max(.6,sphere.center.y),0);controls.enableDamping=true;controls.dampingFactor=.065;controls.enablePan=false;controls.enableZoom=true;controls.minDistance=radius*1.2;controls.maxDistance=radius*3.5;controls.minPolarAngle=.06;controls.maxPolarAngle=Math.PI*.49;controls.autoRotate=!reduced;controls.autoRotateSpeed=.26;controls.update();
-const views={front:new THREE.Vector3(0,radius*.33,radius*1.75),side:new THREE.Vector3(radius*1.75,radius*.28,0),rear:new THREE.Vector3(0,radius*.33,-radius*1.75),top:new THREE.Vector3(0,radius*2.0,.01),showcase:new THREE.Vector3(radius*.82,radius*.5,radius*1.45)};
-function cameraView(name){const offset=views[name]||views.showcase,end=offset.clone().add(controls.target),start=camera.position.clone(),startTarget=controls.target.clone(),started=performance.now(),duration=reduced?0:460;controls.autoRotate=false;const step=()=>{const t=duration?clamp((performance.now()-started)/duration,0,1):1,e=1-Math.pow(1-t,3);camera.position.copy(start).lerp(end,e);controls.target.copy(startTarget).lerp(new THREE.Vector3(0,Math.max(.6,sphere.center.y),0),e);controls.update();if(t<1)requestAnimationFrame(step)};step();ui.angle.textContent=name.toUpperCase()+' VIEW · 360°';ui.controls.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===name)))}
-ui.controls.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>cameraView(b.dataset.view)));
-ui.controls.querySelector('[data-zoom="in"]').addEventListener('click',()=>{camera.position.sub(controls.target).multiplyScalar(.82).add(controls.target);controls.update()});
-ui.controls.querySelector('[data-zoom="out"]').addEventListener('click',()=>{camera.position.sub(controls.target).multiplyScalar(1.2).add(controls.target);controls.update()});
-ui.controls.querySelector('[data-reset]').addEventListener('click',()=>{controls.reset();cameraView('showcase')});
-ui.controls.querySelector('[data-fullscreen]').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await mount.requestFullscreen();else await document.exitFullscreen()}catch{ui.angle.textContent='FULLSCREEN UNAVAILABLE · 360°'}});
-resizeObserver=new ResizeObserver(()=>{const w=Math.max(1,mount.clientWidth),h=Math.max(1,mount.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)});resizeObserver.observe(mount);
-observer=new IntersectionObserver(entries=>{visible=!!entries[0].isIntersecting},{threshold:.05});observer.observe(mount);
-function draw(){if(disposed)return;raf=requestAnimationFrame(draw);if(!visible||document.hidden)return;controls.update();renderer.render(scene,camera)}
-draw();ui.loader.hidden=true;mount.dataset.pacReady='ready';mount.dataset.pacModel='tevy-suv-v1';mount.dataset.pacModelFormat='glb';mount.dataset.pacRenderer='three-r186';mount.dataset.pacModelLicense=MODEL_LICENSE;mount.setAttribute('aria-label','Interactive real-time GLB car showroom with 360 degree orbit, zoom, front, side, rear and top views.');cameraView('showcase');
-const cleanup=()=>{disposed=true;cancelAnimationFrame(raf);resizeObserver&&resizeObserver.disconnect();observer&&observer.disconnect();controls&&controls.dispose();scene.traverse(o=>{o.geometry&&o.geometry.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())});env.dispose();pmrem.dispose();renderer.dispose()};
-window.addEventListener('pagehide',cleanup,{once:true});
-}catch(error){console.error('PAC GLB showroom:',error);mount.dataset.pacReady='fallback';mount.classList.add('pac-3d-fallback');ui.loader.hidden=true;const note=document.createElement('div');note.className='pac-3d-error';note.textContent='The 3D model could not load on this connection or browser. The Prime Auto Care showroom image and booking links remain available.';mount.appendChild(note)}
-}
-const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);void mountViewer(e.target)}}),{rootMargin:'180px'});
-mounts.forEach(m=>{m.dataset.pacReady='';io.observe(m)});
-})();
