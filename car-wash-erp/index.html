@@ -833,21 +833,53 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   let remoteRenderPending=false;
   let pendingRemotePayload=null;
   function businessAssistant(){
-    const suggestions=['Today income and expenses','Show outstanding customers','This month business summary','Staff salary payable','Find customer Zaid','Low stock items'];
-    return `${pageHead('Business Assistant','Ask about collections, expenses, outstanding bills, customers, payroll and stock.','<span class="badge">OFFLINE · READ ONLY</span><button class="btn" data-action="assistant-clear">Clear chat</button>')}
+    const suggestions=['How many online bookings this month?','Today income and expenses','Show unpaid invoices','Which customers need follow-up?','This month business summary','Most popular services','Staff salary payable','Low stock items'];
+    return `${pageHead('Business Assistant','Ask about live bookings, sales, unpaid invoices, customer follow-ups, popular services, payroll and stock.','<span class="badge">OFFLINE · READ ONLY</span><button class="btn" data-action="assistant-clear">Clear chat</button>')}
       <div class="card" style="margin-bottom:14px"><div class="card-head"><h3>Private business workspace</h3><span class="badge">Offline tools</span></div><p class="muted">This first offline version uses built-in business query rules, not a generative LLM. It reads the current synced business records and calculates answers with the app’s business rules. It does not edit invoices, change financial records or send WhatsApp messages. Follow-up messages are drafts only; a local open-source language model is a separate integration gate.</p><div class="actions">${suggestions.map(x=>`<button type="button" class="btn small" data-assistant-prompt="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
       <div class="card"><form id="assistant-form" class="form-grid"><div class="field full"><label for="assistant-query">Ask a business question</label><input id="assistant-query" name="query" maxlength="240" autocomplete="off" placeholder="e.g. How much did we collect today?" /></div><div class="field full actions"><button class="btn primary" type="submit">Ask assistant</button><span class="help">Answers use saved records available on this device.</span></div></form></div>
       <div class="assistant-history" aria-live="polite">${assistantHistory.length?assistantHistory.map(item=>`<div class="card assistant-answer"><div class="card-head"><b>${esc(item.query)}</b><span class="help">${new Date(item.at).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</span></div><div class="assistant-answer-body">${esc(item.answer).replace(/\\n/g,'<br>')}</div></div>`).join(''):empty('Ready when you are','Try “Today income and expenses” or “Show outstanding customers”.')}</div>`;
   }
-  function assistantAsk(raw){
+  async function assistantAsk(raw){
     const query=String(raw||'').trim();if(!query){notify('Type a business question first.');return}
-    const q=query.toLowerCase(),dayMatch=query.match(/\\b(\\d{4}-\\d{2}-\\d{2})\\b/),reportDay=dayMatch?.[1]||(q.includes('yesterday')?addDateDays(today(),-1):today()),month=monthKey(reportDay);
+    const q=query.toLowerCase(),dayMatch=query.match(/\b(\d{4}-\d{2}-\d{2})\b/),reportDay=dayMatch?.[1]||(q.includes('yesterday')?addDateDays(today(),-1):today()),month=monthKey(reportDay);
     const validInvoices=(db.invoices||[]).filter(i=>!i.cancelled),dueInvoices=validInvoices.filter(i=>invoiceDue(i)>.009);
     const isHouseholdExpense=e=>e.expenseType==='personal'||String(e.category||'').startsWith('Personal / Household · ');
     const businessExpenses=(db.expenses||[]).filter(e=>e.category!=='Staff Advance'&&!isHouseholdExpense(e));
     const money=n=>INR(Math.round((Number(n)||0)*100)/100);
     let answer='';
-    if(/outstanding|balance due|pending payment|who owes|receivable/.test(q)){
+    if(/online booking|online bookings|bookings this month|booking count|how many bookings/.test(q)){
+      try{
+        const [year,monthNumber]=month.split('-').map(Number);
+        const fromDate=month+'-01',toDate=new Date(Date.UTC(year,monthNumber,0)).toISOString().slice(0,10);
+        if(!window.PrimeAutoCareBookings?.list)throw new Error('The live booking module is unavailable.');
+        const result=await window.PrimeAutoCareBookings.list({from_date:fromDate,to_date:toDate});
+        const records=Array.isArray(result.bookings)?result.bookings:[];
+        const online=records.filter(b=>String(b.source||'')==='public');
+        const rows=q.includes('online')?online:records;
+        const statuses={};rows.forEach(b=>{const status=String(b.status||'unknown').toLowerCase();statuses[status]=(statuses[status]||0)+1});
+        answer='Booking report for '+month+':\nTotal records: '+records.length+'\nOnline/public bookings: '+online.length+'\n'+(q.includes('online')?'Online bookings are counted using source = public.':'All bookings include online and staff-created records.')+'\nStatus counts: '+(Object.keys(statuses).sort().map(k=>k+': '+statuses[k]).join(', ')||'No records')+'\n\nLive records were loaded from the secured booking service.';
+      }catch(error){answer='I could not load live booking records for '+month+'. '+String(error?.message||'Connect this device to the shared Prime Auto Care cloud and try again.')+'\n\nNo booking count has been guessed.'}
+    }else if(/unpaid invoice|unpaid invoices|pending invoices|which invoices|show.*unpaid/.test(q)){
+      const rows=dueInvoices.slice().sort((a,b)=>invoiceDateKey(a.date).localeCompare(invoiceDateKey(b.date)));
+      answer='Unpaid / partially paid invoices: '+rows.length+'\nTotal outstanding: '+money(sum(rows,invoiceDue))+'\n\n'+(rows.length?rows.slice(0,30).map((i,n)=>(n+1)+'. '+(i.number||'Invoice')+' · '+invoiceDateKey(i.date)+' · '+invoiceCustomerName(i)+' · Total '+money(i.grandTotal)+' · Paid '+money(paid(i))+' · Due '+money(invoiceDue(i))).join('\n'):'No unpaid invoices found.')+'\n\nCancelled and complimentary invoices are excluded.';
+    }else if(/which customers need follow.?up|customers.*follow.?up|who needs follow.?up|follow.?up due|overdue service|service reminder due/.test(q)){
+      const rows=(db.customers||[]).map(customer=>({customer,info:crmLastServiceInfo(customer)})).filter(x=>x.info?.overdue).sort((a,b)=>b.info.daysOverdue-a.info.daysOverdue);
+      answer='Customers due for a 7-day service follow-up: '+rows.length+'\n\n'+(rows.length?rows.slice(0,30).map((x,n)=>(n+1)+'. '+x.customer.name+' · Last service '+invoiceDateKey(x.info.invoice.date)+' · '+(x.info.daysOverdue===0?'Due today':x.info.daysOverdue+' day(s) overdue')+' · Next due date '+x.info.dueDate).join('\n'):'No customers are currently due for a service follow-up.')+'\n\nCustomers already awaiting a reply or with a recorded reply are excluded until the next service cycle.';
+    }else if(/most popular service|popular services|top services|service popularity/.test(q)){
+      const counts=new Map();
+      for(const invoice of validInvoices){
+        for(const line of Array.isArray(invoice.lines)?invoice.lines:[]){
+          if(line?.kind==='additional-work'||line?.kind==='product'||line?.additionalWork)continue;
+          const name=String(line?.name||'').trim();if(!name)continue;
+          const row=counts.get(name)||{name,quantity:0,invoices:0};
+          row.quantity+=Math.max(0,Number(line.qty)||1);row.invoices++;counts.set(name,row);
+        }
+      }
+      const rows=[...counts.values()].sort((a,b)=>b.quantity-a.quantity||b.invoices-a.invoices);
+      answer='Most popular services by invoiced quantity:\n\n'+(rows.length?rows.slice(0,12).map((x,n)=>(n+1)+'. '+x.name+' · '+x.quantity+' service unit(s) across '+x.invoices+' invoice line(s)').join('\n'):'No service lines are recorded on invoices.')+'\n\nAdditional Work and product lines are excluded. This is a volume ranking, not a profit ranking.';
+    }else if(/total customers|customer count|how many customers/.test(q)){
+      answer='Total saved customers: '+(db.customers||[]).length+'\nLinked vehicles: '+(db.vehicles||[]).length+'\nCustomers with at least one invoice: '+new Set(validInvoices.map(i=>i.customerId).filter(Boolean)).size+'.';
+    }else if(/outstanding|balance due|pending payment|who owes|receivable/.test(q)){
       const grouped=new Map();dueInvoices.forEach(i=>{const key=i.customerId||i.customerNameSnapshot||'walk-in';const row=grouped.get(key)||{name:invoiceCustomerName(i),amount:0,bills:0,phone:(db.customers||[]).find(c=>c.id===i.customerId)?.phone||''};row.amount+=invoiceDue(i);row.bills++;grouped.set(key,row)});
       const rows=[...grouped.values()].sort((a,b)=>b.amount-a.amount);answer='Outstanding balance: '+money(sum(dueInvoices,invoiceDue))+' across '+dueInvoices.length+' open invoice(s).\\n\\n'+(rows.length?rows.slice(0,12).map((r,i)=>(i+1)+'. '+r.name+' — '+money(r.amount)+' ('+r.bills+' bill(s))'+(r.phone?' · '+r.phone:'')).join('\\n'):'No outstanding customer balances found.')+'\\n\\nVerify the invoice ledger before requesting payment.';
     }else if(/salary|payroll|staff pay|wage/.test(q)){
@@ -859,7 +891,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       if(!customer)answer='I could not identify the customer. Ask “Find customer [name or phone]” first, then request a follow-up draft.';
       else{const rows=validInvoices.filter(i=>i.customerId===customer.id).sort((a,b)=>invoiceDateKey(b.date).localeCompare(invoiceDateKey(a.date)));answer='Draft only — no message has been sent.\\n\\n'+crmOfflineDraft(customer,rows)+'\\n\\nReview the customer and balance before sharing.';}
     }else if(/find|search|customer|vehicle|plate|phone|contact/.test(q)){
-      const term=query.replace(/find|search|show|customer|vehicle|plate|phone|contact|number|details|profile/ig,' ').trim();const digits=String(term).replace(/\\D/g,'');const phone=normalizeMobile(term),plate=normalizeVehicleNumber(term);
+      const term=query.replace(/find|search|show|customer|vehicle|plate|phone|contact|number|details|profile/ig,' ').trim();const digits=String(term).replace(/\D/g,'');const phone=normalizeMobile(term),plate=normalizeVehicleNumber(term);
       const customer=(db.customers||[]).find(c=>String(c.name||'').toLowerCase().includes(term.toLowerCase())||(phone&&normalizeMobile(c.phone)===phone)||(digits&&String(c.phone||'').replace(/\\D/g,'').includes(digits)));
       const vehicle=(db.vehicles||[]).find(v=>plate&&normalizeVehicleNumber(v.number)===plate);
       if(customer){const invoices=validInvoices.filter(i=>i.customerId===customer.id).sort((a,b)=>invoiceDateKey(b.date).localeCompare(invoiceDateKey(a.date)));const vehicles=(db.vehicles||[]).filter(v=>v.customerId===customer.id);answer='Customer: '+customer.name+'\\nPhone: '+(customer.phone||'Not saved')+'\\nVehicles: '+(vehicles.map(v=>v.number+(v.registrationCountry?' ('+v.registrationCountry+')':'')).join(', ')||'None linked')+'\\nBills: '+invoices.length+'\\nOutstanding: '+money(sum(invoices,invoiceDue))+'\\nLast invoice: '+(invoices[0]?.number||'None')+' · '+(invoices[0]?.date||'—');}
@@ -874,7 +906,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       const sales=sum(monthInvoices,invoiceRevenueAmount),collected=sum(monthPayments,p=>p.amount),expenses=sum(monthExpenseRows,e=>e.amount),outstanding=sum(dueInvoices,invoiceDue);
       answer='Business summary for '+month+':\\nInvoices: '+monthInvoices.length+'\\nSales billed: '+money(sales)+'\\nPayments received: '+money(collected)+'\\nBusiness expenses: '+money(expenses)+'\\nEstimated cash surplus: '+money(collected-expenses)+'\\nTotal outstanding across all invoices: '+money(outstanding)+'\\nSalary payable: '+money(sum(db.staff||[],st=>staffSalaryDue(st,month)))+'\\n\\nThis is an operational summary, not a statutory profit-and-loss statement.';
     }else{
-      answer='I can answer these read-only business questions:\\n• Today income and expenses\\n• Show outstanding customers\\n• This month business summary\\n• Staff salary payable\\n• Find customer [name / phone / vehicle plate]\\n• Draft follow-up for [customer]\\n• Low stock items\\n\\nI do not edit records or send messages.';
+      answer='I can answer read-only questions about live online bookings, today’s sales and collections, this month’s revenue, unpaid invoices, customer outstanding balances, 7-day follow-ups, popular services, payroll, customer/vehicle records and low stock. I do not change business records or send messages.';
     }
     assistantHistory.unshift({query,answer,at:Date.now()});assistantHistory=assistantHistory.slice(0,12);render(false);
   }
