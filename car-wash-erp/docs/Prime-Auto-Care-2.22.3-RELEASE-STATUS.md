@@ -1,37 +1,53 @@
-# Prime Auto Care / WashDesk 2.22.3 — Release Status
+# Prime Auto Care / WashDesk 2.22.3 — Release Candidate Status
 
-**Status: Candidate / not production approved**  
+**Classification: Built candidate; not production-approved**  
 **Date:** 19 December 2026  
-**Source repository:** [zaid404sec/zaid404sec](https://github.com/zaid404sec/zaid404sec)  
-**Working branch:** `work/prime-auto-care-2.22.3-release`
+**Canonical source:** [zaid404sec/zaid404sec](https://github.com/zaid404sec/zaid404sec)  
+**Working branch:** `work/prime-auto-care-2.22.3-release`  
+**App source path:** `car-wash-erp/`
 
-## Verified so far
+## Verified GitHub source and CI
 
-- Source-validation CI passed on commit `3cecca73ea95321e8928322f6abdd4c39a78c507`.
-- The successful run performed a lockfile-based `npm ci`, generated required brand assets, prepared desktop/PDF assets, ran the app validation suites, checked the public website and booking portal, and syntax-checked the 3D and native bridge files.
-- The branch contains a committed npm lockfile with lockfile version 3 and a locked esbuild package.
-- The Android candidate remains `com.washdesk.carwash.v53`, preserving the existing production package identity separately as the v52 baseline.
+- Both connected GitHub accounts are accessible. The original populated source is owned by the primary account, `zaid404sec/zaid404sec`. The second repo `primeautoconsult-ai/prime-auto-care-nova` contains only its initial 22-byte README commit and no application source.
+- Production `main` baseline inspected: `aa2d00cb89ebc8f6d99b4b325c2dda541a773eb1`. The 2.22.3 work branch descends from that baseline; main has not been changed.
+- The source-validation workflow passed: Node 22, Python asset generation, lockfile-based `npm ci`, prepare-assets, complete app validation, website/booking regression checks, and 3D/native bridge syntax checks.
+- App manifest, lockfile root and lockfile version now all agree on `2.22.3`; lockfile version is 3 and `esbuild 0.25.12` is pinned by the lock.
+- The first complete Actions build passed all four jobs: Windows NSIS installer, Android APK, read-only Supabase booking/Edge Function checks, and full source/handover packaging. Recovered production Edge Function source files have since been added to the branch and are now included in the backend Deno type-check job; verify the latest run on the branch before using its replacement artifacts.
 
-## Not yet proven
+## Produced Android and Windows candidates
 
-- No matching 2.22.3 APK and Windows EXE artifact has been produced by this source-validation run.
-- Debug signing is not compatible by assumption with the installed production app. The production keystore and certificate need confirmation.
-- FCM background delivery, official WhatsApp Cloud API delivery and customer message templates are not proven active.
-- Real Android and Windows device tests remain required.
-- The public site/booking production alias has not been promoted by this workflow.
-- Full export/import, checksum verification, rollback and restore rehearsal remain release gates.
-- Supplied blueprint evidence recorded 36 migrations in the live Supabase project, while the current candidate Git tree contains 33 migration files. Reconcile the full live ledger and schema before any migration is applied.
+- Android file: `Prime-Auto-Care-2.22.3.apk`; package ID `com.washdesk.carwash.v53`; version `2.22.3`; size 57,786,809 bytes.
+- Android SHA-256: `fdeb235c7799a9fb470e1cdd901e88f3c65fdfebd26cfe23d4b41514084241ef`.
+- Android signing: debug variant. The original production keystore secrets were not configured in GitHub Actions. Keep the current v52 production app installed; do not treat this APK as a production update.
+- Windows file: `Prime-Auto-Care-Setup-2.22.3-x64.exe`; NSIS x64 installer; size 107,708,037 bytes.
+- Windows SHA-256: `d436937e04d91c3977119bc9b571b84a88e33096121ee2e94019a307c894bbae`.
+- Windows code signing: skipped because no signing certificate was configured. Expect an unsigned-publisher warning and do not claim a trusted publisher identity.
+- The combined release package includes the APK, EXE, SHA-256 manifest and owner handover files. The manifest was independently verified against both binaries.
 
-## Safety boundary
+## Supabase reconciliation — release blocker for database work
 
-No production database reset, production migration, signing identity replacement, force-push, or production website promotion is authorized by this candidate workflow. Keep the existing application installed and preserve the current live workspace.
+- Production project `primeautocare`, ref `jkjudmkqaebrgllemris`, region `ap-northeast-2`, status `ACTIVE_HEALTHY`.
+- Live migration ledger reports 38 entries, latest `20261216120342 / global_phone_normalization`. Candidate source has 33 SQL files. Its phone-normalization file is named `20261216124500_global_phone_normalization.sql`, so the version identifiers differ. Several live names also do not have a one-to-one filename match.
+- Live production has 14 active Edge Functions. The two previously absent source functions `owner-cloud-backup` and `booking-api-nova` have been copied from deployed source into this branch, with credential-literal scanning; no function has been deployed or changed in Supabase by this handover.
+- `booking-api-nova` is deployed with `verify_jwt=true` and its `create-public` action returns HTTP 503 pending consent/abuse-prevention controls. Do not point the public booking portal at this action.
+- Separate project `prime-auto-care-nova-staging`, ref `yhoontzxjndajxxyljxa`, is `ACTIVE_HEALTHY` but has its own 32-entry migration history and zero Edge Functions. It is not the production workspace.
+- Security advisor snapshot: 23 RLS-enabled tables without policies (INFO), 10 authenticated SECURITY DEFINER function warnings, one anonymous-policy warning, and leaked-password protection disabled. Performance advisor also reports 32 unindexed foreign keys and 14 unused indexes. Review each item against the intended server-only/RLS access model; do not apply blanket revokes or grants.
+- **No production migration, reset, data edit, Edge Function deployment, or storage operation was performed.** Reconcile SQL lineage and schema before any database write.
 
-## Required next acceptance
+## Vercel / website status
 
-1. Build and upload the Android APK and Windows installer from this branch.
-2. Verify APK package ID, version, signing certificate and install behavior.
-3. Install/test on the owner's real Android phone and Windows laptop.
-4. Verify invoice and outstanding PDFs, attachment plus caption handoff, booking flow and notification states.
-5. Reconcile Supabase schema/migrations and perform a non-destructive backup/restore rehearsal.
-6. Confirm production website/booking behavior and publish only after owner acceptance.
-7. Deliver artifact URLs, byte sizes, SHA-256 values, workflow URL, commit SHA and rollback instructions.
+- Existing primary Vercel project `prime-auto-care` retains production alias [prime-auto-care-sigma.vercel.app](https://prime-auto-care-sigma.vercel.app/); latest deployment state was READY.
+- The second `prime-auto-care-nova` Vercel project had no deployment and no domain.
+- No 2.22.3 preview deployment was found for this working branch at inspection time. The production alias was not promoted or changed.
+
+## Remaining release gates
+
+1. Configure the original Android release signing identity through protected GitHub Actions secrets; verify signer fingerprint before any update install.
+2. Configure a Windows signing certificate or explicitly distribute the unsigned installer with a warning.
+3. Install and test the APK on the Owner's actual Android device and the EXE on a Windows laptop. Verify data continuity and preserve existing installs.
+4. Reconcile all 38 live migration records with the 33 repository SQL files, compare actual schema and deployed function source, and complete RLS/security review without modifying production.
+5. Prove closed-app FCM delivery and official WhatsApp Cloud API/template delivery end to end. Manual share-sheet behaviour is not proof of provider delivery.
+6. Complete PDF visual checks, invoice/outstanding flows, CRM/follow-ups, dashboard drill-downs, AI permissions, backup/restore rehearsal and public booking duplicate/cancel/reschedule tests.
+7. Create a Vercel preview from this branch, run browser/3D/booking smoke tests, then seek approval before any production alias promotion.
+
+This is a real build candidate with verified artifacts, not a production release. Preserve the existing app, production database and production website until all gates above pass.
