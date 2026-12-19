@@ -43,6 +43,16 @@ assert.ok(app.includes('Unpaid / partially paid invoices:'), 'Business Assistant
 assert.ok(app.includes('Customers due for a 7-day service follow-up:'), 'Business Assistant lists overdue CRM service follow-ups');
 assert.ok(app.includes('Most popular services by invoiced quantity:'), 'Business Assistant ranks services from actual invoice lines');
 assert.ok(app.includes('Total saved customers:'), 'Business Assistant reports current customer and vehicle counts');
+assert.ok(app.includes('async function reserveInvoiceNo(date=today())'), 'invoice numbering uses an explicit safe reservation path');
+assert.ok(app.includes("return offlineInvoiceNo(date)"), 'invoice creation has a unique offline fallback when shared numbering is unavailable');
+assert.ok(app.includes('function invoiceRecoveryHTML(i)'), 'saved invoices remain viewable when the premium preview renderer fails');
+assert.ok(app.includes('function openInvoice(invId)'), 'invoice detail view is available from invoice list and after bill save');
+assert.ok(app.includes('Share PDF + WhatsApp caption'), 'invoice detail exposes one clear PDF plus caption share action');
+assert.ok(app.includes('height:min(94dvh,900px)'), 'invoice modal uses the full mobile viewport with safe-area spacing');
+assert.ok(app.includes('.invoice-action-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))'), 'invoice actions use large two-column mobile touch targets');
+assert.ok(nativeWhatsApp.includes('Intent.EXTRA_STREAM, fileUri') && nativeWhatsApp.includes('Intent.EXTRA_TEXT, message'), 'native Android WhatsApp intent carries both PDF attachment and caption');
+assert.ok(nativeWhatsApp.includes('savePdfToDownloads(pdf, filename, "Invoices")'), 'native Android invoice PDF is also saved to Downloads');
+
 assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:50,gstRate:0,approvalNote:'',registered:false}),/customer approval/i,'additional work requires an approval note');
 assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:0,gstRate:0,approvalNote:'Customer approved',registered:false}),/greater than ₹0/i,'additional work rejects zero charges');
 
