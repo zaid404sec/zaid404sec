@@ -619,7 +619,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
 <script src="./google-reviews.bundle.js"></script>
 <script src="./bookings.bundle.js"></script>
 <script src="./vehicle-scanner.bundle.js"></script>
-<script src="./src/additional-work.js"></script>
+<script src="./additional-work.bundle.js"></script>
 <script>
 (() => {
   'use strict';
@@ -826,7 +826,12 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     return vehicleLoyaltySummary(vehicleId,customerId,vehicleNumber).totalEligibleVisits;
   }
   function pacBillLinesAreEligibleWash(lines){
-    return window.PrimeAutoCareAdditionalWork.isWashEligible(lines,PAC_LOYALTY_WASH_NAMES);
+    const helper=window.PrimeAutoCareAdditionalWork;
+    if(typeof helper?.isWashEligible!=='function'){
+      console.error('Prime Auto Care Additional Work helper is not loaded; saving this invoice without applying a loyalty reward.');
+      return false;
+    }
+    return helper.isWashEligible(lines,PAC_LOYALTY_WASH_NAMES);
   }
   function selectBillCustomer(customerId,preferredVehicleId=''){
     const customer=db.customers.find(c=>c.id===customerId);if(!customer)return;
