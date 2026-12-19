@@ -695,11 +695,13 @@ if (html.includes('location.reload(') || html.includes('window.location.reload('
   throw new Error('The app must not force-reload the active business screen.');
 }
 console.log('PASS: cloud snapshots merge safely and preserve scroll; active edits defer changes until the screen can refresh');
-const saveFunctionStart=html.indexOf('function save(){');
+const saveFunctionStart=html.indexOf('function save(options={})');
 const saveFunctionEnd=html.indexOf('function notify(',saveFunctionStart);
 const saveFunction=html.slice(saveFunctionStart,saveFunctionEnd);
 if (!saveFunction.includes("previousRaw=localStorage.getItem(STORE)") ||
     !saveFunction.includes("db=reconcileStockLedger(Object.assign(blank(),JSON.parse(previousRaw)))") ||
+    !saveFunction.includes("if(options.persistLocal!==false)") ||
+    !saveFunction.includes("if(options.scheduleCloudSync!==false)") ||
     !html.includes('if(!save())return;') ||
     html.includes('save();')) {
   throw new Error('Failed local persistence must restore the last durable database and stop success flows.');
