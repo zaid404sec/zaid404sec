@@ -775,7 +775,7 @@ async function syncInvoicePayload(payload, invoiceMeta = {}) {
   if (!navigator.onLine) return { ok: false, error: 'The device is offline. Reconnect before committing this invoice to the shared workspace.' };
   const invoiceId = String(invoiceMeta.invoiceId || '').trim();
   const invoiceDate = String(invoiceMeta.invoiceDate || '').trim();
-  if (!invoiceId || !/^\\d{4}-\\d{2}-\\d{2}$/.test(invoiceDate)) return { ok: false, error: 'The invoice id or date is invalid. Keep the bill open and retry.' };
+  if (!invoiceId || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(invoiceDate)) return { ok: false, error: 'The invoice id or date is invalid. Keep the bill open and retry.' };
   try {
     await refreshStockLedgerSchemaStatus();
     schemaBlocked = false;
