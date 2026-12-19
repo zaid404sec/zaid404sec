@@ -30,6 +30,10 @@ jobs:
         with:
           persist-credentials: true
 
+      - name: Restore the reviewed 2.22.3 source overlay
+        working-directory: car-wash-erp
+        run: python scripts/restore-2.22.3-overlay.py
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -40,21 +44,31 @@ jobs:
       - name: Generate reproducible package lock
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
-      - name: Commit package lock to the working branch
+      - name: Commit the complete overlay and reproducible lockfile
         working-directory: .
         shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add car-wash-erp/package-lock.json
+          git rm -f car-wash-erp/pac-2.22.3-full-overlay.tar.gz || true
+          git add car-wash-erp/package.json car-wash-erp/package-lock.json
+          git add car-wash-erp/index.html car-wash-erp/pac-app-premium-v2.css car-wash-erp/sw.js
+          git add car-wash-erp/website
+          git add car-wash-erp/android-native
+          git add car-wash-erp/scripts/pac-release-regression.mjs
+          git add car-wash-erp/scripts/pac-backup-regression.mjs
+          git add car-wash-erp/scripts/restore-2.22.3-overlay.py
+          git add car-wash-erp/docs/Prime-Auto-Care-2.22.3-IMPLEMENTATION-HANDOVER.txt
+          git add car-wash-erp/docs/Prime-Auto-Care-2.22.3-TEST-RESULTS.txt
           if git diff --cached --quiet; then
-            echo "Package lock is already current."
+            echo "2.22.3 overlay and package lock are already committed."
           else
-            git commit -m "build: add reproducible Prime Auto Care dependency lock"
+            git commit -m "build: apply Prime Auto Care 2.22.3 candidate and lock dependencies [skip ci]"
             git push origin HEAD:work/prime-auto-care-2.22.3-release
           fi
 
-      - name: Install exactly from the generated lockfile
+      - name: Install exactly from the committed lockfile
         run: npm ci --no-audit --no-fund
 
       - name: Prepare PDF, report, cloud and desktop assets
@@ -73,4 +87,3 @@ jobs:
           node --check website/pac-3d-scene.js
           node --check src/native-links.js
           node --check src/cloud-sync.js
-
