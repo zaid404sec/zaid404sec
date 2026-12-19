@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root=process.cwd();
@@ -31,6 +31,11 @@ const providerBlock=[
 manifest=manifest.replace(/<provider\b(?:(?!<\/provider>)[\s\S])*?android:resource="@xml\/prime_auto_care_file_paths"(?:(?!<\/provider>)[\s\S])*?<\/provider>\s*/g,'');
 manifest=manifest.replace('</application>',providerBlock+'\n    </application>');
 await writeFile(manifestPath,manifest,'utf8');
+
+const drawableDir=path.join(root,'android/app/src/main/res/drawable-nodpi');
+await mkdir(drawableDir,{recursive:true});
+const approvedLogo=path.join(root,'prime-auto-care-logo.jpg');
+await copyFile(approvedLogo,path.join(drawableDir,'prime_auto_care_logo.jpg'));
 
 const xmlDir=path.join(root,'android/app/src/main/res/xml');
 await mkdir(xmlDir,{recursive:true});

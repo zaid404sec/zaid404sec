@@ -24,7 +24,9 @@ let queuedPayload = null;
 let lastPayloadString = '';
 let lastRemoteUpdatedAt = '';
 let statusText = 'Not connected';
+let lastSyncError = '';
 let syncing = false;
+let cloudWriteQueue = Promise.resolve();
 let retryDelay = 1500;
 let schemaBlocked = false;
 let stockLedgerSchemaReady = false;
@@ -476,7 +478,7 @@ async function refreshStockLedgerSchemaStatus() {
   schemaBlocked = false;
   return true;
 }
-async function publishPayload(payload) {
+async function publishPayloadNow(payload) {
   if (!supabase || !user || !workspace) return false;
   if (workspace.role !== 'owner') {
     setStatus('Booking staff accounts cannot sync business records.');
@@ -516,11 +518,13 @@ async function publishPayload(payload) {
     } catch { lastRemoteUpdatedAt = ''; }
     const local = applyRemote(canonical);
     if (local && stableStringify(local) !== lastPayloadString) queuedPayload = local;
+    lastSyncError = '';
     setStatus('Connected · all devices synced');
     return true;
   } catch (error) {
     queuedPayload = queuedPayload || body;
     const message = String(error?.message || error || '');
+    lastSyncError = message;
     if (message.includes('CLOUD_SCHEMA_UPDATE_REQUIRED')) {
       schemaBlocked = true;
       stockLedgerSchemaReady = false;
@@ -557,6 +561,14 @@ async function publishPayload(payload) {
     syncing = false;
     if (queuedPayload && user && workspace && supabase && navigator.onLine) queueQueuedPush(retryDelay);
   }
+}
+function serializeCloudWrite(operation) {
+  const task = cloudWriteQueue.catch(() => {}).then(operation);
+  cloudWriteQueue = task.catch(() => {});
+  return task;
+}
+function publishPayload(payload) {
+  return serializeCloudWrite(() => publishPayloadNow(payload));
 }
 function queueQueuedPush(delay = 700) {
   clearTimeout(pushTimer);
@@ -757,6 +769,53 @@ async function syncNow(payload) {
   queuedPayload = null;
   return await publishPayload(payload);
 }
+async function syncInvoicePayload(payload, invoiceMeta = {}) {
+  if (!supabase || !user || !workspace) return { ok: false, error: 'The shared cloud session is not connected. Sign in as the Workspace Owner and reconnect.' };
+  if (workspace.role !== 'owner') return { ok: false, error: 'Only the Workspace Owner can save business invoices to the shared cloud workspace.' };
+  if (!navigator.onLine) return { ok: false, error: 'The device is offline. Reconnect before committing this invoice to the shared workspace.' };
+  const invoiceId = String(invoiceMeta.invoiceId || '').trim();
+  const invoiceDate = String(invoiceMeta.invoiceDate || '').trim();
+  if (!invoiceId || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(invoiceDate)) return { ok: false, error: 'The invoice id or date is invalid. Keep the bill open and retry.' };
+  try {
+    await refreshStockLedgerSchemaStatus();
+    schemaBlocked = false;
+    return await serializeCloudWrite(async () => {
+      clearTimeout(pushTimer);
+      queuedPayload = null;
+      syncing = true;
+      setStatus('Committing invoice and payment atomically…');
+      const args = { p_payload: clone(payload), p_invoice_id: invoiceId, p_invoice_date: invoiceDate, p_prefix: String(invoiceMeta.prefix || 'CW'), p_min_next_value: Math.max(1, Number(invoiceMeta.minNextValue) || 1) };
+      let response;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        response = await supabase.rpc('washdesk_commit_invoice', args);
+        if (!response.error) break;
+        const code = String(response.error.code || '');
+        const message = String(response.error.message || response.error || '');
+        const transient = ['57014','55P03','40P01','40001','08000','08003','08006'].includes(code) || /statement timeout|lock timeout|deadlock|connection reset|network error|fetch failed/i.test(message);
+        if (!transient || attempt === 1) throw response.error;
+        await new Promise(resolve => setTimeout(resolve, 650));
+      }
+      const result = response && response.data;
+      if (!result || result.ok !== true || result.invoice_id !== invoiceId || !result.payload || typeof result.invoice_number !== 'string') throw new Error('Supabase did not return a confirmed atomic invoice commit.');
+      const canonical = result.payload;
+      if (Number(canonical.meta && canonical.meta.serverStockLedgerVersion) !== 1) throw new Error('CLOUD_SCHEMA_UPDATE_REQUIRED');
+      schemaBlocked = false; stockLedgerSchemaReady = true; retryDelay = 1500; lastPayloadString = stableStringify(canonical); lastSyncError = '';
+      try {
+        const markerResult = await supabase.from('washdesk_sync').select('updated_at').eq('user_id', workspace.owner_user_id).maybeSingle();
+        lastRemoteUpdatedAt = String(markerResult.data && markerResult.data.updated_at || '');
+      } catch { lastRemoteUpdatedAt = ''; }
+      const local = applyRemote(canonical);
+      if (local && stableStringify(local) !== lastPayloadString) { queuedPayload = local; queueQueuedPush(900); }
+      setStatus('Connected · invoice, payment and workspace data committed');
+      return { ok: true, invoiceNumber: result.invoice_number, invoiceId };
+    }).finally(() => { syncing = false; });
+  } catch (error) {
+    const message = String(error && error.message || error || 'Cloud invoice persistence failed.');
+    lastSyncError = message;
+    setStatus('Invoice was not confirmed in the shared workspace · retry this same open bill');
+    return { ok: false, error: message };
+  }
+}
 async function nextInvoiceNumber({ prefix, date, minNext }) {
   if (!supabase || !user || !workspace) throw new Error('Shared cloud database is not connected.');
   if (workspace.role !== 'owner') throw new Error('Staff devices cannot create invoices.');
@@ -813,6 +872,7 @@ window.WashDeskCloud = {
   resume,
   schedulePush,
   syncNow,
+  syncInvoicePayload,
   nextInvoiceNumber,
   disconnect,
   getStatus: () => statusText,

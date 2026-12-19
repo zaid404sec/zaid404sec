@@ -1,0 +1,36 @@
+PRIME AUTO CARE / WASHDESK 2.22.3 — ENGINEERING HANDOVER
+
+CANONICAL SOURCE
+Repository: https://github.com/zaid404sec/zaid404sec
+Working branch: work/prime-auto-care-2.22.3-release
+App root: car-wash-erp/
+Primary account: mz03200786@gmail.com / owner zaid404sec
+Secondary repository: primeautoconsult-ai/prime-auto-care-nova (README only; not source).
+
+BUILD BASELINE
+- package.json, package-lock.json and regression assertion agree on 2.22.3.
+- Node.js 22 and npm ci; Python 3.12 generates required brand assets.
+- esbuild is locked at 0.25.12. Do not install an untracked manual esbuild workaround.
+- GitHub Actions builds Windows NSIS x64, Android APK, backend Deno checks and source/handover archives.
+- Android application ID is com.washdesk.carwash.v53; build is debug-signed unless original keystore secrets are configured. Never tell the Owner to uninstall v52 or treat debug v53 as an update.
+- Windows EXE is currently unsigned because a signing certificate is not configured.
+
+SUPABASE / PRODUCTION DATA
+- Production project ref: jkjudmkqaebrgllemris (primeautocare, ap-northeast-2).
+- Live migration ledger: 38 records; repo: 33 SQL migration files. Latest remote version 20261216120342 global_phone_normalization does not have the same timestamp as repository file 20261216124500_global_phone_normalization.sql. Exact lineage and schema need reconciliation before database writes.
+- Live production has 14 active Edge Functions. owner-cloud-backup and booking-api-nova deployed source were recovered into the repository under supabase/functions/ and are type-checked. This source recovery did not deploy or change either function.
+- booking-api-nova has verify_jwt=true and create-public returns 503 pending consent and abuse-prevention controls.
+- Nova staging project is separate (yhoontzxjndajxxyljxa), 32 migration records, no Edge Functions.
+- Security advisor findings require a table/function-by-function review. Do not blanket revoke functions or enable policies. Never reset production data.
+
+VERCEL / RELEASE
+- Production alias remains https://prime-auto-care-sigma.vercel.app/ on the primary prime-auto-care project.
+- Secondary prime-auto-care-nova Vercel project has no domain or deployments.
+- No 2.22.3 branch preview was found at inspection time.
+- Promote nothing to production until device, browser, backend, backup/restore and Owner acceptance checks pass.
+
+UNPROVEN PROVIDER/DEVICE ITEMS
+- Closed-app FCM needs matching package-specific Firebase configuration and successful physical-device verification.
+- Official WhatsApp Cloud API templates, consent and delivery callbacks need proof; a manual Android share sheet does not prove automation.
+- PDF visual review, partial payment/outstanding journeys, CRM follow-ups, dashboard drill-downs, AI tools and real restore must be tested.
+- No production migrations, Supabase function deployment, data resets, or production alias changes have been performed.
