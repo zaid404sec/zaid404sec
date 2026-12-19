@@ -18,6 +18,16 @@ for(const file of ['pac-app-uiux.css','pac-platform.js']){
  must(workflow.includes(file),'Android asset copy omits: '+file);
 }
 must(app.includes('function saveBill()')&&app.includes('data-action="save-bill"'),'Save Invoice control or handler missing');
+const billWireStart=app.indexOf('function wirePage(){');
+const billWireEnd=app.indexOf('if(page===\'staff\')',billWireStart);
+const billWire=app.slice(billWireStart,billWireEnd);
+must(billWire.includes('button[data-action="save-bill"]'),'Save Invoice button is not selected directly inside billing render setup');
+must(billWire.includes("saveBillButton.addEventListener('click',async event=>"),'Save Invoice has no direct per-render click handler');
+must(billWire.includes('event.stopPropagation()')&&billWire.includes('await saveBill()'),'Direct Save Invoice handler must prevent duplicate delegated clicks and await the save result');
+must(app.includes('id="bill-save-feedback"')&&app.includes('role="status"')&&app.includes('aria-live="polite"'),'Persistent accessible invoice save feedback panel missing');
+must(app.includes('function billSaveReject(')&&app.includes('function billSaveButtonBusy('),'Invoice save validation feedback or button state helper missing');
+must(app.includes("billSaveFeedback(error?.message||'The invoice could not be saved. Check the data and retry.','error')"),'Invoice save errors are not surfaced in the bill page');
+
 must(app.includes("a==='save-bill'"),'Save Invoice click dispatcher missing');
 must(app.includes('function calcLines(')&&app.includes('function updateBillSummary('),'Invoice calculation and live summary missing');
 must(app.includes('syncInvoicePayload'),'Atomic cloud invoice commit integration missing');
