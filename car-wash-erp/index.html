@@ -522,6 +522,55 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       html:not([data-theme="light"]) .nav button,
       .dashboard-stat{transition:none!important;animation:none!important;scroll-behavior:auto!important}
     }
+    /* Android-first touch and invoice recovery layout */
+    .invoice-action-bar{display:flex;flex-wrap:wrap;gap:9px}
+    .invoice-action-bar .btn{min-height:44px}
+    .invoice-recovery{background:#fff;padding:12px;border:1px solid #dfc891;border-radius:12px}
+    .invoice-recovery .table-wrap{margin-top:10px}
+    .invoice-recovery .premium-invoice-table{min-width:0}
+    @media(max-width:760px){
+      html,body{width:100%;min-width:0;overflow-x:hidden;overscroll-behavior-x:none}
+      body{font-size:14px;-webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom)}
+      .topbar{height:60px;padding:0 12px;gap:8px}
+      .topbar h1{font-size:16px}.topbar p{font-size:10px}
+      .content{width:100%;padding:14px 10px calc(28px + env(safe-area-inset-bottom))}
+      .page-head{width:100%;gap:9px;margin-bottom:14px}
+      .page-head .actions,.page-head>div:last-child{width:100%}
+      .page-head .actions .btn,.page-head>div:last-child .btn{flex:1 1 145px;min-height:44px}
+      .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .stat{min-width:0;padding:12px;border-radius:13px}
+      .stat-top{font-size:10px;gap:5px}.stat-value{font-size:clamp(17px,5vw,22px);overflow-wrap:anywhere}
+      .dashboard-quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .dashboard-quick-link{min-width:0;grid-template-columns:32px minmax(0,1fr);padding:10px 8px;gap:8px}
+      .dashboard-quick-link>span{width:32px;height:32px}
+      .card{min-width:0;padding:12px;border-radius:14px}
+      .field-grid,.invoice-layout,.settings-grid,.two{grid-template-columns:minmax(0,1fr)!important}
+      .field-grid{gap:10px}.field input,.field select,.field textarea,.search input{min-height:46px;font-size:16px;padding:11px 12px;border-radius:11px}
+      .field textarea{min-height:90px}
+      .line-add{grid-template-columns:minmax(0,1fr) 78px!important;gap:8px}
+      .line-add .field:nth-child(3){grid-column:1/-1!important}
+      .line-add button{grid-column:1/-1!important;grid-row:auto!important;min-height:46px}
+      .form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .form-actions .btn,.actions .btn,.toolbar .btn{min-height:44px}
+      .toolbar{align-items:stretch}.toolbar>*{max-width:100%;min-width:0}
+      .toolbar label{flex:1 1 130px}
+      .table-wrap,.payroll-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+      .table-wrap table{min-width:720px}
+      .modal-backdrop{align-items:flex-end;padding:0;z-index:100;overscroll-behavior:contain}
+      .modal{width:100%;max-width:none;height:min(94dvh,900px);max-height:94dvh;overflow-y:auto;overflow-x:hidden;border-radius:18px 18px 0 0;padding:14px 12px calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+      .modal-head{position:sticky;top:-14px;z-index:3;background:#fff;padding:10px 0 9px;margin:0 0 12px;border-bottom:1px solid var(--line)}
+      .modal-head h3{font-size:15px;min-width:0;overflow-wrap:anywhere}
+      .invoice-preview{padding:9px;border-radius:9px;overflow:hidden}
+      .invoice-party-grid,.invoice-lower-grid,.invoice-footer-grid{grid-template-columns:minmax(0,1fr)!important}
+      .premium-invoice-table{min-width:0!important}
+      .premium-invoice-table th,.premium-invoice-table td{padding:7px 4px;font-size:8px;overflow-wrap:anywhere}
+      .invoice-action-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .invoice-action-bar .btn{width:100%;min-width:0;min-height:48px;padding:10px 7px;font-size:11px;white-space:normal}
+      .invoice-grand-total strong{font-size:16px}
+      button,.btn,.nav button,.customer-search-option{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+      .nav button{min-height:46px}
+      input,select,textarea{scroll-margin-bottom:120px}
+    }
 </style>
 </head>
 <body>
@@ -671,12 +720,18 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   function offlineInvoiceNo(date=today()){const base=nextInvoiceNo(date).replace(/-\d+$/,'');return base+'-OFF-'+id().toUpperCase()}
   async function reserveInvoiceNo(date=today()){
     const shared=window.WashDeskCloud?.getWorkspace?.();
-    if(shared?.workspace_id&&!navigator.onLine)return offlineInvoiceNo(date);
-    if(shared?.workspace_id){
-      if(!window.WashDeskCloud?.nextInvoiceNumber)throw new Error('Shared invoice numbering is unavailable. Reconnect cloud sync before saving this bill.');
-      return await window.WashDeskCloud.nextInvoiceNumber({prefix:db.business.invoicePrefix||'CW',date,minNext:Number(nextInvoiceNo(date).match(/-(\d+)$/)?.[1]||1)});
+    if(!shared?.workspace_id)return nextInvoiceNo(date);
+    // Never block a paid customer at the counter because shared numbering is
+    // temporarily unavailable. OFF numbers are unique and safely sync later.
+    if(!navigator.onLine)return offlineInvoiceNo(date);
+    try{
+      if(typeof window.WashDeskCloud?.nextInvoiceNumber!=='function')throw new Error('Shared invoice numbering service is not ready.');
+      return await window.WashDeskCloud.nextInvoiceNumber({prefix:db.business.invoicePrefix||'CW',date,minNext:Number(nextInvoiceNo(date).match(/-(\\d+)$/)?.[1]||1)});
+    }catch(error){
+      console.warn('Shared invoice number unavailable; using unique offline invoice number:',error);
+      notify('Cloud invoice numbering is unavailable. Saving with a unique OFF invoice number; it will sync when the connection returns.');
+      return offlineInvoiceNo(date);
     }
-    return nextInvoiceNo(date);
   }
   function sum(a,fn){return a.reduce((s,x)=>s+(Number(fn?fn(x):x)||0),0)}
   function paid(i){return sum(db.payments.filter(p=>p.invoiceId===i.id),p=>p.amount)}
@@ -3001,7 +3056,21 @@ async function loadBookingCenter(force=false){
     if(!save()){restoreDatabase(before);notify('Payment deletion failed. The original payment was restored.');return;}
     closeModal();openInvoice(invoice.id);notify('Payment deleted. The invoice balance was recalculated.');
   }
-  function openInvoice(invId){const i=db.invoices.find(x=>x.id===invId);if(!i)return;const cust=db.customers.find(c=>c.id===i.customerId);openModal(`${esc(i.number)} · ${esc(invoiceCustomerName(i))}`,`${invoiceHTML(i)}${invoicePaymentHistory(i)}<div class='actions' style='margin-top:15px'>${i.cancelled?'<b>CANCELLED — kept in invoice history</b>':`<button class='btn' data-edit-invoice='${i.id}'>✎ Edit invoice</button><button class='btn danger' data-cancel-invoice='${i.id}'>Cancel bill</button>`}<button class='btn' data-save-pdf='${i.id}'>⬇ Save PDF</button><button class='btn' data-invoice-txt='${i.id}'>TXT statement</button><button class='btn primary' data-open-whatsapp-invoice='${i.id}' ${cust?.phone?'':'disabled'}>Open customer WhatsApp</button><button class='btn' data-share='${i.id}'>Share PDF / WhatsApp</button><button class='btn' data-invoice-sms='${i.id}' ${cust?.smsServiceOptIn?'':'disabled'}>Send invoice SMS</button><button class='btn' data-print='${i.id}'>Print</button>${!i.cancelled&&invoiceDue(i)>0?`<button class='btn' data-payment='${i.id}'>Add payment</button>`:''}</div>`)}function cancelInvoice(invId){const i=db.invoices.find(x=>x.id===invId);if(!i||i.cancelled)return;const received=paid(i);const warning=received>0?' This invoice has '+INR(received)+' recorded as received. Cancelling will not issue or record a refund; handle any refund separately.':'';if(!confirm('Delete / cancel invoice '+i.number+' for '+INR(i.grandTotal)+'?'+warning+' For audit and stock safety, the bill is voided (not physically erased), remains in history as CANCELLED, is excluded from sales totals, and its inventory usage is returned. This cannot be undone from the invoice screen.'))return;const dbBefore=snapshotDatabase(),used=invoiceStockUsage(i.lines);for(const [productId,qty] of Object.entries(used))recordStockMovement(productId,qty,'invoice-cancellation',i.id,'stock_cancel_'+i.id+'_'+productId);i.cancelled=true;i.cancelledAt=Date.now();i.cancelledReason='Cancelled from invoice register';i.updatedAt=Date.now();if(!save()){restoreDatabase(dbBefore);notify('Cancellation was not saved. The invoice and stock were restored to their previous state.');return}closeModal();render();notify('Invoice cancelled. Stock restored and sales totals updated.')}
+  function invoiceRecoveryHTML(i){
+    const customer=db.customers.find(c=>c.id===i.customerId),payments=db.payments.filter(p=>p.invoiceId===i.id);
+    const items=(i.lines||[]).map(line=>'<tr><td>'+esc(line.name||'Service')+'</td><td>'+esc(line.qty??1)+'</td><td class="right">'+INR(line.rate||0)+'</td><td class="right">'+INR(line.amount??((Number(line.qty)||1)*(Number(line.rate)||0)-(Number(line.discount)||0)))+'</td></tr>').join('');
+    const details='<div class="invoice-recovery"><div class="premium-invoice-header"><div class="premium-logo-panel"><img src="./prime-auto-care-logo.jpg" alt="Prime Auto Care" /></div><div class="premium-brand-center"><h2>PRIME AUTO CARE</h2><div class="premium-brand-subtitle">CUSTOMER SERVICE INVOICE</div><div class="premium-business-details">'+esc(db.business.phone||'+91 77779 70261')+' · '+esc(db.business.address||'Surat, Gujarat')+'</div></div></div><div class="invoice-title-strip"><strong>INVOICE / SERVICE BILL</strong><span>Invoice: '+esc(i.number||'—')+' · Date: '+esc(invoiceDateKey(i.date)||'—')+'</span></div><div class="invoice-party-grid"><div class="invoice-party-card"><b class="invoice-section-label">BILL TO</b><b class="invoice-customer-name">'+esc(invoiceCustomerName(i))+'</b><div>'+esc(customer?.phone||'—')+'</div><div>'+esc([i.customerAddress||customer?.address,i.customerCity||customer?.city,i.customerState||customer?.state].filter(Boolean).join(', ')||'—')+'</div></div><div class="invoice-party-card"><b class="invoice-section-label">VEHICLE</b><b class="invoice-vehicle-number">'+esc(i.vehicleNumber||'—')+'</b><div>'+esc(i.vehicleName||'')+' · '+esc(i.vehicleType||'')+'</div></div></div><div class="table-wrap"><table class="premium-invoice-table"><thead><tr><th>Service / Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+items+'</tbody></table></div><div class="invoice-summary"><div class="invoice-summary-row"><span>Subtotal</span><b>'+INR(i.subtotal??i.grandTotal)+'</b></div><div class="invoice-summary-row"><span>Discount</span><b>'+INR(Number(i.discount||0)+Number(i.lineDiscount||0))+'</b></div><div class="invoice-summary-row"><span>GST / Tax</span><b>'+INR(i.tax||0)+'</b></div><div class="invoice-grand-total"><span>GRAND TOTAL</span><strong>'+INR(i.grandTotal)+'</strong></div><div class="invoice-summary-row"><span>Payment received</span><b>'+INR(paid(i))+'</b></div><div class="invoice-summary-row"><span>Balance due</span><b>'+INR(invoiceDue(i))+'</b></div><div class="invoice-summary-row"><span>Payment mode</span><b>'+esc(invoicePaymentModeLabel(i))+'</b></div></div><p class="help">Safe invoice display. The saved invoice and payment records are preserved.</p></div>';
+    return details+(payments.length?invoicePaymentHistory(i):'');
+  }
+  function openInvoice(invId){
+    const i=db.invoices.find(x=>x.id===invId);if(!i){notify('Invoice record not found. Refresh the invoice list and try again.');return}
+    const cust=db.customers.find(c=>c.id===i.customerId);
+    let preview='';
+    try{preview=invoiceHTML(i)}catch(error){console.error('Premium invoice preview failed; using safe invoice view:',error);preview=invoiceRecoveryHTML(i);notify('The premium invoice layout failed. A safe invoice view is open; PDF and sharing actions remain available.')}
+    const actions="<div class='invoice-action-bar' style='margin-top:15px'>"+(i.cancelled?'<b>CANCELLED — kept in invoice history</b>':"<button class='btn' data-edit-invoice='"+i.id+"'>✎ Edit invoice</button><button class='btn danger' data-cancel-invoice='"+i.id+"'>Cancel bill</button>")+"<button class='btn' data-save-pdf='"+i.id+"'>⬇ Save PDF</button><button class='btn' data-invoice-txt='"+i.id+"'>TXT statement</button><button class='btn primary' data-share='"+i.id+"' "+(cust?.phone?'':'disabled')+">Share PDF + WhatsApp caption</button><button class='btn' data-invoice-sms='"+i.id+"' "+(cust?.smsServiceOptIn?'':'disabled')+">Send invoice SMS</button><button class='btn' data-print='"+i.id+"'>Print</button>"+(!i.cancelled&&invoiceDue(i)>0?"<button class='btn' data-payment='"+i.id+"'>Add payment</button>":'')+"</div>";
+    openModal(esc(i.number)+' · '+esc(invoiceCustomerName(i)),preview+actions);
+  }
+  function cancelInvoice(invId){const i=db.invoices.find(x=>x.id===invId);if(!i||i.cancelled)return;const received=paid(i);const warning=received>0?' This invoice has '+INR(received)+' recorded as received. Cancelling will not issue or record a refund; handle any refund separately.':'';if(!confirm('Delete / cancel invoice '+i.number+' for '+INR(i.grandTotal)+'?'+warning+' For audit and stock safety, the bill is voided (not physically erased), remains in history as CANCELLED, is excluded from sales totals, and its inventory usage is returned. This cannot be undone from the invoice screen.'))return;const dbBefore=snapshotDatabase(),used=invoiceStockUsage(i.lines);for(const [productId,qty] of Object.entries(used))recordStockMovement(productId,qty,'invoice-cancellation',i.id,'stock_cancel_'+i.id+'_'+productId);i.cancelled=true;i.cancelledAt=Date.now();i.cancelledReason='Cancelled from invoice register';i.updatedAt=Date.now();if(!save()){restoreDatabase(dbBefore);notify('Cancellation was not saved. The invoice and stock were restored to their previous state.');return}closeModal();render();notify('Invoice cancelled. Stock restored and sales totals updated.')}
   function invoiceEditLineRows(){return editingLines.map((l,n)=>`<tr data-edit-line="${n}"><td><input name="lineName" value="${esc(l.name)}" style="width:100%;min-width:135px" required /></td><td><input name="lineQty" type="number" min=".01" step=".01" value="${Number(l.qty)||1}" style="width:76px" required /></td><td><input name="lineRate" type="number" min="0" step=".01" value="${Number(l.rate)||0}" style="width:92px" required /></td><td><input name="lineDiscount" type="number" min="0" step=".01" value="${Number(l.discount)||0}" style="width:86px" /></td><td><input name="lineTax" type="number" min="0" max="100" step=".01" value="${Number(l.taxRate)||0}" style="width:70px" /></td><td><button type="button" class="btn small danger" data-remove-edit-line="${n}">×</button></td></tr>`).join('')}
   function readInvoiceEditLines(){return [...document.querySelectorAll('#edit-invoice-lines tr[data-edit-line]')].map(tr=>{const old=editingLines[Number(tr.dataset.editLine)]||{};const val=name=>tr.querySelector(`[name="${name}"]`)?.value;const qty=Number(val('lineQty')),rate=Number(val('lineRate')),discount=Number(val('lineDiscount')||0);return {...old,name:String(val('lineName')||'').trim(),qty,rate,discount,taxRate:Number(val('lineTax')||0),amount:Math.max(0,qty*rate-discount)}})}
   function refreshInvoiceEditLines(){const body=document.getElementById('edit-invoice-lines');if(body)body.innerHTML=invoiceEditLineRows()}
