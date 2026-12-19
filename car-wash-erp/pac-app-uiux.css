@@ -30,3 +30,9 @@ html[data-theme="light"] .btn.primary{background:linear-gradient(135deg,#f0d69b,
  html[data-pac-platform="android"] .pac-mobile-dock button[hidden]{display:none}
  body.sidebar-open .pac-mobile-dock{opacity:0;pointer-events:none}
 }
+/* Invoice-save feedback remains visible in the bill form when validation or cloud commit fails. */
+.bill-save-feedback{margin:12px 0 10px;padding:11px 13px;border:1px solid rgba(216,182,110,.28);border-radius:12px;background:rgba(216,182,110,.075);color:inherit;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.bill-save-feedback[hidden]{display:none}
+.bill-save-feedback[data-state="pending"]{border-color:rgba(216,182,110,.4);background:rgba(216,182,110,.09)}
+.bill-save-feedback[data-state="error"]{border-color:rgba(221,99,99,.55);background:rgba(190,52,52,.12);color:#ffdddd}
+.bill-save-feedback[data-state="success"]{border-color:rgba(56,172,117,.5);background:rgba(34,145,91,.12);color:#d5ffe9}
