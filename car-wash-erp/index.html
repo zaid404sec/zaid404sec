@@ -572,6 +572,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       input,select,textarea{scroll-margin-bottom:120px}
     }
 </style>
+<link rel="stylesheet" href="./pac-app-uiux.css">
 </head>
 <body>
 <div class="shell">
@@ -4451,5 +4452,6 @@ async function loadBookingCenter(force=false){
   void pollBookingNotifications();
   setInterval(()=>{void pollBookingNotifications()},25000);
 </script>
+<script src="./pac-platform.js"></script>
 </body>
 </html>
