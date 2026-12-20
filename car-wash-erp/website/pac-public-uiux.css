@@ -21,3 +21,52 @@ section:not(.hero){scroll-margin-top:90px}.section-head h2,.about-copy h2,.enqui
 @media(max-width:980px){.services{grid-template-columns:repeat(2,minmax(0,1fr))!important}.hero{min-height:650px!important}.about-visual{min-height:400px!important}}
 @media(max-width:680px){header .nav{min-height:70px!important;flex-wrap:wrap!important;padding-block:10px!important}.navlinks{order:3;width:100%;overflow:auto;padding:5px 0 8px}.navlinks a{white-space:nowrap}.hero{min-height:640px!important;border-radius:0 0 26px 26px!important}.hero-copy{padding:76px 0 82px!important}.hero h1{font-size:clamp(44px,13vw,66px)!important}.hero-actions .btn{flex:1 1 100%!important}.strip-grid{grid-template-columns:1fr!important}.services{grid-template-columns:1fr!important}.service{min-height:0!important}.about-grid,.enquiry-grid,.visit-grid{grid-template-columns:1fr!important}.about-visual{min-height:320px!important}.pac-3d-stage{right:-7%!important;top:28%!important;width:100%!important;height:64%!important;opacity:.9!important}.transformation{height:auto!important;min-height:0!important}.transformation-sticky{position:relative!important;top:auto!important;min-height:0!important;grid-template-columns:1fr!important}.transformation-stage{height:380px!important}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.service{transition:none!important}.btn:hover,.service:hover{transform:none!important}}
+
+
+/* December 2026 visual corrections: readable hero, compact service cards and useful wash comparison. */
+.hero h1{color:#fff!important;text-shadow:0 3px 18px rgba(0,0,0,.62),0 1px 3px rgba(0,0,0,.72)!important}
+.hero h1 span{color:#d6e5a7!important;text-shadow:0 2px 14px rgba(0,0,0,.55)!important}
+.hero:before{background:linear-gradient(90deg,rgba(5,17,16,.94) 0%,rgba(7,23,21,.78) 48%,rgba(7,23,21,.22) 100%),url("../prime-auto-care-car-photo.jpg") center/cover no-repeat!important}
+.service{min-height:164px!important;padding:22px!important}
+.service h3{margin:15px 0 7px!important}
+@media(max-width:680px){.service{min-height:0!important;padding:18px!important}.service h3{margin:11px 0 6px!important}.hero h1{color:#fff!important;text-shadow:0 3px 18px rgba(0,0,0,.72)!important}.hero:before{background:linear-gradient(90deg,rgba(4,15,14,.94),rgba(6,21,19,.76) 58%,rgba(6,21,19,.36)),url("../prime-auto-care-car-photo.jpg") 58% center/cover no-repeat!important}}
+
+/* Interactive wash preview replaces the blank WebGL wash-timeline panel. */
+.pac-wash-preview{padding:clamp(58px,8vw,96px) 0!important;background:radial-gradient(ellipse at 8% 0%,rgba(202,220,195,.6),transparent 42%),linear-gradient(145deg,#edf2e9,#f7f8f3)!important;border-block:1px solid #dfe8dc}
+.pac-wash-preview-heading{max-width:760px;margin:0 auto 30px;text-align:center}
+.pac-wash-preview-heading h2{font-family:Manrope,sans-serif!important;color:#18332d!important;font-size:clamp(29px,4.5vw,46px)!important;letter-spacing:-.055em!important;line-height:1.08!important;margin:14px 0!important}
+.pac-wash-preview-heading p{max-width:670px;margin:0 auto!important;color:#68776e!important;font-size:14px!important;line-height:1.8!important}
+.pac-wash-preview-panel{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:0;overflow:hidden;border:1px solid #dce6da;border-radius:28px;background:#fff;box-shadow:0 24px 70px rgba(18,39,35,.13)}
+.pac-wash-preview-visual{position:relative;min-height:440px;overflow:hidden;background:#10201d}
+.pac-wash-preview-visual img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;transition:filter .45s ease,transform .65s ease}
+.pac-wash-preview-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,15,13,.08),rgba(4,15,13,.12) 48%,rgba(4,15,13,.72))}
+.pac-wash-visual-label,.pac-wash-visual-caption{position:absolute;left:22px;z-index:3;color:#fff;font-size:10px;font-weight:900;letter-spacing:.16em;text-shadow:0 2px 12px #000b}
+.pac-wash-visual-label{bottom:48px;font-size:13px;color:#e4f0cf}
+.pac-wash-visual-caption{bottom:24px;font-size:8px;color:#e4e9e3;letter-spacing:.2em}
+.pac-wash-preview-foam{position:absolute;inset:0;z-index:2;opacity:0;pointer-events:none;transition:opacity .35s ease;background:radial-gradient(ellipse at 24% 38%,rgba(255,255,255,.88) 0 3%,transparent 3.6%),radial-gradient(ellipse at 46% 26%,rgba(255,255,255,.76) 0 4%,transparent 4.8%),radial-gradient(ellipse at 68% 40%,rgba(255,255,255,.84) 0 3.5%,transparent 4.2%),radial-gradient(ellipse at 82% 28%,rgba(255,255,255,.8) 0 3%,transparent 3.8%),linear-gradient(130deg,transparent 20%,rgba(255,255,255,.2) 42%,transparent 59%)}
+.pac-wash-preview-foam i{position:absolute;display:block;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,rgba(241,250,251,.72) 48%,rgba(205,225,227,.18) 75%,transparent 78%);border:1px solid rgba(255,255,255,.55);box-shadow:0 5px 18px rgba(255,255,255,.18)}
+.pac-wash-preview-foam i:nth-child(1){width:50px;height:50px;left:9%;top:22%}.pac-wash-preview-foam i:nth-child(2){width:34px;height:34px;left:27%;top:32%}.pac-wash-preview-foam i:nth-child(3){width:64px;height:64px;left:44%;top:18%}.pac-wash-preview-foam i:nth-child(4){width:42px;height:42px;left:65%;top:32%}.pac-wash-preview-foam i:nth-child(5){width:58px;height:58px;left:80%;top:17%}.pac-wash-preview-foam i:nth-child(6){width:27px;height:27px;left:18%;top:54%}.pac-wash-preview-foam i:nth-child(7){width:38px;height:38px;left:37%;top:55%}.pac-wash-preview-foam i:nth-child(8){width:24px;height:24px;left:59%;top:53%}.pac-wash-preview-foam i:nth-child(9){width:48px;height:48px;left:73%;top:57%}.pac-wash-preview-foam i:nth-child(10){width:22px;height:22px;left:91%;top:48%}.pac-wash-preview-foam i:nth-child(11){width:31px;height:31px;left:5%;top:70%}.pac-wash-preview-foam i:nth-child(12){width:29px;height:29px;left:50%;top:70%}
+.pac-wash-preview-gloss{position:absolute;inset:-30% -60%;z-index:2;opacity:0;pointer-events:none;background:linear-gradient(112deg,transparent 39%,rgba(255,255,255,.06) 45%,rgba(255,255,255,.62) 49%,rgba(255,255,255,.08) 53%,transparent 60%);transform:translateX(-28%) rotate(8deg);transition:opacity .35s ease,transform .7s ease}
+.pac-wash-preview-panel[data-finish="regular"] .pac-wash-preview-visual img{filter:brightness(1.08) saturate(1.08) contrast(1.03);transform:scale(1.015)}
+.pac-wash-preview-panel[data-finish="foam"] .pac-wash-preview-visual img{filter:brightness(1.02) saturate(.92) contrast(1.02);transform:scale(1.035)}
+.pac-wash-preview-panel[data-finish="foam"] .pac-wash-preview-foam{opacity:.83}
+.pac-wash-preview-panel[data-finish="wax"] .pac-wash-preview-visual img{filter:brightness(1.2) saturate(1.3) contrast(1.08);transform:scale(1.045)}
+.pac-wash-preview-panel[data-finish="wax"] .pac-wash-preview-gloss{opacity:1;transform:translateX(28%) rotate(8deg)}
+.pac-wash-preview-content{display:flex;flex-direction:column;justify-content:center;padding:clamp(23px,4vw,44px)}
+.pac-wash-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:5px;border-radius:16px;background:#f0f4ed;border:1px solid #e2eae0}
+.pac-wash-tabs button{min-height:46px;border:1px solid transparent;border-radius:12px;background:transparent;color:#46574d;font:800 11px/1.2 'DM Sans',sans-serif;padding:8px 7px;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.pac-wash-tabs button[aria-pressed="true"]{background:#183a33;color:#fff;box-shadow:0 8px 18px rgba(19,57,47,.16)}
+.pac-wash-tabs button:focus-visible,.pac-wash-book:focus-visible{outline:3px solid #b99a61;outline-offset:3px}
+.pac-wash-copy{padding:26px 0 8px}
+.pac-wash-kicker{font-size:9px;letter-spacing:.18em;font-weight:900;color:#89988a}
+.pac-wash-copy h3{font-family:Manrope,sans-serif;color:#17362e;font-size:clamp(25px,3vw,34px);letter-spacing:-.045em;margin:10px 0}
+.pac-wash-copy p{color:#63736a;font-size:13px;line-height:1.75;margin:0}
+.pac-wash-copy ul{display:grid;gap:9px;margin:18px 0;padding:0;list-style:none}
+.pac-wash-copy li{position:relative;padding-left:24px;color:#314d40;font-size:12px;line-height:1.55}
+.pac-wash-copy li:before{content:"✓";position:absolute;left:0;top:0;color:#5c815c;font-weight:900}
+.pac-wash-copy .pac-wash-result-note{padding:12px 14px;border-radius:12px;background:#f1f5ed;color:#536a57;font-size:11px}
+.pac-wash-book{align-self:flex-start;min-width:180px!important;background:#183a33!important;color:#fff!important;border-color:#183a33!important;margin-top:14px}
+.pac-wash-disclaimer{display:block;margin-top:13px;color:#8a958c;font-size:9px;line-height:1.6}
+@media(max-width:900px){.pac-wash-preview-panel{grid-template-columns:1fr}.pac-wash-preview-visual{min-height:340px}.pac-wash-preview-content{padding:26px}.pac-wash-copy{padding:20px 0 6px}}
+@media(max-width:560px){.pac-wash-preview{padding:52px 0!important}.pac-wash-preview-heading{text-align:left;margin-bottom:20px}.pac-wash-preview-heading h2{font-size:30px!important}.pac-wash-preview-visual{min-height:250px}.pac-wash-tabs button{font-size:10px;min-height:44px;padding:6px 3px}.pac-wash-preview-content{padding:18px}.pac-wash-book{width:100%;justify-content:center}.pac-wash-disclaimer{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.pac-wash-preview-visual img,.pac-wash-tabs button,.pac-wash-preview-foam,.pac-wash-preview-gloss{transition:none!important}}
