@@ -26,10 +26,10 @@ section:not(.hero){scroll-margin-top:90px}.section-head h2,.about-copy h2,.enqui
 /* December 2026 visual corrections: readable hero, compact service cards and useful wash comparison. */
 .hero h1{color:#fff!important;text-shadow:0 3px 18px rgba(0,0,0,.62),0 1px 3px rgba(0,0,0,.72)!important}
 .hero h1 span{color:#d6e5a7!important;text-shadow:0 2px 14px rgba(0,0,0,.55)!important}
-.hero:before{background:linear-gradient(90deg,rgba(5,17,16,.94) 0%,rgba(7,23,21,.78) 48%,rgba(7,23,21,.22) 100%),url("../prime-auto-care-car-photo.jpg") center/cover no-repeat!important}
+.hero:before{background:linear-gradient(90deg,rgba(5,17,16,.94) 0%,rgba(7,23,21,.78) 48%,rgba(7,23,21,.22) 100%),url("https://raw.githubusercontent.com/zaid404sec/zaid404sec/main/car-wash-erp/prime-auto-care-car-photo.jpg") center/cover no-repeat!important}
 .service{min-height:164px!important;padding:22px!important}
 .service h3{margin:15px 0 7px!important}
-@media(max-width:680px){.service{min-height:0!important;padding:18px!important}.service h3{margin:11px 0 6px!important}.hero h1{color:#fff!important;text-shadow:0 3px 18px rgba(0,0,0,.72)!important}.hero:before{background:linear-gradient(90deg,rgba(4,15,14,.94),rgba(6,21,19,.76) 58%,rgba(6,21,19,.36)),url("../prime-auto-care-car-photo.jpg") 58% center/cover no-repeat!important}}
+@media(max-width:680px){.service{min-height:0!important;padding:18px!important}.service h3{margin:11px 0 6px!important}.hero h1{color:#fff!important;text-shadow:0 3px 18px rgba(0,0,0,.72)!important}.hero:before{background:linear-gradient(90deg,rgba(4,15,14,.94),rgba(6,21,19,.76) 58%,rgba(6,21,19,.36)),url("https://raw.githubusercontent.com/zaid404sec/zaid404sec/main/car-wash-erp/prime-auto-care-car-photo.jpg") 58% center/cover no-repeat!important}}
 
 /* Interactive wash preview replaces the blank WebGL wash-timeline panel. */
 .pac-wash-preview{padding:clamp(58px,8vw,96px) 0!important;background:radial-gradient(ellipse at 8% 0%,rgba(202,220,195,.6),transparent 42%),linear-gradient(145deg,#edf2e9,#f7f8f3)!important;border-block:1px solid #dfe8dc}
