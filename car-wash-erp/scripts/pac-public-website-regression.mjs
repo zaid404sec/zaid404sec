@@ -7,6 +7,37 @@ const theme = await readFile(new URL('../website/pac-public-uiux.css', import.me
 const preview = await readFile(new URL('../website/pac-wash-preview.js', import.meta.url), 'utf8');
 const scene = await readFile(new URL('../website/pac-3d-scene.js', import.meta.url), 'utf8');
 
+function ogValue(html, property) {
+  const escaped = property.replace(/[.*+?^${}()|[\]\\]/g, '\\assert.match(site, /id="pac-site-3d"/, 'home page keeps its interactive 3D hero stage');');
+  const match = html.match(new RegExp('<meta\\s+property="' + escaped + '"\\s+content="([^"]+)"'));
+  return match?.[1] || '';
+}
+function canonicalValue(html) {
+  const match = html.match(/<link\\s+rel="canonical"\\s+href="([^"]+)"/);
+  return match?.[1] || '';
+}
+
+const mainCanonical = canonicalValue(site);
+const bookingCanonical = canonicalValue(booking);
+const mainOgUrl = ogValue(site, 'og:url');
+const bookingOgUrl = ogValue(booking, 'og:url');
+assert.equal(mainCanonical, 'https://prime-auto-care-sigma.vercel.app/', 'main page canonical uses the official production URL');
+assert.equal(bookingCanonical, 'https://prime-auto-care-sigma.vercel.app/booking/', 'booking canonical uses its own official production URL');
+assert.equal(mainOgUrl, mainCanonical, 'main Open Graph URL matches its canonical URL');
+assert.equal(bookingOgUrl, bookingCanonical, 'booking Open Graph URL matches its canonical URL');
+assert.notEqual(mainOgUrl, bookingOgUrl, 'main and booking pages have distinct Open Graph URLs');
+assert.match(site, /property="og:title" content="Prime Auto Care \\| Professional Car Care in Surat"/, 'main page has the approved social title');
+assert.match(booking, /property="og:title" content="Book Your Car Wash \\| Prime Auto Care"/, 'booking page has a dedicated social title');
+for (const [name, html] of [['main', site], ['booking', booking]]) {
+  assert.match(html, /property="og:description"/, name + ' page has an Open Graph description');
+  assert.match(html, /property="og:image:secure_url" content="https:\\/\\//, name + ' page uses a public HTTPS share image');
+  assert.match(html, /property="og:image:type" content="image\\/jpeg"/, name + ' page declares the image MIME type');
+  assert.match(html, /property="og:image:alt"/, name + ' page provides accessible image text');
+  assert.match(html, /name="twitter:card" content="summary_large_image"/, name + ' page declares a large Twitter/X preview');
+  assert.match(html, /name="twitter:image:alt"/, name + ' page provides Twitter/X image alt text');
+}
+assert.match(booking, /appointment request remains pending until our team confirms it/i, 'booking preview never implies an automatically confirmed appointment');
+
 assert.match(site, /id="pac-site-3d"/, 'home page keeps its interactive 3D hero stage');
 assert.match(booking, /id="pac-booking-3d"/, 'booking page keeps its 3D hero stage');
 assert.match(site, /id="experience"/, 'home page keeps a dedicated wash experience section');
