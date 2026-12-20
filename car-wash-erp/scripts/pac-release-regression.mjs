@@ -113,7 +113,7 @@ assert.match(site,/data-pac-wash-preview/,'public site includes the interactive 
 assert.match(site,/data-pac-finish="regular"/,'public wash preview includes Regular Wash selection');
 assert.match(site,/data-pac-finish="foam"/,'public wash preview includes Foam Wash selection');
 assert.match(site,/data-pac-finish="wax"/,'public wash preview includes Wax & Shine selection');
-assert.match(site,/pac-wash-preview\\.js/,'public wash preview controller is loaded');
+assert.match(site,/pac-wash-preview\.js/,'public wash preview controller is loaded');
 assert.match(app,/class="pac-dashboard-art"/,'WashDesk dashboard includes the premium 3D vehicle treatment');
 assert.match(site,/pac-3d-scene\.js/,'public site loads Three.js scene');
 assert.match(site,/"opens":"08:30","closes":"19:30"/,'public structured opening hours');
