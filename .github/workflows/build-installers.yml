@@ -4,7 +4,7 @@ name: Build WashDesk Installers
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main, work/prime-auto-care-2.22.3-release]
+    branches: [main, work/prime-auto-care-2.22.3-release, work/pac-uiux-full-redesign-20261219]
     paths:
       - 'car-wash-erp/**'
       - '.github/workflows/build-installers.yml'
@@ -140,7 +140,7 @@ jobs:
       - name: Prepare web assets
         run: |
           mkdir www
-          cp index.html manifest.webmanifest icon.svg prime-auto-care-icon-192.png prime-auto-care-icon-512.png prime-auto-care-logo.jpg prime-auto-care-car-photo.jpg pdfmake.bundle.min.js pdfmake-vfs.js invoice-native.bundle.js exceljs.bundle.min.js report-export.bundle.js cloud-sync.bundle.js notifications-native.bundle.js communications.bundle.js native-links.bundle.js google-reviews.bundle.js bookings.bundle.js vehicle-scanner.bundle.js cloud-sync-setup.sql www/
+          cp index.html manifest.webmanifest icon.svg prime-auto-care-icon-192.png prime-auto-care-icon-512.png prime-auto-care-logo.jpg prime-auto-care-car-photo.jpg pdfmake.bundle.min.js pdfmake-vfs.js invoice-native.bundle.js exceljs.bundle.min.js report-export.bundle.js cloud-sync.bundle.js notifications-native.bundle.js communications.bundle.js native-links.bundle.js google-reviews.bundle.js bookings.bundle.js vehicle-scanner.bundle.js additional-work.bundle.js pac-app-uiux.css pac-platform.js cloud-sync-setup.sql www/
       - name: Add Android platform
         run: npx cap add android
       - name: Add Firebase Android configuration when the repository secret is supplied

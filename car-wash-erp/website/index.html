@@ -4,21 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b0b0d">
-  <meta name="description" content="Prime Auto Care in Fulwadi, Surat, Gujarat. Professional car wash, foam wash, wax and shine, and taxi and SUV washing. Find our location and contact our team.">
+  <meta name="description" content="Professional car wash, foam wash and wax & shine at Prime Auto Care in Fulwadi, Surat. Explore our services and request an appointment.">
   <meta name="robots" content="index,follow">
   <meta name="author" content="Prime Auto Care">
   <link rel="canonical" href="https://prime-auto-care-sigma.vercel.app/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="en_IN">
   <meta property="og:site_name" content="Prime Auto Care">
-  <meta property="og:title" content="Prime Auto Care | Car Wash in Fulwadi, Surat">
-  <meta property="og:description" content="Professional regular wash, foam wash, wax and shine, and taxi and SUV wash options in Fulwadi, Surat.">
+  <meta property="og:title" content="Prime Auto Care | Professional Car Care in Surat">
+  <meta property="og:description" content="Professional car wash, foam wash and wax & shine at Prime Auto Care in Fulwadi, Surat. Explore our services and request an appointment.">
   <meta property="og:url" content="https://prime-auto-care-sigma.vercel.app/">
   <meta property="og:image" content="https://raw.githubusercontent.com/zaid404sec/zaid404sec/main/car-wash-erp/prime-auto-care-car-photo.jpg">
+  <meta property="og:image:secure_url" content="https://raw.githubusercontent.com/zaid404sec/zaid404sec/main/car-wash-erp/prime-auto-care-car-photo.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="240">
+  <meta property="og:image:height" content="128">
+  <meta property="og:image:alt" content="Prime Auto Care professional vehicle wash service in Fulwadi, Surat.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Prime Auto Care | Professional Car Wash in Surat">
-  <meta name="twitter:description" content="Regular wash, foam wash, wax and shine, and taxi and SUV wash options in Fulwadi, Surat.">
+  <meta name="twitter:description" content="Professional car wash, foam wash and wax & shine at Prime Auto Care in Fulwadi, Surat. Explore our services and request an appointment.">
   <meta name="twitter:image" content="https://raw.githubusercontent.com/zaid404sec/zaid404sec/main/car-wash-erp/prime-auto-care-car-photo.jpg">
+  <meta name="twitter:image:alt" content="Prime Auto Care professional vehicle wash service in Fulwadi, Surat.">
   <title>Prime Auto Care | Professional Car Wash in Surat</title>
   <link rel="preconnect" href="https://raw.githubusercontent.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -99,6 +105,7 @@
 @media(prefers-reduced-motion:reduce){.transformation{height:auto}.transformation-sticky{position:relative;top:auto;min-height:auto;padding-top:28px;padding-bottom:28px}}
 
 </style>
+  <link rel="stylesheet" href="./pac-public-uiux.css">
   <script type="application/ld+json">
   {
     "@context":"https://schema.org",
@@ -177,23 +184,42 @@
       </div>
     </section>
     
-    <section class="transformation" id="experience" aria-label="The Prime Auto Care wash transformation">
-      <div class="wrap transformation-sticky">
-        <div class="transformation-copy">
-          <div class="eyebrow">THE PRIME TRANSFORMATION</div>
-          <h2>Bring it dusty.<br><span>Take it brilliant.</span></h2>
-          <p>Watch the finish change. A careful pre-rinse, rich foam and a clean final shine - delivered by the Prime Auto Care team.</p>
-          <div class="transformation-steps" aria-label="Wash stages">
-            <div><b>01</b><span>ARRIVE DUSTY</span></div>
-            <div><b>02</b><span>FOAM & WASH</span></div>
-            <div><b>03</b><span>FINISHED SHINE</span></div>
-          </div>
-          <a class="btn btn-gold" href="./booking/">Choose your wash ↗</a>
-          <small class="transformation-hint">Scroll through this section to reveal the finish.</small>
+    <section class="pac-wash-preview" id="experience" aria-labelledby="pac-wash-preview-heading">
+      <div class="wrap">
+        <div class="pac-wash-preview-heading">
+          <div class="eyebrow">THE PRIME WASH EXPERIENCE</div>
+          <h2 id="pac-wash-preview-heading">Choose your wash. See what to expect.</h2>
+          <p>Compare the finish and choose the service that suits your vehicle. Select an option to preview the experience and continue directly to booking.</p>
         </div>
-        <div class="transformation-visual">
-          <div class="pac-3d-stage transformation-stage" id="pac-transformation-3d" data-pac-scene="transform" role="group" tabindex="0" aria-label="Interactive 3D SUV wash transformation. Drag left or right to rotate."></div>
-          <div class="transformation-caption"><span>PRIME AUTO CARE · SURAT</span><span>DIRTY → FOAM → CLEAN</span></div>
+        <div class="pac-wash-preview-panel" data-pac-wash-preview data-finish="regular">
+          <div class="pac-wash-preview-visual" aria-label="Illustrative vehicle finish preview">
+            <img src="https://raw.githubusercontent.com/zaid404sec/zaid404sec/main/car-wash-erp/prime-auto-care-car-photo.jpg" alt="A vehicle receiving professional care at Prime Auto Care" loading="lazy">
+            <div class="pac-wash-preview-shade"></div>
+            <div class="pac-wash-preview-foam" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="pac-wash-preview-gloss" aria-hidden="true"></div>
+            <span class="pac-wash-visual-label" id="pac-wash-visual-label">EVERYDAY CLEAN</span>
+            <span class="pac-wash-visual-caption">ILLUSTRATIVE FINISH PREVIEW</span>
+          </div>
+          <div class="pac-wash-preview-content">
+            <div class="pac-wash-tabs" role="group" aria-label="Choose a wash to preview">
+              <button type="button" data-pac-finish="regular" aria-pressed="true">Regular Wash</button>
+              <button type="button" data-pac-finish="foam" aria-pressed="false">Foam Wash</button>
+              <button type="button" data-pac-finish="wax" aria-pressed="false">Wax &amp; Shine</button>
+            </div>
+            <div class="pac-wash-copy" aria-live="polite" aria-atomic="true">
+              <span class="pac-wash-kicker">YOUR SELECTED FINISH</span>
+              <h3 id="pac-wash-title">Regular Wash</h3>
+              <p id="pac-wash-description">A practical refresh for everyday dust and road grime, leaving the exterior looking clean and cared for.</p>
+              <ul id="pac-wash-details">
+                <li>Exterior wash and rinse</li>
+                <li>Everyday dirt and surface dust removed</li>
+                <li>A clean, fresh finish for regular upkeep</li>
+              </ul>
+              <p class="pac-wash-result-note" id="pac-wash-result-note">Best for routine maintenance between deeper cleans.</p>
+            </div>
+            <a class="btn btn-gold pac-wash-book" id="pac-wash-book" href="./booking/?service=Regular%20Wash">Book Regular Wash</a>
+            <small class="pac-wash-disclaimer">Preview is illustrative. The actual result depends on the vehicle’s condition and the service scope confirmed by our team.</small>
+          </div>
         </div>
       </div>
     </section>
@@ -294,5 +320,6 @@
     })();
   </script>
 <script type="module" src="./pac-3d-scene.js"></script>
+<script src="./pac-wash-preview.js" defer></script>
 </body>
 </html>

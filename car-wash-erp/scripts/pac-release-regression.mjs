@@ -18,7 +18,7 @@ const catalogue=await readFile(new URL('../supabase/functions/booking-api/catalo
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const excludedServiceTerms=[/\bPPF\b/i,/\bpaint\s+protection\s+film\b/i];
 
-assert.equal(pkg.version,'2.22.5','package version');
+assert.equal(pkg.version,'2.22.7','package version');
 const extraLine=additionalWork.createLine({description:'Extra interior vacuuming',amount:50,gstRate:0,approvalNote:'Customer approved the additional vacuuming',registered:false});
 const standardWash={kind:'service',name:'Regular Wash',qty:1,rate:100,discount:0,taxRate:0};
 assert.equal(standardWash.rate+extraLine.rate,150,'₹100 standard service + ₹50 additional work = ₹150 before applicable tax');
@@ -109,7 +109,11 @@ assert.match(site,/\.pac-3d-stage\{[^}]*pointer-events:auto/,'public 3D stage ac
 assert.doesNotMatch(site,/id="pac-site-3d" aria-hidden="true"/,'interactive 3D stage is not hidden from assistive technology');
 assert.match(site,/href="\.\/booking\/"/,'public site booking CTA stays on the same deployment');
 assert.doesNotMatch(site,/prime-auto-care-sigma\.vercel\.app\/booking/,'preview navigation does not jump back to production');
-assert.match(site,/id="pac-transformation-3d"/,'public site includes a scroll-led 3D wash transformation');
+assert.match(site,/data-pac-wash-preview/,'public site includes the interactive wash-finish comparison replacing the blank scroll-led panel');
+assert.match(site,/data-pac-finish="regular"/,'public wash preview includes Regular Wash selection');
+assert.match(site,/data-pac-finish="foam"/,'public wash preview includes Foam Wash selection');
+assert.match(site,/data-pac-finish="wax"/,'public wash preview includes Wax & Shine selection');
+assert.match(site,/pac-wash-preview\.js/,'public wash preview controller is loaded');
 assert.match(app,/class="pac-dashboard-art"/,'WashDesk dashboard includes the premium 3D vehicle treatment');
 assert.match(site,/pac-3d-scene\.js/,'public site loads Three.js scene');
 assert.match(site,/"opens":"08:30","closes":"19:30"/,'public structured opening hours');

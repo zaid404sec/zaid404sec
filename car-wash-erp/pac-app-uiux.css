@@ -1,0 +1,38 @@
+/* Prime Auto Care / WashDesk UIUX — presentation only; business logic remains in index.html. */
+:root{--pac-ux-bg:#080b10;--pac-ux-panel:#111722;--pac-ux-text:#f5f2ea;--pac-ux-gold:#d8b66e;--pac-ux-hi:#f2d99e;--pac-ux-line:rgba(225,198,139,.18);--pac-ux-shadow:0 16px 42px rgba(0,0,0,.22)}
+html:not([data-theme="light"]) body{background:radial-gradient(ellipse at 88% -8%,rgba(215,182,110,.11),transparent 35%),radial-gradient(ellipse at 8% 8%,rgba(77,103,150,.1),transparent 33%),var(--pac-ux-bg)!important;color:var(--pac-ux-text)!important}
+html:not([data-theme="light"]) .sidebar{background:linear-gradient(180deg,#0b0e14,#080a0f)!important;border-right:1px solid var(--pac-ux-line)!important}
+html:not([data-theme="light"]) .topbar{background:rgba(10,14,21,.9)!important;border-bottom:1px solid var(--pac-ux-line)!important;backdrop-filter:blur(20px) saturate(140%)}
+html:not([data-theme="light"]) .nav button{min-height:42px;border-radius:11px;color:#c7cbd3}
+html:not([data-theme="light"]) .nav button.active{background:linear-gradient(100deg,rgba(215,182,110,.19),rgba(215,182,110,.055))!important;color:#fff5df!important;box-shadow:inset 3px 0 var(--pac-ux-gold)!important}
+html:not([data-theme="light"]) .card,html:not([data-theme="light"]) .stat,html:not([data-theme="light"]) .visit-card,html:not([data-theme="light"]) .crm-lead-card{background:linear-gradient(145deg,rgba(23,31,44,.96),rgba(14,20,30,.98))!important;border:1px solid rgba(255,255,255,.095)!important;border-radius:17px!important;box-shadow:var(--pac-ux-shadow),inset 0 1px rgba(255,255,255,.035)!important;color:var(--pac-ux-text)}
+html:not([data-theme="light"]) .btn{min-height:40px;border:1px solid rgba(215,182,110,.23)!important;border-radius:11px!important;background:rgba(255,255,255,.045)!important;color:var(--pac-ux-text)!important;transition:transform .16s,border-color .16s}
+html:not([data-theme="light"]) .btn.primary{background:linear-gradient(135deg,var(--pac-ux-hi),#b88b3e)!important;border-color:#d3ae69!important;color:#17130c!important;font-weight:850}
+html:not([data-theme="light"]) .field input,html:not([data-theme="light"]) .field select,html:not([data-theme="light"]) .field textarea,html:not([data-theme="light"]) .search input,html:not([data-theme="light"]) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),html:not([data-theme="light"]) select,html:not([data-theme="light"]) textarea{background:#0b121c!important;color:var(--pac-ux-text)!important;border:1px solid rgba(255,255,255,.15)!important;border-radius:11px!important}
+html:not([data-theme="light"]) input:focus,html:not([data-theme="light"]) select:focus,html:not([data-theme="light"]) textarea:focus{border-color:rgba(215,182,110,.72)!important;box-shadow:0 0 0 3px rgba(215,182,110,.13)!important;outline:none}
+html:not([data-theme="light"]) th{color:var(--pac-ux-hi)!important;border-bottom-color:var(--pac-ux-line)!important}html:not([data-theme="light"]) td{border-bottom-color:rgba(255,255,255,.075)!important}
+html:not([data-theme="light"]) .modal{background:linear-gradient(145deg,#171f2c,#101721)!important;color:var(--pac-ux-text)!important;border:1px solid var(--pac-ux-line)!important}
+html[data-theme="light"] .card,html[data-theme="light"] .stat,html[data-theme="light"] .visit-card,html[data-theme="light"] .crm-lead-card{border-radius:16px!important;border-color:rgba(170,137,78,.2)!important;box-shadow:0 12px 32px rgba(50,36,13,.065)!important}
+html[data-theme="light"] .btn.primary{background:linear-gradient(135deg,#f0d69b,#bd9347)!important;color:#21180b!important}
+.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}.table-wrap table{min-width:680px}
+.nav button:focus-visible,.btn:focus-visible,button:focus-visible{outline:2px solid var(--pac-ux-hi)!important;outline-offset:3px}
+@media(min-width:1200px){.content{max-width:1640px!important;padding-left:clamp(24px,2.4vw,40px)!important;padding-right:clamp(24px,2.4vw,40px)!important}.stats{gap:14px}.card{padding:20px}}
+@media(max-width:760px){.content{padding:13px 10px calc(94px + env(safe-area-inset-bottom))!important}.topbar{height:60px;padding:0 12px!important}.topbar h1{font-size:16px!important}.topbar p{font-size:10px!important}.stats,.dashboard-quick{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.stat{padding:12px!important;min-width:0}.stat-value{font-size:clamp(17px,5vw,22px)!important;overflow-wrap:anywhere}.card,.stat{border-radius:14px!important}.page-head{gap:10px!important;align-items:flex-start!important;flex-direction:column!important}.page-head .actions{width:100%}.page-head .actions .btn{flex:1 1 130px;min-height:44px}.field-grid{grid-template-columns:minmax(0,1fr)!important}.table-wrap table{min-width:680px}.modal{width:calc(100% - 18px)!important;max-height:calc(100dvh - 22px)!important;overflow:auto}}
+@media(max-width:390px){.content{padding-inline:8px!important}.stat{padding:10px!important}.stat-value{font-size:17px!important}.topbar{padding-inline:9px!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Android-only five-point quick dock; buttons are created by pac-platform.js and proxy existing navigation. */
+.pac-mobile-dock{display:none}
+@media(max-width:760px){
+ html[data-pac-platform="android"] .pac-mobile-dock{position:fixed;z-index:18;left:10px;right:10px;bottom:max(8px,env(safe-area-inset-bottom));height:64px;padding:7px 5px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;border:1px solid rgba(216,182,110,.25);border-radius:18px;background:rgba(7,11,17,.95);box-shadow:0 14px 40px rgba(0,0,0,.44),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(22px) saturate(145%)}
+ html[data-pac-platform="android"] .pac-mobile-dock button{min-width:0;border:0;border-radius:11px;background:transparent;color:#9da8b7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;font-weight:700;touch-action:manipulation}
+ html[data-pac-platform="android"] .pac-mobile-dock button>span{font-size:17px;line-height:1.15}.pac-mobile-dock button>small{font-size:8px;line-height:1.25}
+ html[data-pac-platform="android"] .pac-mobile-dock button.active{color:#f2d99e;background:rgba(216,182,110,.1)}
+ html[data-pac-platform="android"] .pac-mobile-dock button[hidden]{display:none}
+ body.sidebar-open .pac-mobile-dock{opacity:0;pointer-events:none}
+}
+/* Invoice-save feedback remains visible in the bill form when validation or cloud commit fails. */
+.bill-save-feedback{margin:12px 0 10px;padding:11px 13px;border:1px solid rgba(216,182,110,.28);border-radius:12px;background:rgba(216,182,110,.075);color:inherit;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.bill-save-feedback[hidden]{display:none}
+.bill-save-feedback[data-state="pending"]{border-color:rgba(216,182,110,.4);background:rgba(216,182,110,.09)}
+.bill-save-feedback[data-state="error"]{border-color:rgba(221,99,99,.55);background:rgba(190,52,52,.12);color:#ffdddd}
+.bill-save-feedback[data-state="success"]{border-color:rgba(56,172,117,.5);background:rgba(34,145,91,.12);color:#d5ffe9}

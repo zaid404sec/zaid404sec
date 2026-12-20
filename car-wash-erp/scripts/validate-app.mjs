@@ -184,7 +184,7 @@ console.log('PASS: CRM pipeline, mobile payroll cards and period-separated advan
 if (!html.includes('function crmOfflineDraft(') || !html.includes('function shareCustomerOutstanding(') || !html.includes('data-customer-outstanding') || !html.includes('Total pending amount: ')) throw new Error('Offline CRM message drafts or customer outstanding WhatsApp statement are missing.');
 console.log('PASS: CRM works without a paid AI key and customers can receive a simple bill-wise outstanding summary draft');
 const desktopConfig = await readFile(new URL('../electron-builder.yml', import.meta.url), 'utf8');
-if (!desktopConfig.includes('bookings.bundle.js') || !desktopConfig.includes('vehicle-scanner.bundle.js')) throw new Error('Windows package is missing booking or vehicle scanner runtime bundles.');
+if (!desktopConfig.includes('bookings.bundle.js') || !desktopConfig.includes('vehicle-scanner.bundle.js') || !desktopConfig.includes('additional-work.bundle.js')) throw new Error('Windows package is missing booking, vehicle scanner or Additional Work runtime bundles.');
 console.log('PASS: Windows installer includes booking and vehicle scanner runtime bundles');
 
 if(!html.includes('.staff-payroll-mobile{display:none')||!html.includes('.staff-payroll-desktop{display:none!important}')||!html.includes('.staff-payroll-mobile{display:grid}'))throw new Error('Mobile payroll must hide the wide table and display readable staff cards.');
@@ -928,7 +928,7 @@ if (inlineStart < 0 || inlineEnd < 0) throw new Error('No inline application scr
 const inlineSource = html.slice(inlineStart + '<script>'.length, inlineEnd);
 await transform(inlineSource, { loader: 'js', target: 'es2020', logLevel: 'silent' });
 console.log('PASS: inline application JavaScript syntax');
-for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','google-reviews.bundle.js','bookings.bundle.js','vehicle-scanner.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
+for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','google-reviews.bundle.js','bookings.bundle.js','vehicle-scanner.bundle.js','additional-work.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
   const path = new URL('../' + asset, import.meta.url);
   if (!existsSync(path) || statSync(path).size < 500) throw new Error('Missing or empty bundled asset: ' + asset);
   console.log('PASS: bundled asset ' + asset);
@@ -948,14 +948,14 @@ if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || 
 console.log('PASS: Android on-device OCR parser recognizes Indian, Dubai/UAE and generic international formats; UI requires manual confirmation');
 
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!serviceWorkerSource.includes('prime-auto-care-shell-v54') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Browser PWA cache must refresh to v54 and precache the booking bundle.');
+if (!serviceWorkerSource.includes('prime-auto-care-shell-v55') || !serviceWorkerSource.includes("'./bookings.bundle.js'") || !serviceWorkerSource.includes("'./additional-work.bundle.js'") || !html.includes('<script src="./additional-work.bundle.js"></script>')) throw new Error('Browser PWA must refresh to v55 and load/precache the Additional Work helper bundle.');
 if (!html.includes("const isNativeContainer=location.protocol==='capacitor:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'||Boolean(window.Capacitor?.isNativePlatform?.())") ||
     !html.includes("if(isNativeContainer && 'serviceWorker' in navigator)") ||
     !html.includes('navigator.serviceWorker.getRegistrations()') ||
     !html.includes("else if(!isNativeContainer && 'serviceWorker' in navigator")) {
   throw new Error('Native Capacitor WebViews must unregister/avoid PWA service workers so native plugin headers can be injected; browser PWA caching must remain enabled.');
 }
-console.log('PASS: browser PWA cache refreshes to v54; native Capacitor WebViews disable/unregister service workers');
+console.log('PASS: browser PWA cache refreshes to v55; native Capacitor WebViews disable/unregister service workers');
 if (!html.includes('const billRows=open.map') || !html.includes('data-customer-edit=') || !html.includes('verify the PDF and caption, then press Send.')) throw new Error('Outstanding PDF must include bill-wise details and customer mobile editing must be available.');
 console.log('PASS: outstanding PDF includes bill-wise details and customer mobile is editable');
 const pdfFontsBundle = await readFile(new URL('../pdfmake-vfs.js', import.meta.url), 'utf8');
@@ -1555,8 +1555,8 @@ if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,pers
   throw new Error('The app is not passing the Staff Advances register to the Excel exporter.');
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v54')) {
-  throw new Error('The offline app cache is missing the original Prime Auto Care branding or v53 cache version.');
+if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v55') || !sw.includes("'./additional-work.bundle.js'")) {
+  throw new Error('The offline app cache is missing the original Prime Auto Care branding, Additional Work helper or v55 cache version.');
 }
 console.log('PASS: staff advances are included in Excel exports and the offline logo cache');
 
