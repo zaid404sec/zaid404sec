@@ -287,6 +287,8 @@ jobs:
           deno check car-wash-erp/supabase/functions/prime-auto-care-website/index.ts
           deno check car-wash-erp/supabase/functions/prime-auto-care-booking/index.ts
           deno check car-wash-erp/supabase/functions/owner-cloud-backup/index.ts
+          deno check car-wash-erp/supabase/functions/agent-webhook/index.ts
+          deno check car-wash-erp/supabase/functions/lead-capture/index.ts
           deno check car-wash-erp/supabase/functions/booking-api-nova/index.ts
       - name: Smoke-test live public booking configuration and availability (read-only)
         run: node car-wash-erp/scripts/pac-public-booking-smoke.mjs
