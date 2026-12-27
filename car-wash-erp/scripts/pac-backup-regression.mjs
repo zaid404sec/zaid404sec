@@ -40,3 +40,8 @@ const settingsMarkup = html.slice(html.indexOf("function settings()"), html.inde
 assert.match(settingsMarkup,/Download device backup/,'backup UI accurately labels the current local-device export');
 assert.match(settingsMarkup,/not yet include every cloud workspace table|not yet a complete cloud workspace export|device-level backup/i,'backup UI discloses that full cloud export is not yet implemented');
 assert.doesNotMatch(settingsMarkup,/Download full backup/,'local snapshot is not misleadingly labelled as a full backup');
+assert.match(html,/async function pacVerifyCloudBackupEnvelope\(backup\)/,'cloud backup export includes client-side checksum and completeness verification');
+assert.match(html,/calculated!==String\(checksum\)\.toLowerCase\(\)/,'cloud backup checksum is verified before save or restore');
+assert.match(html,/exactly one matching canonical Owner sync row/,'cloud backup requires the canonical Owner snapshot');
+assert.ok(html.includes("for(const key of ['customers','vehicles','invoices','payments','services','products','purchases','expenses','staff','attendance','staffAdvances']"),'cloud backup confirms core financial and business arrays exist');
+assert.match(html,/await pacVerifyCloudBackupEnvelope\(backup\)/,'cloud backup envelope is checked before export and restore');
