@@ -104,3 +104,39 @@ html[data-theme="light"] .btn.primary{background:linear-gradient(135deg,#f0d69b,
   .premium-contact-panel{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;text-align:left;align-items:start;padding-top:6px;border-top:1px solid rgba(201,154,53,.3)}
   .premium-contact-panel b{font-size:7px}
 }
+
+
+/* AI Marketing & CRM: live Owner-only lead dashboard, shared by Android and Windows. */
+.pac-ai-crm-intro{margin-bottom:12px}
+.pac-ai-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.pac-ai-leads{display:grid;gap:12px;margin-top:12px}
+.pac-ai-lead{min-width:0;border:1px solid var(--line);border-radius:15px;padding:14px}
+.pac-ai-lead-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;min-width:0}
+.pac-ai-lead-head h3{margin:0 0 4px;font-size:15px;overflow-wrap:anywhere}
+.pac-ai-source{flex:0 0 auto;max-width:42%;padding:5px 8px;border-radius:999px;background:rgba(201,154,53,.12);border:1px solid rgba(201,154,53,.32);font-size:10px;font-weight:800;color:var(--gold2);overflow-wrap:anywhere}
+.pac-ai-lead-meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:10px}
+.pac-ai-summary{margin-top:11px;padding:10px 12px;border-radius:11px;background:rgba(127,127,127,.07);border:1px solid var(--line)}
+.pac-ai-summary>b{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold2)}
+.pac-ai-summary p{margin:5px 0 0;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.pac-ai-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.pac-ai-actions .btn{min-height:38px}
+.pac-ai-consent-note{margin-top:8px;padding:7px 9px;border-left:2px solid var(--gold);color:var(--muted);font-size:10px;line-height:1.45}
+.pac-ai-log-feed{display:grid;gap:0;max-height:420px;overflow:auto}
+.pac-ai-log-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:11px 3px;border-bottom:1px solid var(--line)}
+.pac-ai-log-row:last-child{border-bottom:0}
+.pac-ai-log-row>div{min-width:0}
+.pac-ai-log-row b{font-size:10px;color:var(--gold2);letter-spacing:.06em}
+.pac-ai-log-row p{margin:4px 0 0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.pac-ai-log-row time{flex:0 0 auto;white-space:nowrap;font-size:10px;color:var(--muted)}
+#pac-ai-crm-realtime-status{display:inline-flex}
+@media(max-width:760px){
+  .pac-ai-kpis{grid-template-columns:1fr 1fr;gap:8px}
+  .pac-ai-kpis .stat:last-child{grid-column:1/-1}
+  .pac-ai-lead{padding:11px}
+  .pac-ai-lead-head{display:block}
+  .pac-ai-source{display:inline-block;max-width:100%;margin-top:7px}
+  .pac-ai-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pac-ai-actions .btn{width:100%;white-space:normal}
+  .pac-ai-log-row{display:block}
+  .pac-ai-log-row time{display:block;margin-top:5px}
+}
