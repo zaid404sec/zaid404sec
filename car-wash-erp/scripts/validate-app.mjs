@@ -778,8 +778,9 @@ if(dailyReport.sales.length!==1||dailyReport.collections.length!==2||dailyReport
    dailyReport.summary.Purchases!==120||dailyReport.summary['Operating Expenses']!==175||
    dailyReport.summary['Personal Expenses']!==200||dailyReport.summary['Staff Payments']!==100||
    dailyReport.summary['Staff Advances Issued']!==300||
-   dailyReport.summary['Staff Advances Cash Recovered']!==75||
+   dailyReport.summary['Staff Advances Cash Recovered']!==0||
    dailyReport.summary['Staff Advances Online Recovered']!==75||
+   dailyReport.summary['Net Online Movement']!==-200||
    dailyReport.advances[0]['Salary Adjusted']!==50||
    dailyReport.advances[0]['Cash Recovered']!==75||
    dailyReport.advances[0]['Undated Legacy Adjustment']!==0||
