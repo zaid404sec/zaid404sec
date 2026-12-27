@@ -37,7 +37,10 @@ assert.match(app,/dashboardStat\('Previous Invoice Recovery'/,'dashboard labels 
 assert.match(app,/dashboardStat\('Total Collected Today'/,'dashboard labels the combined received cash');
 assert.doesNotMatch(app,/Tomorrow’s WhatsApp message/,'the Tomorrow WhatsApp dashboard card has been removed');
 assert.doesNotMatch(app,/function tomorrowMessageCardHtml/,'the dashboard-only Tomorrow WhatsApp card renderer has been removed');
-assert.doesNotMatch(app,/data-action="google-review-open"/,'the dashboard Google Review promo card is not rendered');
+const dashboardStart=app.indexOf('function dashboard()');
+const dashboardEnd=app.indexOf('\n  function ',dashboardStart+10);
+const dashboardSource=app.slice(dashboardStart,dashboardEnd>dashboardStart?dashboardEnd:undefined);
+assert.doesNotMatch(dashboardSource,/google-review/,'the dashboard Google Review promo card is not rendered');
 assert.doesNotMatch(app,/id="bill-vehicle-country"/,'New Bill no longer asks for registration country');
 assert.match(app,/vehicleRegistrationCountry:registrationCountry/,'historical vehicle registration country is preserved on existing invoice data');
 
