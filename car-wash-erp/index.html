@@ -2793,6 +2793,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const paymentReferences=payments.map(p=>esc((p.date||'—')+' · '+(p.mode||'—')+' · '+INR(p.amount)+(p.reference?' · '+p.reference:''))).join(' | ');
     const loyaltyNote=i.loyaltyFreeService?'Complimentary wash applied under the Prime Auto Care 4 paid + 1 free offer.':i.loyaltyRewardEarned===true?'Four fully paid eligible washes are recorded. One free wash has been earned for this vehicle.':'';
     const address=[b.address,b.city,b.state].filter(Boolean).join(', ')||'Fulwadi, Surat, Gujarat 395004';
+    const customerAddress=[i.customerAddress||cust?.address,i.customerCity||cust?.city,i.customerState||cust?.state].filter(Boolean).join(', '),customerGstin=i.customerGstin||cust?.gstin||'',financialYear=i.financialYear||fy(i.date);
     return '<div class="invoice-preview invoice-sample-template" id="invoice-paper">'+
       '<header class="premium-invoice-header">'+
         '<div class="premium-logo-panel"><img src="./prime-auto-care-logo.jpg" alt="Prime Auto Care original logo" /></div>'+
@@ -2803,7 +2804,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       '<div class="invoice-sample-meta"><div><label>INVOICE NO.</label><b>'+esc(i.number)+'</b></div><div><label>INVOICE DATE</label><b>'+esc(i.date)+'</b></div><div><label>SERVICE / DELIVERY TIME</label><b>'+esc(serviceTime)+'</b></div></div>'+
       '<div class="invoice-section-banner">CUSTOMER &amp; VEHICLE DETAILS</div>'+
       '<section class="invoice-sample-details">'+
-        '<div><label>CUSTOMER NAME</label><b>'+esc(invoiceCustomerName(i))+'</b></div><div><label>MOBILE NUMBER</label><b>'+esc(cust?.phone||i.customerPhone||'—')+'</b></div><div><label>VEHICLE MODEL</label><b>'+esc(i.vehicleName||i.make||'—')+'</b></div>'+
+        '<div><label>CUSTOMER NAME</label><b>'+esc(invoiceCustomerName(i))+'<small>'+esc(customerAddress||'Address not provided')+'</small></b></div><div><label>MOBILE NUMBER</label><b>'+esc(cust?.phone||i.customerPhone||'—')+(customerGstin?'<small>GSTIN: '+esc(customerGstin)+'</small>':'')+'</b></div><div><label>VEHICLE MODEL</label><b>'+esc(i.vehicleName||i.make||'—')+'</b></div>'+
         '<div><label>VEHICLE REGISTRATION NUMBER</label><b>'+esc(i.vehicleNumber||'—')+'</b></div><div><label>KM / ODOMETER (OPTIONAL)</label><b>'+esc(odometer)+'</b></div><div><label>SERVICE TEAM</label><b>'+esc(staffName||'—')+'</b></div>'+
       '</section>'+
       '<table class="premium-invoice-table invoice-sample-lines"><thead><tr><th>SERVICE / WORK DESCRIPTION</th><th>VEHICLE / QTY</th><th class="right">RATE (Rs.)</th><th class="right">AMOUNT (Rs.)</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4">No service items recorded.</td></tr>')+'</tbody></table>'+
@@ -2865,7 +2866,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const bookingUrl='https://prime-auto-care-sigma.vercel.app/booking/';
     const serviceTime=safe(i.serviceTime||i.deliveryTime||i.time||'—'),odometer=safe(i.odometer||i.km||'—');
     const discount=Number(i.lineDiscount||0)+Number(i.discount||0);
-    const staffName=getInvoiceStaffNames(i);
+    const staffName=getInvoiceStaffNames(i),customerAddress=[i.customerAddress||cust?.address,i.customerCity||cust?.city,i.customerState||cust?.state].filter(Boolean).join(', '),customerGstin=i.customerGstin||cust?.gstin||'',financialYear=i.financialYear||fy(i.date);
     const payments=db.payments.filter(p=>p.invoiceId===i.id&&!paymentIsVoided(p));
     const paymentHistory=payments.length?payments.map(p=>String(p.date||'—')+' · '+String(p.mode||'—')+' · '+INR(p.amount)+(p.reference?' · '+String(p.reference):'')).join('  |  '):'No separate payment entries recorded.';
     const loyaltyNote=i.loyaltyFreeService?'Complimentary wash applied under the Prime Auto Care 4 paid + 1 free offer.':i.loyaltyRewardEarned===true?'Four fully paid eligible washes are recorded. One free wash has been earned for this vehicle.':'';
@@ -2918,20 +2919,20 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         {table:{widths:[72,'*',175],body:[[
           logoData?{image:logoData,fit:[58,54],alignment:'center',margin:[3,0,3,0],border:[false,false,false,false]}:{text:'PRIME\nAUTO CARE',fontSize:10,bold:true,color:'#e7c36a',alignment:'center'},
           {stack:[{text:'PRIME AUTO CARE',style:'brand',alignment:'center'},{text:'CAR WASH & CLEANING',style:'brandSub',alignment:'center'},{text:'Prime Care for a Perfect Shine',style:'brandTag',alignment:'center',margin:[0,3,0,3]},{text:'CAR WASH  |  FOAM WASH  |  INTERIOR CLEANING',style:'brandInfo',alignment:'center'},{text:'ENGINE CLEANING  |  CUTTING / RUBBING POLISH',style:'brandInfo',alignment:'center'}],margin:[2,5,2,4],border:[false,false,false,false]},
-          {stack:[{text:'CALL  '+callNumber,style:'contact',alignment:'right',bold:true},{text:'WHATSAPP  '+whatsappNumber,style:'contact',alignment:'right',bold:true},{text:address,style:'contact',alignment:'right',margin:[0,2,0,0]},{text:'OPEN DAILY  '+safe(b.openingTime||'08:30')+' - '+safe(b.closingTime||'19:30'),style:'contact',alignment:'right',margin:[0,3,0,0]}],margin:[2,5,2,4],border:[false,false,false,false]}
+          {stack:[{text:'CALL  '+callNumber,style:'contact',alignment:'right',bold:true},{text:'WHATSAPP  '+whatsappNumber,style:'contact',alignment:'right',bold:true},{text:address,style:'contact',alignment:'right',margin:[0,2,0,0]},...(registered&&b.gstin?[{text:'GSTIN  '+b.gstin,style:'contact',alignment:'right'}]:[]),{text:'OPEN DAILY  '+safe(b.openingTime||'08:30')+' - '+safe(b.closingTime||'19:30'),style:'contact',alignment:'right',margin:[0,3,0,0]}],margin:[2,5,2,4],border:[false,false,false,false]}
         ]]},layout:{fillColor:()=>'#101113',hLineWidth:()=>1,vLineWidth:()=>1,hLineColor:()=>'#c99a35',vLineColor:()=>'#c99a35',paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>6,paddingBottom:()=>6}},
         {text:registered?'TAX / SERVICE INVOICE':'SERVICE INVOICE',style:'title',margin:[0,13,0,5]},
         {canvas:[{type:'line',x1:0,y1:0,x2:220,y2:0,lineWidth:2,lineColor:'#c99a35'}],margin:[0,0,0,10]},
         {table:{widths:['*','*','*'],body:[[
           {stack:[{text:'INVOICE NO.',style:'label'},{text:safe(i.number),style:'value'}],margin:[7,7,7,7]},
-          {stack:[{text:'INVOICE DATE',style:'label'},{text:safe(i.date),style:'value'}],margin:[7,7,7,7]},
+          {stack:[{text:'INVOICE DATE',style:'label'},{text:safe(i.date),style:'value'},{text:'FY: '+safe(financialYear),fontSize:6,color:'#777777'}],margin:[7,7,7,7]},
           {stack:[{text:'SERVICE / DELIVERY TIME',style:'label'},{text:serviceTime,style:'value'}],margin:[7,7,7,7]}
         ]]},layout:{fillColor:()=>'#fbf7ee',hLineColor:()=>'#c99a35',vLineColor:()=>'#c99a35',paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2}},
         {table:{widths:['*'],body:[[{text:'CUSTOMER & VEHICLE DETAILS',style:'section',margin:[8,7,8,7]}]]},layout:{fillColor:()=>'#c99a35',hLineWidth:()=>0,vLineWidth:()=>0,paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0},margin:[0,9,0,0]},
         {table:{widths:['*','*','*'],body:[
           [
-            {stack:[{text:'CUSTOMER NAME',style:'label'},{text:safe(invoiceCustomerName(i)),style:'value',margin:[0,3,0,2]}],margin:[7,5,7,5]},
-            {stack:[{text:'MOBILE NUMBER',style:'label'},{text:safe(cust?.phone||i.customerPhone),style:'value',margin:[0,3,0,2]}],margin:[7,5,7,5]},
+            {stack:[{text:'CUSTOMER NAME',style:'label'},{text:safe(invoiceCustomerName(i)),style:'value',margin:[0,3,0,2]},{text:safe(customerAddress||'Address not provided'),fontSize:6.5,color:'#666666'}],margin:[7,5,7,5]},
+            {stack:[{text:'MOBILE NUMBER',style:'label'},{text:safe(cust?.phone||i.customerPhone),style:'value',margin:[0,3,0,2]},{text:customerGstin?'GSTIN: '+customerGstin:'',fontSize:6.5,color:'#666666'}],margin:[7,5,7,5]},
             {stack:[{text:'VEHICLE MODEL',style:'label'},{text:safe(i.vehicleName||i.make),style:'value',margin:[0,3,0,2]}],margin:[7,5,7,5]}
           ],
           [
