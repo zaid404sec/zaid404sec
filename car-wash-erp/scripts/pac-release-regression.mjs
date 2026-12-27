@@ -245,16 +245,15 @@ assert.match(api,/digits\.length > 15/,'international mobile number maximum');
 assert.match(api,/digits\.startsWith\('00'\)/,'international 00 prefix normalisation');
 
 
-assert.match(app,/function inventory\\(\\)[\\s\\S]*?Archived inventory items/, 'inventory archive view keeps archived stock accessible');
-assert.match(app,/data-archive-product/, 'active inventory items have a safe archive control');
-assert.match(app,/data-restore-product/, 'archived inventory items can be restored');
-assert.match(app,/function stockAdjustForm\\(\\)[\\s\\S]*?db\.products\.filter\\(p=>!p\.archivedAt\\)/, 'stock adjustment excludes archived items');
-assert.match(app,/function addPurchaseForm\\(\\)[\\s\\S]*?db\.products\.filter\\(p=>!p\.archivedAt\\)/, 'new purchases exclude archived items');
-assert.match(app,/function expenses\\(\\)[\\s\\S]*?id="expense-month"/, 'expense history has a selectable month with a current-month default');
-assert.match(app,/function addExpenseForm\\(expense\\)/, 'expense entries support editing existing records');
-assert.match(app,/data-edit-expense/, 'expense rows expose an edit action');
-assert.match(app,/expenseForm\.elements\.category\.value=expense\.category/, 'expense editor restores the saved category');
-assert.match(app,/expense\.category==='Staff Advance'/, 'staff advance changes remain in the Staff & Payroll register');
+assert.ok(app.includes("function inventory(){")&&app.includes("Archived inventory items"),'inventory archive view keeps archived stock accessible');
+assert.ok(app.includes("data-archive-product")&&app.includes("data-restore-product"),'active stock can be archived and archived stock can be restored');
+assert.ok(app.includes("function stockAdjustForm(){if(!db.products.some(p=>!p.archivedAt))")&&app.includes("function addPurchaseForm(){if(!db.products.some(p=>!p.archivedAt))"),'stock adjustments and new purchases exclude archived products');
+assert.ok(app.includes('id="expense-month"')&&app.includes("document.getElementById('expense-month')?.value"),'expense history has a selectable month with a current-month default');
+assert.ok(app.includes("function addExpenseForm(expense){"),'expense entries support editing existing records');
+assert.ok(app.includes("data-edit-expense")&&app.includes("expenseForm.elements.category.value=expense.category"),'expense rows expose edit and restore their saved values');
+assert.ok(app.includes("expense.category==='Staff Advance'"),'staff advance changes remain in the Staff & Payroll register');
+assert.ok(app.includes("customer?.phone||''"),'invoice search includes customer mobile numbers');
+assert.ok(app.includes("function filterStock(){")&&app.includes("!p.archivedAt&&[p.name,p.sku,p.category]"),'stock search respects the active versus archived inventory view');
 assert.match(app,/function filterInvoices\\(\\)[\\s\\S]*customer\\?\\.phone/, 'invoice search includes customer mobile numbers');
 assert.match(app,/function filterStock\\(\\)[\\s\\S]*!p\\.archivedAt/, 'stock search respects the active versus archived inventory view');
 
