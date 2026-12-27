@@ -2802,13 +2802,13 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const serviceTime=i.serviceTime||i.deliveryTime||i.time||'—',odometer=i.odometer||i.km||'—';
     const paymentReferences=payments.map(p=>esc((p.date||'—')+' · '+(p.mode||'—')+' · '+INR(p.amount)+(p.reference?' · '+p.reference:''))).join(' | ');
     const loyaltyNote=i.loyaltyFreeService?'Complimentary wash applied under the Prime Auto Care 4 paid + 1 free offer.':i.loyaltyRewardEarned===true?'Four fully paid eligible washes are recorded. One free wash has been earned for this vehicle.':'';
-    const address=[b.address,b.city,b.state].filter(Boolean).join(', ')||'Fulwadi, Surat, Gujarat 395004';
+    const address=[b.address,b.city,b.state].filter(Boolean).join(', ')||'Fulwadi, Surat, Gujarat 395004',whatsappNumber=b.whatsapp||'+91 7777970261';
     const customerAddress=[i.customerAddress||cust?.address,i.customerCity||cust?.city,i.customerState||cust?.state].filter(Boolean).join(', '),customerGstin=i.customerGstin||cust?.gstin||'',financialYear=i.financialYear||fy(i.date);
     return '<div class="invoice-preview invoice-sample-template" id="invoice-paper" style="--invoice-dark:'+theme.dark+';--invoice-gold:'+theme.gold+';--invoice-soft:'+theme.soft+';--invoice-paper:'+theme.paper+';--invoice-muted:'+theme.muted+';--invoice-accent:'+theme.accent+';--invoice-border:'+theme.border+';--invoice-text:'+theme.text+'">'+
       '<header class="premium-invoice-header">'+
         '<div class="premium-logo-panel"><img src="./prime-auto-care-logo.jpg" alt="Prime Auto Care original logo" /></div>'+
         '<div class="premium-brand-center"><h2>PRIME AUTO CARE</h2><div class="premium-brand-subtitle">CAR WASH &amp; CLEANING</div><div class="premium-brand-tagline">Prime Care for a Perfect Shine</div><div class="premium-business-details">CAR WASH  |  FOAM WASH  |  INTERIOR CLEANING<br>ENGINE CLEANING  |  CUTTING / RUBBING POLISH</div></div>'+
-        '<div class="premium-contact-panel"><b>CALL '+esc(b.phone||'+91 9712033444')+'</b><b>WHATSAPP +91 7777970261</b><span>'+esc(address)+'</span><span>OPEN DAILY '+esc(b.openingTime||'08:30')+' - '+esc(b.closingTime||'19:30')+'</span></div>'+
+        '<div class="premium-contact-panel"><b>CALL '+esc(b.phone||'+91 9712033444')+'</b><b>WHATSAPP '+esc(whatsappNumber)+'</b><span>'+esc(address)+'</span><span>OPEN DAILY '+esc(b.openingTime||'08:30')+' - '+esc(b.closingTime||'19:30')+'</span></div>'+
       '</header>'+
       '<div class="invoice-title-strip"><strong>'+(registered?'TAX / SERVICE INVOICE':'SERVICE INVOICE')+'</strong></div>'+
       '<div class="invoice-sample-meta"><div><label>INVOICE NO.</label><b>'+esc(i.number)+'</b></div><div><label>INVOICE DATE</label><b>'+esc(i.date)+'</b></div><div><label>SERVICE / DELIVERY TIME</label><b>'+esc(serviceTime)+'</b></div></div>'+
@@ -2827,7 +2827,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       (paymentReferences?'<div class="invoice-payment-history"><b>PAYMENT RECORDS:</b> '+paymentReferences+'</div>':'')+
       '<div class="invoice-thank-you"><b>THANK YOU FOR CHOOSING PRIME AUTO CARE!</b><p>Please check your vehicle and services before leaving. Keep this invoice for your records.</p><p>Booking: prime-auto-care-sigma.vercel.app/booking</p></div>'+
       '<section class="invoice-sample-signatures"><div><label>CUSTOMER SIGNATURE</label><div></div></div><div><label>AUTHORISED SIGNATURE</label><div></div><b>For PRIME AUTO CARE</b></div></section>'+
-      '<div class="invoice-bottom-line">CALL '+esc(b.phone||'+91 9712033444')+'  |  WHATSAPP +91 7777970261  |  '+esc(address)+'  |  '+esc(b.openingTime||'08:30')+' - '+esc(b.closingTime||'19:30')+'</div>'+
+      '<div class="invoice-bottom-line">CALL '+esc(b.phone||'+91 9712033444')+'  |  WHATSAPP '+esc(whatsappNumber)+'  |  '+esc(address)+'  |  '+esc(b.openingTime||'08:30')+' - '+esc(b.closingTime||'19:30')+'</div>'+
     '</div>';
   }
   function invoicePdfName(i){const clean=v=>String(v||'').normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32);return `Prime-Auto-Care-${clean(i.number||'Invoice')}.pdf`}
@@ -2840,7 +2840,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const status=i.cancelled?'CANCELLED · BILL VOID':i.complimentary?'COMPLIMENTARY · NO CHARGE':balance>0?'PAYMENT PENDING':'PAID IN FULL';
     return [
       'PRIME AUTO CARE','CAR WASH & CLEANING','Prime Care for a Perfect Shine',
-      'CALL '+(b.phone||'+91 9712033444')+' | WHATSAPP +91 7777970261',
+      'CALL '+(b.phone||'+91 9712033444')+' | WHATSAPP '+(b.whatsapp||'+91 7777970261'),
       b.address||'Fulwadi, Surat, Gujarat 395004',
       '',(registered?'TAX / SERVICE INVOICE':'SERVICE INVOICE'),'Invoice No: '+(i.number||'—'),'Invoice Date: '+(i.date||'—'),'Financial Year: '+(i.financialYear||fy(i.date)),
       'Service / Delivery Time: '+(i.serviceTime||i.deliveryTime||i.time||'—'),
@@ -2872,7 +2872,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const paymentModeLabel=invoicePaymentModeLabel(i),status=i.cancelled?'CANCELLED · BILL VOID':i.complimentary?'COMPLIMENTARY · NO CHARGE':balance>0?'PAYMENT PENDING':'PAID IN FULL';
     const safe=value=>String(value??'').trim()||'—';
     const address=[b.address,b.city,b.state].filter(Boolean).join(', ')||'Fulwadi, Surat, Gujarat 395004';
-    const callNumber=safe(b.phone||'+91 9712033444'),whatsappNumber='+91 7777970261';
+    const callNumber=safe(b.phone||'+91 9712033444'),whatsappNumber=safe(b.whatsapp||'+91 7777970261');
     const bookingUrl='https://prime-auto-care-sigma.vercel.app/booking/';
     const serviceTime=safe(i.serviceTime||i.deliveryTime||i.time||'—'),odometer=safe(i.odometer||i.km||'—');
     const discount=Number(i.lineDiscount||0)+Number(i.discount||0);
