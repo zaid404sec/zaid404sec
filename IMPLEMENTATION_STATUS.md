@@ -4,51 +4,60 @@
 **Repository:** `zaid404sec/zaid404sec`  
 **Pull request:** [#129 — Draft: Prime Auto Care end-to-end implementation continuation](https://github.com/zaid404sec/zaid404sec/pull/129)  
 **Working branch:** `work/pac-complete-implementation-20261227`  
-**Latest inspected application-source commit:** `3f2843abdfbc6168e2c1fe4a0bfde674ad25fc52`  
-**Checklist evidence-refresh commit:** `b7dfd0f404e3f80a20aa608bae6c75d2556bc97d`  
+**Latest application-source commit:** `3f2843abdfbc6168e2c1fe4a0bfde674ad25fc52`  
+**Latest checklist evidence-refresh commit:** `55380ac1e655074508f0e40f46ff01d0b1a4ef2a`  
+**Latest PR branch head at verification:** `55380ac1e655074508f0e40f46ff01d0b1a4ef2a` (documentation-only change after the last successful artifact build)  
 **App version:** `2.22.8`  
 **Android package:** `com.washdesk.carwash.v53`  
 **Release decision:** **NOT READY — candidate artifacts only.** PR remains Draft, open and unmerged.
 
 This file was added as a documentation-only continuation after the inspected application-source commit. It does not claim additional application code or runtime acceptance beyond the evidence below.
 
-## 1. Current-head CI evidence
+## 1. Current implementation and CI evidence
 
-The application-source commit `3f2843abdfbc6168e2c1fe4a0bfde674ad25fc52` has two verified successful GitHub Actions runs:
+The latest application-source commit remains `3f2843abdfbc6168e2c1fe4a0bfde674ad25fc52`. Later commits updated only the acceptance checklist, PR description and implementation-status documentation; no application source code changed.
 
-- [Build WashDesk Installers #1175](https://github.com/zaid404sec/zaid404sec/actions/runs/52141378598) — all jobs completed successfully:
-  - Windows EXE installer and portable EXE packaging.
-  - Android app validation, APK generation and package/version verification.
-  - Supabase Edge Function type checks and read-only public booking config/availability smoke test.
-  - Source archive, handover and full release package creation.
-- [Prime Auto Care Public Website Checks #229](https://github.com/zaid404sec/zaid404sec/actions/runs/52141378600) — 3D website source regression and read-only public booking availability smoke test passed.
+The latest verified PR branch head at this status refresh is `55380ac1e655074508f0e40f46ff01d0b1a4ef2a`.
 
-The PR description had stale text claiming that the current head had not yet produced matching CI. The live Actions records above supersede that stale statement.
+**Last completed full installer build and validation on the same application-source content:** [workflow run 52154346205](https://github.com/zaid404sec/zaid404sec/actions/runs/52154346205), attached to documentation-only head `d8296ce5cb979d08d2e8284b21b66a5d8a043cc5`. All four jobs passed:
+- Windows NSIS installer and portable EXE packaging.
+- Android validation, APK build and package/version checks.
+- Supabase Edge Function type checks and read-only public booking configuration/availability smoke test.
+- Project source, complete handover and full release-package assembly.
+
+**Last completed public website check:** [workflow run 52154346212](https://github.com/zaid404sec/zaid404sec/actions/runs/52154346212), also on documentation-only head `d8296ce5cb979d08d2e8284b21b66a5d8a043cc5`. The 3D website source regression and read-only public booking check passed.
+
+The current branch head `55380ac1e655074508f0e40f46ff01d0b1a4ef2a` triggered a further validation cycle:
+- [Installer workflow 52155352689](https://github.com/zaid404sec/zaid404sec/actions/runs/52155352689): backend type-check job completed successfully; Android APK and Windows EXE jobs were still running at the latest observation. No failure was reported, but do not count either build as complete yet.
+- [Public website workflow 52155352741](https://github.com/zaid404sec/zaid404sec/actions/runs/52155352741): completed successfully.
+
+Accordingly, the binaries listed below are the latest successfully produced artifacts from application-source commit `3f2843a…`, built at documentation-only head `d8296ce…`. The latest source commit is unchanged on head `55380ac…`; a fresh installer run is underway for that exact branch head.
 
 ## 2. Downloaded artifact evidence
 
-GitHub artifact archive digests (SHA-256) from run #1175:
+The following artifacts were downloaded from successful installer workflow run `52154346205` (application-source commit `3f2843a…`, documentation-only head `d8296ce…`). SHA-256 archive digests were returned by GitHub and independently recomputed against the downloaded ZIP archives.
 
-| Artifact | GitHub artifact SHA-256 |
+| Artifact | GitHub artifact ZIP SHA-256 |
 |---|---|
-| Android APK ZIP | `c2b142fe27e9b1ebcf7c258ddf0fb31d291468a92260461fedfefd2e6d19e99d` |
-| Windows installer ZIP | `eb0ee3c5a3a23d42f0bd88c87f26b6336d6cacc5fbe45890fad50a64d1b6ef3b` |
-| Windows EXE part 1 ZIP | `dcf58a6e2f98b07c3d923717b9ba40ce228b311ecfffca8f4744f89c4620c108` |
-| Windows EXE part 2 ZIP | `f2adba84b5bb26cc582851a89ad48210605d880f1acffcdb139ab62bda48474c` |
-| Project source ZIP | `b45edf583af18e413c22d611d11ab685b5fbbe52c2372cf7d9a54fdc73e1dc01` |
-| Complete handover ZIP | `6a4a5f0f4689578f015052cb4a5d524b370e5f52103525836ffa00758976ec94` |
-| Full release package ZIP | `2d428d59317c94c4763bf04cdf5205ed77eaf4845591fe0b3b87b623d9c4ded2` |
+| Android APK artifact | `51f378950a597ace2346a9c707a4bc8cd4409c960` |
+| Windows installer artifact | `4f9543edfdf9cdf4e7eb5b8a2a6e54d229d935ebac1050d70a459d2afd28b9ac` |
+| Windows EXE part 1 | `991eb5692e459d23be8c433dffe4378624ccfbef8554d45bfad37fe20ed45eca` |
+| Windows EXE part 2 | `0e1f69609418783a683f3eb51382a82bdc42b4075fda81355bfe6d3487fca13a` |
+| Project source ZIP | `c63925364bb8df50f25657f46385966b1f87a4e4bc16adae2639aff1e12c08c4` |
+| Complete project handover ZIP | `8bc052d8cd19dd75303c760c96b154a3800132bbd2073a6f4b37bd5ee664483d` |
+| Full release package artifact | `60841d1b416e91708c5126597a9c03b766c0318cfa58a4e51574c30c90cc0d70` |
 
-The Android, Windows installer and source artifact ZIPs were downloaded in this session, passed ZIP integrity tests and their SHA-256 checksums matched the GitHub artifact digests. Extracted binary checksums:
+The downloaded APK, Windows-installer, project-source, handover and full-release ZIPs passed ZIP integrity tests. The archive hashes for APK, installer and source were independently recomputed and matched GitHub. The nested downloadable full-release ZIP SHA-256 is `cd8272bfe7e6ba58aa87ae8dbc0952d271802780b27be366f00e8bbe8fea023e`.
 
-- APK: `dd804bb2fa319b5daed9c334bfe0cf0ad710b38a8a768621cbd7254b9af180b7`
-- Windows setup EXE: `71393ee8aeef04b2aa8caf59c94dc66c16a8e2d73472c9315122710e48470315`
+Extracted binary SHA-256 values:
+- APK: `c60f600dae7c0cd1d4e9db2a0dce030aec9c42e36561561305d624092ecc465c`
+- Windows setup EXE: `19c84aeaf11a6abe1d3f2417d50b60e2bb7ccd76712ee50775bbc5fce5b819c3`
 
 ### Signing and install safety
 
 - APK manifest: package `com.washdesk.carwash.v53`, versionCode `22208`, versionName `2.22.8`.
-- APK certificate: generic Android Debug signer; certificate SHA-256 fingerprint `89b4f2676e18baef149a64978c1d47eb69585a9f939378a491fa691b8251ae93`.
-- The original production Android signing certificate has not been verified against the installed business app. **Do not uninstall the existing application or attempt to install this APK as an in-place update.**
+- APK certificate: generic Android Debug signer; certificate SHA-256 fingerprint `E8:37:7B:15:39:62:69:44:18:1C:9D:C1:8B:E8:07:2C:46:5B:D2:44:9C:77:83:41:A6:1F:13:A2:1F:15:45:CC`.
+- The original production Android signing certificate has not been verified against the installed business app. **Do not uninstall the existing application or attempt to install this APK over an existing installation of package `com.washdesk.carwash.v53`.** Use a separate test device/environment only after confirming that this package is not already installed, or wait for the original production signing key.
 - Windows installer Authenticode certificate table is empty; it is unsigned and may show an unknown-publisher warning.
 - Successful packaging is not proof of installation, runtime operation or business acceptance. Windows installed-package runtime contents have not been independently inspected on a Windows device.
 
@@ -107,13 +116,24 @@ No production database schema, rows, RLS policies or Edge Functions were changed
 
 ## 7. Owner acceptance checklist
 
-The 365-item checklist is at `car-wash-erp/docs/Prime-Auto-Care-2.22.8-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST.md`.
+The 365-item checklist is at `car-wash-erp/docs/Prime-Auto-Care-2.22.8-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST.md`. Its latest evidence snapshot is associated with PR head `55380ac1e655074508f0e40f46ff01d0b1a4ef2a`.
 
 - 365 total acceptance rows.
 - 4 YES (previously evidenced checks).
 - 361 NO (not yet accepted).
 - Latest CI evidence and artifact hashes are refreshed in the checklist snapshot dated 28 December 2026.
 - No NO row was converted to YES merely because compilation or static source tests passed.
+
+### Additional isolated source regression runs
+
+The downloaded source archive was extracted and the following focused scripts passed locally:
+- `scripts/pac-customer-payment-regression.mjs`
+- `scripts/pac-staff-advance-recovery-regression.mjs`
+- `scripts/pac-public-website-regression.mjs`
+- `scripts/pac-release-regression.mjs`
+- `scripts/pac-backup-regression.mjs`
+
+These are source-level regression checks only. They do not prove a physical device install, live Supabase migration, actual payment transaction, FCM delivery or production website deployment.
 
 ## 8. Actions deliberately not performed
 
@@ -126,7 +146,7 @@ The 365-item checklist is at `car-wash-erp/docs/Prime-Auto-Care-2.22.8-365-ITEM-
 
 ## 9. Exact next implementation sequence
 
-1. Re-fetch PR #129 current head and inspect any CI triggered by the documentation refresh.
+1. Re-fetch PR #129 current head and confirm completion of Android/Windows jobs in run `52155352689`; download and verify the artifacts built on the latest PR head.
 2. Verify a controlled backup and isolated restore before preparing staging migrations.
 3. Resolve signing credentials and test-device plan; do not replace the existing installed app.
 4. Inspect and complete the remaining app/payment/purchase/expenses/staff/report behaviours against the 365 checklist.
