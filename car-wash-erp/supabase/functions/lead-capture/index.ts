@@ -75,7 +75,7 @@ Deno.serve(async req=>{
     if(workspaceError||!workspace?.id)throw new Error('The Prime Auto Care workspace is unavailable.');
     const optIn=body.whatsapp_opt_in===true;
     const now=new Date().toISOString();
-    const baseRecord={name,phone:mobile,source,updated_at:now};
+    const baseRecord:Record<string,unknown>={name,phone:mobile,source,updated_at:now};
     if(email)baseRecord.email=email;
     if(optIn){
       baseRecord.whatsapp_opt_in=true;
