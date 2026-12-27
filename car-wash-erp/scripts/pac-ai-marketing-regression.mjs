@@ -34,7 +34,7 @@ assert.doesNotMatch(app,/function googleReviewSetupMarkup\(/,'Google Review setu
 assert.doesNotMatch(app,/function googleGrowthMarkup\(/,'Google Business Growth Studio screen is removed from the app');
 assert.doesNotMatch(app,/data-action="google-review-/,'Google Review Center app-only action buttons are removed');
 assert.doesNotMatch(app,/loadGoogleReviewCenter\(/,'Google Review Center page loader is removed');
-assert.match(app,/async function loadGoogleAIConfig\(/,'secure Gemini AI config helper is retained for CRM drafts');
+assert.match(app,/async function loadAiDraftConfig\(force=false\)/,'authenticated AI draft configuration helper is retained for CRM drafts');
 assert.match(app,/async function runAiDraft\(task,context\)/,'minimal authenticated server-side Gemini generation helper is retained for CRM drafts');
 assert.match(app,/async function loadAiDraftConfig\(force=false\)/,'CRM AI draft readiness is loaded without the removed Review Center screen');
 assert.match(app,/PrimeAutoCareAIDrafts/,'the standalone authenticated AI draft client is loaded');
