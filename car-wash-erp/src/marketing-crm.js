@@ -303,5 +303,9 @@
       void loadData();
     }
   });
-  window.PrimeAutoCareMarketingCRM = { enter, leave, render };
+  function markup() {
+    return '<div class="pac-ai-crm-intro"><p class="help">Live leads and agent events from the Owner workspace. Customer messages remain manual; this module does not auto-send WhatsApp messages.</p></div>' +
+      '<div id="pac-ai-marketing-crm"><div class="empty">Loading AI Marketing & CRM…</div></div>';
+  }
+  window.PrimeAutoCareMarketingCRM = { enter, leave, render, markup };
 })();
