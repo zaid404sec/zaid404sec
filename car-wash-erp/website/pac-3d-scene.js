@@ -25,13 +25,15 @@ if (stages.length) {
       try {
         const THREE_VERSION = '0.186.1';
         const THREE = await import(`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/build/three.module.js`);
-        const [{ GLTFLoader }, { KTX2Loader }, { MeshoptDecoder }] = await Promise.all([
-          import(`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/loaders/GLTFLoader.js`),
-          import(`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/loaders/KTX2Loader.js`),
-          import(`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/libs/meshopt_decoder.module.js`)
+        const [{ Reflector }, { EffectComposer }, { RenderPass }, { ShaderPass }] = await Promise.all([
+          import(`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/objects/Reflector.js`),
+          import(`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/postprocessing/EffectComposer.js`),
+          import(`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/postprocessing/RenderPass.js`),
+          import(`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/postprocessing/ShaderPass.js`)
         ]);
         if (!mount.isConnected) return;
         const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x182431, .018);
         const camera = new THREE.PerspectiveCamera(33, 1, .1, 80);
         camera.position.set(5.15, 2.85, 6.2);
         camera.lookAt(0, .86, 0);
@@ -40,12 +42,64 @@ if (stages.length) {
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.12;
-        renderer.shadowMap.enabled = false;
+        renderer.toneMappingExposure = 1.08;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         mount.appendChild(renderer.domElement);
 
-        scene.add(new THREE.HemisphereLight(0xe8f1ff, 0x17202a, 2.0));
-        const key = new THREE.DirectionalLight(0xfff1d5, 3.5); key.position.set(3.5, 6, 4); scene.add(key);
+        // Procedural high-dynamic-range studio environment: soft ceiling panels,
+        // warm side cards and a cooler horizon. PMREM converts the equirectangular
+        // HDR texture into the PBR reflection/lighting environment without an
+        // external image dependency. WebGL1 uses a branded LDR environment fallback.
+        let hdriTarget = null;
+        try {
+          const width = 512, height = 256;
+          const makeHdri = () => {
+            const pixels = new Float32Array(width * height * 4);
+            for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
+              const u=x/width, v=y/height;
+              const horizon=Math.exp(-Math.pow((v-.49)*3.4,2));
+              const ceiling=Math.exp(-Math.pow((v-.18)*5.2,2));
+              const floor=Math.exp(-Math.pow((v-.88)*4.2,2));
+              const panel=(cx,cy,sx,sy,power)=>power*Math.exp(-Math.pow((u-cx)/sx,4)-Math.pow((v-cy)/sy,4));
+              const radiance=.16+.42*horizon+.22*ceiling+.09*floor+
+                panel(.23,.23,.075,.15,4.8)+panel(.77,.23,.075,.15,4.2)+panel(.5,.12,.11,.055,2.4);
+              const warm=panel(.11,.5,.045,.2,1.15)+panel(.89,.5,.045,.2,.9);
+              const i=(y*width+x)*4;
+              pixels[i]=radiance*1.02+warm*.16;
+              pixels[i+1]=radiance*.98+warm*.105;
+              pixels[i+2]=radiance*.94-warm*.055;
+              pixels[i+3]=1;
+            }
+            const texture=new THREE.DataTexture(pixels,width,height,THREE.RGBAFormat,THREE.FloatType);
+            texture.mapping=THREE.EquirectangularReflectionMapping;
+            texture.colorSpace=THREE.LinearSRGBColorSpace;
+            texture.needsUpdate=true;
+            return texture;
+          };
+          const hdriTexture = renderer.capabilities.isWebGL2 ? makeHdri() : (() => {
+            const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
+            const ctx=canvas.getContext('2d');const gradient=ctx.createLinearGradient(0,0,0,256);
+            gradient.addColorStop(0,'#b8c5d1');gradient.addColorStop(.48,'#6c7d8d');gradient.addColorStop(1,'#141b24');
+            ctx.fillStyle=gradient;ctx.fillRect(0,0,512,256);ctx.fillStyle='rgba(255,242,214,.9)';
+            ctx.fillRect(82,35,50,74);ctx.fillRect(378,35,50,74);
+            const texture=new THREE.CanvasTexture(canvas);texture.mapping=THREE.EquirectangularReflectionMapping;return texture;
+          })();
+          const pmrem=new THREE.PMREMGenerator(renderer);
+          pmrem.compileEquirectangularShader();
+          hdriTarget=pmrem.fromEquirectangular(hdriTexture);
+          scene.environment=hdriTarget.texture;
+          scene.environmentIntensity=.58;
+          hdriTexture.dispose();pmrem.dispose();
+        } catch (environmentError) {
+          console.info('Procedural HDRI unavailable; ambient studio lighting remains active.',environmentError?.message||environmentError);
+        }
+
+        scene.add(new THREE.HemisphereLight(0xe8f1ff, 0x17202a, 1.25));
+        const key = new THREE.DirectionalLight(0xfff1d5, 3.1); key.position.set(3.5, 6, 4);
+        key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.near=.5;key.shadow.camera.far=22;
+        key.shadow.camera.left=-7;key.shadow.camera.right=7;key.shadow.camera.top=7;key.shadow.camera.bottom=-7;
+        key.shadow.bias=-.00008;key.shadow.normalBias=.025;key.shadow.radius=5;scene.add(key);
         const rim = new THREE.PointLight(0xd7ad63, 27, 14); rim.position.set(-3.7, 2.5, -2.5); scene.add(rim);
         const fill = new THREE.PointLight(0x8db5d6, 8, 10); fill.position.set(2.3, 2.2, 4.5); scene.add(fill);
         const frontGlow = new THREE.PointLight(0xf5e4bd, 5, 6); frontGlow.position.set(4, 1.1, 0); scene.add(frontGlow);
@@ -157,17 +211,56 @@ if (stages.length) {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(2.88,.014,8,120),new THREE.MeshBasicMaterial({color:0xd8b66e,transparent:true,opacity:.58}));
         ring.rotation.x=-Math.PI/2; ring.position.y=.035; scene.add(ring);
         const ground = new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x0c1119,roughness:.82,metalness:.16}));
-        ground.rotation.x=-Math.PI/2; ground.position.y=-.005; scene.add(ground);
+        ground.rotation.x=-Math.PI/2; ground.position.y=-.025;ground.receiveShadow=true;scene.add(ground);
+
+        // Real planar reflection beneath the car, downsampled on phones.
+        const mobileScene=window.matchMedia?.('(max-width: 620px)').matches===true;
+        const mirrorResolution=mobileScene?256:512;
+        const reflector=new Reflector(new THREE.PlaneGeometry(12,12),{
+          clipBias:.002,textureWidth:mirrorResolution,textureHeight:mirrorResolution,color:0x858c95
+        });
+        reflector.rotation.x=-Math.PI/2;reflector.position.y=-.012;reflector.renderOrder=1;scene.add(reflector);
+
+        // Screen-space ray marching through a bounded mist volume gives the
+        // scene subtle atmospheric scatter without a full-resolution volume pass.
+        const fogUniforms={uTime:{value:0},uDensity:{value:.16},uFogColor:{value:new THREE.Color(0x71879a)}};
+        const fogVolume=new THREE.Mesh(new THREE.BoxGeometry(12,5.1,12),new THREE.ShaderMaterial({
+          uniforms:fogUniforms,transparent:true,depthWrite:false,depthTest:false,side:THREE.BackSide,
+          vertexShader:`varying vec3 vFogWorld;void main(){vec4 world=modelMatrix*vec4(position,1.0);vFogWorld=world.xyz;gl_Position=projectionMatrix*viewMatrix*world;}`,
+          fragmentShader:`varying vec3 vFogWorld;uniform float uTime;uniform float uDensity;uniform vec3 uFogColor;
+            void main(){vec3 ray=vFogWorld-cameraPosition;float rayLength=length(ray);vec3 direction=ray/max(rayLength,0.0001);float optical=0.0;
+              for(int i=0;i<20;i++){float t=(float(i)+0.5)/20.0;vec3 p=cameraPosition+direction*rayLength*t;
+                float low=smoothstep(-0.15,0.8,p.y);float high=1.0-smoothstep(2.7,5.1,p.y);
+                float softNoise=0.82+0.18*sin(p.x*1.7+p.z*1.3+uTime*0.12);
+                optical+=low*high*softNoise;}
+              float opacity=1.0-exp(-uDensity*rayLength*optical/20.0);gl_FragColor=vec4(uFogColor,clamp(opacity*0.62,0.0,0.105));}`
+        }));
+        fogVolume.position.set(0,2.55,0);fogVolume.renderOrder=10;scene.add(fogVolume);
+
+        // Restrained cinematic colour grade applied after scene/reflection rendering.
+        const composer=new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene,camera));
+        const gradePass=new ShaderPass({
+          uniforms:{tDiffuse:{value:null},uContrast:{value:1.045},uSaturation:{value:1.075},uWarmth:{value:.012}},
+          vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+          fragmentShader:`uniform sampler2D tDiffuse;uniform float uContrast;uniform float uSaturation;uniform float uWarmth;varying vec2 vUv;
+            void main(){vec4 base=texture2D(tDiffuse,vUv);vec3 colour=(base.rgb-0.5)*uContrast+0.5;
+              float luminance=dot(colour,vec3(0.2126,0.7152,0.0722));colour=mix(vec3(luminance),colour,uSaturation);
+              colour.r+=uWarmth;colour.g+=uWarmth*0.25;colour.b-=uWarmth*0.45;
+              float vignette=1.0-smoothstep(0.25,0.86,length(vUv-vec2(0.5)));
+              colour*=mix(0.87,1.0,vignette);gl_FragColor=vec4(clamp(colour,0.0,1.0),base.a);}`
+        });
+        composer.addPass(gradePass);
 
         const resize = () => {
           const w=Math.max(1,mount.clientWidth),h=Math.max(1,mount.clientHeight);
-          camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h,false);
+          camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h,false);composer.setSize(w,h);
         };
         const sizeObserver = new ResizeObserver(resize); sizeObserver.observe(mount); resize();
         let active=!document.hidden,dragging=false,lastPointerX=0,userRotation=.22;
         mount.style.touchAction='pan-y';
         if(reduced){mount.style.cursor='default';mount.style.pointerEvents='none';}
-        mount.style.cursor='grab';
+        mount.style.cursor=reduced?'default':'grab';
         mount.addEventListener('pointerdown',event=>{
           dragging=true;lastPointerX=event.clientX;mount.style.cursor='grabbing';
           try{mount.setPointerCapture(event.pointerId)}catch{}
@@ -199,6 +292,7 @@ if (stages.length) {
           if(!reduced) frame=requestAnimationFrame(draw);
           if(!active||!mount.isConnected)return;
           const time=clock.getElapsedTime(),p=readProgress();
+          fogUniforms.uTime.value=time;
           const dirtAlpha=1-smooth(.05,.72,p);
           const foamAlpha=smooth(.12,.42,p)*(1-smooth(.58,.94,p));
           const rinseAlpha=smooth(.43,.59,p)*(1-smooth(.73,.88,p));
@@ -223,7 +317,7 @@ if (stages.length) {
           camera.position.x=5.15+Math.sin(time*.16)*.14;
           camera.position.y=2.85+Math.sin(time*.22)*.045;
           camera.lookAt(0,.82,0);
-          renderer.render(scene,camera);
+          composer.render();
         };
         draw();
         mount.classList.add('pac-3d-ready');
@@ -232,7 +326,8 @@ if (stages.length) {
         mount.setAttribute('aria-label','Interactive 3D SUV. Drag left or right to rotate the vehicle. Scroll the transformation section to view the wash stages.');
         window.addEventListener('resize',resize,{passive:true});
         mount.addEventListener('pac:dispose',()=>{
-          cancelAnimationFrame(frame);sizeObserver.disconnect();renderer.dispose();
+          cancelAnimationFrame(frame);sizeObserver.disconnect();composer.dispose();
+          reflector.getRenderTarget()?.dispose?.();hdriTarget?.dispose?.();renderer.dispose();
           mount.removeEventListener('keydown',rotateKeyboard);
           scene.traverse(obj=>{obj.geometry?.dispose?.();if(Array.isArray(obj.material))obj.material.forEach(m=>m.dispose?.());else obj.material?.dispose?.()});
           document.removeEventListener('visibilitychange',visibility);
