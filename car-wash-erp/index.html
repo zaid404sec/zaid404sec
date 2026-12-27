@@ -3287,7 +3287,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       if(!result?.ok){if(button)button.disabled=false;notify('Payment not confirmed: '+String(result?.error||'Shared payment service is unavailable. Retry this same form; duplicate protection is active.'));return}
       closeModal();
       showCustomer(cid);
-      notify((result.duplicate?'Existing payment confirmed; duplicate was prevented. ':'Payment recorded. ')+ 'Previous outstanding '+INR(result.previous_outstanding??due)+', received '+INR(amount)+', remaining '+INR(result.remaining_outstanding??Math.max(0,due-amount))+'.');
+      notify((result.duplicate?'Existing payment confirmed; duplicate was prevented. ':'Payment recorded. ')+ 'Previous outstanding '+INR(result.previous_outstanding??result.transaction?.previous_outstanding??due)+', received '+INR(result.amount??result.transaction?.amount??amount)+', remaining '+INR(result.remaining_outstanding??result.transaction?.remaining_outstanding??Math.max(0,due-amount))+'.');
     });
   }
   async function reverseCustomerPayment(paymentId,cid){
