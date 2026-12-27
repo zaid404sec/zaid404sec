@@ -3405,13 +3405,6 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       filename,phone,message,
       invoice:{
         number:String(invoice.number||'—'),date:String(invoiceDateKey(invoice.date)||'—'),
-        vehicleNumber:String(invoice.vehicleNumber||'—'),vehicleName:String(invoice.vehicleName||invoice.make||''),
-        vehicleType:String(invoice.vehicleType||''),subtotal:INR(invoice.subtotal??invoice.grandTotal),
-        discount:INR(invoice.discount||0),tax:INR(invoice.tax||0),grandTotal:INR(invoice.grandTotal),
-        paid:INR(paid(invoice)),balance:INR(invoiceDue(invoice))
-      },
-      invoice:{
-        number:String(invoice.number||'—'),date:String(invoiceDateKey(invoice.date)||'—'),
         vehicleNumber:String(invoice.vehicleNumber||'—'),vehicleName:String(invoice.vehicleName||invoice.make||''),vehicleType:String(invoice.vehicleType||''),
         serviceTime:String(invoice.serviceTime||invoice.deliveryTime||invoice.time||'—'),odometer:String(invoice.odometer||invoice.km||'—'),
         financialYear:String(invoice.financialYear||fy(invoice.date)),serviceTeam:String(getInvoiceStaffNames(invoice)||'—'),
