@@ -48,6 +48,11 @@ assert.match(app, /customerPaymentId/, 'allocated invoice receipts are grouped u
 assert.match(app, /Reverse the complete collection from the Customer profile/, 'invoice-level correction cannot silently break a grouped customer collection');
 assert.match(app, /!paymentIsVoided\(p\).*invoiceDateKey\(p\.date\)===t/, 'dashboard excludes voided receipts from daily collection totals');
 assert.match(app, /\(db\.payments\|\|\[\]\)\.filter\(p=>!paymentIsVoided\(p\)&&inDay\(p\.date\)\)/, 'daily and monthly report input excludes voided receipts');
+assert.match(app, /Previous Outstanding Recovery/, 'dashboard and financial reports separate prior-invoice collections');
+assert.match(app, /previousOutstandingRecoveryCash/, 'daily report splits cash recovery on prior invoices');
+assert.match(app, /previousRecoveryOnline/, 'monthly report splits online recovery on prior invoices');
+assert.match(app, /filter\(p=>!paymentIsVoided\(p\)&&inRange\(p\.date\)\)/, 'monthly report excludes reversed receipts');
+assert.match(app, /payments=db\.payments\.filter\(p=>p\.invoiceId===i\.id&&!paymentIsVoided\(p\)/, 'invoice PDF/TXT receipts exclude voided payments');
 
 assert.match(cloud, /async function collectCustomerPayment/, 'cloud sync exposes customer collection');
 assert.match(cloud, /supabase\.rpc\('washdesk_collect_customer_payment'/, 'collection uses the atomic server RPC');
