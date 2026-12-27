@@ -57,7 +57,7 @@ begin
   select count(*) into v_count
   from pg_temp.pac_service_display_name_rollback m
   join public.washdesk_sync ws on ws.user_id = v_owner
-  cross join lateral jsonb_array_elements(ws.payload->'services') svc
+  join lateral jsonb_array_elements(ws.payload->'services') svc
     on svc->>'id' = m.service_id
   where svc->>'name' = m.new_name;
 
