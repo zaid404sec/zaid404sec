@@ -53,7 +53,7 @@ The AI Marketing SQL remains approval-gated. The requested unrestricted anonymou
 
 ## Review Center and AI draft preservation
 
-The Google Review Center screen, navigation and app runtime bundle have been removed from APK/EXE as specified by the Master Implementation Brief. The public website review feed remains separate. A small authenticated AI draft helper remains available for CRM follow-up and Taxi rate notices; it does not expose the Review Center UI or store provider secrets in the app.
+The Google Review Center screen, navigation and app runtime bundle have been removed from APK/EXE as specified by the Master Implementation Brief. The Member section, Number & Notification Group Manager UI and Tomorrow WhatsApp Message card/action are also removed as specified. The existing Offers & WhatsApp Group share and daily opening reminder remain. Legacy message-recipient records remain in the cloud merge schema for data preservation. The public website review feed remains separate. A small authenticated AI draft helper remains available for CRM follow-up and Taxi rate notices; it does not expose the Review Center UI or store provider secrets in the app.
 
 ## Production and testing gates
 
