@@ -3410,10 +3410,19 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         discount:INR(invoice.discount||0),tax:INR(invoice.tax||0),grandTotal:INR(invoice.grandTotal),
         paid:INR(paid(invoice)),balance:INR(invoiceDue(invoice))
       },
-      customer:{name:invoiceCustomerName(invoice)||customer?.name||'Customer',phone:customer?.phone||phone||'',address:[invoice.customerAddress||customer?.address,invoice.customerCity||customer?.city,invoice.customerState||customer?.state].filter(Boolean).join(', ')},
-      business:{name:business.name||'Prime Auto Care',phone:business.phone||'+91 77779 70261',address:[business.address, business.city,business.state].filter(Boolean).join(', ')||'Surat, Gujarat',terms:business.terms||'Please retain this invoice for your records. Drive safe!'},
-      lines:(invoice.lines||[]).map(line=>({name:String(line.name||'Service'),qty:String(line.qty??1),rate:INR(line.rate||0),discount:INR(line.discount||0),amount:INR(line.amount??((Number(line.qty)||1)*(Number(line.rate)||0)-(Number(line.discount)||0)))})),
-      payments:payments.map(p=>({date:String(p.date||'—'),mode:String(p.mode||'—'),amount:INR(p.amount),reference:String(p.reference||p.transactionReference||p.utr||'')}))
+      invoice:{
+        number:String(invoice.number||'—'),date:String(invoiceDateKey(invoice.date)||'—'),
+        vehicleNumber:String(invoice.vehicleNumber||'—'),vehicleName:String(invoice.vehicleName||invoice.make||''),vehicleType:String(invoice.vehicleType||''),
+        serviceTime:String(invoice.serviceTime||invoice.deliveryTime||invoice.time||'—'),odometer:String(invoice.odometer||invoice.km||'—'),
+        financialYear:String(invoice.financialYear||fy(invoice.date)),serviceTeam:String(getInvoiceStaffNames(invoice)||'—'),
+        notes:String(invoice.notes||''),gstRegistered:Boolean(invoice.gstRegistered??business.registered),
+        subtotal:INR(invoice.subtotal??invoice.grandTotal),discount:INR(invoice.discount||0),tax:INR(invoice.tax||0),
+        grandTotal:INR(invoice.grandTotal),paid:INR(paid(invoice)),balance:INR(invoiceDue(invoice))
+      },
+      customer:{name:invoiceCustomerName(invoice)||customer?.name||'Customer',phone:customer?.phone||phone||'',address:[invoice.customerAddress||customer?.address,invoice.customerCity||customer?.city,invoice.customerState||customer?.state].filter(Boolean).join(', '),gstin:String(invoice.customerGstin||customer?.gstin||'')},
+      business:{name:business.name||'Prime Auto Care',phone:business.phone||'+91 9712033444',whatsapp:business.whatsapp||'+91 7777970261',email:business.email||'',address:[business.address,business.city,business.state].filter(Boolean).join(', ')||'Fulwadi, Surat, Gujarat 395004',openingTime:business.openingTime||'08:30',closingTime:business.closingTime||'19:30',terms:business.terms||'Please retain this invoice for your records. Drive safe!'},
+      lines:(invoice.lines||[]).map(line=>({name:String(line.name||'Service'),description:String([line.additionalWork?'Additional work':line.kind==='service'?'Service':'Product',line.sac?'SAC/HSN '+line.sac:''].filter(Boolean).join(' · ')),qty:String(line.qty??1),unit:String(line.unit||'service'),rate:INR(line.rate||0),discount:INR(line.discount||0),amount:INR(line.amount??((Number(line.qty)||1)*(Number(line.rate)||0)-(Number(line.discount)||0)))})),
+      payments:payments.filter(p=>!paymentIsVoided(p)).map(p=>({date:String(p.date||'—'),mode:String(p.mode||'—'),amount:INR(p.amount),reference:String(p.reference||p.transactionReference||p.utr||''),receivedBy:String(p.receivedBy||'—'),remarks:String(p.remarks||'')}))
     };
   }
   function customerOutstandingPdfFilename(c){
