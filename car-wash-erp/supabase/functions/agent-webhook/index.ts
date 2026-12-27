@@ -34,7 +34,7 @@ function admin() {
   if (!url || !key) throw new Error('The secure Supabase server configuration is incomplete.');
   return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 }
-const allowedSources = new Set(['Vercel_Main','Vercel_Booking','Instagram_DM','Local_Scraper']);
+const allowedSources = new Set(['Vercel_Main','Vercel_Booking','Instagram_DM','Local_Scraper','WhatsApp_Inbound']);
 const allowedStatuses = new Set(['New','AI_Explained','Interested','Booked','Review_Requested']);
 const allowedActions = new Set(['AD_REACHED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED']);
 
@@ -118,7 +118,7 @@ async function runOperation(db: any, workspace: string, body: any) {
     return {lead};
   }
   if(op==='list_due_followups') return {leads:await listDueFollowups(db,workspace)};
-  if(op==='list_completed_bookings') return {bookings:await listCompletedBookings(db,workspace)};
+  if(op==='list_completed_bookings') return {bookings:await listCompletedBookings(db,workspace),review_automation_approved:false,review_note:'Review sending remains disabled until Owner approval of the AI prompt / Google Review Center scope overlap.'};
   if(op==='update_lead') {
     const id=cleanText(body.lead_id,64,true);
     const update:any={updated_at:new Date().toISOString()};
