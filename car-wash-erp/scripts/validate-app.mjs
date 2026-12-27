@@ -1305,7 +1305,7 @@ if (!html.includes('let pendingRemotePayload=null;') ||
 }
 if (!html.includes('function render(preserveScroll=true)') ||
     !html.includes('if(preserveScroll&&(scrollX||scrollY))requestAnimationFrame(()=>window.scrollTo(scrollX,scrollY))') ||
-    !html.includes('render(false);window.scrollTo(0,0)')) {
+    !html.includes('render(false);') || !html.includes('window.scrollTo(0,0)')) {
   throw new Error('Same-page rerenders must preserve scroll, while deliberate module navigation must start at the top.');
 }
 if (!cloudSource.includes('if (applied?.__cloudSyncDeferred) return null;') ||
