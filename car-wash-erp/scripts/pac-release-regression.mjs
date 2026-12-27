@@ -254,8 +254,6 @@ assert.ok(app.includes("data-edit-expense")&&app.includes("expenseForm.elements.
 assert.ok(app.includes("expense.category==='Staff Advance'"),'staff advance changes remain in the Staff & Payroll register');
 assert.ok(app.includes("customer?.phone||''"),'invoice search includes customer mobile numbers');
 assert.ok(app.includes("function filterStock(){")&&app.includes("!p.archivedAt&&[p.name,p.sku,p.category]"),'stock search respects the active versus archived inventory view');
-assert.match(app,/function filterInvoices\\(\\)[\\s\\S]*customer\\?\\.phone/, 'invoice search includes customer mobile numbers');
-assert.match(app,/function filterStock\\(\\)[\\s\\S]*!p\\.archivedAt/, 'stock search respects the active versus archived inventory view');
 
 console.log('PASS: Prime Auto Care regression checks — business rules, Cutter Polish and Interior Cleaning enquiries, real GLB loader, 360-degree drag rotation, scroll wash stages and confirmed booking prices.');
 
