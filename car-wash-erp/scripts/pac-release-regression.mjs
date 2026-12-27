@@ -69,6 +69,26 @@ assert.match(app,/if\(linked\)/,'inventory deletion is blocked while an active s
 assert.match(app,/archiveHistory\.push/,'inventory archive/restore actions retain an audit history');
 assert.match(app,/function purchases\(\)/,'purchase ledger remains available alongside the new inventory lifecycle');
 
+assert.match(app,/value="5days"/,'new supplier purchases offer the required five-day credit term');
+assert.match(app,/value="40days"/,'new supplier purchases offer the required forty-day credit term');
+assert.match(app,/value="custom"/,'new supplier purchases allow a custom due date');
+assert.match(app,/name="initialPaid"/,'new purchases capture an explicit verified amount paid');
+assert.match(app,/function purchasePaidAmount\(p\)/,'supplier paid amount is derived from recorded payment history');
+assert.match(app,/function purchaseDueAmount\(p\)/,'supplier outstanding is derived from purchase total minus recorded receipts');
+assert.match(app,/return 'Legacy · verify'/,'historical purchases without receipt records are not assumed paid');
+assert.match(app,/paymentMode.*Credit/,'new unpaid supplier purchases retain a Credit payment mode');
+assert.match(app,/paymentHistory\.push\(record\)/,'supplier payment receipts are appended as transaction records');
+assert.match(app,/function reversePurchasePayment\(purchaseId,paymentId\)/,'supplier payments can be reversed without deleting original records');
+assert.match(app,/reversalReason=String\(reason\)\.trim\(\)/,'supplier payment reversal records a required reason');
+assert.match(app,/function savePurchaseEdit\(purchaseId,next\)/,'supplier purchase edits use a dedicated guarded correction workflow');
+assert.match(app,/correctionReason\|\|' '\)/,'supplier purchase edits persist a correction reason');
+assert.match(app,/purchase\.editHistory\.push/,'supplier purchase edits retain before/after audit information');
+assert.match(app,/function cancelPurchase\(purchaseId\)/,'supplier purchase deletion is represented as a safe cancellation');
+assert.match(app,/purchase-cancellation/,'supplier purchase cancellation adds a stock-ledger reversal');
+assert.match(app,/purchase\.cancellationReason=String\(reason\)\.trim\(\)/,'supplier purchase cancellation retains the reason');
+assert.match(app,/data-delete-purchase=/,'active supplier purchases expose a Cancel action');
+
+
 assert.ok(app.includes('prime-auto-care-logo.jpg'),'PDF exports use the existing approved Prime Auto Care logo asset');
 assert.match(app,/async function shareInvoice\(invId\)[\s\S]*?makePdfBlob\(i\)/,'invoice sharing uses the shared PDFMake renderer on Android and Windows');
 assert.match(app,/async function shareCustomerOutstanding\(cid\)[\s\S]*?buildCustomerOutstandingPdf\(data\)/,'outstanding sharing uses the shared PDFMake renderer on Android and Windows');
