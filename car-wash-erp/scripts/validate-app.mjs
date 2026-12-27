@@ -1785,8 +1785,8 @@ console.log('PASS: booking refresh avoids stale-code flash and preserves open mo
 if (!html.includes('function serviceConsumptionRowHtml(') || !html.includes('id="service-add-consumption"') || !html.includes("unit==='mL'") || !html.includes("unit==='g'")) {
   throw new Error('Multiple service consumables and mL/g stock unit conversions are missing.');
 }
-if (!html.includes("'Cash Received':cashReceived") || !html.includes("'UPI Received':upiReceived") || !html.includes("'Other Online Received':otherOnlineReceived") || !html.includes("'Cash Remaining From Today Activity':cashReceived-cashOutflows")) {
-  throw new Error('Daily report must split actual payment modes and cash movement.');
+if (!html.includes("'Cash Received':cashReceived") || !html.includes("'UPI Received':upiReceived") || !html.includes("'Other Online Received':otherOnlineReceived") || !html.includes("'Cash Remaining From Today Activity':cashReceived+cashAdvanceRecoveries-cashOutflows") || !html.includes("'Net Online Movement':upiReceived+otherOnlineReceived+onlineAdvanceRecoveries-onlineOutflows") || !html.includes("'Staff Advances Cash Recovered':cashAdvanceRecoveries") || !html.includes("'Staff Advances Online Recovered':onlineAdvanceRecoveries")) {
+  throw new Error('Daily report must split customer payment modes and direct staff advance cash/online recovery.');
 }
 
 if (!html.includes('data-action="switch-owner-login"') ||
