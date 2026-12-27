@@ -81,7 +81,7 @@ assert.match(app,/paymentHistory\.push\(record\)/,'supplier payment receipts are
 assert.match(app,/function reversePurchasePayment\(purchaseId,paymentId\)/,'supplier payments can be reversed without deleting original records');
 assert.match(app,/reversalReason=String\(reason\)\.trim\(\)/,'supplier payment reversal records a required reason');
 assert.match(app,/function savePurchaseEdit\(purchaseId,next\)/,'supplier purchase edits use a dedicated guarded correction workflow');
-assert.match(app,/correctionReason\|\|' '\)/,'supplier purchase edits persist a correction reason');
+assert.match(app,/String\(next\.correctionReason\|\|''\)\.trim\(\)/,'supplier purchase edits require a nonblank correction reason');
 assert.match(app,/purchase\.editHistory\.push/,'supplier purchase edits retain before/after audit information');
 assert.match(app,/function cancelPurchase\(purchaseId\)/,'supplier purchase deletion is represented as a safe cancellation');
 assert.match(app,/purchase-cancellation/,'supplier purchase cancellation adds a stock-ledger reversal');
