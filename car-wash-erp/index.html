@@ -734,7 +734,10 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     }
   }
   function sum(a,fn){return a.reduce((s,x)=>s+(Number(fn?fn(x):x)||0),0)}
-  function paymentIsVoided(p){return !!(p?.voidedAt||p?.status==='voided')}\n  function paymentEvents(){db.paymentEvents=Array.isArray(db.paymentEvents)?db.paymentEvents:[];return db.paymentEvents}\n  function paymentActor(){const ws=window.WashDeskCloud?.getWorkspace?.()||{};return String(ws.owner_auth_user_id||ws.user_id||ws.role||'Authorised user')}\n  function paid(i){return sum(db.payments.filter(p=>p.invoiceId===i.id&&!paymentIsVoided(p)),p=>p.amount)}
+  function paymentIsVoided(p){return !!(p?.voidedAt||p?.status==='voided')}
+  function paymentEvents(){db.paymentEvents=Array.isArray(db.paymentEvents)?db.paymentEvents:[];return db.paymentEvents}
+  function paymentActor(){const ws=window.WashDeskCloud?.getWorkspace?.()||{};return String(ws.owner_auth_user_id||ws.user_id||ws.role||'Authorised user')}
+  function paid(i){return sum(db.payments.filter(p=>p.invoiceId===i.id&&!paymentIsVoided(p)),p=>p.amount)}
   function invoiceDue(i){return i?.cancelled||i?.complimentary?0:Math.max(0,Number(i?.grandTotal||0)-paid(i))}
   function invoiceRevenueAmount(i){return i?.cancelled||i?.complimentary?0:Math.max(0,Number(i?.grandTotal||0))}
   function invoicePaymentModeLabel(i){
