@@ -593,7 +593,7 @@ if (!html.includes('invoice-template-selector') || !html.includes('Navy Professi
 console.log('PASS: original invoice is the default; alternative professional PDF templates are selectable');
 
 if (!html.includes("if(page!=='dashboard')return true;") ||
-    !html.includes("if(page!==p)applyPendingRemoteData();") ||
+    !html.includes("if(previousPage!==p)applyPendingRemoteData();") ||
     !html.includes("requestAnimationFrame(()=>window.scrollTo(scrollX,scrollY))")) {
   throw new Error('Remote updates must not replace active modules and same-page renders must preserve scroll.');
 }
