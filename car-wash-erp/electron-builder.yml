@@ -18,6 +18,7 @@ files:
   - exceljs.bundle.min.js
   - report-export.bundle.js
   - cloud-sync.bundle.js
+  - ai-drafts.bundle.js
   - notifications-native.bundle.js
   - native-links.bundle.js
   - communications.bundle.js
