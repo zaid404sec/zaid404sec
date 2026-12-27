@@ -61,6 +61,9 @@ assert.match(app,/function addExpenseForm\(existing=null\)/,'personal and operat
 assert.match(app,/name="correctionReason" required/,'expense corrections require a reason');
 assert.match(app,/current\.editHistory\.push/,'expense corrections retain before/after audit values');
 assert.match(app,/data-edit-expense=/,'personal and business expense rows expose Edit actions');
+assert.match(app,/e\.category==='Staff Advance'\|\|e\.category==='Salary'/,'payroll-generated salary and staff advance entries are not offered as ordinary expense edits');
+assert.match(app,/Correct salary and staff advance records through Staff management/,'salary and staff advance corrections are routed to the Staff workflow');
+
 assert.match(app,/function archiveProduct\(productId\)/,'inventory Delete uses a history-preserving archive action');
 assert.match(app,/data-delete-product=/,'active inventory rows expose Delete');
 assert.match(app,/data-restore-product=/,'archived inventory rows can be restored');
