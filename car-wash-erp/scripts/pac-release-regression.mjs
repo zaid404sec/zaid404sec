@@ -47,11 +47,11 @@ assert.match(app,/vehicleRegistrationCountry:registrationCountry/,'historical ve
 assert.match(app,/async function exportMonthlyBusinessReportPdf\(month=monthKey\(\)\)/,'monthly report exposes a PDF export using the selected month');
 assert.match(app,/data-action="export-monthly-report-pdf"/,'monthly report has a working Download PDF action');
 assert.match(app,/Prime-Auto-Care-Monthly-Business-Report-/,'monthly PDF filename includes the selected YYYY-MM');
-assert.match(app,/SALES \\/ INVOICES/,'monthly PDF includes invoice detail rows');
+assert.ok(app.includes('SALES / INVOICES'),'monthly PDF includes invoice detail rows');
 assert.match(app,/PAYMENT RECEIPTS/,'monthly PDF includes payment receipt rows');
 assert.match(app,/PURCHASES RECORDED/,'monthly PDF includes purchase rows');
-assert.match(app,/BUSINESS \\/ STAFF EXPENSES/,'monthly PDF includes business and staff expenses');
-assert.match(app,/PERSONAL \\/ HOUSEHOLD EXPENSES/,'monthly PDF includes personal expense rows');
+assert.ok(app.includes('BUSINESS / STAFF EXPENSES'),'monthly PDF includes business and staff expenses');
+assert.ok(app.includes('PERSONAL / HOUSEHOLD EXPENSES'),'monthly PDF includes personal expense rows');
 assert.match(app,/STAFF ADVANCES ISSUED/,'monthly PDF includes staff advance rows');
 assert.match(app,/Advance adj\\./,'monthly PDF reports salary advance adjustments in the same expense detail as Excel');
 assert.match(app,/prime-auto-care-logo\\.jpg/,'PDF exports use the existing approved Prime Auto Care logo asset');
@@ -61,7 +61,7 @@ assert.match(app,/OUTSTANDING STATEMENT/,'outstanding statement follows the supp
 assert.match(app,/TOTAL INVOICED/,'outstanding statement includes total invoiced');
 assert.match(app,/TOTAL PAID/,'outstanding statement includes total paid');
 assert.match(app,/OUTSTANDING DUE/,'outstanding statement includes outstanding due');
-assert.match(app,/INVOICE \\/ DATE/,'outstanding statement includes bill-wise invoice/date rows');
+assert.ok(app.includes('INVOICE / DATE'),'outstanding statement includes bill-wise invoice/date rows');
 assert.match(app,/BALANCE \\(Rs\\.\\)/,'outstanding statement includes a bill-wise balance column');
 assert.match(app,/CUSTOMER ACKNOWLEDGEMENT/,'outstanding statement includes customer acknowledgement area');
 assert.match(app,/AUTHORISED SIGNATURE/,'outstanding statement includes Prime Auto Care signature area');
