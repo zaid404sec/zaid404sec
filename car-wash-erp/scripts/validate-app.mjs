@@ -1413,6 +1413,8 @@ const invoiceMarkup = vm.runInNewContext(
   {
     sampleInvoice,
     db:{business:sampleInvoice.businessSnapshot,staff:[],customers:[],payments:[]},
+    getInvoiceTheme:()=>({dark:'#101113',gold:'#c99a35',soft:'#f4f4f2',paper:'#fbf7ee',muted:'#686868',accent:'#e7c36a',border:'#d8d8d2',text:'#171717'}),
+    paymentIsVoided:p=>p?.status==='voided'||!!p?.voidedAt,
     getInvoiceStaffNames:i=>i.staffNameSnapshot||'Not recorded',
     sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0),
     esc:value=>String(value??''),
@@ -1435,6 +1437,8 @@ const complimentaryMarkup = vm.runInNewContext(
   {
     sampleInvoice,
     db:{business:sampleInvoice.businessSnapshot,staff:[],customers:[],payments:[]},
+    getInvoiceTheme:()=>({dark:'#101113',gold:'#c99a35',soft:'#f4f4f2',paper:'#fbf7ee',muted:'#686868',accent:'#e7c36a',border:'#d8d8d2',text:'#171717'}),
+    paymentIsVoided:p=>p?.status==='voided'||!!p?.voidedAt,
     getInvoiceStaffNames:i=>i.staffNameSnapshot||'Not recorded',
     sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0),
     esc:value=>String(value??''),
