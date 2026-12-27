@@ -69,7 +69,23 @@ create index if not exists marketing_leads_workspace_status_created_idx
 create index if not exists marketing_leads_workspace_followup_idx
   on public.marketing_leads(workspace_id,next_followup_at)
   where next_followup_at is not null;
-create index if not exists marketing_leads_workspace_phone_idx
+-- Each workspace has one canonical lead per normalized phone. Repeat
+-- enquiries update that lead and append a separate activity event; they do
+-- not create duplicate customer rows. Stop for manual review if a previously
+-- created draft contains duplicate phone rows rather than deleting records.
+do $lead_phone_guard$
+begin
+  if exists (
+    select 1 from public.marketing_leads
+    group by workspace_id,phone
+    having count(*) > 1
+  ) then
+    raise exception 'STOP: duplicate phone records exist in marketing_leads. Reconcile them without deleting customer history before creating the unique index.';
+  end if;
+end
+$lead_phone_guard$;
+
+create unique index if not exists marketing_leads_workspace_phone_unique_idx
   on public.marketing_leads(workspace_id,phone);
 create index if not exists agent_activity_logs_workspace_created_idx
   on public.agent_activity_logs(workspace_id,created_at desc);
