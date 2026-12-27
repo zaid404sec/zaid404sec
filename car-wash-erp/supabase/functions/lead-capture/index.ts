@@ -75,18 +75,46 @@ Deno.serve(async req=>{
     if(workspaceError||!workspace?.id)throw new Error('The Prime Auto Care workspace is unavailable.');
     const optIn=body.whatsapp_opt_in===true;
     const now=new Date().toISOString();
-    const {data:lead,error}=await db.from('marketing_leads').insert({
-      workspace_id:workspace.id,name,phone:mobile,email:email||null,source,status:'New',
-      ai_summary:null,whatsapp_opt_in:optIn,whatsapp_opt_in_at:optIn?now:null,
-      whatsapp_opt_in_source:optIn?clean(body.whatsapp_opt_in_source||source,80):null
-    }).select('id,status').single();
-    if(error||!lead)throw new Error('The enquiry could not be saved. Please use the existing booking or WhatsApp option.');
+    const baseRecord={name,phone:mobile,source,updated_at:now};
+    if(email)baseRecord.email=email;
+    if(optIn){
+      baseRecord.whatsapp_opt_in=true;
+      baseRecord.whatsapp_opt_in_at=now;
+      baseRecord.whatsapp_opt_in_source=clean(body.whatsapp_opt_in_source||source,80);
+      baseRecord.whatsapp_opt_out_at=null;
+    }
+    let lead:any=null,created=false;
+    const {data:existing,error:lookupError}=await db.from('marketing_leads')
+      .select('id,status,whatsapp_opt_in,whatsapp_opt_out_at').eq('workspace_id',workspace.id).eq('phone',mobile).maybeSingle();
+    if(lookupError)throw new Error('The existing customer lead could not be checked safely.');
+    if(existing){
+      const {data,error}=await db.from('marketing_leads').update(baseRecord)
+        .eq('workspace_id',workspace.id).eq('id',existing.id).select('id,status').single();
+      if(error||!data)throw new Error('The existing customer enquiry could not be updated.');
+      lead=data;
+    }else{
+      const insertRecord={workspace_id:workspace.id,...baseRecord,status:'New',ai_summary:null,
+        whatsapp_opt_in:optIn,whatsapp_opt_in_at:optIn?now:null,
+        whatsapp_opt_in_source:optIn?clean(body.whatsapp_opt_in_source||source,80):null};
+      let inserted=await db.from('marketing_leads').insert(insertRecord).select('id,status').single();
+      if(inserted.error?.code==='23505'){
+        // A concurrent website submit won the unique (workspace_id,phone)
+        // race. Update that canonical row rather than creating a second lead.
+        const {data:raceWinner,error:raceLookupError}=await db.from('marketing_leads')
+          .select('id,status').eq('workspace_id',workspace.id).eq('phone',mobile).maybeSingle();
+        if(raceLookupError||!raceWinner)throw new Error('The concurrent customer enquiry could not be reconciled safely.');
+        inserted=await db.from('marketing_leads').update(baseRecord)
+          .eq('workspace_id',workspace.id).eq('id',raceWinner.id).select('id,status').single();
+      }else created=true;
+      if(inserted.error||!inserted.data)throw new Error('The enquiry could not be saved. Please use the existing booking or WhatsApp option.');
+      lead=inserted.data;
+    }
     const {error:logError}=await db.from('agent_activity_logs').insert({
       workspace_id:workspace.id,action_type:'AD_REACHED',lead_id:lead.id,
-      description:'New website enquiry received from '+source+'.'
+      description:(created?'New':'Repeat')+' website enquiry received from '+source+'.'
     });
     if(logError)console.warn('Lead saved; activity log write failed:',logError.message);
-    return json(req,{ok:true,lead_id:lead.id,status:lead.status},201);
+    return json(req,{ok:true,lead_id:lead.id,status:lead.status,duplicate:!created},created?201:200);
   }catch(error){
     return json(req,{error:String((error as any)?.message||error||'Lead capture failed.')},400);
   }
