@@ -40,7 +40,9 @@ async function verifyTurnstile(token:string,ip:string){
   const result=await response.json().catch(()=>({}));
   if(!response.ok||result.success!==true)throw new Error('Website anti-spam verification failed. Please retry.');
 }
-const allowedSources=new Set(['Vercel_Main','Vercel_Booking','Instagram_DM','Local_Scraper']);
+const allowedSources=new Set(['Vercel_Main','Vercel_Booking']);
+// Instagram_DM and Local_Scraper are accepted only through the secret-authenticated
+// agent-webhook; never let an untrusted browser spoof an integration source.
 const burst=new Map<string,{count:number,until:number}>();
 function rateLimit(ip:string){
   const now=Date.now(),old=burst.get(ip);
