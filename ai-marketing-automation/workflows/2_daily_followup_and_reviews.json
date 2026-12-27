@@ -378,21 +378,6 @@
       }
     },
     {
-      "id": "w2-review-wait",
-      "name": "Wait 30-90 Seconds",
-      "type": "n8n-nodes-base.wait",
-      "typeVersion": 1.1,
-      "position": [
-        1440,
-        -320
-      ],
-      "parameters": {
-        "resume": "timeInterval",
-        "amount": "={{ $json.waitSeconds }}",
-        "unit": "seconds"
-      }
-    },
-    {
       "id": "w2-review-send",
       "name": "Send Owner-Approved Review Invitation",
       "type": "n8n-nodes-base.httpRequest",
@@ -459,7 +444,7 @@
     },
     {
       "id": "w2-review-wait2",
-      "name": "Wait 30-90 Seconds",
+      "name": "Wait Before Review Invitation",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
@@ -634,18 +619,7 @@
       "main": [
         [
           {
-            "node": "Wait for Review Approval",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Wait for Review Approval": {
-      "main": [
-        [
-          {
-            "node": "Send Owner-Approved Review Invitation",
+            "node": "Wait Before Review Invitation",
             "type": "main",
             "index": 0
           }
@@ -657,6 +631,17 @@
         [
           {
             "node": "Log REVIEW_SENT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Review Invitation": {
+      "main": [
+        [
+          {
+            "node": "Send Owner-Approved Review Invitation",
             "type": "main",
             "index": 0
           }
