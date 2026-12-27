@@ -1,0 +1,94 @@
+-- PRIME AUTO CARE - SERVICE DISPLAY-NAME ROLLBACK
+-- Use only if the forward rename has been applied and rollback is required.
+-- Replace the SHA-256 placeholder with the VERIFIED backup used for this change.
+-- Rollback is rename-only, ID-specific and does not merge the two Water-Only Wash rows.
+
+begin;
+
+set local app.pac_verified_backup_reference = 'REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256';
+
+create temporary table pac_service_display_name_rollback (
+  service_id text primary key,
+  old_name text not null,
+  new_name text not null
+) on commit drop;
+
+insert into pac_service_display_name_rollback(service_id,old_name,new_name) values
+('d2zccg4gzuke','REGULAR AUTO RICKSHAW WASH','Auto Rickshaw - Standard Wash'),
+('emqsu6ogagr3','OUTER AUTO RICKSHAW HALF','Auto Rickshaw - Exterior Half Wash'),
+('ojqfowdfk8ko','Auto rickshaw sit and cover','Auto Rickshaw - Seat & Cover Cleaning'),
+('p367d9ry7wi1','AUTO RICKSHAW WC','Open-Body Auto Rickshaw Wash'),
+('h9kyy31m544e','REGULAR WASH 5 SEATER','5-Seater Car - Regular Wash'),
+('ti1zixjnbxhj','REGULAR BIG CAR','SUV / 7-Seater - Regular Wash'),
+('bbt54u7bnamq','FOAM WASH SMALL CAR','5-Seater Car - Foam Wash'),
+('svcdd1b23bc7','FOAM WASH BIG CAR','SUV / 7-Seater - Foam Wash'),
+('yw5gpf71pn9q','WAX AND SHINE SMALL CAR','5-Seater Car - Wax & Shine'),
+('svccbc1cffff','WAX AND SHINE BIG CAR','SUV / 7-Seater - Wax & Shine'),
+('qm32g7riy0mt','OUTER WASHING CAR','Car - Exterior Wash'),
+('5ehtnrz80tp6','WASH AND SHINE BIG CAR','SUV / 7-Seater - Wash & Shine'),
+('6tjr2pa0vuaz','Full car wash','Complete Car Wash'),
+('2o1hlf25xvru','WATER WASH ONLY','Water-Only Wash'),
+('8pp3mti6wr0e','WATER WASH ONLY','Water-Only Wash'),
+('kt8vnwfou50l','REGULAR TWO WHEELER','Standard Motorcycle - Regular Wash'),
+('drwmo2ijdwg1','ROYAL ENFIELD','Royal Enfield - Special Care Wash'),
+('62rrds2n0s1c','REGULAR 3 WHEELER TEMPO','3-Wheeler Tempo - Regular Wash'),
+('b9jdyzyg1txe','REGULAR FOUR WHEELER TEMPO','4-Wheeler Tempo - Regular Wash'),
+('a5oup2ksrq6g','INTERIOR CLEANING','Interior Cleaning'),
+('vbidg89itv5s','ENGINE ROOM CLEANING','Engine Bay Cleaning'),
+('axjyek5y85k8','CUTTER POLISH PREMIUM SERVICE','Premium Cutting & Polishing'),
+('v06apihl13d2','Cover washing','Car Cover - Water Wash'),
+('vy3r4ldx839t','DIESEL WASH PLUS REGULAR WASHING','Diesel Pre-Treatment & Regular Wash'),
+('mh96zox228d8','FLOOR MATE TRAY TYPE','Floor Mat Supply - Tray Type');
+
+do $guard$
+declare
+  v_owner uuid;
+  v_backup text := current_setting('app.pac_verified_backup_reference',true);
+  v_count integer;
+begin
+  if coalesce(v_backup,'') !~ '^[0-9a-fA-F]{64}$'
+    or v_backup = 'REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256' then
+    raise exception 'STOP: supply the verified Owner Cloud Backup SHA-256 before rollback.';
+  end if;
+
+  select owner_auth_user_id into v_owner from public.washdesk_workspaces where singleton_key = true;
+  if v_owner is null then raise exception 'STOP: Owner workspace is not configured.'; end if;
+
+  select count(*) into v_count
+  from pg_temp.pac_service_display_name_rollback m
+  join public.washdesk_sync ws on ws.user_id = v_owner
+  cross join lateral jsonb_array_elements(ws.payload->'services') svc
+    on svc->>'id' = m.service_id
+  where svc->>'name' = m.new_name;
+
+  if v_count <> 25 then
+    raise exception 'STOP: rollback requires all 25 service IDs to still have their approved new names; found %.',v_count;
+  end if;
+end
+$guard$;
+
+update public.washdesk_sync ws
+set payload = jsonb_set(
+  ws.payload,
+  '{services}',
+  (
+    select jsonb_agg(
+      case
+        when m.service_id is not null
+          then jsonb_set(item.svc,'{name}',to_jsonb(m.old_name),true)
+        else item.svc
+      end
+      order by item.ordinality
+    )
+    from jsonb_array_elements(ws.payload->'services') with ordinality as item(svc,ordinality)
+    left join pg_temp.pac_service_display_name_rollback m
+      on m.service_id = item.svc->>'id'
+  ),
+  true
+),
+updated_at = now()
+where ws.user_id = (
+  select owner_auth_user_id from public.washdesk_workspaces where singleton_key = true
+);
+
+commit;
