@@ -30,6 +30,15 @@ docker compose exec ollama ollama pull llama3.2
 
 The first model download can be large. A 7B model needs substantially more RAM/disk and has not been selected as the default. Check your PC resources before pulling qwen2.5:7b.
 
+## Customer-level outstanding collection (APK and EXE)
+
+The development branch also contains the additive migration:
+`car-wash-erp/supabase/migrations/20261227000200_customer_level_outstanding_collections.sql`.
+
+It reuses the existing `washdesk_sync.payload.payments` invoice-payment records as the balance source of truth and adds one owner-only transaction/audit header per customer collection. It supports FIFO allocation, validated manual allocation, idempotency, and controlled full-collection reversal. It does not create a second independently editable customer balance.
+
+**Do not run this migration until a verified Owner Cloud Backup exists.** The app intentionally keeps the Collect Outstanding Payment button disabled until the authenticated transaction-history table is detected. After the migration is installed, test ₹500 → ₹200 (₹300 remaining), ₹500 → ₹500 (₹0 remaining), FIFO across multiple invoices, retry/duplicate submission, reversal, and cross-device refresh on a test workspace before using it with real collections.
+
 ## Supabase configuration
 
 After the Owner approves the secure model and a verified backup exists:
