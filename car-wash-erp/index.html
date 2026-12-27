@@ -3204,6 +3204,8 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   async function loadCustomerPaymentHistory(cid){
     const host=document.getElementById('customer-payment-history');if(!host)return;
     host.dataset.ready='false';
+    const invoices=db.invoices.filter(i=>String(i.customerId)===String(cid));
+    const legacy=db.payments.filter(p=>invoices.some(i=>i.id===p.invoiceId)&&!p.customerPaymentId).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
     try{
       if(!window.WashDeskCloud?.getCustomerPaymentHistory)throw new Error('This app build does not include the customer payment history service.');
       const rows=await window.WashDeskCloud.getCustomerPaymentHistory(cid);
@@ -3211,8 +3213,6 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       host.dataset.ready='true';
       const collectButton=document.querySelector('[data-customer-collect-outstanding="'+String(cid).replace(/"/g,'\\"')+'"]');
       if(collectButton)collectButton.disabled=customerOutstandingSummary(cid).outstanding<=0.009;
-      const invoices=db.invoices.filter(i=>String(i.customerId)===String(cid));
-      const legacy=db.payments.filter(p=>invoices.some(i=>i.id===p.invoiceId)&&!p.customerPaymentId).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
       const transactionRows=Array.isArray(rows)?rows:[];
       if(!transactionRows.length&&!legacy.length){host.innerHTML='<p class="muted">No payment transactions have been recorded for this customer yet.</p>';return}
       host.innerHTML=transactionRows.map(t=>{
@@ -3227,7 +3227,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     }catch(error){
       host.dataset.ready='false';
       const collectButton=document.querySelector('[data-customer-collect-outstanding="'+String(cid).replace(/"/g,'\\"')+'"]');if(collectButton)collectButton.disabled=true;
-      if(host.isConnected)host.innerHTML='<p class="muted">Customer-level collection is not activated on this database yet. The owner-approved payment migration must be installed after a verified backup. Existing invoice payment history remains available below.</p>';
+      if(host.isConnected)host.innerHTML='<p class="muted">Customer-level collection is not activated on this database yet. The owner-approved payment migration must be installed after a verified backup. Existing invoice receipts are shown below.</p>'+legacy.map(p=>{const invoice=invoices.find(i=>i.id===p.invoiceId);return '<div class="stock-alert"><div><b>'+INR(p.amount)+' · '+esc(p.mode||'Payment')+'</b><div class="muted">'+esc(p.date||'—')+' · '+esc(invoice?.number||'Invoice')+'</div><div class="muted">Reference: '+esc(p.reference||p.transactionReference||p.utr||'—')+'</div></div></div>'}).join('');
     }
   }
   function collectCustomerOutstandingPayment(cid){
