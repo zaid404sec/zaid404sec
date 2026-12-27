@@ -255,6 +255,8 @@ assert.match(app,/function addExpenseForm\\(expense\\)/, 'expense entries suppor
 assert.match(app,/data-edit-expense/, 'expense rows expose an edit action');
 assert.match(app,/expenseForm\.elements\.category\.value=expense\.category/, 'expense editor restores the saved category');
 assert.match(app,/expense\.category==='Staff Advance'/, 'staff advance changes remain in the Staff & Payroll register');
+assert.match(app,/function filterInvoices\\(\\)[\\s\\S]*customer\\?\\.phone/, 'invoice search includes customer mobile numbers');
+assert.match(app,/function filterStock\\(\\)[\\s\\S]*!p\\.archivedAt/, 'stock search respects the active versus archived inventory view');
 
 console.log('PASS: Prime Auto Care regression checks — business rules, Cutter Polish and Interior Cleaning enquiries, real GLB loader, 360-degree drag rotation, scroll wash stages and confirmed booking prices.');
 
