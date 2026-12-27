@@ -130,6 +130,9 @@ begin
      or nullif(btrim(coalesce(p_customer_id,'')),'') is null
      or nullif(btrim(coalesce(p_idempotency_key,'')),'') is null
      or length(btrim(p_idempotency_key)) < 16
+     or length(btrim(p_idempotency_key)) > 128
+     or p_amount is null
+     or p_payment_method is null
      or p_payment_date is null
      or p_payment_date > (now() at time zone 'Asia/Kolkata')::date then
     raise exception 'A valid customer, payment ID, idempotency key and non-future payment date are required.';
@@ -486,7 +489,7 @@ begin
 
   for v_item in
     select item
-    from jsonb_array_elements(coalesce(v_payload->'payments','[]'::jsonb)) as rows(item)
+    from jsonb_array_elements(coalesce(v_payload->'payments','[]'::jsonb)) with ordinality as rows(item,ordinality)
     order by ordinality
   loop
     if v_item->>'customerPaymentId'=p_payment_id::text
