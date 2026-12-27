@@ -1777,7 +1777,7 @@ if(!html.includes("saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Aut
 
 if(!html.includes('function notify(s,duration=5200)')||!html.includes("notify('Creating invoice PDF and opening the customer WhatsApp composer…',0)")||!html.includes("notify('Creating '+data.c.name+' customer statement…',0)")||!html.includes("notify('Creating '+c.name+' outstanding PDF for WhatsApp…',0)"))throw new Error('PDF progress must remain visible until each action returns a success, failure or cancellation result.');
 
-if(!html.includes("name=\"reference\"")||!html.includes("Payment reference / UTR")||!html.includes("Payment reference / UTR',bold:true")||!html.includes("p.reference||p.transactionReference||p.utr"))throw new Error('Payment reference / UTR must be captured, editable and included in the outstanding statement.');
+if(!html.includes("name=\"reference\"")||!html.includes("Payment reference / UTR")||!html.includes("Payment mode / reference") || !html.includes("lastPayment.reference||lastPayment.transactionReference||lastPayment.utr")||!html.includes("p.reference||p.transactionReference||p.utr"))throw new Error('Payment reference / UTR must be captured, editable and included in the outstanding statement.');
 if(!html.includes('The PDF action was cancelled; no download/share success is recorded.'))throw new Error('PDF timeout diagnostics must identify the timed-out stage and avoid blaming Downloads permissions during generation.');
 console.log('PASS: payment references are recorded, editable and shown on customer outstanding statements; PDF timeout diagnostics are stage-specific.');
 
