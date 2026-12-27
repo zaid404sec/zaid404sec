@@ -703,6 +703,24 @@
       "main": [
         []
       ]
+    },
+    "Positive Interest Detected?": {
+      "main": [
+        [
+          {
+            "node": "Mark Lead Interested",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recorded WhatsApp Opt-In?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
