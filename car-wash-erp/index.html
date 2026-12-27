@@ -2824,7 +2824,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   function invoiceTextContent(i){
     const b=i.businessSnapshot||db.business,c=db.customers.find(row=>row.id===i.customerId);
     const payments=db.payments.filter(row=>row.invoiceId===i.id&&!paymentIsVoided(row));
-    const registered=i.gstRegistered??b.registered,pay=paid(i),balance=invoiceDue(i);
+    const registered=i.gstRegistered??b.registered,pay=paid(i),balance=invoiceDue(i),customerAddress=[i.customerAddress||c?.address,i.customerCity||c?.city,i.customerState||c?.state].filter(Boolean).join(', '),customerGstin=i.customerGstin||c?.gstin||'';
     const lines=(i.lines||[]).map((line,n)=>String(n+1)+'. '+line.name+' | '+(i.vehicleType||'Vehicle')+' / '+(line.qty||1)+' '+(line.unit||'')+' | Rate '+INR(line.rate)+' | Amount '+INR(line.amount??((Number(line.qty)||1)*(Number(line.rate)||0)-(Number(line.discount)||0)))).join('\n');
     const discount=Number(i.lineDiscount||0)+Number(i.discount||0);
     const status=i.cancelled?'CANCELLED · BILL VOID':i.complimentary?'COMPLIMENTARY · NO CHARGE':balance>0?'PAYMENT PENDING':'PAID IN FULL';
@@ -2832,16 +2832,16 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       'PRIME AUTO CARE','CAR WASH & CLEANING','Prime Care for a Perfect Shine',
       'CALL '+(b.phone||'+91 9712033444')+' | WHATSAPP +91 7777970261',
       b.address||'Fulwadi, Surat, Gujarat 395004',
-      '','TAX / SERVICE INVOICE','Invoice No: '+(i.number||'—'),'Invoice Date: '+(i.date||'—'),
+      '','TAX / SERVICE INVOICE','Invoice No: '+(i.number||'—'),'Invoice Date: '+(i.date||'—'),'Financial Year: '+(i.financialYear||fy(i.date)),
       'Service / Delivery Time: '+(i.serviceTime||i.deliveryTime||i.time||'—'),
-      '','CUSTOMER & VEHICLE DETAILS','Customer: '+invoiceCustomerName(i),'Mobile: '+(c?.phone||i.customerPhone||'—'),
+      '','CUSTOMER & VEHICLE DETAILS','Customer: '+invoiceCustomerName(i),'Mobile: '+(c?.phone||i.customerPhone||'—'),'Customer Address: '+(customerAddress||'—'),'Customer GSTIN: '+(customerGstin||'—'),
       'Vehicle Model: '+(i.vehicleName||i.make||'—'),'Registration: '+(i.vehicleNumber||'—'),
       'KM / Odometer: '+(i.odometer||i.km||'—'),'Service Team: '+(getInvoiceStaffNames(i)||'—'),
       '','SERVICE / WORK DESCRIPTION',lines||'No service lines recorded.',
       '','WORK NOTES / CUSTOMER REQUEST',i.notes||'No additional customer request recorded.',
       '','SUBTOTAL: '+INR(i.subtotal),'DISCOUNT: '+INR(discount),
       ...(registered?['TAXABLE VALUE: '+INR(i.taxable),'GST: '+INR(i.tax||0)]:[]),
-      'GRAND TOTAL: '+INR(i.grandTotal),
+      'GRAND TOTAL: '+INR(i.grandTotal),'Business GSTIN: '+(registered?(b.gstin||'—'):'Not registered'),
       '','PAYMENT DETAILS','Payment Mode: '+invoicePaymentModeLabel(i),'Amount Received: '+INR(pay),
       'Balance Due: '+INR(balance),'Payment Status: '+status,
       '','PAYMENT RECORDS',payments.length?payments.map(p=>(p.date||'—')+' | '+(p.mode||'—')+' | '+INR(p.amount)+' | '+(p.reference||'—')).join('\n'):'No separate payment entries.',
