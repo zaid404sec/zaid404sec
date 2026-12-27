@@ -77,7 +77,7 @@ assert.match(sql, /pg_advisory_xact_lock\(hashtextextended\(v_owner_user::text,0
 assert.match(sql, /for update;/i, 'canonical shared snapshot is row-locked');
 assert.match(sql, /order by invoice_date,created_at,invoice_id/i, 'FIFO uses the oldest outstanding invoice first');
 assert.ok(sql.includes("when coalesce(inv.item->>'date','') ~ '^\\d{4}-\\d{2}-\\d{2}'"), 'FIFO normalises ISO invoice dates before comparing dates');
-assert.match(sql, /order by item->>'invoice_date',item->>'created_at',item->>'invoice_id'/i, 'FIFO tie-breaks same-day invoices by creation time and stable ID');
+assert.match(sql, /order by item->>'invoice_date',public\.washdesk_safe_number\(item->>'created_at'\),item->>'invoice_id'/i, 'FIFO tie-breaks same-day invoices by numeric creation time and stable ID');
 assert.match(sql, /least\(v_due,v_remaining\)/i, 'FIFO never allocates more than an invoice balance');
 assert.match(sql, /if v_amount > v_total_due then/i, 'server rejects even a one-paise overpayment');
 assert.equal((sql.match(/create or replace function public\\.washdesk_(?:collect|reverse)_customer_payment\\(/g)||[]).length,2,'migration must define exactly one collection RPC and one reversal RPC');
