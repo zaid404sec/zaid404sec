@@ -179,7 +179,7 @@ if(/\b(?:save|fetch|shareInvoice|crmWhatsApp|queueMarketingCampaign)\s*\(/.test(
 console.log('PASS: offline business assistant answers from saved data and remains read-only');
 if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filter') || !html.includes('advance-month-filter') || !html.includes('Advance grand total')) throw new Error('Historical dashboard and staff advance filters are missing.');
 console.log('PASS: historical dashboard and staff/month advance summary');
-if (!html.includes('data-page="crm"') || !html.includes('CRM & follow-ups') || !html.includes('function crmAiDraft(') || !html.includes("googleAiRun('crm-follow-up'") || !html.includes('staff-payroll-mobile') || !html.includes('This month advance') || !html.includes('previousAdvanceBalance')) throw new Error('CRM, responsive payroll or separate carry-forward balances are missing.');
+if (!html.includes('data-page="crm"') || !html.includes('CRM & follow-ups') || !html.includes('function crmAiDraft(') || !html.includes("runAiDraft('crm-follow-up'") || !html.includes('staff-payroll-mobile') || !html.includes('This month advance') || !html.includes('previousAdvanceBalance')) throw new Error('CRM, responsive payroll or separate carry-forward balances are missing.');
 console.log('PASS: CRM pipeline, mobile payroll cards and period-separated advance balances');
 if (!html.includes('function crmOfflineDraft(') || !html.includes('function shareCustomerOutstanding(') || !html.includes('data-customer-outstanding') || !html.includes('Total pending amount: ')) throw new Error('Offline CRM message drafts or customer outstanding WhatsApp statement are missing.');
 console.log('PASS: CRM works without a paid AI key and customers can receive a simple bill-wise outstanding summary draft');
@@ -1461,7 +1461,7 @@ if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,pers
   throw new Error('The app is not passing the Staff Advances register to the Excel exporter.');
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v55') || !sw.includes("'./additional-work.bundle.js'")) {
+if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v56') || !sw.includes("'./additional-work.bundle.js'")) {
   throw new Error('The offline app cache is missing the original Prime Auto Care branding, Additional Work helper or v55 cache version.');
 }
 console.log('PASS: staff advances are included in Excel exports and the offline logo cache');
