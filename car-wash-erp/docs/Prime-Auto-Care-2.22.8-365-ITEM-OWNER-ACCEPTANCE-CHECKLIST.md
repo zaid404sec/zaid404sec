@@ -3,7 +3,8 @@
 **Repository:** `zaid404sec/zaid404sec`  
 **Pull request:** #129 (draft, open, not merged)  
 **Branch:** `work/pac-complete-implementation-20261227`  
-**Checklist generated at commit:** `dbd422a4b2a49df0870ccf3111506523fa022297`  
+**Originally generated at commit:** `dbd422a4b2a49df0870ccf3111506523fa022297`  
+**Latest evidence snapshot:** verified PR head `d8296ce5cb979d08d2e8284b21b66a5d8a043cc5`  
 **Application version:** 2.22.8  
 **Android package:** `com.washdesk.carwash.v53`  
 **Status date:** 28 December 2026
@@ -18,15 +19,16 @@
 
 ## Latest verification snapshot
 
-- **Latest inspected application-source commit:** `3f2843abdfbc6168e2c1fe4a0bfde674ad25fc52` on `work/pac-complete-implementation-20261227`.
-- **Installer / Android / Windows / backend / release-packaging CI:** [run #1175](https://github.com/zaid404sec/zaid404sec/actions/runs/52141378598) completed successfully on that exact commit. Android validation, APK package/version verification, APK build, Windows installer build, portable EXE packaging, Deno Edge Function checks, read-only booking smoke test, source/handover packaging and full release package assembly all passed.
-- **Public website checks:** [run #229](https://github.com/zaid404sec/zaid404sec/actions/runs/52141378600) completed successfully on the same exact commit. The 3D website source regression and read-only public booking configuration/availability smoke test passed.
-- **GitHub artifact SHA-256 digests (artifact ZIPs):**
-  - Android APK artifact: `c2b142fe27e9b1ebcf7c258ddf0fb31d291468a92260461fedfefd2e6d19e99d`.
-  - Windows installer artifact: `eb0ee3c5a3a23d42f0bd88c87f26b6336d6cacc5fbe45890fad50a64d1b6ef3b`.
-  - Windows EXE part 1: `dcf58a6e2f98b07c3d923717b9ba40ce228b311ecfffca8f4744f89c4620c108`; part 2: `f2adba84b5bb26cc582851a89ad48210605d880f1acffcdb139ab62bda48474c`.
-  - Project source: `b45edf583af18e413c22d611d11ab685b5fbbe52c2372cf7d9a54fdc73e1dc01`; complete handover: `6a4a5f0f4689578f015052cb4a5d524b370e5f52103525836ffa00758976ec94`; full release package: `2d428d59317c94c4763bf04cdf5205ed77eaf4845591fe0b3b87b623d9c4ded2`.
-- Artifact archives were downloaded, ZIP integrity-checked, and their SHA-256 values matched GitHub's artifact digests. The APK package ID/version and signing certificate were inspected. The APK is debug-signed; the Windows installer has no Authenticode signature.
+- **Latest verified PR head:** `d8296ce5cb979d08d2e8284b21b66a5d8a043cc5`. The latest application-source commit remains `3f2843abdfbc6168e2c1fe4a0bfde674ad25fc52`; the intervening commits were documentation/evidence updates.
+- **Installer / Android / Windows / backend / release-packaging CI:** [successful run 52154346205](https://github.com/zaid404sec/zaid404sec/actions/runs/52154346205) completed on the exact latest PR head. Windows installer packaging, Android validation and APK build, backend type checks/read-only booking smoke, source/handover packaging and full release-package assembly all passed.
+- **Public website checks:** [successful run 52154346212](https://github.com/zaid404sec/zaid404sec/actions/runs/52154346212) completed on the same latest PR head. The 3D website source regression and read-only public booking configuration/availability smoke test passed.
+- **GitHub artifact SHA-256 digests (artifact ZIPs) from the latest verified head:**
+  - Android APK artifact: `51f378950a597ace2346a9c707a4bc8cd440f8a9a98029de334679842d49c960`.
+  - Windows installer artifact: `4f9543edfdf9cdf4e7eb5b8a2a6e54d229d935ebac1050d70a459d2afd28b9ac`.
+  - Windows EXE part 1: `991eb5692e459d23be8c433dffe4378624ccfbef8554d45bfad37fe20ed45eca`; part 2: `0e1f69609418783a683f3eb51382a82bdc42b4075fda81355bfe6d3487fca13a`.
+  - Project source: `c63925364bb8df50f25657f46385966b1f87a4e4bc16adae2639aff1e12c08c4`; complete handover: `8bc052d8cd19dd75303c760c96b154a3800132bbd2073a6f4b37bd5ee664483d`; full release package: `60841d1b416e91708c5126597a9c03b766c0318cfa58a4e51574c30c90cc0d70`.
+- The current-head APK and Windows installer ZIPs were downloaded and their ZIP integrity tests passed; the archive SHA-256 values match GitHub. Extracted APK SHA-256: `c60f600dae7c0cd1d4e9db2a0dce030aec9c42e36561561305d624092ecc465c`. Extracted Windows EXE SHA-256: `19c84aeaf11a6abe1d3f2417d50b60e2bb7ccd76712ee50775bbc5fce5b819c3`.
+- The APK manifest is package `com.washdesk.carwash.v53`, versionCode `22208`, versionName `2.22.8`. Its current build is debug-signed; certificate SHA-256 fingerprint: `E8:37:7B:15:39:62:69:44:18:1C:9D:C1:8B:E8:07:2C:46:5B:D2:44:9C:77:83:41:A6:1F:13:A2:1F:15:45:CC`. The Windows installer has no Authenticode signature.
 - **Acceptance status remains 4 YES / 361 NO.** CI success does not substitute for install/update, physical-device, financial end-to-end, PDF-template, closed-app FCM, backup/restore, production migration or Owner acceptance evidence. Do not change checklist rows to YES without the exact evidence required by the status rules above.
 - **Website deployment status:** the existing `prime-auto-care-sigma.vercel.app` production alias still points to the older `work/pac-uiux-full-redesign-20261219` branch (commit `d3de566a568340fb58600e4a92dfc635e0efaefa`). No deployment from PR #129 has been verified.
 
