@@ -3186,7 +3186,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         ${stat('Outstanding invoices',String(summary.open.length),'▤','Invoices with a remaining balance')}
       </div>
       <div class="actions" style="margin:12px 0">
-        <button class="btn primary" data-customer-collect-outstanding="${cid}" ${summary.outstanding>0.009?'':'disabled'}>Collect Outstanding Payment</button>
+        <button class="btn primary" data-customer-collect-outstanding="${cid}" disabled>Collect Outstanding Payment</button>
         <button class="btn" data-customer-outstanding-save="${cid}">Download outstanding PDF</button>
         <button class="btn" data-customer-outstanding="${cid}">Share outstanding PDF on WhatsApp</button>
         <button class="btn" data-customer-sms="${cid}" ${c.smsServiceOptIn?'':'disabled'}>Send visit thank-you SMS</button>
@@ -3203,9 +3203,14 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   }
   async function loadCustomerPaymentHistory(cid){
     const host=document.getElementById('customer-payment-history');if(!host)return;
+    host.dataset.ready='false';
     try{
-      const rows=await window.WashDeskCloud?.getCustomerPaymentHistory?.(cid);
+      if(!window.WashDeskCloud?.getCustomerPaymentHistory)throw new Error('This app build does not include the customer payment history service.');
+      const rows=await window.WashDeskCloud.getCustomerPaymentHistory(cid);
       if(!host.isConnected)return;
+      host.dataset.ready='true';
+      const collectButton=document.querySelector('[data-customer-collect-outstanding="'+String(cid).replace(/"/g,'\\"')+'"]');
+      if(collectButton)collectButton.disabled=customerOutstandingSummary(cid).outstanding<=0.009;
       const invoices=db.invoices.filter(i=>String(i.customerId)===String(cid));
       const legacy=db.payments.filter(p=>invoices.some(i=>i.id===p.invoiceId)&&!p.customerPaymentId).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
       const transactionRows=Array.isArray(rows)?rows:[];
@@ -3220,12 +3225,15 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         return `<div class="stock-alert"><div><b>${INR(p.amount)} · ${esc(p.mode||'Payment')}</b><div class="muted">${esc(p.date||'—')} · Existing invoice receipt · ${esc(invoice?.number||'Invoice')}</div><div class="muted">Reference: ${esc(p.reference||p.transactionReference||p.utr||'—')}</div></div></div>`;
       }).join('');
     }catch(error){
-      if(host.isConnected)host.innerHTML='<p class="muted">Could not load customer-level transaction history. '+esc(error?.message||'The payment migration may not yet be installed.')+'</p>';
+      host.dataset.ready='false';
+      const collectButton=document.querySelector('[data-customer-collect-outstanding="'+String(cid).replace(/"/g,'\\"')+'"]');if(collectButton)collectButton.disabled=true;
+      if(host.isConnected)host.innerHTML='<p class="muted">Customer-level collection is not activated on this database yet. The owner-approved payment migration must be installed after a verified backup. Existing invoice payment history remains available below.</p>';
     }
   }
   function collectCustomerOutstandingPayment(cid){
     const c=db.customers.find(x=>String(x.id)===String(cid));if(!c)return;
     const summary=customerOutstandingSummary(cid);
+    if(document.getElementById('customer-payment-history')?.dataset.ready!=='true'){notify('Customer-level collection is not activated yet. The approved cloud payment migration must be installed first.');return}
     if(summary.outstanding<=0.009){notify('This customer has no outstanding balance.');return}
     if(!navigator.onLine||window.WashDeskCloud?.getWorkspace?.()?.role!=='owner'){notify('Connect this Owner device to the shared cloud before collecting a customer payment.');return}
     const uuid=()=>globalThis.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,ch=>{const r=Math.random()*16|0;return(ch==='x'?r:(r&3|8)).toString(16)});
