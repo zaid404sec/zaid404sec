@@ -126,7 +126,16 @@ window.WashDeskExcel = {
     addSheet(workbook, 'Statement Summary', Object.entries(summary || {}).map(([Metric, Value]) => ({ Metric, Value })), [{ header: 'Metric', key: 'Metric', width: 34 }, { header: 'Value', key: 'Value', width: 24 }], ['Value']);
     addSheet(workbook, 'Attendance & Hours', attendance || [], [{ header: 'Date', key: 'Date', width: 16 }, { header: 'Status', key: 'Status', width: 16 }, { header: 'Hours Worked', key: 'Hours Worked', width: 18 }, { header: 'Shift', key: 'Shift', width: 28 }]);
     addSheet(workbook, 'Salary Payments', salaryRows || [], [{ header: 'Date', key: 'Date', width: 16 }, { header: 'Amount', key: 'Amount', width: 18 }, { header: 'Advance Adjustment', key: 'Advance Adjustment', width: 22 }, { header: 'Mode', key: 'Mode', width: 18 }, { header: 'Note', key: 'Note', width: 36 }], ['Amount','Advance Adjustment']);
-    addSheet(workbook, 'Staff Advances', advances || [], [{ header: 'Date', key: 'Date', width: 16 }, { header: 'Reason', key: 'Reason', width: 34 }, { header: 'Amount Issued', key: 'Amount Issued', width: 18 }, { header: 'Adjusted', key: 'Adjusted', width: 18 }, { header: 'Outstanding', key: 'Outstanding', width: 18 }, { header: 'Mode', key: 'Mode', width: 16 }], ['Amount Issued','Adjusted','Outstanding']);
+    addSheet(workbook, 'Staff Advances', advances || [], [
+      { header: 'Date issued', key: 'Date', width: 16 },
+      { header: 'Reason', key: 'Reason', width: 34 },
+      { header: 'Amount Issued', key: 'Amount Issued', width: 18 },
+      { header: 'Salary Adjusted', key: 'Salary Adjusted', width: 18 },
+      { header: 'Direct Cash Recovered', key: 'Direct Cash Recovered', width: 22 },
+      { header: 'Undated Legacy Adjustment', key: 'Undated Legacy Adjustment', width: 28 },
+      { header: 'Outstanding at Statement End', key: 'Outstanding (dated)', width: 28 },
+      { header: 'Mode', key: 'Mode', width: 16 }
+    ], ['Amount Issued','Salary Adjusted','Direct Cash Recovered','Undated Legacy Adjustment','Outstanding (dated)']);
     const buffer = await workbook.xlsx.writeBuffer(),base64Data = arrayBufferToBase64(buffer),contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     if (window.WashDeskFileSharer?.save) {
       await window.WashDeskFileSharer.save({ filename, contentType, base64Data, android: { saveDirectory: 'downloads', relativePath: 'Download/Prime Auto Care/Staff Statements' } });
