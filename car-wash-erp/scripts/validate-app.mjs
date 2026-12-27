@@ -68,7 +68,7 @@ if(outstandingDownloadStart<0||outstandingShareStart<0||outstandingEnd<0||
    !outstandingDownloadSource.includes('Customer outstanding PDF download failed:')||
    outstandingShareSource.includes('WashDeskFileSharer?.save')||
    !outstandingShareSource.includes('withPdfTimeout(share(phone,message')||!outstandingShareSource.includes('forceShareSheet:true')||!outstandingShareSource.includes('withPdfTimeout(blobAsDataUrl(blob),15000')||
-   !html.includes('THANK YOU FOR CHOOSING PRIME AUTO CARE')||!html.includes('const activePdfActions=new Set()')||!html.includes("Pending bills: '+billSummary+'. Total pending amount: '")||!html.includes('Thank you for your trust.')||
+   !html.includes('Please clear the outstanding amount by the agreed date')||!html.includes('const activePdfActions=new Set()')||!html.includes("Pending bills: '+billSummary+'. Total pending amount: '")||!html.includes('Thank you for your trust.')||
    !html.includes('downloadCustomerOutstandingPdf(b.dataset.customerOutstandingSave)')||
    !html.includes('shareCustomerOutstanding(b.dataset.customerOutstanding)')) {
   throw new Error('Outstanding PDF download and WhatsApp share must be independent, customer-scoped actions with a bill-wise PDF, thank-you text and distinct event dispatch.');
