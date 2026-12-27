@@ -110,7 +110,9 @@ assert.match(compose,/redis:7-alpine/,'local Redis service is included');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
 assert.match(serviceMigration,/verified Owner Cloud Backup|SHA-256|SHA256/i,'service migration requires a verified backup');
 assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
-assert.match(serviceMigration,/v_service_count <> 25/,'service migration verifies exact Owner service count');
+assert.match(serviceMigration,/v_service_count not in \\(25,26\\)/,'service migration accepts the 25 existing services and an optional separate Superbike item');
+assert.match(serviceMigration,/v_map_count <> 25/,'service migration maps all 25 existing stable service IDs');
+assert.match(serviceMigration,/v_superbike <> 1/,'service migration verifies exactly one inactive quote-required Superbike item');
 assert.match(serviceRollback,/verified Owner Cloud Backup|SHA-256|SHA256/i,'service rollback requires a verified backup');
 assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
 
