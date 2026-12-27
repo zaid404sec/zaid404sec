@@ -733,7 +733,11 @@ console.log('PASS: date-wise PDF/Excel report, weekly dashboard trend and recent
 const dailyReportStart=html.indexOf('function buildDateWiseBusinessReport('),dailyReportEnd=html.indexOf('async function exportDailyBusinessReportPdf(',dailyReportStart);
 if(dailyReportStart<0||dailyReportEnd<0)throw new Error('Date-wise report data builder was not found.');
 const dailyReportFn=html.slice(dailyReportStart,dailyReportEnd);
-const dailyReport=vm.runInNewContext(dailyReportFn+String.fromCharCode(10)+"buildDateWiseBusinessReport('2026-11-16')",{
+const staffAdvanceHelperStart=html.indexOf('function staffAdvanceAdjustmentBreakdown(');
+const staffAdvanceHelperEnd=html.indexOf('function deleteStaffAdvance(',staffAdvanceHelperStart);
+if(staffAdvanceHelperStart<0||staffAdvanceHelperEnd<0)throw new Error('Date-aware staff advance helper was not found.');
+const staffAdvanceHelper=html.slice(staffAdvanceHelperStart,staffAdvanceHelperEnd);
+const dailyReport=vm.runInNewContext(staffAdvanceHelper+String.fromCharCode(10)+dailyReportFn+String.fromCharCode(10)+"buildDateWiseBusinessReport('2026-11-16')",{
   db:{
     invoices:[
       {id:'inv-day',date:'2026-11-16',number:'PAC-TEST-01',customerId:'c1',vehicleNumber:'GJ05AB1234',staffId:'s1',grandTotal:500,paidAmount:200,paymentMode:'Cash',notes:'Same-day invoice'},
@@ -748,7 +752,10 @@ const dailyReport=vm.runInNewContext(dailyReportFn+String.fromCharCode(10)+"buil
       {id:'personal-day',date:'2026-11-16',category:'Personal / Household · Vehicle Petrol',expenseType:'personal',amount:200,paidTo:'Owner'},
       {id:'advance-ledger',date:'2026-11-16',category:'Staff Advance',amount:300,staffId:'s1',paidTo:'Ansu'}
     ],
-    staffAdvances:[{id:'advance-day',date:'2026-11-16',staffId:'s1',amount:300,recoveredAmount:100,reason:'Travel advance',mode:'Cash'}],
+    staffAdvances:[{id:'advance-day',date:'2026-11-16',staffId:'s1',amount:300,recoveredAmount:125,reason:'Travel advance',mode:'Cash',adjustments:[
+      {id:'salary-offset-day',date:'2026-11-15',amount:50,salaryMonth:'2026-11'},
+      {id:'cash-recovery-day',date:'2026-11-16',type:'cash-recovery',amount:75,mode:'UPI',reference:'REC-001',receivedBy:'Owner'}
+    ]}],
     customers:[{id:'c1',name:'Test Customer',phone:'9876543210'}],
     staff:[{id:'s1',name:'Ansu'}],
     products:[{id:'prod1',name:'Car Shampoo'}]
@@ -770,7 +777,16 @@ if(dailyReport.sales.length!==1||dailyReport.collections.length!==2||dailyReport
    dailyReport.summary.Collections!==300||dailyReport.summary['New Bill Collections']!==200||dailyReport.summary['Previous Outstanding Recovery']!==100||dailyReport.summary['Previous Outstanding Online Recovery']!==100||dailyReport.summary['Invoice Outstanding']!==300||
    dailyReport.summary.Purchases!==120||dailyReport.summary['Operating Expenses']!==175||
    dailyReport.summary['Personal Expenses']!==200||dailyReport.summary['Staff Payments']!==100||
-   dailyReport.summary['Staff Advances Issued']!==300||dailyReport.advances[0].Outstanding!==200){
+   dailyReport.summary['Staff Advances Issued']!==300||
+   dailyReport.summary['Staff Advances Cash Recovered']!==75||
+   dailyReport.summary['Staff Advances Online Recovered']!==75||
+   dailyReport.advances[0]['Salary Adjusted']!==50||
+   dailyReport.advances[0]['Cash Recovered']!==75||
+   dailyReport.advances[0]['Undated Legacy Adjustment']!==0||
+   dailyReport.advances[0]['Outstanding (dated)']!==175||
+   dailyReport.advanceRecoveries.length!==1||
+   dailyReport.advanceRecoveries[0].Amount!==75||
+   dailyReport.advanceRecoveries[0].Date!=='2026-11-16'){
   throw new Error('Date-wise report filtering or totals are incorrect: '+JSON.stringify(dailyReport.summary));
 }
 console.log('PASS: date-wise report includes only selected-date records and reconciles all daily totals');
