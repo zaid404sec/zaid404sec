@@ -2794,7 +2794,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const rows=(i.lines||[]).map((l,n)=>{
       const tx=lines[n]||{taxable:0,rate:0,tax:0},qty=Number(l.qty)||1;
       const amount=Number(l.amount??(qty*(Number(l.rate)||0)-(Number(l.discount)||0)))||0;
-      const description=[l.additionalWork?'Additional work':l.kind==='service'?'Service':'Product',l.sac?'SAC/HSN '+l.sac:'',registered?'GST '+(tx.rate||0)+'%':''].filter(Boolean).join(' · ');
+      const description=[l.additionalWork?'Additional work':l.kind==='service'?'Service':'Product',l.approvalNote?'Approved: '+l.approvalNote:'',l.sac?'SAC/HSN '+l.sac:'',registered?'GST '+(tx.rate||0)+'%':''].filter(Boolean).join(' · ');
       return '<tr><td><span class="invoice-serial">'+(n+1)+'.</span> <b>'+esc(l.name||'Service')+'</b><div class="help">'+esc(description)+'</div></td><td>'+esc((i.vehicleType||'Vehicle')+' / '+qty+' '+(l.unit||''))+'</td><td class="right">'+INR(l.rate)+'</td><td class="right">'+INR(amount)+'</td></tr>';
     }).join('');
     const discount=Number(i.lineDiscount||0)+Number(i.discount||0);
@@ -3414,7 +3414,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       },
       customer:{name:invoiceCustomerName(invoice)||customer?.name||'Customer',phone:customer?.phone||phone||'',address:[invoice.customerAddress||customer?.address,invoice.customerCity||customer?.city,invoice.customerState||customer?.state].filter(Boolean).join(', '),gstin:String(invoice.customerGstin||customer?.gstin||'')},
       business:{name:business.name||'Prime Auto Care',phone:business.phone||'+91 9712033444',whatsapp:business.whatsapp||'+91 7777970261',email:business.email||'',address:[business.address,business.city,business.state].filter(Boolean).join(', ')||'Fulwadi, Surat, Gujarat 395004',openingTime:business.openingTime||'08:30',closingTime:business.closingTime||'19:30',terms:business.terms||'Please retain this invoice for your records. Drive safe!'},
-      lines:(invoice.lines||[]).map(line=>({name:String(line.name||'Service'),description:String([line.additionalWork?'Additional work':line.kind==='service'?'Service':'Product',line.sac?'SAC/HSN '+line.sac:''].filter(Boolean).join(' · ')),qty:String(line.qty??1),unit:String(line.unit||'service'),rate:INR(line.rate||0),discount:INR(line.discount||0),amount:INR(line.amount??((Number(line.qty)||1)*(Number(line.rate)||0)-(Number(line.discount)||0)))})),
+      lines:(invoice.lines||[]).map(line=>({name:String(line.name||'Service'),description:String([line.additionalWork?'Additional work':line.kind==='service'?'Service':'Product',line.approvalNote?'Approved: '+line.approvalNote:'',line.sac?'SAC/HSN '+line.sac:''].filter(Boolean).join(' · ')),qty:String(line.qty??1),unit:String(line.unit||'service'),rate:INR(line.rate||0),discount:INR(line.discount||0),amount:INR(line.amount??((Number(line.qty)||1)*(Number(line.rate)||0)-(Number(line.discount)||0)))})),
       payments:payments.filter(p=>!paymentIsVoided(p)).map(p=>({date:String(p.date||'—'),mode:String(p.mode||'—'),amount:INR(p.amount),reference:String(p.reference||p.transactionReference||p.utr||''),receivedBy:String(p.receivedBy||'—'),remarks:String(p.remarks||'')}))
     };
   }
