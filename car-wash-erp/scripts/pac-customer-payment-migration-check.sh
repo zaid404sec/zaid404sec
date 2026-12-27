@@ -17,6 +17,8 @@ psql -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" 
   -f "$SCRIPT_DIR/pac-customer-payment-migration-bootstrap.sql"
 psql -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" \
   -f "$APP_DIR/supabase/migrations/20261227000200_customer_level_outstanding_collections.sql"
+psql -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" \
+  -f "$SCRIPT_DIR/pac-customer-payment-migration-scenarios.sql"
 
 actual="$(psql -v ON_ERROR_STOP=1 -At -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" -c "
   select
