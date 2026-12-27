@@ -2827,274 +2827,119 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   async function shareInvoiceText(invId){const i=db.invoices.find(row=>row.id===invId);if(!i)return;const customer=db.customers.find(row=>row.id===i.customerId),phone=String(customer?.phone||'').trim();const text=invoiceTextContent(i),filename=invoicePdfName(i).replace(/\.pdf$/i,'.txt'),blob=new Blob([text],{type:'text/plain;charset=utf-8'});try{if(window.WashDeskFileSharer?.save){await window.WashDeskFileSharer.save({filename,contentType:'text/plain',base64Data:await blobAsDataUrl(blob),android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Invoices'}});}else downloadBlob(blob,filename);if(phone&&window.PrimeAutoCareLinks?.openWhatsApp){await window.PrimeAutoCareLinks.openWhatsApp(phone,'Hello '+invoiceCustomerName(i)+', your invoice '+i.number+' TXT statement has been saved in Downloads. Please find it attached. Total: '+INR(i.grandTotal)+'. Balance: '+INR(invoiceDue(i))+'.');notify('Invoice TXT saved. WhatsApp Business opened for '+invoiceCustomerName(i)+'. Attach the TXT file and press Send.');}else notify('Invoice TXT saved. Add a customer mobile number to open WhatsApp Business directly.');}catch(error){if(error?.name==='AbortError'||error?.message==='USER_CANCELLED')return;notify(error?.message||'Could not save the invoice TXT or open WhatsApp Business.');}}
   async function makePdfBlob(i){
     const pdfMake=window.pdfMake;
-    const invoiceThemeName=String(db.settings?.invoiceTemplate||'classic');
-    const invoiceThemeIndex=({classic:0,navy:1,forest:2,bordeaux:3,graphite:4}[invoiceThemeName]??0);
-    const invoiceTheme=[
-      {dark:'#101113',primary:'#c99a35',header:'#101113',border:'#c99a35',paper:'#ffffff',card:'#f4f4f2',alt:'#f7f7f5',line:'#d9d9d5',edge:'#c99a35',lightText:'#f4d58a'},
-      {dark:'#10243d',primary:'#1d426d',header:'#dbe8f7',border:'#315d8a',paper:'#edf3fa',card:'#f7faff',alt:'#eaf1f9',line:'#c7d7e8',edge:'#b9cde2',lightText:'#e5effa'},
-      {dark:'#153b31',primary:'#23624f',header:'#d8eadf',border:'#3d8068',paper:'#edf6f0',card:'#f7fcf8',alt:'#e8f2ec',line:'#c7ddcf',edge:'#b6d1c1',lightText:'#e0f0e6'},
-      {dark:'#401722',primary:'#8a2635',header:'#f0d7dc',border:'#a94a57',paper:'#fff1f2',card:'#fff8f8',alt:'#f8e9eb',line:'#e7c7cc',edge:'#dfb7bf',lightText:'#f8e4e7'},
-      {dark:'#202832',primary:'#b57945',header:'#ecd7c0',border:'#875c3a',paper:'#f0f3f6',card:'#ffffff',alt:'#e8edf2',line:'#c9d2dc',edge:'#a87345',lightText:'#f4e8db'}
-    ][invoiceThemeIndex];
-    if(!pdfMake||typeof pdfMake.createPdf!=='function')throw new Error('The local invoice PDF engine did not load. Close and reopen Prime Auto Care, then retry.');
-    if(!window.__primeAutoCarePdfFontsReady)throw new Error('The invoice PDF font bundle did not initialize. Update Prime Auto Care and reopen it before creating the PDF.');
+    if(!pdfMake?.createPdf||!window.__primeAutoCarePdfFontsReady)throw new Error('The PDF engine or its Roboto font bundle is not ready. Close and reopen Prime Auto Care, then retry.');
     const b=i.businessSnapshot||db.business,registered=i.gstRegistered??b.registered;
-    const txLines=invoiceTaxLines(i),cgst=sum(txLines,x=>x.cgst),sgst=sum(txLines,x=>x.sgst),igst=sum(txLines,x=>x.igst),gstTotal=Number(i.tax??sum(txLines,x=>x.tax))||0;
-    const customer=db.customers.find(c=>c.id===i.customerId);
+    const lines=invoiceTaxLines(i),cust=db.customers.find(c=>c.id===i.customerId),pay=paid(i),balance=invoiceDue(i);
+    const paymentModeLabel=invoicePaymentModeLabel(i),status=i.cancelled?'CANCELLED · BILL VOID':i.complimentary?'COMPLIMENTARY · NO CHARGE':balance>0?'PAYMENT PENDING':'PAID IN FULL';
+    const safe=value=>String(value??'').trim()||'—';
+    const address=[b.address,b.city,b.state].filter(Boolean).join(', ')||'Fulwadi, Surat, Gujarat 395004';
+    const callNumber=safe(b.phone||'+91 9712033444'),whatsappNumber='+91 7777970261';
+    const bookingUrl='https://prime-auto-care-sigma.vercel.app/booking/';
+    const serviceTime=safe(i.serviceTime||i.deliveryTime||i.time||'—'),odometer=safe(i.odometer||i.km||'—');
+    const discount=Number(i.lineDiscount||0)+Number(i.discount||0);
     const staffName=getInvoiceStaffNames(i);
-    const payments=db.payments.filter(p=>p.invoiceId===i.id&&!paymentIsVoided(p)),totalPaid=paid(i),balance=invoiceDue(i);
-    const status=i.complimentary?'COMPLIMENTARY · NO CHARGE':balance>0?'PAYMENT PENDING':'PAID IN FULL';
-    const safeText=value=>String(value??'').trim()||'—';
-    const details=[b.phone?'Phone: '+b.phone:'',b.email?'Email: '+b.email:'',registered&&b.gstin?'GSTIN: '+b.gstin:''].filter(Boolean).join('  |  ');
-    const brandDetails=[safeText(b.address),[b.city,b.state].filter(Boolean).join(', '),details].filter(x=>x!=='—').join('  |  ');
-    const formatAmount=value=>INR(Number(value)||0);
+    const payments=db.payments.filter(p=>p.invoiceId===i.id&&!paymentIsVoided(p));
+    const paymentHistory=payments.length?payments.map(p=>String(p.date||'—')+' · '+String(p.mode||'—')+' · '+INR(p.amount)+(p.reference?' · '+String(p.reference):'')).join('  |  '):'No separate payment entries recorded.';
+    const loyaltyNote=i.loyaltyFreeService?'Complimentary wash applied under the Prime Auto Care 4 paid + 1 free offer.':i.loyaltyRewardEarned===true?'Four fully paid eligible washes are recorded. One free wash has been earned for this vehicle.':'';
     const logoData=await new Promise(resolve=>{
-      if(window.__primeAutoCareLogoData){resolve(window.__primeAutoCareLogoData);return;}
+      if(window.__primeAutoCareLogoData){resolve(window.__primeAutoCareLogoData);return}
       const img=new Image();
-      img.onload=()=>{
-        try{
-          const canvas=document.createElement('canvas');
-          canvas.width=img.naturalWidth||320;canvas.height=img.naturalHeight||220;
-          const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);
-          resolve(canvas.toDataURL('image/jpeg',.93));
-        }catch(error){console.warn('Prime Auto Care logo conversion failed:',error);resolve(null);}
-      };
-      img.onerror=()=>resolve(null);
-      img.src='./prime-auto-care-logo.jpg';
+      img.onload=()=>{try{const canvas=document.createElement('canvas');canvas.width=img.naturalWidth||320;canvas.height=img.naturalHeight||220;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);const value=canvas.toDataURL('image/jpeg',.93);window.__primeAutoCareLogoData=value;resolve(value)}catch(error){console.warn('Prime Auto Care logo conversion failed:',error);resolve(null)}};
+      img.onerror=()=>resolve(null);img.src='./prime-auto-care-logo.jpg';
     });
-    const paymentBody=[
-      [{text:'PAYMENT DETAILS',style:'sectionTitleDark',colSpan:2,fillColor:invoiceTheme.dark,border:[false,false,false,false]},{}],
-      [{text:'Payment mode',style:'smallLabel'},{text:safeText(invoicePaymentModeLabel(i)),style:'smallValue',alignment:'right'}]
-    ];
-    if(payments.length){
-      payments.forEach(p=>paymentBody.push([
-        {text:(p.mode||'Other')+(p.date?'  ·  '+p.date:''),style:'smallLabel'},
-        {text:formatAmount(p.amount),style:'smallValue',alignment:'right'}
-      ]));
-    }
-    paymentBody.push(
-      [{text:'TOTAL RECEIVED',style:'smallLabelBold'},{text:formatAmount(totalPaid),style:'smallValueBold',alignment:'right'}],
-      [{text:'INVOICE STATUS',style:'smallLabelBold'},{text:status,style:'statusValue',alignment:'right'}]
-    );
-    const summaryBody=[
-      [{text:'Subtotal',style:'smallLabel'},{text:formatAmount(i.subtotal),style:'smallValue',alignment:'right'}],
-      [{text:'Item discounts',style:'smallLabel'},{text:'− '+formatAmount(i.lineDiscount||0),style:'smallValue',alignment:'right'}],
-      [{text:'Bill discount',style:'smallLabel'},{text:'− '+formatAmount(i.discount||0),style:'smallValue',alignment:'right'}],
-      [{text:'Taxable value',style:'smallLabel'},{text:formatAmount(i.taxable),style:'smallValue',alignment:'right'}]
-    ];
-    if(registered){
-      if(igst>0)summaryBody.push([{text:'IGST',style:'smallLabel'},{text:formatAmount(igst),style:'smallValue',alignment:'right'}]);
-      else{
-        summaryBody.push([{text:'CGST',style:'smallLabel'},{text:formatAmount(cgst),style:'smallValue',alignment:'right'}]);
-        summaryBody.push([{text:'SGST',style:'smallLabel'},{text:formatAmount(sgst),style:'smallValue',alignment:'right'}]);
-      }
-      summaryBody.push([{text:'GST total',style:'smallLabel'},{text:formatAmount(gstTotal),style:'smallValue',alignment:'right'}]);
-    }
-    summaryBody.push(
-      [{text:'GRAND TOTAL',style:'grandTotalLabel',fillColor:invoiceTheme.primary,border:[true,true,true,true]},{text:formatAmount(i.grandTotal),style:'grandTotalValue',alignment:'right',fillColor:invoiceTheme.primary,border:[true,true,true,true]}],
-      [{text:i.complimentary?'Complimentary':'Paid',style:'smallLabelBold'},{text:formatAmount(totalPaid),style:'smallValueBold',alignment:'right'}],
-      [{text:i.complimentary?'NO PAYMENT DUE':'BALANCE DUE',style:'balanceLabel'},{text:formatAmount(balance),style:'balanceValue',alignment:'right'}]
-    );
-    const lineRows=(i.lines||[]).map((line,index)=>{
-      const tax=txLines[index]||{taxable:0,rate:0,tax:0};
+    const rows=(i.lines||[]).map((l,n)=>{
+      const tx=lines[n]||{rate:0,tax:0},qty=Number(l.qty)||1;
+      const amount=Number(l.amount??(qty*(Number(l.rate)||0)-(Number(l.discount)||0)))||0;
+      const description=[l.additionalWork?'Additional work':l.kind==='service'?'Service':'Product',l.sac?'SAC/HSN '+l.sac:'',registered?'GST '+(tx.rate||0)+'%':''].filter(Boolean).join(' · ');
       return [
-        {stack:[
-          {text:(index+1)+'.  '+safeText(line.name),style:'itemName'},
-          {text:(line.additionalWork?'Additional work':line.kind==='service'?'Service':'Product')+'  |  '+(line.sac||'SAC/HSN not set')+'  |  GST '+(tax.rate||0)+'%'+(line.additionalWork&&line.approvalNote?'  |  Approved: '+line.approvalNote:''),style:'itemMeta'}
-        ]},
-        {text:String(Number(line.qty)||0)+' '+(line.unit||''),style:'itemValue',alignment:'center'},
-        {text:formatAmount(line.rate),style:'itemValue',alignment:'right'},
-        {text:formatAmount(tax.taxable),style:'itemValue',alignment:'right'},
-        {text:formatAmount(tax.tax),style:'itemValue',alignment:'right'}
+        {stack:[{text:String(n+1)+'. '+safe(l.name),bold:true},{text:description,fontSize:7,color:'#686868',margin:[0,2,0,0]}],margin:[3,5,3,5]},
+        {text:safe(i.vehicleType||'Vehicle')+' / '+qty+' '+safe(l.unit||''),fontSize:8,margin:[3,7,3,4]},
+        {text:INR(l.rate),alignment:'right',margin:[3,7,3,4]},
+        {text:INR(amount),alignment:'right',bold:true,margin:[3,7,3,4]}
       ];
     });
-    const docDefinition={
-      info:{title:'Prime Auto Care Invoice '+i.number,author:'Prime Auto Care',subject:'Gold and black car wash service invoice'},
-      pageSize:'A4',pageMargins:[28,27,28,34],
-      defaultStyle:{font:'Roboto',fontSize:9,color:'#241f16',lineHeight:1.15},
+    const summaryRows=[
+      [{text:'SUBTOTAL',fontSize:8,color:'#555555'},{text:INR(i.subtotal),alignment:'right',bold:true}],
+      [{text:'DISCOUNT',fontSize:8,color:'#555555'},{text:'− '+INR(discount),alignment:'right',bold:true}]
+    ];
+    if(registered){
+      summaryRows.push([{text:'TAXABLE VALUE',fontSize:8,color:'#555555'},{text:INR(i.taxable),alignment:'right',bold:true}]);
+      summaryRows.push([{text:'GST',fontSize:8,color:'#555555'},{text:INR(i.tax||0),alignment:'right',bold:true}]);
+    }
+    summaryRows.push([{text:'GRAND TOTAL',fontSize:9,bold:true,color:'#efcf82',fillColor:'#101113',margin:[8,10,2,10]},{text:INR(i.grandTotal),fontSize:14,bold:true,color:'#ffffff',alignment:'right',fillColor:'#101113',margin:[2,8,8,8]}]);
+    const doc={
+      info:{title:'Prime Auto Care '+(registered?'Tax / Service Invoice ':'Service Invoice ')+safe(i.number),author:'Prime Auto Care',subject:'Vehicle wash and service invoice'},
+      pageSize:'A4',pageMargins:[30,26,30,34],
+      defaultStyle:{font:'Roboto',fontSize:8.5,color:'#222222',lineHeight:1.15},
       styles:{
-        brandTitle:{fontSize:20,bold:true,color:'#f4d58a',characterSpacing:1.1},
-        brandSubtitle:{fontSize:9,bold:true,color:'#ffffff',characterSpacing:.6},
-        brandTagline:{fontSize:7,bold:true,color:'#e5c36d',characterSpacing:1.0},
-        brandDetails:{fontSize:6.5,color:'#f1f1ed',lineHeight:1.2},
-        carCaption:{fontSize:6,bold:true,color:'#2d210f',characterSpacing:1},
-        invoiceTitle:{fontSize:13,bold:true,color:'#75531e',characterSpacing:.5},
-        metaLabel:{fontSize:7,color:'#786744'},
-        metaValue:{fontSize:8,bold:true,color:'#17130b'},
-        statusBand:{fontSize:8,bold:true,color:'#f0d99e',characterSpacing:.5},
-        sectionTitle:{fontSize:8,bold:true,color:'#8a6528',characterSpacing:1},
-        sectionTitleDark:{fontSize:8,bold:true,color:invoiceTheme.lightText,characterSpacing:.8,margin:[7,6,7,6]},
-        partyName:{fontSize:12,bold:true,color:'#17130b',margin:[0,2,0,3]},
-        partyText:{fontSize:8,color:'#40382a',lineHeight:1.3},
-        vehicleNumber:{fontSize:15,bold:true,color:'#18130b',characterSpacing:.7,margin:[0,2,0,4]},
-        itemHeader:{fontSize:7,bold:true,color:'#f0d99e',characterSpacing:.25},
-        itemName:{fontSize:8.5,bold:true,color:'#211b10'},
-        itemMeta:{fontSize:7,color:'#76684d',margin:[0,2,0,0]},
-        itemValue:{fontSize:8,color:'#211d15'},
-        smallLabel:{fontSize:8,color:'#635944',margin:[3,3,3,3]},
-        smallValue:{fontSize:8,bold:true,color:'#1b170f',margin:[3,3,3,3]},
-        smallLabelBold:{fontSize:8,bold:true,color:'#4a3c24',margin:[4,3,4,3]},
-        smallValueBold:{fontSize:8,bold:true,color:'#17130b',margin:[4,3,4,3]},
-        grandTotalLabel:{fontSize:9,bold:true,color:'#171108',characterSpacing:.7,margin:[8,8,8,8]},
-        grandTotalValue:{fontSize:15,bold:true,color:'#0b0905',margin:[8,8,8,8]},
-        balanceLabel:{fontSize:8,bold:true,color:'#6b4b1b',margin:[6,3,5,3]},
-        balanceValue:{fontSize:9,bold:true,color:'#17130b',margin:[6,3,5,3]},
-        statusValue:{fontSize:7,bold:true,color:balance>0?'#9a352a':'#236a4f',margin:[3,3,3,3]},
-        footerLabel:{fontSize:8,bold:true,color:invoiceTheme.lightText,characterSpacing:.7},
-        footerText:{fontSize:7.5,color:'#5d513a',lineHeight:1.3},
-        signatureName:{fontSize:9,bold:true,color:'#241b0d'},
-        signatureCaption:{fontSize:7,color:'#766745'},
-        bottomLine:{fontSize:6.5,bold:true,color:'#86652e',characterSpacing:.9}
+        brand:{fontSize:19,bold:true,color:'#e7c36a',characterSpacing:.8},
+        brandSub:{fontSize:9,bold:true,color:'#ffffff',characterSpacing:.4},
+        brandTag:{fontSize:7,italics:true,color:'#dddddd'},
+        brandInfo:{fontSize:6.5,color:'#e7c36a',lineHeight:1.2},
+        contact:{fontSize:6.5,color:'#f0d58d',lineHeight:1.2},
+        title:{fontSize:19,bold:true,color:'#101113'},
+        section:{fontSize:8,bold:true,color:'#111111',characterSpacing:.35},
+        label:{fontSize:6.7,bold:true,color:'#666666',characterSpacing:.25},
+        value:{fontSize:8.5,bold:true,color:'#171717'},
+        tableHead:{fontSize:7,bold:true,color:'#efcf82'},
+        foot:{fontSize:6.5,color:'#777777',lineHeight:1.2}
       },
-      background:(pageNumber,pageSize)=>({
-        canvas:[{type:'rect',x:14,y:14,w:pageSize.width-28,h:pageSize.height-28,lineWidth:.7,lineColor:'#c5a15d'}]
-      }),
-      footer:(pageNumber,pageCount)=>({
-        columns:[
-          {text:'PRIME AUTO CARE  ·  GOLD & BLACK CAR SERVICES  ·  THANK YOU FOR YOUR TRUST',style:'bottomLine',alignment:'center'},
-          {text:'Page '+pageNumber+' of '+pageCount,fontSize:6,color:'#8a7755',alignment:'right',margin:[0,0,0,0],width:'auto'}
-        ],
-        margin:[28,0,28,15]
-      }),
+      background:(page,pageSize)=>({canvas:[{type:'rect',x:13,y:13,w:pageSize.width-26,h:pageSize.height-26,lineWidth:.65,lineColor:'#c99a35'}]}),
+      footer:(page,pageCount)=>({columns:[{text:'CALL '+callNumber+'  |  WHATSAPP '+whatsappNumber+'  |  '+bookingUrl,fontSize:6,color:'#777777',alignment:'center'},{text:'Page '+page+' of '+pageCount,fontSize:6,color:'#777777',alignment:'right',width:'auto'}],margin:[30,0,30,13]}),
       content:[
-        {
-          table:{widths:[74,'*',190],body:[[
-            logoData?{image:logoData,fit:[58,54],alignment:'center',margin:[2,0,2,0],border:[false,false,false,false]}:{text:'PRIME\nAUTO CARE',bold:true,fontSize:10,alignment:'center',color:invoiceTheme.lightText},
-            {stack:[
-              {text:'PRIME AUTO CARE',style:'brandTitle',alignment:'center'},
-              {text:'CAR WASH & CLEANING',style:'brandSubtitle',alignment:'center',margin:[0,2,0,0]},
-              {text:'Prime Care for a Perfect Shine',style:'brandTagline',alignment:'center',italics:true,margin:[0,3,0,4]},
-              {text:'CAR WASH  |  FOAM WASH  |  INTERIOR CLEANING',style:'brandDetails',alignment:'center'},
-              {text:'ENGINE CLEANING  |  CUTTING / RUBBING POLISH',style:'brandDetails',alignment:'center',margin:[0,2,0,0]}
-            ],margin:[2,4,2,4],border:[false,false,false,false]},
-            {stack:[
-              {text:'CALL  '+safeText(b.phone||'+91 9712033444'),style:'brandDetails',alignment:'right',bold:true},
-              {text:'WHATSAPP  +91 7777970261',style:'brandDetails',alignment:'right',bold:true,margin:[0,2,0,4]},
-              {text:safeText(b.address),style:'brandDetails',alignment:'right'},
-              {text:[b.city,b.state].filter(Boolean).join(', ')||'Surat, Gujarat',style:'brandDetails',alignment:'right'},
-              {text:'OPEN DAILY  '+safeText(b.openingTime||'08:30')+' - '+safeText(b.closingTime||'19:30'),style:'brandTagline',alignment:'right',margin:[0,4,0,0]}
-            ],margin:[2,4,2,4],border:[false,false,false,false]}
-          ]]},
-          layout:{
-            fillColor:()=> invoiceTheme.dark,
-            hLineWidth:()=>1.1,vLineWidth:()=>1.1,hLineColor:()=> invoiceTheme.border,vLineColor:()=> invoiceTheme.border,
-            paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>6,paddingBottom:()=>6
-          }
-        },
-        {
-          margin:[0,10,0,6],
-          table:{widths:['*','auto'],body:[[
-            {text:registered?'TAX INVOICE / SERVICE BILL':'INVOICE / SERVICE BILL',style:'invoiceTitle',margin:[6,8,3,8],border:[false,false,false,false]},
-            {stack:[
-              {text:'INVOICE NO.  '+safeText(i.number),style:'metaValue',alignment:'right'},
-              {text:'DATE  '+safeText(i.date),style:'metaLabel',alignment:'right',margin:[0,2,0,0]},
-              {text:'FINANCIAL YEAR  '+safeText(i.financialYear||fy(i.date)),style:'metaLabel',alignment:'right',margin:[0,2,0,0]}
-            ],margin:[6,5,6,5],border:[false,false,false,false]}
-          ]]},
-          layout:{fillColor:()=> invoiceTheme.paper,hLineWidth:()=>.6,vLineWidth:()=>0,hLineColor:()=> '#bd9650',paddingLeft:()=>5,paddingRight:()=>5,paddingTop:()=>2,paddingBottom:()=>2}
-        },
-        {
-          margin:[0,0,0,9],
-          table:{widths:['*'],body:[[{text:status+'     |     Thank you for choosing Prime Auto Care',style:'statusBand',alignment:'center',margin:[6,6,6,6],border:[false,false,false,false]}]]},
-          layout:{fillColor:()=> invoiceTheme.dark,hLineWidth:()=>0,vLineWidth:()=>0,paddingLeft:()=>3,paddingRight:()=>3,paddingTop:()=>0,paddingBottom:()=>0}
-        },
-        {
-          margin:[0,0,0,9],
-          table:{widths:['*','*'],body:[[
-            {stack:[
-              {text:'BILL TO',style:'sectionTitle'},
-              {text:safeText(invoiceCustomerName(i)),style:'partyName'},
-              {text:safeText(i.customerAddress||customer?.address||'Address not provided'),style:'partyText'},
-              {text:[i.customerCity||customer?.city,i.customerState||customer?.state].filter(Boolean).join(', '),style:'partyText'},
-              {text:'Mobile: '+safeText(customer?.phone)+(i.customerGstin?'  |  GSTIN: '+i.customerGstin:''),style:'partyText'}
-            ],fillColor:invoiceTheme.card,margin:[9,8,9,8],border:[true,true,true,true]},
-            {stack:[
-              {text:'VEHICLE & SERVICE',style:'sectionTitle'},
-              {text:safeText(i.vehicleNumber||'WALK-IN'),style:'vehicleNumber'},
-              {text:'Vehicle name / model: '+safeText(i.vehicleName||i.make),style:'partyText'},
-              {text:[{text:'Vehicle class: ',bold:false},{text:safeText(i.vehicleType),bold:true}],style:'partyText'},
-              {text:'Service team: '+safeText(staffName),style:'partyText'},
-              ...(i.loyaltyFreeService?[{text:'COMPLIMENTARY WASH · 4 PAID + 1 FREE OFFER',bold:true,color:'#8a6628',fontSize:8,margin:[0,4,0,0]}]:i.loyaltyRewardEarned===true?[{text:'NEXT VISIT IS COMPLIMENTARY · 4+1 LOYALTY OFFER',bold:true,color:'#8a6628',fontSize:8,margin:[0,4,0,0]}]:[])
-            ],fillColor:invoiceTheme.card,margin:[9,8,9,8],border:[true,true,true,true]}
-          ]]},
-          layout:{hLineWidth:()=>.7,vLineWidth:()=>8,hLineColor:()=> invoiceTheme.edge,vLineColor:()=> '#ffffff',paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0}
-        },
-        {
-          table:{headerRows:1,keepWithHeaderRows:1,dontBreakRows:true,widths:['*',42,68,82,65],body:[
-            [
-              {text:'DESCRIPTION / SAC-HSN',style:'itemHeader'},
-              {text:'QTY',style:'itemHeader',alignment:'center'},
-              {text:'UNIT PRICE',style:'itemHeader',alignment:'right'},
-              {text:'TAXABLE',style:'itemHeader',alignment:'right'},
-              {text:'GST',style:'itemHeader',alignment:'right'}
-            ],
-            ...(lineRows.length?lineRows:[[{text:'No service items recorded.',style:'itemMeta',colSpan:5},{},{},{},{}]])
-          ]},
-          layout:{
-            fillColor:(row)=>row===0?invoiceTheme.dark:(row%2?'#fffdf7':'#fbf5e6'),
-            hLineColor:()=> invoiceTheme.line,vLineColor:()=> invoiceTheme.line,hLineWidth:()=>.55,vLineWidth:()=>.55,
-            paddingLeft:()=>6,paddingRight:()=>6,paddingTop:(row)=>row===0?7:8,paddingBottom:(row)=>row===0?7:8
-          }
-        },
-        {
-          margin:[0,11,0,0],
-          table:{widths:['*','*'],body:[[
-            {
-              stack:[
-                {text:'PAYMENT DETAILS',style:'sectionTitleDark',fillColor:invoiceTheme.dark,margin:[6,8,6,8]},
-                {text:'Payment method: '+invoicePaymentModeLabel(i),style:'partyText',margin:[3,5,3,4]},
-                ...payments.map(p=>({columns:[{text:(p.mode||'Other')+(p.date?'  ·  '+p.date:''),style:'smallLabel',width:'*'},{text:formatAmount(p.amount),style:'smallValue',alignment:'right',width:'auto'}],margin:[3,2,3,2]})),
-                {columns:[{text:'TOTAL RECEIVED',style:'smallLabelBold',width:'*'},{text:formatAmount(totalPaid),style:'smallValueBold',alignment:'right',width:'auto'}],margin:[3,5,3,3]},
-                {text:status,style:'statusValue',margin:[3,5,3,3]},
-                {text:i.complimentary?'Complimentary service approved. No payment is due.':balance>0?'Payment is pending. Please clear the balance at your convenience.':'No balance is outstanding. Thank you.',style:'itemMeta',margin:[3,3,3,4]}
-              ],
-              fillColor:invoiceTheme.alt,margin:[9,8,9,8],border:[true,true,true,true]
-            },
-            {
-              table:{widths:['*','auto'],body:summaryBody},
-              layout:{
-                hLineColor:()=> '#d9cba9',vLineWidth:()=>0,hLineWidth:()=>.45,
-                paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>2,paddingBottom:()=>2
-              },
-              margin:[0,0,0,0],border:[false,false,false,false]
-            }
-          ]]},
-          layout:{hLineWidth:()=>0,vLineWidth:()=>8,vLineColor:()=> '#ffffff',paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0}
-        },
-        {
-          margin:[0,11,0,0],
-          table:{widths:['*','*'],body:[[
-            {
-              stack:[
-                {text:'TERMS & CONDITIONS',style:'footerLabel',fillColor:invoiceTheme.dark,margin:[7,7,7,7]},
-                {text:i.loyaltyFreeService?'COMPLIMENTARY WASH · earned after four fully paid eligible washes.':i.loyaltyRewardEarned===true?'4+1 LOYALTY · Your next service for this vehicle is complimentary.':safeText(i.notes||'Please retain this invoice for your records.'),style:'footerText',margin:[7,7,7,3]},
-                {text:safeText(b.terms||'Thank you for choosing Prime Auto Care. Drive safe!'),style:'footerText',margin:[7,2,7,7]}
-              ],
-              fillColor:'#fffdf7',border:[true,true,true,true]
-            },
-            {
-              stack:[
-                {text:'AUTHORISED SIGNATURE',style:'footerLabel',fillColor:invoiceTheme.dark,margin:[7,7,7,7]},
-                {text:' ',margin:[0,13,0,8],decoration:'underline',decorationColor:'#b89a60'},
-                {text:'For PRIME AUTO CARE',style:'signatureName',alignment:'center',margin:[0,0,0,3]},
-                {text:'Authorised Signatory',style:'signatureCaption',alignment:'center'},
-                {text:'PRIME  ·  AUTO  ·  CARE',fontSize:6,bold:true,color:'#8a6628',alignment:'center',margin:[0,6,0,4]}
-              ],
-              fillColor:'#fffdf7',border:[true,true,true,true]
-            }
-          ]]},
-          layout:{hLineColor:()=> invoiceTheme.edge,vLineColor:()=> invoiceTheme.edge,hLineWidth:()=>.7,vLineWidth:()=>8,paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0}
-        },
-        {text:'PRIME AUTO CARE  ·  GOLD & BLACK CAR SERVICES  ·  THANK YOU FOR YOUR TRUST',alignment:'center',style:'bottomLine',margin:[0,10,0,0]}
+        {table:{widths:[72,'*',175],body:[[
+          logoData?{image:logoData,fit:[58,54],alignment:'center',margin:[3,0,3,0],border:[false,false,false,false]}:{text:'PRIME\nAUTO CARE',fontSize:10,bold:true,color:'#e7c36a',alignment:'center'},
+          {stack:[{text:'PRIME AUTO CARE',style:'brand',alignment:'center'},{text:'CAR WASH & CLEANING',style:'brandSub',alignment:'center'},{text:'Prime Care for a Perfect Shine',style:'brandTag',alignment:'center',margin:[0,3,0,3]},{text:'CAR WASH  |  FOAM WASH  |  INTERIOR CLEANING',style:'brandInfo',alignment:'center'},{text:'ENGINE CLEANING  |  CUTTING / RUBBING POLISH',style:'brandInfo',alignment:'center'}],margin:[2,5,2,4],border:[false,false,false,false]},
+          {stack:[{text:'CALL  '+callNumber,style:'contact',alignment:'right',bold:true},{text:'WHATSAPP  '+whatsappNumber,style:'contact',alignment:'right',bold:true},{text:address,style:'contact',alignment:'right',margin:[0,2,0,0]},{text:'OPEN DAILY  '+safe(b.openingTime||'08:30')+' - '+safe(b.closingTime||'19:30'),style:'contact',alignment:'right',margin:[0,3,0,0]}],margin:[2,5,2,4],border:[false,false,false,false]}
+        ]]},layout:{fillColor:()=>'#101113',hLineWidth:()=>1,vLineWidth:()=>1,hLineColor:()=>'#c99a35',vLineColor:()=>'#c99a35',paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>6,paddingBottom:()=>6}},
+        {text:registered?'TAX / SERVICE INVOICE':'SERVICE INVOICE',style:'title',margin:[0,13,0,5]},
+        {canvas:[{type:'line',x1:0,y1:0,x2:220,y2:0,lineWidth:2,lineColor:'#c99a35'}],margin:[0,0,0,10]},
+        {table:{widths:['*','*','*'],body:[[
+          {stack:[{text:'INVOICE NO.',style:'label'},{text:safe(i.number),style:'value'}],margin:[7,7,7,7]},
+          {stack:[{text:'INVOICE DATE',style:'label'},{text:safe(i.date),style:'value'}],margin:[7,7,7,7]},
+          {stack:[{text:'SERVICE / DELIVERY TIME',style:'label'},{text:serviceTime,style:'value'}],margin:[7,7,7,7]}
+        ]]},layout:{fillColor:()=>'#fbf7ee',hLineColor:()=>'#c99a35',vLineColor:()=>'#c99a35',paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2}},
+        {table:{widths:['*'],body:[[{text:'CUSTOMER & VEHICLE DETAILS',style:'section',margin:[8,7,8,7]}]]},layout:{fillColor:()=>'#c99a35',hLineWidth:()=>0,vLineWidth:()=>0,paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0},margin:[0,9,0,0]},
+        {table:{widths:['*','*','*'],body:[
+          [
+            {stack:[{text:'CUSTOMER NAME',style:'label'},{text:safe(invoiceCustomerName(i)),style:'value',margin:[0,3,0,2]}],margin:[7,5,7,5]},
+            {stack:[{text:'MOBILE NUMBER',style:'label'},{text:safe(cust?.phone||i.customerPhone),style:'value',margin:[0,3,0,2]}],margin:[7,5,7,5]},
+            {stack:[{text:'VEHICLE MODEL',style:'label'},{text:safe(i.vehicleName||i.make),style:'value',margin:[0,3,0,2]}],margin:[7,5,7,5]}
+          ],
+          [
+            {stack:[{text:'VEHICLE REGISTRATION NUMBER',style:'label'},{text:safe(i.vehicleNumber),style:'value',margin:[0,3,0,2]}],margin:[7,5,7,5]},
+            {stack:[{text:'KM / ODOMETER (OPTIONAL)',style:'label'},{text:odometer,style:'value',margin:[0,3,0,2]}],margin:[7,5,7,5]},
+            {stack:[{text:'SERVICE TEAM',style:'label'},{text:safe(staffName),style:'value',margin:[0,3,0,2]}],margin:[7,5,7,5]}
+          ]
+        ]},layout:{fillColor:()=>'#f4f4f2',hLineColor:()=>'#ddddda',vLineColor:()=>'#ddddda',paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2}},
+        {table:{headerRows:1,keepWithHeaderRows:1,widths:['*',100,62,72],body:[
+          [{text:'SERVICE / WORK DESCRIPTION',style:'tableHead'},{text:'VEHICLE / QTY',style:'tableHead'},{text:'RATE (Rs.)',style:'tableHead',alignment:'right'},{text:'AMOUNT (Rs.)',style:'tableHead',alignment:'right'}],
+          ...(rows.length?rows:[[{text:'No service items recorded.',colSpan:4,alignment:'center',color:'#686868'},'','','']])
+        ]},layout:{fillColor:(row)=>row===0?'#101113':(row%2===0?'#fbf7ee':'#ffffff'),hLineColor:()=>'#d8d8d2',vLineColor:()=>'#d8d8d2',paddingLeft:()=>5,paddingRight:()=>5,paddingTop:()=>5,paddingBottom:()=>5},margin:[0,11,0,10]},
+        {table:{widths:['*',215],body:[[
+          {stack:[{text:'WORK NOTES / CUSTOMER REQUEST',style:'section',color:'#111111',margin:[0,0,0,6]},{text:safe(i.notes||'No additional customer request recorded.'),fontSize:8,color:'#333333',margin:[0,0,0,8]},...(loyaltyNote?[{text:loyaltyNote,fontSize:7,bold:true,color:'#77551c'}]:[])],fillColor:'#f4f4f2',margin:[9,9,9,9]},
+          {table:{widths:['*','auto'],body:summaryRows},layout:{fillColor:(row,col)=>row===summaryRows.length-1?'#101113':'#f4f4f2',hLineColor:()=>'#ddddda',vLineColor:()=>'#ddddda',paddingLeft:()=>6,paddingRight:()=>6,paddingTop:()=>5,paddingBottom:()=>5},margin:[0,0,0,0]}
+        ]]},layout:{hLineColor:()=>'#ffffff',vLineColor:()=>'#ffffff',paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2},margin:[0,0,0,10]},
+        {table:{widths:['*'],body:[[{text:'PAYMENT DETAILS',style:'section',margin:[8,7,8,7]}]]},layout:{fillColor:()=>'#c99a35',hLineWidth:()=>0,vLineWidth:()=>0,paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0}},
+        {table:{widths:['*','*','*','*'],body:[[
+          {stack:[{text:'PAYMENT MODE',style:'label'},{text:paymentModeLabel,style:'value'}],margin:[7,7,7,7]},
+          {stack:[{text:'AMOUNT RECEIVED (Rs.)',style:'label'},{text:INR(pay),style:'value'}],margin:[7,7,7,7]},
+          {stack:[{text:'BALANCE DUE (Rs.)',style:'label'},{text:INR(balance),style:'value'}],margin:[7,7,7,7]},
+          {stack:[{text:'PAYMENT STATUS',style:'label'},{text:status,style:'value'}],margin:[7,7,7,7]}
+        ]]},layout:{fillColor:()=>'#f4f4f2',hLineColor:()=>'#ddddda',vLineColor:()=>'#ddddda',paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2}},
+        {text:'PAYMENT RECORDS: '+paymentHistory,fontSize:6.5,color:'#666666',margin:[0,5,0,7]},
+        {text:'THANK YOU FOR CHOOSING PRIME AUTO CARE!',bold:true,fontSize:9,color:'#171717',margin:[0,8,0,3]},
+        {text:'Please check your vehicle and services before leaving. Keep this invoice for your records. Booking: '+bookingUrl,fontSize:7,color:'#666666',margin:[0,0,0,10]},
+        {table:{widths:['*','*'],body:[[
+          {stack:[{text:'CUSTOMER SIGNATURE',style:'label'},{canvas:[{type:'line',x1:0,y1:24,x2:220,y2:24,lineWidth:.6,lineColor:'#cfcfc7'}],margin:[0,4,0,4]}],margin:[5,7,12,5]},
+          {stack:[{text:'AUTHORISED SIGNATURE',style:'label'},{canvas:[{type:'line',x1:0,y1:24,x2:220,y2:24,lineWidth:.6,lineColor:'#cfcfc7'}],margin:[0,4,0,4]},{text:'For PRIME AUTO CARE',fontSize:7,bold:true,color:'#444444'}],margin:[12,7,5,5]}
+        ]]},layout:{hLineWidth:()=>0,vLineWidth:()=>0,paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0}},
+        {canvas:[{type:'line',x1:0,y1:0,x2:535,y2:0,lineWidth:2,lineColor:'#c99a35'}],margin:[0,10,0,5]},
+        {text:'PRIME AUTO CARE  |  CAR WASH & CLEANING  |  '+callNumber+'  |  '+whatsappNumber+'  |  '+address,fontSize:6.5,color:'#777777',alignment:'center'}
       ]
     };
     return await new Promise((resolve,reject)=>{
-      try{
-        pdfMake.createPdf(docDefinition).getBlob(blob=>{
-          if(!(blob instanceof Blob)||blob.size<500){reject(new Error('The invoice PDF could not be generated. Please retry.'));return;}
-          resolve(blob);
-        });
-      }catch(error){reject(error)}
+      try{pdfMake.createPdf(doc).getBlob(resolve)}catch(error){reject(error)}
     });
   }
   function blobAsDataUrl(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error||new Error('Could not prepare the PDF file.'));reader.readAsDataURL(blob)})}
