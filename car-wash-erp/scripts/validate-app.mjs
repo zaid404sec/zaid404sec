@@ -1462,7 +1462,7 @@ if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,pers
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v56') || !sw.includes("'./additional-work.bundle.js'")) {
-  throw new Error('The offline app cache is missing the original Prime Auto Care branding, Additional Work helper or v55 cache version.');
+  throw new Error('The offline app cache is missing the original Prime Auto Care branding, Additional Work helper or v56 cache version.');
 }
 console.log('PASS: staff advances are included in Excel exports and the offline logo cache');
 
