@@ -6,7 +6,7 @@
 **Checklist generated at commit:** `dbd422a4b2a49df0870ccf3111506523fa022297`  
 **Application version:** 2.22.8  
 **Android package:** `com.washdesk.carwash.v53`  
-**Status date:** 27 December 2026
+**Status date:** 28 December 2026
 
 ## Status rules
 
@@ -18,11 +18,17 @@
 
 ## Latest verification snapshot
 
-- Public website regression #221 passed on commit `c0fae45664481c80c409ae9cddac53292`. Check #222 is queued on the later validator-only commit.
-- Supabase Edge Function type-check and read-only booking smoke test in installer run #1167 passed on commit `c0fae45664481c80c409ae9cddac53292`.
-- Installer run #1167 failed in the app validator test harness because the staff-balance test VM had not included the new date-aware helper.
-- The validator fixture was updated in commit `dbd422a4b2a49df0870ccf3111506523fa022297`.
-- Installer run #1168 is queued on that commit. It is not a passing build until every job completes successfully.
+- **Latest inspected application-source commit:** `3f2843abdfbc6168e2c1fe4a0bfde674ad25fc52` on `work/pac-complete-implementation-20261227`.
+- **Installer / Android / Windows / backend / release-packaging CI:** [run #1175](https://github.com/zaid404sec/zaid404sec/actions/runs/52141378598) completed successfully on that exact commit. Android validation, APK package/version verification, APK build, Windows installer build, portable EXE packaging, Deno Edge Function checks, read-only booking smoke test, source/handover packaging and full release package assembly all passed.
+- **Public website checks:** [run #229](https://github.com/zaid404sec/zaid404sec/actions/runs/52141378600) completed successfully on the same exact commit. The 3D website source regression and read-only public booking configuration/availability smoke test passed.
+- **GitHub artifact SHA-256 digests (artifact ZIPs):**
+  - Android APK artifact: `c2b142fe27e9b1ebcf7c258ddf0fb31d291468a92260461fedfefd2e6d19e99d`.
+  - Windows installer artifact: `eb0ee3c5a3a23d42f0bd88c87f26b6336d6cacc5fbe45890fad50a64d1b6ef3b`.
+  - Windows EXE part 1: `dcf58a6e2f98b07c3d923717b9ba40ce228b311ecfffca8f4744f89c4620c108`; part 2: `f2adba84b5bb26cc582851a89ad48210605d880f1acffcdb139ab62bda48474c`.
+  - Project source: `b45edf583af18e413c22d611d11ab685b5fbbe52c2372cf7d9a54fdc73e1dc01`; complete handover: `6a4a5f0f4689578f015052cb4a5d524b370e5f52103525836ffa00758976ec94`; full release package: `2d428d59317c94c4763bf04cdf5205ed77eaf4845591fe0b3b87b623d9c4ded2`.
+- Artifact archives were downloaded, ZIP integrity-checked, and their SHA-256 values matched GitHub's artifact digests. The APK package ID/version and signing certificate were inspected. The APK is debug-signed; the Windows installer has no Authenticode signature.
+- **Acceptance status remains 4 YES / 361 NO.** CI success does not substitute for install/update, physical-device, financial end-to-end, PDF-template, closed-app FCM, backup/restore, production migration or Owner acceptance evidence. Do not change checklist rows to YES without the exact evidence required by the status rules above.
+- **Website deployment status:** the existing `prime-auto-care-sigma.vercel.app` production alias still points to the older `work/pac-uiux-full-redesign-20261219` branch (commit `d3de566a568340fb58600e4a92dfc635e0efaefa`). No deployment from PR #129 has been verified.
 
 ## Checklist (365 items)
 
