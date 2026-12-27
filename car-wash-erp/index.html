@@ -4042,7 +4042,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
           {table:{widths:[64,'*',210],body:[[
             logo?{image:logo,fit:[54,48],alignment:'center',border:[false,false,false,false]}:{text:'PRIME AUTO CARE',fontSize:8,bold:true,color:'#f0d187'},
             {stack:[{text:'PRIME AUTO CARE',fontSize:19,bold:true,color:'#f0d187',alignment:'center'},{text:'MONTHLY BUSINESS REPORT',fontSize:9,bold:true,color:'#ffffff',alignment:'center'},{text:txt(business.address)+' · '+txt(business.city||'Surat')+', '+txt(business.state||'Gujarat'),fontSize:7,color:'#f0f0ed',alignment:'center'}],border:[false,false,false,false]},
-            {stack:[{text:'REPORT PERIOD  '+m,fontSize:8,bold:true,color:'#f0d187',alignment:'right'},{text:'GENERATED  '+today(),fontSize:7,color:'#f0f0ed',alignment:'right'},{text:'CALL  '+txt(business.phone||'+91 9712033444')+'  |  WHATSAPP +91 7777970261',fontSize:7,color:'#f0f0ed',alignment:'right'}],border:[false,false,false,false]}
+            {stack:[{text:'REPORT PERIOD  '+m,fontSize:8,bold:true,color:'#f0d187',alignment:'right'},{text:'GENERATED  '+today(),fontSize:7,color:'#f0f0ed',alignment:'right'},{text:'CALL  '+txt(business.phone||'+91 9712033444')+'  |  WHATSAPP '+txt(business.whatsapp||'+91 7777970261'),fontSize:7,color:'#f0f0ed',alignment:'right'}],border:[false,false,false,false]}
           ]]},layout:{fillColor:()=>'#101113',hLineWidth:()=>1,vLineWidth:()=>1,hLineColor:()=>'#c99a35',vLineColor:()=>'#c99a35',paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>6,paddingBottom:()=>6}},
           {text:'MONTHLY SUMMARY',fontSize:11,bold:true,color:'#9a7227',margin:[0,12,0,6]},
           {table:{widths:['*','*','*','*','*','*','*'],body:[[
