@@ -768,6 +768,7 @@ const dailyReport=vm.runInNewContext(staffAdvanceHelper+String.fromCharCode(10)+
   invoiceRevenueAmount:i=>i?.cancelled?0:Number(i?.grandTotal)||0,
   invoicePaymentModeLabel:i=>i?.paymentMode||'Cash',
   staffAdvanceRecoveredAmount:a=>Number(a.recoveredAmount)||0,
+  today:()=> '2026-12-27',
   productName:id=>id==='prod1'?'Car Shampoo':'Item',
   sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
 });
