@@ -1044,7 +1044,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     const sales=sum(monInv,invoiceRevenueAmount),expMonth=sum(monthExp,e=>e.amount),expToday=sum(todayExp,e=>e.amount),cogs=sum(monInv,i=>i.stockCost||0);
     const due=sum(db.invoices.filter(i=>!i.cancelled),invoiceDue),dueToday=sum(todayInv,invoiceDue),todaySales=sum(todayInv,invoiceRevenueAmount),salaryPayable=sum(db.staff,st=>staffSalaryDue(st,m)),advancesOpen=staffAdvancesOutstanding();
     const recent=[...db.invoices].sort((a,b)=>invoiceDateKey(b.date).localeCompare(invoiceDateKey(a.date))||(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,6),low=db.products.filter(p=>Number(p.qty)<=Number(p.minQty||0));
-    const todayPaymentRows=db.payments.filter(p=>invoiceDateKey(p.date)===t).map(p=>({payment:p,invoice:db.invoices.find(i=>i.id===p.invoiceId)})).filter(x=>x.invoice&&!x.invoice.cancelled),newBillCashRows=todayPaymentRows.filter(x=>invoiceDateKey(x.invoice.date)===t),previousRecoveryRows=todayPaymentRows.filter(x=>invoiceDateKey(x.invoice.date)<t),newBillCash=sum(newBillCashRows,x=>x.payment.amount),previousInvoiceRecovery=sum(previousRecoveryRows,x=>x.payment.amount),totalCollectedToday=newBillCash+previousInvoiceRecovery,cashCollected=sum(todayPaymentRows.filter(x=>String(x.payment.mode||'').toLowerCase()==='cash'),x=>x.payment.amount),onlineCollected=sum(todayPaymentRows.filter(x=>['upi','card','bank transfer','online','net banking'].includes(String(x.payment.mode||'').toLowerCase())),x=>x.payment.amount),otherCollected=sum(todayPaymentRows.filter(x=>!['cash','upi','card','bank transfer','online','net banking'].includes(String(x.payment.mode||'').toLowerCase())),x=>x.payment.amount);
+    const todayPaymentRows=db.payments.filter(p=>!paymentIsVoided(p)&&invoiceDateKey(p.date)===t).map(p=>({payment:p,invoice:db.invoices.find(i=>i.id===p.invoiceId)})).filter(x=>x.invoice&&!x.invoice.cancelled),newBillCashRows=todayPaymentRows.filter(x=>invoiceDateKey(x.invoice.date)===t),previousRecoveryRows=todayPaymentRows.filter(x=>invoiceDateKey(x.invoice.date)<t),newBillCash=sum(newBillCashRows,x=>x.payment.amount),previousInvoiceRecovery=sum(previousRecoveryRows,x=>x.payment.amount),totalCollectedToday=newBillCash+previousInvoiceRecovery,cashCollected=sum(todayPaymentRows.filter(x=>String(x.payment.mode||'').toLowerCase()==='cash'),x=>x.payment.amount),onlineCollected=sum(todayPaymentRows.filter(x=>['upi','card','bank transfer','online','net banking'].includes(String(x.payment.mode||'').toLowerCase())),x=>x.payment.amount),otherCollected=sum(todayPaymentRows.filter(x=>!['cash','upi','card','bank transfer','online','net banking'].includes(String(x.payment.mode||'').toLowerCase())),x=>x.payment.amount);
     const commercialBills=todayInv.filter(i=>vehicleCategory(i.vehicleType)==='Commercial').length,twoWheelerBills=todayInv.filter(i=>vehicleCategory(i.vehicleType)==='Two-wheeler').length,fourWheelerBills=todayInv.filter(i=>vehicleCategory(i.vehicleType)==='Four-wheeler').length,otherVehicleBills=todayInv.filter(i=>vehicleCategory(i.vehicleType)==='Other').length;
     const chartWeek=document.getElementById('sales-chart-week')?.value||isoWeekKey(today()),chartWeekStart=isoWeekStart(chartWeek);
     const days=Array.from({length:7},(_,i)=>{const key=addDateDays(chartWeekStart,i),items=db.invoices.filter(x=>!x.cancelled&&invoiceDateKey(x.date)===key),date=new Date(key+'T12:00:00');return {key,label:date.toLocaleDateString('en-IN',{weekday:'short'}),day:String(date.getDate()),v:sum(items,invoiceRevenueAmount),count:items.length}});
@@ -2594,7 +2594,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       return;
     }
     if(kind==='paid'){
-      const rows=db.payments.filter(p=>invoiceDateKey(p.date)===date&&Number(p.amount)>.009).map(p=>({payment:p,invoice:db.invoices.find(i=>i.id===p.invoiceId)})).filter(x=>x.invoice&&!x.invoice.cancelled);
+      const rows=db.payments.filter(p=>!paymentIsVoided(p)&&invoiceDateKey(p.date)===date&&Number(p.amount)>.009).map(p=>({payment:p,invoice:db.invoices.find(i=>i.id===p.invoiceId)})).filter(x=>x.invoice&&!x.invoice.cancelled);
       const total=sum(rows,x=>x.payment.amount);
       const body=rows.length?'<div class="dashboard-drill-summary"><span>'+rows.length+' payment record(s) · received '+esc(date)+'</span><b>'+INR(total)+'</b></div><div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Mode</th><th>Reference</th><th class="right">Received</th><th></th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.invoice.number||'—')+'</td><td>'+esc(invoiceCustomerName(x.invoice))+'</td><td>'+esc(x.payment.mode||'—')+'</td><td>'+esc(x.payment.reference||x.payment.utr||'—')+'</td><td class="right">'+INR(x.payment.amount)+'</td><td><button class="btn small" data-invoice="'+esc(x.invoice.id)+'">Open invoice</button></td></tr>').join('')+'</tbody></table></div>':empty('No payments recorded','No linked payments were recorded on this date.');
       openModal('Payments received · '+date,body);
@@ -2651,7 +2651,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         const voided=paymentIsVoided(p);
         const status=voided?'VOIDED · '+esc(p.voidReason||'No reason recorded'):'POSTED';
         const meta=[p.receivedBy?'Received by '+p.receivedBy:'',p.payerSource?'Source '+p.payerSource:'',p.remarks||''].filter(Boolean).join(' · ');
-        return '<tr><td>'+esc(p.date||'—')+'</td><td>'+esc(p.mode||'—')+'</td><td>'+esc(p.reference||p.transactionReference||p.utr||'—')+'</td><td class="right">'+INR(p.amount)+'</td><td><b>'+status+'</b>'+(meta?'<div class="help">'+esc(meta)+'</div>':'')+'</td><td>'+(voided?'<span class="help">Historical record</span>':'<button class="btn small" data-edit-payment="'+esc(p.id)+'">Correct with reason</button> <button class="btn small danger" data-delete-payment="'+esc(p.id)+'">Void / reverse</button>')+'</td></tr>';
+        return '<tr><td>'+esc(p.date||'—')+'</td><td>'+esc(p.mode||'—')+'</td><td>'+esc(p.reference||p.transactionReference||p.utr||'—')+'</td><td class="right">'+INR(p.amount)+'</td><td><b>'+status+'</b>'+(meta?'<div class="help">'+esc(meta)+'</div>':'')+'</td><td>'+(p.customerPaymentId?'<span class="help">Reverse complete collection from Customer profile</span>':voided?'<span class="help">Historical record</span>':'<button class="btn small" data-edit-payment="'+esc(p.id)+'">Correct with reason</button> <button class="btn small danger" data-delete-payment="'+esc(p.id)+'">Void / reverse</button>')+'</td></tr>';
       }).join('')+'</tbody></table></div></div>';
   }
   function editInvoicePayment(paymentId){
@@ -3315,7 +3315,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const vehicle=[i.vehicleName||i.make||i.vehicleType||'',i.vehicleNumber||''].filter(Boolean).join(' · ')||'Vehicle not recorded';
       return {invoice:String(i.number||'—'),date:String(invoiceDateKey(i.date)||'—'),serviceVehicle:service+'\n'+vehicle,vehicle,service,invoiceAmount:INR(i.grandTotal),paid:INR(paid(i)),due:INR(invoiceDue(i)),reference:refs.join(', ')||'—'};
     });
-    const allPayments=db.payments.filter(p=>open.some(i=>i.id===p.invoiceId)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+    const allPayments=db.payments.filter(p=>open.some(i=>i.id===p.invoiceId)&&!paymentIsVoided(p)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
     const lastPayment=allPayments[0]||null;
     const billSummary=open.map(i=>(i.number||'Bill')+' ('+(i.date||'date unavailable')+'): '+INR(invoiceDue(i))+' due').join('; ');
     const message='Hello '+c.name+', greetings from Prime Auto Care. Thank you for choosing us. Your bill-wise outstanding statement is attached. Pending bills: '+billSummary+'. Total pending amount: '+INR(total)+' across '+open.length+' bill(s). If you have already paid, please share the payment details so we can update our records. Thank you for your trust.';
@@ -3844,7 +3844,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   function buildDateWiseBusinessReport(dateKey){
     const inDay=value=>invoiceDateKey(value)===dateKey;
     const invoices=db.invoices.filter(i=>!i.cancelled&&inDay(i.date));
-    const payments=(db.payments||[]).filter(p=>inDay(p.date));
+    const payments=(db.payments||[]).filter(p=>!paymentIsVoided(p)&&inDay(p.date));
     const purchases=db.purchases.filter(p=>inDay(p.date));
     const dayExpenses=db.expenses.filter(e=>inDay(e.date));
     const personalRows=dayExpenses.filter(e=>e.expenseType==='personal'||String(e.category||'').startsWith('Personal / Household · '));
