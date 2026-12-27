@@ -54,7 +54,7 @@ assert.ok(app.includes('BUSINESS / STAFF EXPENSES'),'monthly PDF includes busine
 assert.ok(app.includes('PERSONAL / HOUSEHOLD EXPENSES'),'monthly PDF includes personal expense rows');
 assert.match(app,/STAFF ADVANCES ISSUED/,'monthly PDF includes staff advance rows');
 assert.ok(app.includes('Advance adj.'),'monthly PDF reports salary advance adjustments in the same expense detail as Excel');
-assert.match(app,/prime-auto-care-logo\\.jpg/,'PDF exports use the existing approved Prime Auto Care logo asset');
+assert.ok(app.includes('prime-auto-care-logo.jpg'),'PDF exports use the existing approved Prime Auto Care logo asset');
 assert.match(app,/async function shareInvoice\(invId\)[\s\S]*?makePdfBlob\(i\)/,'invoice sharing uses the shared PDFMake renderer on Android and Windows');
 assert.match(app,/async function shareCustomerOutstanding\(cid\)[\s\S]*?buildCustomerOutstandingPdf\(data\)/,'outstanding sharing uses the shared PDFMake renderer on Android and Windows');
 assert.match(app,/OUTSTANDING STATEMENT/,'outstanding statement follows the supplied statement template');
@@ -62,7 +62,7 @@ assert.match(app,/TOTAL INVOICED/,'outstanding statement includes total invoiced
 assert.match(app,/TOTAL PAID/,'outstanding statement includes total paid');
 assert.match(app,/OUTSTANDING DUE/,'outstanding statement includes outstanding due');
 assert.ok(app.includes('INVOICE / DATE'),'outstanding statement includes bill-wise invoice/date rows');
-assert.match(app,/BALANCE \\(Rs\\.\\)/,'outstanding statement includes a bill-wise balance column');
+assert.ok(app.includes('BALANCE (Rs.)'),'outstanding statement includes a bill-wise balance column');
 assert.match(app,/CUSTOMER ACKNOWLEDGEMENT/,'outstanding statement includes customer acknowledgement area');
 assert.match(app,/AUTHORISED SIGNATURE/,'outstanding statement includes Prime Auto Care signature area');
 assert.match(app,/premium-contact-panel/,'invoice preview includes the owner-template contact panel');
