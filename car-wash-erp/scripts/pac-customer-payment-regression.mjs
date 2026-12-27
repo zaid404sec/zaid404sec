@@ -80,12 +80,12 @@ assert.ok(sql.includes("when coalesce(inv.item->>'date','') ~ '^\\d{4}-\\d{2}-\\
 assert.match(sql, /order by item->>'invoice_date',public\.washdesk_safe_number\(item->>'created_at'\),item->>'invoice_id'/i, 'FIFO tie-breaks same-day invoices by numeric creation time and stable ID');
 assert.match(sql, /least\(v_due,v_remaining\)/i, 'FIFO never allocates more than an invoice balance');
 assert.match(sql, /if v_amount > v_total_due then/i, 'server rejects even a one-paise overpayment');
-assert.equal((sql.match(/create or replace function public\\.washdesk_(?:collect|reverse)_customer_payment\\(/g)||[]).length,2,'migration must define exactly one collection RPC and one reversal RPC');
+assert.equal((sql.match(/create or replace function public\.washdesk_(?:collect|reverse)_customer_payment\(/g)||[]).length,2,'migration must define exactly one collection RPC and one reversal RPC');
 assert.equal((sql.match(/^commit;$/gim)||[]).length,1,'migration must end with exactly one COMMIT');
-assert.match(sql,/end as invoice_date,\\s*coalesce\\(public\\.washdesk_safe_number\\(inv\\.item->>'createdAt'\\),0\\) as created_at,/i,'FIFO invoice date and numeric creation-time projection must be complete');
-assert.match(sql,/then to_char\\([\\s\\S]*?'DD\\/MM\\/YYYY'[\\s\\S]*?'YYYY-MM-DD'/i,'legacy day-first invoice dates must be converted to ISO');
-assert.match(sql,/then to_char\\([\\s\\S]*?'YYYY\\/MM\\/DD'[\\s\\S]*?'YYYY-MM-DD'/i,'legacy year-first invoice dates must be converted to ISO');
-assert.match(sql,/^commit;\\s*$/mi,'no migration SQL may be appended after the transaction commit');
+assert.match(sql,/end as invoice_date,\s*coalesce\(public\.washdesk_safe_number\(inv\.item->>'createdAt'\),0\) as created_at,/i,'FIFO invoice date and numeric creation-time projection must be complete');
+assert.match(sql,/then to_char\([\s\S]*?'DD\/MM\/YYYY'[\s\S]*?'YYYY-MM-DD'/i,'legacy day-first invoice dates must be converted to ISO');
+assert.match(sql,/then to_char\([\s\S]*?'YYYY\/MM\/DD'[\s\S]*?'YYYY-MM-DD'/i,'legacy year-first invoice dates must be converted to ISO');
+assert.match(sql,/^commit;\s*$/mi,'no migration SQL may be appended after the transaction commit');
 assert.match(sql, /if v_manual_total <> v_amount then/i, 'manual allocation must exactly equal the receipt to the paise');
 assert.match(sql, /if v_remaining <> 0 then/i, 'FIFO must allocate every paise or reject the transaction');
 assert.doesNotMatch(sql, /v_amount > v_total_due \+ 0\.009/i, 'no overpayment tolerance may remain in the server path');
