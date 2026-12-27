@@ -4276,12 +4276,18 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       'Expense Head':String(e.category||'').replace('Personal / Household · ',''),'Paid To':e.paidTo||'',
       Description:e.note||'',Mode:e.mode||'',Amount:Number(e.amount)||0}));
     const advances=advanceRows.map(a=>{
-      const amount=Number(a.amount)||0,adjusted=Math.min(amount,staffAdvanceRecoveredAmount(a));
-      const outstanding=Math.max(0,amount-adjusted);
+      const b=staffAdvanceAdjustmentBreakdown(a,dateKey);
       return {Date:a.date||dateKey,Staff:db.staff.find(st=>st.id===a.staffId)?.name||a.staffName||'Staff',
-        Reason:a.reason||'Staff advance','Amount Issued':amount,Adjusted:adjusted,Outstanding:outstanding,
-        Mode:a.mode||'',Status:outstanding>.009?'Open':'Adjusted'};
+        Reason:a.reason||'Staff advance','Amount Issued':b.issued,'Salary Adjusted':b.salaryAdjustment,
+        'Cash Recovered':b.cashRecovery,'Undated Legacy Adjustment':b.undatedAdjustment,
+        'Outstanding (dated)':b.outstandingAtDate,Mode:a.mode||'',Status:b.outstandingAtDate>.009?'Open':'Adjusted'};
     });
+    const advanceRecoveries=(db.staffAdvances||[]).flatMap(a=>(a.adjustments||[])
+      .filter(x=>x.type==='cash-recovery'&&x.date===dateKey)
+      .map(x=>({Date:x.date||dateKey,Staff:db.staff.find(st=>st.id===a.staffId)?.name||a.staffName||'Staff',
+        'Advance Date':a.date||'—',Reason:a.reason||'Staff advance',Mode:x.mode||'Other',
+        Reference:x.reference||'', 'Received By':x.receivedBy||x.recordedBy||'',Amount:Number(x.amount)||0})));
+
     const operatingExpenses=sum(businessRows,e=>Number(e.amount)||0),personalExpenseTotal=sum(personalRows,e=>Number(e.amount)||0);
     const modeIsCash=mode=>/^cash$/i.test(String(mode||'').trim());
     const modeIsUpi=mode=>/upi|gpay|phonepe|paytm|qr/i.test(String(mode||''));
@@ -4301,6 +4307,8 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const onlinePurchases=sum(purchases.filter(p=>!modeIsCash(p.paymentMode)),p=>Number(p.total)||0);
     const cashAdvances=sum(advanceRows.filter(a=>modeIsCash(a.mode)),a=>Number(a.amount)||0);
     const onlineAdvances=sum(advanceRows.filter(a=>!modeIsCash(a.mode)),a=>Number(a.amount)||0);
+    const cashAdvanceRecoveries=sum(advanceRecoveries.filter(a=>modeIsCash(a.Mode)),a=>a.Amount);
+    const onlineAdvanceRecoveries=sum(advanceRecoveries.filter(a=>!modeIsCash(a.Mode)),a=>a.Amount);
     const cashOutflows=cashBusinessExpenses+cashPersonalExpenses+cashPurchases+cashAdvances;
     const onlineOutflows=onlineExpenses+onlinePurchases+onlineAdvances;
     const summary={
@@ -4315,12 +4323,19 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       'Cash Purchases':cashPurchases,'Online Purchases':onlinePurchases,
       'Cash Staff Advances':cashAdvances,'Online Staff Advances':onlineAdvances,
       'Cash Outflows':cashOutflows,'Online Outflows':onlineOutflows,
-      'Cash Remaining From Today Activity':cashReceived-cashOutflows,
-      'Net Online Movement':upiReceived+otherOnlineReceived-onlineOutflows,
+      'Cash Remaining From Today Activity':cashReceived+cashAdvanceRecoveries-cashOutflows,
+      'Net Online Movement':upiReceived+otherOnlineReceived+onlineAdvanceRecoveries-onlineOutflows,
       'Staff Payments':sum(businessRows.filter(e=>e.category==='Salary'),e=>Number(e.amount)||0),
-      'Staff Advances Issued':sum(advanceRows,a=>Number(a.amount)||0)
+      'Staff Advances Issued':sum(advanceRows,a=>Number(a.amount)||0),
+      'Staff Advances Cash Recovered':cashAdvanceRecoveries,
+      'Staff Advances Online Recovered':onlineAdvanceRecoveries,
+      'Staff Advances Recovered':cashAdvanceRecoveries+onlineAdvanceRecoveries,
+      'Cash Staff Advances':cashAdvances,'Online Staff Advances':onlineAdvances,
+      'Cash Remaining From Today Activity':cashReceived+cashAdvanceRecoveries-cashOutflows,
+      'Net Online Movement':upiReceived+otherOnlineReceived+onlineAdvanceRecoveries-onlineOutflows,
+      'Salary Advance Adjustments':sum(dayExpenses.filter(e=>e.category==='Salary'),e=>Number(e.advanceAdjustment)||0)
     };
-    return {dateKey,summary,sales,collections,purchases:purchaseRows,expenses,personalExpenses,advances};
+    return {dateKey,summary,sales,collections,purchases:purchaseRows,expenses,personalExpenses,advances,advanceRecoveries};
   }
   async function exportDailyBusinessReportPdf(dateKey){
     try{
