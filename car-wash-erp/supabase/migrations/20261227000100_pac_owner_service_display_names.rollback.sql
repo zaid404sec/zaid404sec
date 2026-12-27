@@ -1,5 +1,6 @@
 -- PRIME AUTO CARE - SERVICE DISPLAY-NAME ROLLBACK
 -- Use only if the forward rename has been applied and rollback is required.
+-- The separate Superbike record is retained (never hard-deleted) and returned to inactive/quote-required state.
 -- Replace the SHA-256 placeholder with the VERIFIED backup used for this change.
 -- Rollback is rename-only, ID-specific and does not merge the two Water-Only Wash rows.
 
@@ -14,29 +15,29 @@ create temporary table pac_service_display_name_rollback (
 ) on commit drop;
 
 insert into pac_service_display_name_rollback(service_id,old_name,new_name) values
-('d2zccg4gzuke','REGULAR AUTO RICKSHAW WASH','Auto Rickshaw - Standard Wash'),
-('emqsu6ogagr3','OUTER AUTO RICKSHAW HALF','Auto Rickshaw - Exterior Half Wash'),
-('ojqfowdfk8ko','Auto rickshaw sit and cover','Auto Rickshaw - Seat & Cover Cleaning'),
+('d2zccg4gzuke','REGULAR AUTO RICKSHAW WASH','Auto Rickshaw – Standard Wash'),
+('emqsu6ogagr3','OUTER AUTO RICKSHAW HALF','Auto Rickshaw – Exterior Half Wash'),
+('ojqfowdfk8ko','Auto rickshaw sit and cover','Auto Rickshaw – Seat & Cover Cleaning'),
 ('p367d9ry7wi1','AUTO RICKSHAW WC','Open-Body Auto Rickshaw Wash'),
-('h9kyy31m544e','REGULAR WASH 5 SEATER','5-Seater Car - Regular Wash'),
-('ti1zixjnbxhj','REGULAR BIG CAR','SUV / 7-Seater - Regular Wash'),
-('bbt54u7bnamq','FOAM WASH SMALL CAR','5-Seater Car - Foam Wash'),
-('svcdd1b23bc7','FOAM WASH BIG CAR','SUV / 7-Seater - Foam Wash'),
-('yw5gpf71pn9q','WAX AND SHINE SMALL CAR','5-Seater Car - Wax & Shine'),
-('svccbc1cffff','WAX AND SHINE BIG CAR','SUV / 7-Seater - Wax & Shine'),
-('qm32g7riy0mt','OUTER WASHING CAR','Car - Exterior Wash'),
-('5ehtnrz80tp6','WASH AND SHINE BIG CAR','SUV / 7-Seater - Wash & Shine'),
+('h9kyy31m544e','REGULAR WASH 5 SEATER','5-Seater Car – Regular Wash'),
+('ti1zixjnbxhj','REGULAR BIG CAR','SUV / 7-Seater – Regular Wash'),
+('bbt54u7bnamq','FOAM WASH SMALL CAR','5-Seater Car – Foam Wash'),
+('svcdd1b23bc7','FOAM WASH BIG CAR','SUV / 7-Seater – Foam Wash'),
+('yw5gpf71pn9q','WAX AND SHINE SMALL CAR','5-Seater Car – Wax & Shine'),
+('svccbc1cffff','WAX AND SHINE BIG CAR','SUV / 7-Seater – Wax & Shine'),
+('qm32g7riy0mt','OUTER WASHING CAR','Car – Exterior Wash'),
+('5ehtnrz80tp6','WASH AND SHINE BIG CAR','SUV / 7-Seater – Wash & Shine'),
 ('6tjr2pa0vuaz','Full car wash','Complete Car Wash'),
 ('2o1hlf25xvru','WATER WASH ONLY','Water-Only Wash'),
 ('8pp3mti6wr0e','WATER WASH ONLY','Water-Only Wash'),
-('kt8vnwfou50l','REGULAR TWO WHEELER','Standard Motorcycle - Regular Wash'),
-('drwmo2ijdwg1','ROYAL ENFIELD','Royal Enfield - Special Care Wash'),
-('62rrds2n0s1c','REGULAR 3 WHEELER TEMPO','3-Wheeler Tempo - Regular Wash'),
-('b9jdyzyg1txe','REGULAR FOUR WHEELER TEMPO','4-Wheeler Tempo - Regular Wash'),
+('kt8vnwfou50l','REGULAR TWO WHEELER','Standard Motorcycle – Regular Wash'),
+('drwmo2ijdwg1','ROYAL ENFIELD','Royal Enfield – Special Care Wash'),
+('62rrds2n0s1c','REGULAR 3 WHEELER TEMPO','3-Wheeler Tempo – Regular Wash'),
+('b9jdyzyg1txe','REGULAR FOUR WHEELER TEMPO','4-Wheeler Tempo – Regular Wash'),
 ('a5oup2ksrq6g','INTERIOR CLEANING','Interior Cleaning'),
 ('vbidg89itv5s','ENGINE ROOM CLEANING','Engine Bay Cleaning'),
 ('axjyek5y85k8','CUTTER POLISH PREMIUM SERVICE','Premium Cutting & Polishing'),
-('v06apihl13d2','Cover washing','Car Cover - Water Wash'),
+('v06apihl13d2','Cover washing','Car Cover – Water Wash'),
 ('vy3r4ldx839t','DIESEL WASH PLUS REGULAR WASHING','Diesel Pre-Treatment & Regular Wash'),
 ('mh96zox228d8','FLOOR MATE TRAY TYPE','Floor Mat Supply - Tray Type');
 
@@ -90,5 +91,21 @@ updated_at = now()
 where ws.user_id = (
   select owner_auth_user_id from public.washdesk_workspaces where singleton_key = true
 );
+
+-- Keep the newly introduced Superbike catalogue row for audit/history safety,
+-- but ensure it cannot be booked or charged automatically after a rollback.
+update public.washdesk_sync ws
+set payload=jsonb_set(
+  ws.payload,'{services}',
+  (select jsonb_agg(
+      case when item.svc->>'id'='pac_sbk_spcl_care_v1'
+        then jsonb_set(jsonb_set(jsonb_set(item.svc,'{active}','false'::jsonb,true),'{quoteRequired}','true'::jsonb,true),'{publicBookingEnabled}','false'::jsonb,true)
+        else item.svc end
+      order by item.ordinality)
+   from jsonb_array_elements(ws.payload->'services') with ordinality item(svc,ordinality)),
+  true),
+  updated_at=now()
+where ws.user_id=(select owner_auth_user_id from public.washdesk_workspaces where singleton_key=true)
+  and exists (select 1 from jsonb_array_elements(ws.payload->'services') svc where svc->>'id'='pac_sbk_spcl_care_v1');
 
 commit;
