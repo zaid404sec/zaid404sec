@@ -1452,7 +1452,7 @@ const complimentaryMarkup = vm.runInNewContext(
     fy:()=> '26-27'
   }
 );
-for (const field of ['COMPLIMENTARY · NO CHARGE','Complimentary service approved. No payment is due.','Complimentary']) {
+for (const field of ['COMPLIMENTARY · NO CHARGE','Complimentary','₹0.00']) {
   if (!complimentaryMarkup.includes(field)) throw new Error('Complimentary invoice PDF is missing: '+field);
 }
 console.log('PASS: complimentary invoice PDF shows no payment due and correct status');
