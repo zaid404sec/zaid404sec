@@ -153,8 +153,9 @@ const asOfAfterCash = accounting.staffAdvanceAdjustmentBreakdown(ledgerAdvance, 
 assert.equal(asOfAfterCash.salaryAdjustment, 50);
 assert.equal(asOfAfterCash.cashRecovery, 75, 'direct cash recovery is included on its actual receipt date');
 assert.equal(asOfAfterCash.outstandingAtDate, 175);
-assert.equal(asOfAfterCash.currentOutstanding, 140, 'current balance includes later records while prior-period balances do not');
+assert.equal(asOfAfterCash.currentOutstanding, 165, 'current balance includes undated legacy settlements but excludes future-dated recovery rows');
 assert.equal(accounting.staffAdvanceOutstandingAsOf(ledgerAdvance, '2026-12-20'), 175);
+assert.equal(accounting.staffAdvanceOutstandingAsOf(ledgerAdvance, '2026-12-27'), 165, 'today’s balance counts undated legacy settlement without counting a future-dated recovery');
 
 console.log('PASS: staff advance recovery validation retries, impossible/future dates, duplicate references, FIFO allocation, back-date eligibility, single-submit lock, failure unlock and success close.');
 console.log('PASS: advance balance reporting separates dated payroll offsets, direct cash receipts, undated legacy records and later transactions.');
