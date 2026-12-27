@@ -204,6 +204,7 @@ begin
         'invoice_id',invoice_id,
         'invoice_number',invoice_number,
         'invoice_date',invoice_date,
+        'created_at',created_at,
         'due',due_amount
       )
       order by invoice_date,created_at,invoice_id
@@ -300,7 +301,7 @@ begin
     for v_open_invoice in
       select item
       from jsonb_array_elements(v_open_invoices) as rows(item)
-      order by item->>'invoice_date',item->>'invoice_id'
+      order by item->>'invoice_date',item->>'created_at',item->>'invoice_id'
     loop
       exit when v_remaining <= 0.009;
       v_due := public.washdesk_safe_number(v_open_invoice->>'due');
