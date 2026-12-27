@@ -981,8 +981,13 @@ const payrollStart = html.indexOf('const STAFF_PAYROLL_GO_LIVE_DATE=');
 const payrollEnd = html.indexOf('function staff(){', payrollStart);
 if (payrollStart < 0 || payrollEnd < 0) throw new Error('Staff payroll calculation helpers not found.');
 const payrollFunctions = html.slice(payrollStart, payrollEnd);
+const payrollAdvanceStart = html.indexOf('function staffAdvanceRecoveredAmount(');
+const payrollAdvanceEnd = html.indexOf('function deleteStaffAdvance(', payrollAdvanceStart);
+if (payrollAdvanceStart < 0 || payrollAdvanceEnd < 0) throw new Error('Staff advance date helpers for payroll tests not found.');
+const payrollAdvanceHelpers = html.slice(payrollAdvanceStart, payrollAdvanceEnd);
+const payrollTestSource = payrollFunctions + String.fromCharCode(10) + payrollAdvanceHelpers;
 const novemberPayroll = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
+  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
   {
     db: {
       staff: [{ id:'staff-1', shiftHours:11 }],
@@ -1007,7 +1012,7 @@ if (novemberPayroll.calendarDays !== 30 || novemberPayroll.accruedDays !== 17 ||
 }
 console.log('PASS: 30-day payroll accrues only recorded Present and Half Day attendance; absent and unmarked earn zero');
 const effectivePayTests = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "({nov:staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2026-12',mode:'monthly',amount:20000}]},'2026-11'),dec:staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2026-12',mode:'monthly',amount:20000}]},'2026-12')})",
+  payrollTestSource + String.fromCharCode(10) + "({nov:staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2026-12',mode:'monthly',amount:20000}]},'2026-11'),dec:staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2026-12',mode:'monthly',amount:20000}]},'2026-12')})",
   {db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[{staffId:'staff-1',date:'2026-11-16',status:'Present',updatedAt:1},{staffId:'staff-1',date:'2026-12-01',status:'Present',updatedAt:2}],expenses:[]},today:()=> '2026-12-31',monthKey:date=>date?String(date).slice(0,7):'2026-12',sum:(rows,fn)=>rows.reduce((t,r)=>t+Number(fn?fn(r):r||0),0)}
 );
 if(effectivePayTests.nov.monthlySalary!==14000||effectivePayTests.dec.monthlySalary!==20000||effectivePayTests.nov.payMode!=='monthly'||effectivePayTests.dec.effectiveMonth!=='2026-12')throw new Error('December promotion must not rewrite November payroll: '+JSON.stringify(effectivePayTests));
