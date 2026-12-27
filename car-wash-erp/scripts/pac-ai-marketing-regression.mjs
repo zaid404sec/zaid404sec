@@ -92,6 +92,10 @@ assert.match(leadCapture,/TURNSTILE_SECRET_KEY/,'public lead capture requires se
 assert.match(leadCapture,/cf-connecting-ip/,'public lead capture uses request IP for rate limiting');
 assert.match(leadCapture,/whatsapp_opt_in:optIn/,'lead capture stores explicit consent rather than inferring it');
 assert.match(leadCapture,/SUPABASE_SERVICE_ROLE_KEY/,'public lead insertion uses a server-only service credential');
+assert.match(leadCapture,/new Set\(\['Vercel_Main','Vercel_Booking'\]\)/,'public browser capture accepts only the two verified Vercel website source values');
+assert.doesNotMatch(leadCapture,/new Set\(\[[^\]]*Instagram_DM|new Set\(\[[^\]]*Local_Scraper/,'public browser capture cannot spoof Instagram or Local_Scraper integration sources');
+assert.match(agent,/Instagram_DM/,'Instagram lead insertion is routed through the secret-authenticated server agent webhook');
+assert.match(agent,/Local_Scraper/,'Local scraper insertion is routed through the secret-authenticated server agent webhook');
 assert.doesNotMatch(connector,/SUPABASE_SERVICE_ROLE_KEY|service_role/i,'public website connector contains no service-role key');
 assert.match(connector,/turnstile_token/,'public connector forwards the Turnstile verification token');
 assert.match(connector,/captureBookingAfterSuccess/,'booking lead capture helper is designed for post-success use');
