@@ -4160,23 +4160,35 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   function staffAdvanceAdjustmentBreakdown(advance,asOfDate=today()){
     const issued=Math.max(0,Number(advance?.amount)||0);
     const entries=Array.isArray(advance?.adjustments)?advance.adjustments:[];
-    const dated=entries.filter(item=>item?.date&&String(item.date)<=String(asOfDate));
-    const undated=entries.filter(item=>!item?.date);
-    const cashRecovery=sum(dated.filter(item=>item.type==='cash-recovery'),item=>Number(item.amount)||0);
-    // Historical entries without a type are salary offsets created by the
-    // existing payroll settlement path. Cash receipts are explicitly tagged.
-    const salaryAdjustment=sum(dated.filter(item=>item.type!=='cash-recovery'),item=>Number(item.amount)||0);
+    const cutoff=String(asOfDate||today()),periodMonth=cutoff.slice(0,7);
+    const cashDated=entries.filter(item=>item?.type==='cash-recovery'&&item.date&&String(item.date)<=cutoff);
+    const salaryForPeriod=entries.filter(item=>item?.type!=='cash-recovery'&&(
+      (item.salaryMonth&&String(item.salaryMonth)<=periodMonth)||
+      (!item.salaryMonth&&item.date&&String(item.date)<=cutoff)
+    ));
+    const salaryByDate=entries.filter(item=>item?.type!=='cash-recovery'&&item.date&&String(item.date)<=cutoff);
+    const undated=entries.filter(item=>!item?.date&&!item?.salaryMonth);
+    const cashRecovery=sum(cashDated,item=>Number(item.amount)||0);
+    // Payroll offsets belong to the salaryMonth they were allocated to, not
+    // necessarily the later date when the salary transaction was posted.
+    // Direct cash recoveries remain recognised strictly on their receipt date.
+    const salaryAdjustment=sum(salaryForPeriod,item=>Number(item.amount)||0);
+    const salaryAdjustmentByDate=sum(salaryByDate,item=>Number(item.amount)||0);
     const mappedTotal=sum(entries,item=>Number(item.amount)||0);
     const unlinkedLegacy=Math.max(0,(Number(advance?.recoveredAmount)||0)-mappedTotal);
     const undatedAdjustment=sum(undated,item=>Number(item.amount)||0)+unlinkedLegacy;
-    const adjustedAtDate=cashRecovery+salaryAdjustment;
-    const currentDated=entries.filter(item=>item?.date&&String(item.date)<=String(today()));
-    const currentCash=sum(currentDated.filter(item=>item.type==='cash-recovery'),item=>Number(item.amount)||0);
-    const currentSalary=sum(currentDated.filter(item=>item.type!=='cash-recovery'),item=>Number(item.amount)||0);
+    const adjustedForPeriod=cashRecovery+salaryAdjustment;
+    const currentMonth=String(today()).slice(0,7);
+    const currentCash=sum(entries.filter(item=>item?.type==='cash-recovery'&&item.date&&String(item.date)<=String(today())),item=>Number(item.amount)||0);
+    const currentSalary=sum(entries.filter(item=>item?.type!=='cash-recovery'&&(
+      (item.salaryMonth&&String(item.salaryMonth)<=currentMonth)||
+      (!item.salaryMonth&&item.date&&String(item.date)<=String(today()))
+    )),item=>Number(item.amount)||0);
     const currentAdjusted=currentCash+currentSalary+undatedAdjustment;
     return {
-      issued,cashRecovery,salaryAdjustment,undatedAdjustment,adjustedAtDate,
-      outstandingAtDate:Math.max(0,Math.round((issued-adjustedAtDate+Number.EPSILON)*100)/100),
+      issued,cashRecovery,salaryAdjustment,salaryAdjustmentByDate,undatedAdjustment,
+      adjustedForPeriod,
+      outstandingAtDate:Math.max(0,Math.round((issued-adjustedForPeriod+Number.EPSILON)*100)/100),
       currentOutstanding:Math.max(0,Math.round((issued-currentAdjusted+Number.EPSILON)*100)/100)
     };
   }
@@ -4345,7 +4357,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const advances=advanceRows.map(a=>{
       const b=staffAdvanceAdjustmentBreakdown(a,dateKey);
       return {Date:a.date||dateKey,Staff:db.staff.find(st=>st.id===a.staffId)?.name||a.staffName||'Staff',
-        Reason:a.reason||'Staff advance','Amount Issued':b.issued,'Salary Adjusted':b.salaryAdjustment,
+        Reason:a.reason||'Staff advance','Amount Issued':b.issued,'Salary Adjusted':b.salaryAdjustmentByDate,
         'Cash Recovered':b.cashRecovery,'Undated Legacy Adjustment':b.undatedAdjustment,
         'Outstanding (dated)':b.outstandingAtDate,Mode:a.mode||'',Status:b.outstandingAtDate>.009?'Open':'Adjusted'};
     });
