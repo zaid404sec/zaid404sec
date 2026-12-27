@@ -287,20 +287,38 @@ public class WhatsAppBusinessPlugin extends Plugin {
     private byte[] createOutstandingPdf(JSONObject statement) throws Exception {
         JSONObject customer = statement.optJSONObject("customer");
         JSONObject business = statement.optJSONObject("business");
+        JSONObject lastPayment = statement.optJSONObject("lastPayment");
         JSONArray rows = statement.optJSONArray("rows");
         if (customer == null) customer = new JSONObject();
         if (business == null) business = new JSONObject();
+        if (lastPayment == null) lastPayment = new JSONObject();
         if (rows == null) rows = new JSONArray();
         PdfDocument document = new PdfDocument();
         int pageNumber = 1;
         PdfDocument.Page page = document.startPage(new PdfDocument.PageInfo.Builder(595, 842, pageNumber).create());
         Canvas canvas = page.getCanvas();
         float y = drawStatementHeader(canvas, customer, business, statement, false);
+
+        // Summary cards use the same order and labels as the supplied statement sample.
+        String[] summaryLabels = new String[]{"TOTAL INVOICED", "TOTAL PAID", "OUTSTANDING DUE"};
+        String[] summaryValues = new String[]{
+                statement.optString("totalInvoiced", "—"),
+                statement.optString("totalPaid", "—"),
+                statement.optString("total", "—")
+        };
+        int[] summaryX = new int[]{30, 211, 392};
+        for (int i = 0; i < summaryLabels.length; i++) {
+            Paint card = paint(i == 2 ? 0xff101113 : 0xfff3f3f1, true);
+            canvas.drawRoundRect(summaryX[i], y, summaryX[i] + 173, y + 52, 8, 8, card);
+            drawText(canvas, summaryLabels[i], summaryX[i] + 10, y + 17, 7, i == 2 ? 0xffe6c36e : 0xff686868, true);
+            drawText(canvas, summaryValues[i], summaryX[i] + 10, y + 39, 13, i == 2 ? Color.WHITE : 0xff171717, true);
+        }
+        y += 63;
         y = drawOutstandingTableHeader(canvas, y);
         for (int i = 0; i < rows.length(); i++) {
             JSONObject row = rows.optJSONObject(i);
             if (row == null) continue;
-            if (y > 735) {
+            if (y > 620) {
                 document.finishPage(page);
                 pageNumber++;
                 page = document.startPage(new PdfDocument.PageInfo.Builder(595, 842, pageNumber).create());
@@ -311,17 +329,27 @@ public class WhatsAppBusinessPlugin extends Plugin {
             drawOutstandingRow(canvas, row, y, i);
             y += 43;
         }
-        if (y > 740) {
+        if (y > 620) {
             document.finishPage(page);
             pageNumber++;
             page = document.startPage(new PdfDocument.PageInfo.Builder(595, 842, pageNumber).create());
             canvas = page.getCanvas();
             y = drawStatementHeader(canvas, customer, business, statement, true);
         }
-        drawTotalBand(canvas, y + 8, statement.optString("total", "₹0.00"), "TOTAL OUTSTANDING");
-        drawText(canvas, "If you have already paid, please share your UPI / bank reference so we can update the account.", 32, y + 72, 8, 0xff536071, false);
-        drawText(canvas, "Thank you for choosing Prime Auto Care.", 32, y + 90, 9, 0xff936d2b, true);
-        drawText(canvas, "Prepared " + statement.optString("preparedOn", ""), 32, 812, 7, 0xff87909d, false);
+        drawTotalBand(canvas, y + 8, statement.optString("total", "₹0.00"), "TOTAL OUTSTANDING AMOUNT");
+        drawText(canvas, "PAYMENT UPDATE / NOTES", 32, y + 76, 8, 0xff171717, true);
+        drawWrapped(canvas, "LAST PAYMENT: " + lastPayment.optString("date", "—") +
+                "  |  PAYMENT MODE / REFERENCE: " + lastPayment.optString("mode", "—") +
+                " / " + lastPayment.optString("reference", "—"),
+                32, y + 94, 530, 7, 9, 2, 0xff555555, false);
+        drawWrapped(canvas, "Please clear the outstanding amount. If payment has already been made, contact us with the transaction reference so we can update the account.",
+                32, y + 119, 530, 7, 9, 3, 0xff686868, false);
+        float signY = y + 160;
+        canvas.drawLine(32, signY, 260, signY, paint(0xffd8d2c5, false));
+        canvas.drawLine(330, signY, 563, signY, paint(0xffd8d2c5, false));
+        drawText(canvas, "CUSTOMER ACKNOWLEDGEMENT", 32, signY + 15, 7, 0xff686868, true);
+        drawText(canvas, "PRIME AUTO CARE AUTHORISED SIGNATURE", 330, signY + 15, 7, 0xff686868, true);
+        drawText(canvas, "Prepared " + statement.optString("preparedOn", ""), 32, 812, 7, 0xff777777, false);
         document.finishPage(page);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         document.writeTo(output);
@@ -335,31 +363,53 @@ public class WhatsAppBusinessPlugin extends Plugin {
 
     private float drawStatementHeader(Canvas canvas, JSONObject customer, JSONObject business, JSONObject statement, boolean continued) {
         canvas.drawColor(Color.WHITE);
-        Paint navy = paint(0xff1d2938, true);
-        canvas.drawRect(0, 0, 595, 112, navy);
+        Paint black = paint(0xff101113, true);
+        Paint gold = paint(0xffc99a35, true);
+        Paint line = paint(0xffded8c9, false);
+        canvas.drawRect(0, 0, 595, 108, black);
         drawPageFrame(canvas);
-        drawBrandLogo(canvas, 30, 20, 78, 72);
-        drawText(canvas, business.optString("name", "PRIME AUTO CARE").toUpperCase(), 122, 42, 19, Color.WHITE, true);
-        drawText(canvas, "CUSTOMER ACCOUNT · OUTSTANDING STATEMENT" + (continued ? " · CONTINUED" : ""), 122, 64, 8, 0xffe8c98b, true);
-        drawWrapped(canvas, business.optString("phone", "+91 77779 70261") + "  ·  " + business.optString("address", "Surat, Gujarat"), 122, 87, 438, 7, 9, 2, 0xffe1e6ed, false);
-        drawText(canvas, "CUSTOMER", 32, 139, 7, 0xff9a7438, true);
-        drawText(canvas, customer.optString("name", "Customer"), 32, 161, 14, 0xff202a36, true);
-        drawText(canvas, "Mobile: " + customer.optString("phone", "—"), 32, 180, 8, 0xff536071, false);
-        String vehicles = customer.optString("vehicles", "—");
-        drawWrapped(canvas, "Vehicles: " + vehicles, 32, 199, 520, 8, 11, 2, 0xff536071, false);
-        drawText(canvas, "BILLS WITH PENDING BALANCES", 32, 238, 10, 0xff263548, true);
-        drawText(canvas, "Review the bill number, date, vehicle, payments and due amount below.", 32, 254, 7, 0xff697587, false);
-        return 276;
+        drawBrandLogo(canvas, 28, 16, 82, 76);
+        drawText(canvas, business.optString("name", "PRIME AUTO CARE").toUpperCase(), 122, 38, 22, 0xfff0cf7b, true);
+        drawText(canvas, "CAR WASH & CLEANING", 122, 57, 9, Color.WHITE, true);
+        drawText(canvas, "Prime Care for a Perfect Shine", 122, 72, 8, 0xffe5c36d, false);
+        drawWrapped(canvas, business.optString("phone", "+91 9712033444") + "  |  WHATSAPP " +
+                business.optString("whatsapp", "+91 7777970261") + "  |  " +
+                business.optString("address", "Fulwadi, Surat, Gujarat 395004"),
+                390, 28, 176, 7, 9, 5, 0xfff1e6c9, true);
+        drawText(canvas, "OPEN DAILY " + business.optString("openingTime", "08:30") + " - " +
+                business.optString("closingTime", "19:30"), 390, 91, 6.5f, Color.WHITE, false);
+
+        canvas.drawRect(30, 112, 565, 145, paint(0xfff7f7f5, false));
+        canvas.drawRect(30, 112, 565, 115, gold);
+        drawText(canvas, "OUTSTANDING STATEMENT" + (continued ? " · CONTINUED" : ""), 32, 137, 17, 0xff111113, true);
+        drawText(canvas, "STATEMENT NO.", 32, 164, 7, 0xff686868, true);
+        drawText(canvas, statement.optString("statementNumber", "—"), 32, 181, 9, 0xff171717, true);
+        drawText(canvas, "STATEMENT DATE", 224, 164, 7, 0xff686868, true);
+        drawText(canvas, statement.optString("preparedOn", "—"), 224, 181, 9, 0xff171717, true);
+        drawText(canvas, "PAYMENT DUE BY", 400, 164, 7, 0xff686868, true);
+        drawText(canvas, statement.optString("paymentDueBy", "—"), 400, 181, 9, 0xff171717, true);
+
+        canvas.drawRect(30, 193, 565, 216, gold);
+        drawText(canvas, "CUSTOMER & VEHICLE DETAILS", 40, 208, 9, Color.BLACK, true);
+        drawText(canvas, "CUSTOMER NAME", 42, 237, 7, 0xff686868, true);
+        drawWrapped(canvas, customer.optString("name", "Customer"), 42, 254, 260, 10, 12, 2, 0xff171717, true);
+        drawText(canvas, "MOBILE NUMBER", 320, 237, 7, 0xff686868, true);
+        drawWrapped(canvas, customer.optString("phone", "—"), 320, 254, 238, 9, 11, 2, 0xff171717, true);
+        drawText(canvas, "VEHICLES / ACCOUNT PERIOD", 42, 272, 7, 0xff686868, true);
+        drawWrapped(canvas, customer.optString("vehicles", "—") + "  |  " +
+                statement.optString("accountPeriod", "—"), 42, 287, 516, 8, 10, 2, 0xff555555, false);
+        canvas.drawLine(30, 299, 565, 299, line);
+        return 307;
     }
 
     private float drawOutstandingTableHeader(Canvas canvas, float y) {
-        int[] widths = new int[]{72, 58, 104, 60, 60, 105, 68};
-        String[] labels = new String[]{"Invoice", "Date", "Vehicle", "Bill", "Paid", "Reference / UTR", "Due"};
+        int[] widths = new int[]{72, 190, 78, 82, 103};
+        String[] labels = new String[]{"INVOICE / DATE", "SERVICE / VEHICLE", "INVOICE (Rs.)", "PAID (Rs.)", "BALANCE (Rs.)"};
         float x = 30;
-        Paint fill = paint(0xff263548, true);
-        canvas.drawRect(30, y, 565, y + 28, fill);
+        Paint fill = paint(0xff101113, true);
+        canvas.drawRoundRect(30, y, 565, y + 28, 5, 5, fill);
         for (int i = 0; i < labels.length; i++) {
-            drawWrapped(canvas, labels[i], x + 4, y + 11, widths[i] - 7, 7, 8, 2, Color.WHITE, true);
+            drawWrapped(canvas, labels[i], x + 4, y + 11, widths[i] - 7, 6.7f, 8, 2, 0xffefcf82, true);
             x += widths[i];
         }
         return y + 31;
