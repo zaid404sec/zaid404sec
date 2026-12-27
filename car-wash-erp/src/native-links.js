@@ -179,4 +179,4 @@ async function shareText(title, body, dialogTitle) {
   return Share.share({title:String(title||'Prime Auto Care'),text:message,dialogTitle:String(dialogTitle||title||'Share')});
 }
 
-window.PrimeAutoCareLinks={openSms,openWhatsApp,shareWhatsAppFile,saveOutstandingStatement,shareOutstandingStatement,createInvoicePdfAndShare,openExternalUrl,shareText,getWhatsAppBusinessNumber:()=>WHATSAPP_BUSINESS_NUMBER};
+window.PrimeAutoCareLinks={isNativePlatform:()=>Capacitor.isNativePlatform(),openSms,openWhatsApp,shareWhatsAppFile,saveOutstandingStatement,shareOutstandingStatement,createInvoicePdfAndShare,openExternalUrl,shareText,getWhatsAppBusinessNumber:()=>WHATSAPP_BUSINESS_NUMBER};
