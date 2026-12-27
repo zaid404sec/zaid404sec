@@ -10,6 +10,8 @@ const cloudSql=await readFile(new URL('../cloud-sync-setup.sql',import.meta.url)
 const site=await readFile(new URL('../website/index.html',import.meta.url),'utf8');
 const booking=await readFile(new URL('../website/booking/index.html',import.meta.url),'utf8');
 const scene=await readFile(new URL('../website/pac-3d-scene.js',import.meta.url),'utf8');
+const reportExporter=await readFile(new URL('../src/report-export.js',import.meta.url),'utf8');
+const localNotifications=await readFile(new URL('../src/local-notifications.js',import.meta.url),'utf8');
 const nativeWhatsApp=await readFile(new URL('../android-native/WhatsAppBusinessPlugin.java',import.meta.url),'utf8');
 const androidSetup=await readFile(new URL('./configure-android-whatsapp.mjs',import.meta.url),'utf8');
 const currentDocs=await Promise.all(['../docs/PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt','../docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md','../docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt','../docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
@@ -76,7 +78,18 @@ assert.match(app,/const advanceCashRecoveryRows=report\.advanceRecoveries\.map/,
 assert.match(app,/advanceRecoveries:report\.advanceRecoveries/,'daily Excel passes the dated cash-recovery register to the workbook exporter');
 assert.match(app,/STAFF ADVANCE CASH RECOVERIES/,'monthly PDF provides a separate dated staff cash-recovery register');
 assert.match(app,/const advanceRecoveries=\(db\.staffAdvances\|\|\[\]\)\.flatMap/,'monthly Excel includes cash-recovery receipts by receipt date');
-assert.match(app,/Date received/,'daily and monthly Excel identifies the cash receipt date separately from issue date');
+assert.match(reportExporter,/Date Received/,'daily Excel labels staff recovery by its actual received date');
+assert.match(reportExporter,/Staff Advance Recoveries/,'daily Excel exports a dedicated staff recovery register');
+assert.match(reportExporter,/Direct Cash Recovered/,'individual staff statement separates cash recoveries from salary offsets');
+assert.match(reportExporter,/Undated Legacy Adjustment/,'individual staff statement exposes undated legacy amounts separately');
+assert.match(app,/id="staff-attendance-reminder-enabled"/,'Staff page offers an optional owner attendance reminder');
+assert.match(app,/id="staff-outstanding-reminder-enabled"/,'Staff page offers an optional outstanding-advance review reminder');
+assert.match(app,/saveStaffReminderPreferences/,'owner can save local staff reminder settings');
+assert.match(localNotifications,/scheduleStaffAttendanceReminder/,'native local notifications can schedule daily staff attendance reminders');
+assert.match(localNotifications,/scheduleStaffOutstandingReviewReminder/,'native local notifications can schedule daily staff outstanding review reminders');
+assert.match(localNotifications,/staffAttendanceReminder/,'attendance reminder opens the Staff module when tapped');
+assert.match(localNotifications,/staffOutstandingReminder/,'outstanding reminder opens the Staff module when tapped');
+assert.match(localNotifications,/if \(!NATIVE_PUSH_CONFIGURED\)/,'native FCM registration remains disabled unless validated Firebase configuration is included');
 assert.match(app,/Direct Cash Recovered/,'individual staff statement separates direct cash recovery from payroll salary offsets');
 assert.match(app,/data-staff-advance-recover=/,'staff payroll cards expose a collect-old-balance action');
 
