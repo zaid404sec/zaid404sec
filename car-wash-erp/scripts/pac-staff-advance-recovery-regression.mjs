@@ -153,6 +153,14 @@ const asOfAfterCash = accounting.staffAdvanceAdjustmentBreakdown(ledgerAdvance, 
 assert.equal(asOfAfterCash.salaryAdjustment, 50);
 assert.equal(asOfAfterCash.cashRecovery, 75, 'direct cash recovery is included on its actual receipt date');
 assert.equal(asOfAfterCash.outstandingAtDate, 175);
+const payrollPostedLater = accounting.staffAdvanceAdjustmentBreakdown({
+  amount:3030,recoveredAmount:3030,
+  adjustments:[{date:'2026-12-05',salaryMonth:'2026-11',amount:3030}]
+},'2026-11-30');
+assert.equal(payrollPostedLater.salaryAdjustment,3030,'salary adjustment follows its allocated payroll month even when the payment was posted later');
+assert.equal(payrollPostedLater.salaryAdjustmentByDate,0,'daily cash-flow report continues to use the actual salary payment posting date');
+assert.equal(payrollPostedLater.outstandingAtDate,0,'November payroll-period advance balance is settled by its November allocation');
+
 assert.equal(asOfAfterCash.currentOutstanding, 165, 'current balance includes undated legacy settlements but excludes future-dated recovery rows');
 assert.equal(accounting.staffAdvanceOutstandingAsOf(ledgerAdvance, '2026-12-20'), 175);
 assert.equal(accounting.staffAdvanceOutstandingAsOf(ledgerAdvance, '2026-12-27'), 165, 'today’s balance counts undated legacy settlement without counting a future-dated recovery');
