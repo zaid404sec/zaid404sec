@@ -44,7 +44,7 @@ $$;
 create or replace function public.washdesk_merge_sync_owner_internal(p_payload jsonb)
 returns jsonb
 language plpgsql
-as $
+as $function$
 begin
   update public.washdesk_sync
   set payload=p_payload
@@ -54,7 +54,7 @@ begin
   end if;
   return p_payload;
 end;
-$;
+$function$;
 
 insert into auth.users(id)
 values ('a1111111-1111-4111-8111-111111111111');
