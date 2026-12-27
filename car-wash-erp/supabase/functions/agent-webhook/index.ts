@@ -101,14 +101,14 @@ async function listCompletedBookings(db: any, workspace: string) {
   if(error) throw new Error('Completed bookings could not be loaded.');
   const bookings=data||[];
   if(!bookings.length) return [];
-  const phones=[...new Set(bookings.map((b:any)=>normalisePhone(b.customer_phone)))];
   const {data:leads, error:leadError}=await db.from('marketing_leads')
     .select('id,phone,whatsapp_opt_in,whatsapp_opt_out_at,status')
-    .eq('workspace_id',workspace).in('phone',phones)
-    .eq('whatsapp_opt_in',true).is('whatsapp_opt_out_at',null);
+    .eq('workspace_id',workspace).eq('whatsapp_opt_in',true)
+    .is('whatsapp_opt_out_at',null).limit(1000);
   if(leadError) throw new Error('Booking customer communication consent could not be checked.');
-  const allowed=new Set((leads||[]).map((l:any)=>l.phone));
-  return bookings.filter((b:any)=>allowed.has(normalisePhone(b.customer_phone)));
+  const phoneDigits=(value:unknown)=>String(value||'').replace(/\D/g,'');
+  const allowed=new Set((leads||[]).map((l:any)=>phoneDigits(l.phone)));
+  return bookings.filter((b:any)=>allowed.has(phoneDigits(b.customer_phone)));
 }
 async function runOperation(db: any, workspace: string, body: any) {
   const op=cleanText(body.operation,50,true);
