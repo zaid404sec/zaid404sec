@@ -962,7 +962,11 @@ const advancesStart = html.indexOf('function staffAdvanceOpenAmount(');
 const advancesEnd = html.indexOf('function staffSalaryPaid(', advancesStart);
 if (advancesStart < 0 || advancesEnd < 0) throw new Error('Staff advance balance function not found.');
 const advancesFunction = html.slice(advancesStart, advancesEnd);
-const advancesOpen = vm.runInNewContext(advancesFunction + String.fromCharCode(10) + "staffAdvancesOutstanding('staff-1')", {
+const datedAdvanceStart = html.indexOf('function staffAdvanceRecoveredAmount(');
+const datedAdvanceEnd = html.indexOf('function deleteStaffAdvance(', datedAdvanceStart);
+if (datedAdvanceStart < 0 || datedAdvanceEnd < 0) throw new Error('Date-aware staff advance helpers not found.');
+const datedAdvanceHelpers = html.slice(datedAdvanceStart, datedAdvanceEnd);
+const advancesOpen = vm.runInNewContext(advancesFunction + String.fromCharCode(10) + datedAdvanceHelpers + String.fromCharCode(10) + "staffAdvancesOutstanding('staff-1')", {
   db: { staffAdvances: [
     { staffId:'staff-1', amount:1200, recoveredAmount:300 },
     { staffId:'staff-1', amount:500, recoveredAmount:500 },
