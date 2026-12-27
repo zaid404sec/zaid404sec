@@ -1016,11 +1016,11 @@ const effectivePayTests = vm.runInNewContext(
   {db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[{staffId:'staff-1',date:'2026-11-16',status:'Present',updatedAt:1},{staffId:'staff-1',date:'2026-12-01',status:'Present',updatedAt:2}],expenses:[]},today:()=> '2026-12-31',monthKey:date=>date?String(date).slice(0,7):'2026-12',sum:(rows,fn)=>rows.reduce((t,r)=>t+Number(fn?fn(r):r||0),0)}
 );
 if(effectivePayTests.nov.monthlySalary!==14000||effectivePayTests.dec.monthlySalary!==20000||effectivePayTests.nov.payMode!=='monthly'||effectivePayTests.dec.effectiveMonth!=='2026-12')throw new Error('December promotion must not rewrite November payroll: '+JSON.stringify(effectivePayTests));
-const dailyPayTest=vm.runInNewContext(payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2027-01',mode:'daily',amount:800}]},'2027-01')",{db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[{staffId:'staff-1',date:'2027-01-01',status:'Present',updatedAt:1}],expenses:[]},today:()=> '2027-01-31',monthKey:date=>date?String(date).slice(0,7):'2027-01',sum:(rows,fn)=>rows.reduce((t,r)=>t+Number(fn?fn(r):r||0),0)});
+const dailyPayTest=vm.runInNewContext(payrollTestSource+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2027-01',mode:'daily',amount:800}]},'2027-01')",{db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[{staffId:'staff-1',date:'2027-01-01',status:'Present',updatedAt:1}],expenses:[]},today:()=> '2027-01-31',monthKey:date=>date?String(date).slice(0,7):'2027-01',sum:(rows,fn)=>rows.reduce((t,r)=>t+Number(fn?fn(r):r||0),0)});
 if(dailyPayTest.payMode!=='daily'||dailyPayTest.payRate!==800||dailyPayTest.dailyRate!==800||dailyPayTest.monthlySalary!==24800||dailyPayTest.earnedSalary!==800)throw new Error('Daily-wage payroll test failed: '+JSON.stringify(dailyPayTest));
 console.log('PASS: December pay changes preserve November rates; daily-wage staff accrue one daily rate per Present day');
 const excessAdvancePayroll = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:1000},'2026-11')",
+  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:1000},'2026-11')",
   {
     db: { staff:[{id:'staff-1',shiftHours:11}], staffAdvances:[{staffId:'staff-1',date:'2026-11-14',amount:2500,recoveredAmount:0}], attendance:[], expenses:[] },
     today: () => '2026-11-30',
@@ -1037,7 +1037,7 @@ if (Math.abs(excessAdvancePayroll.balanceBeforeAdvances) > 0.01 ||
 }
 console.log('PASS: excess staff advances remain a positive recovery balance; salary payout is never negative');
 const februaryPayroll = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2027-02')",
+  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2027-02')",
   {
     db: { staff:[{id:'staff-1',shiftHours:11}], staffAdvances:[], attendance:[{staffId:'staff-1',date:'2027-02-10',status:'Absent'}], expenses:[] },
     today: () => '2027-02-28',
@@ -1053,7 +1053,7 @@ if (februaryPayroll.calendarDays !== 28 || februaryPayroll.absentDays !== 1 ||
 }
 console.log('PASS: 28-day payroll uses the correct calendar-day rate while absent dates earn zero');
 const halfDayPayroll = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
+  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
   {
     db: { staff:[{id:'staff-1',shiftHours:11}], staffAdvances:[], attendance:[
       {staffId:'staff-1',date:'2026-11-14',status:'Half Day',updatedAt:1},
@@ -1072,7 +1072,7 @@ if (halfDayPayroll.halfDays!==1 || halfDayPayroll.absentDays!==1 ||
 }
 console.log('PASS: half-day attendance earns exactly 50% of the daily salary rate');
 const negativePayroll = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:10000},'2026-11')",
+  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:10000},'2026-11')",
   {
     db: { staff:[{id:'staff-1',shiftHours:11}], staffAdvances:[], attendance:[], expenses:[{category:'Salary',staffId:'staff-1',salaryMonth:'2026-11',amount:7000,advanceAdjustment:0},{category:'Salary',staffId:'staff-1',salaryMonth:'2026-11',amount:4000,advanceAdjustment:0}] },
     today: () => '2026-11-30',
@@ -1086,7 +1086,7 @@ if (negativePayroll.balanceBeforeAdvances !== -11000 || negativePayroll.netPayab
 console.log('PASS: overpayment is reported separately and salary payable remains zero');
 
 const attendanceExamplePayroll = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
+  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
   {
     db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[
       ...Array.from({length:5},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+14).padStart(2,'0'),status:'Present',updatedAt:i+1})),
@@ -1102,7 +1102,7 @@ if(Math.abs(attendanceExamplePayroll.earnedSalary-2200)>0.01||Math.abs(attendanc
 }
 console.log('PASS: ₹12,000 monthly example — five Present plus one Half Day earns ₹2,200; ₹50 bonus stays separate');
 const novemberReference = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
+  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
   {
     db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[{id:'a1',staffId:'staff-1',date:'2026-11-14',amount:6720,recoveredAmount:0}],attendance:Array.from({length:12},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+14).padStart(2,'0'),status:'Present',updatedAt:i+1})),expenses:[]},
     today:()=> '2026-11-30',monthKey:date=>date?String(date).slice(0,7):'2026-11',
@@ -1115,7 +1115,7 @@ if(Math.abs(novemberReference.earnedSalary-4800)>0.01||novemberReference.netPaya
 console.log('PASS: November reference case produces ₹4,800 earned, zero salary payout and ₹1,920 remaining advance');
 
 const cutoffPayroll=vm.runInNewContext(
-  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
+  payrollTestSource+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
   {db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[
     {id:'nov',staffId:'staff-1',date:'2026-11-14',amount:3000,recoveredAmount:0},
     {id:'dec',staffId:'staff-1',date:'2026-12-02',amount:600,recoveredAmount:0}
@@ -1129,7 +1129,7 @@ if(cutoffPayroll.openAdvances!==3000||cutoffPayroll.netPayable!==0||Math.abs(cut
 console.log('PASS: advances issued after month-end are excluded from the earlier payroll period');
 
 const laloAdjustmentPayroll=vm.runInNewContext(
-  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'lalo',salary:14000},'2026-11')",
+  payrollTestSource+String.fromCharCode(10)+"staffPayrollBreakdown({id:'lalo',salary:14000},'2026-11')",
   {db:{staff:[{id:'lalo',shiftHours:11}],staffAdvances:[
     ...[500,500,500,100,200,100,100,500,530].map((amount,index)=>({id:'nov'+index,staffId:'lalo',date:'2026-11-'+String(15+index).padStart(2,'0'),amount,recoveredAmount:amount,adjustments:[{date:'2026-12-05',salaryMonth:'2026-11',amount}]})),
     {id:'dec50',staffId:'lalo',date:'2026-12-02',amount:50,recoveredAmount:50,adjustments:[{date:'2026-12-05',salaryMonth:'2026-11',amount:50}]},
@@ -1147,14 +1147,14 @@ if(Math.abs(laloAdjustmentPayroll.earnedSalary-6300)>0.01||Math.abs(laloAdjustme
 console.log('PASS: Lalo November salary uses ₹3,030 period advances; later ₹50 December advance is excluded');
 
 const octoberPayroll=vm.runInNewContext(
-  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-10')",
+  payrollTestSource+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-10')",
   {db:{staff:[{id:'staff-1'}],staffAdvances:[{staffId:'staff-1',date:'2026-10-03',amount:1000,recoveredAmount:0}],attendance:[{staffId:'staff-1',date:'2026-10-03',status:'Present'}],expenses:[]},
   today:()=> '2026-12-07',monthKey:date=>date?String(date).slice(0,7):'2026-12',sum:(rows,fn)=>rows.reduce((t,row)=>t+Number(fn?fn(row):row||0),0)}
 );
 if(!octoberPayroll.notAvailable||octoberPayroll.netPayable!==0||octoberPayroll.openAdvances!==0)throw new Error('October payroll must not be auto-generated before the configured app go-live month.');
 console.log('PASS: pre-go-live October 2026 has no generated attendance, advance or payroll result');
 const futurePayroll=vm.runInNewContext(
-  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-12')",
+  payrollTestSource+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-12')",
   {db:{staff:[{id:'staff-1'}],staffAdvances:[{staffId:'staff-1',date:'2026-12-05',amount:500,recoveredAmount:0}],attendance:[{staffId:'staff-1',date:'2026-12-05',status:'Present'}],expenses:[]},
   today:()=> '2026-11-15',monthKey:date=>date?String(date).slice(0,7):'2026-11',sum:(rows,fn)=>rows.reduce((t,row)=>t+Number(fn?fn(row):row||0),0)}
 );
