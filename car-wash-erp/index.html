@@ -3986,11 +3986,12 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       </div><div class="notice">This is a direct recovery from the staff member against an older advance. It is not salary paid and not an expense. The receipt is allocated oldest advance first, with its amount, method, reference, receiver and remaining balance retained in the audit history.</div>
       <div class="notice" id="staff-advance-recovery-preview">Remaining balance after recovery: ${INR(priorBalance)}</div>
       <div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button class="btn primary">Record recovery</button></div></form>`);
-    const form=document.getElementById('staff-advance-recovery-form'),amountField=form?.elements.amount,preview=document.getElementById('staff-advance-recovery-preview');
+    const form=document.getElementById('staff-advance-recovery-form'),amountField=form?.elements.amount,preview=document.getElementById('staff-advance-recovery-preview');let submitting=false;
     const updatePreview=()=>{const amount=Math.max(0,Number(amountField?.value)||0);if(preview)preview.textContent='Remaining balance after recovery: '+INR(Math.max(0,priorBalance-amount))};
     amountField?.addEventListener('input',updatePreview);
     form?.addEventListener('submit',e=>{
-      e.preventDefault();const values=new FormData(form),amount=Math.round((Number(values.get('amount'))+Number.EPSILON)*100)/100,date=String(values.get('date')||''),method=String(values.get('mode')||'Other'),reference=String(values.get('reference')||'').trim(),receivedBy=String(values.get('receivedBy')||'').trim(),note=String(values.get('note')||'').trim();
+      e.preventDefault();if(submitting)return;submitting=true;const submitButton=form.querySelector('button.primary');if(submitButton)submitButton.disabled=true;
+      const values=new FormData(form),amount=Math.round((Number(values.get('amount'))+Number.EPSILON)*100)/100,date=String(values.get('date')||''),method=String(values.get('mode')||'Other'),reference=String(values.get('reference')||'').trim(),receivedBy=String(values.get('receivedBy')||'').trim(),note=String(values.get('note')||'').trim();
       if(!Number.isFinite(amount)||amount<=0||amount>priorBalance+.009||date.length!==10||date[4]!=='-'||date[7]!=='-'||date>today()||!receivedBy){notify('Enter a valid received amount, date and received-by name.');return}
       const duplicate=reference&&(db.staffAdvances||[]).some(a=>a.staffId===staffId&&(a.adjustments||[]).some(x=>x.type==='cash-recovery'&&x.reference===reference&&Math.abs(Number(x.amount)-amount)<.009));
       if(duplicate){notify('This transaction reference and amount are already recorded for this staff member.');return}
@@ -4001,8 +4002,9 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         const open=staffAdvanceOpenAmount(advance),take=Math.min(open,remaining);
         if(take<=.009)continue;
         advance.adjustments=Array.isArray(advance.adjustments)?advance.adjustments:[];
+        const recoveredBefore=staffAdvanceRecoveredAmount(advance);
         advance.adjustments.push({id:id(),type:'cash-recovery',date,amount:take,mode:method,reference,note,receivedBy,recordedBy:String(db.business?.name||'Prime Auto Care Owner'),createdAt:Date.now(),priorOutstanding:open,remainingOutstanding:Math.max(0,open-take)});
-        advance.recoveredAmount=Math.round((staffAdvanceRecoveredAmount(advance)+take+Number.EPSILON)*100)/100;
+        advance.recoveredAmount=Math.round((recoveredBefore+take+Number.EPSILON)*100)/100;
         advance.updatedAt=Date.now();allocated+=take;remaining-=take;
       }
       if(remaining>.009||allocated<=0){restoreDatabase(before);notify('Recovery could not be allocated to verified advances. No changes were saved.');return}
