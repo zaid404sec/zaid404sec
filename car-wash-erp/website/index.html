@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b0b0d">
   <meta name="description" content="Professional car wash, foam wash and wax & shine at Prime Auto Care in Fulwadi, Surat. Explore our services and request an appointment.">
+  <meta name="pac-turnstile-site-key" content="">
   <meta name="robots" content="index,follow">
   <meta name="author" content="Prime Auto Care">
   <link rel="canonical" href="https://prime-auto-care-sigma.vercel.app/">
@@ -236,15 +237,20 @@
     <section class="enquiry" id="enquire">
       <div class="wrap enquiry-grid">
         <div class="enquiry-copy"><div class="eyebrow">Quick wash enquiry</div><h2>Need a quick answer?</h2><p>Choose your vehicle and wash preference, then send the details to our team on WhatsApp. We will confirm current rates and availability before you visit.</p><div class="checklist"><div class="check"><i>1</i><span>Choose your vehicle and wash preference.</span></div><div class="check"><i>2</i><span>Add a preferred date or time if helpful.</span></div><div class="check"><i>3</i><span>Review the prepared message and press Send in WhatsApp.</span></div></div><p class="enquiry-note">For a real appointment request with live slot availability, use our <a href="./booking/">online booking page</a>. This WhatsApp form is for general enquiries.</p></div>
-        <form class="enquiry-card" id="wash-enquiry-form"><div class="enquiry-fields">
+        <form class="enquiry-card" id="wash-enquiry-form" data-pac-lead-form><div class="enquiry-fields">
           <div class="enquiry-field"><label for="enq-name">Your name</label><input id="enq-name" name="name" required maxlength="70" autocomplete="name" placeholder="Your name"></div>
           <div class="enquiry-field"><label for="enq-phone">Mobile number</label><input id="enq-phone" name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="+91 / +971 / international number"></div>
+          <div class="enquiry-field"><label for="enq-email">Email (optional)</label><input id="enq-email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"></div>
           <div class="enquiry-field"><label for="enq-vehicle">Vehicle type</label><select id="enq-vehicle" name="vehicle" required><option value="">Choose vehicle</option><option>Hatchback / Sedan</option><option>SUV / MUV</option><option>MPV / Ertiga</option><option>Taxi / Commercial vehicle</option><option>Other four-wheeler</option></select></div>
           <div class="enquiry-field"><label for="enq-service">Wash preference</label><select id="enq-service" name="service" required><option value="">Choose service</option><option>Regular Wash</option><option>Foam Wash</option><option>Wax & Shine</option><option>Need advice / current rates</option><option>Engine Cleaning — quote request</option><option>Interior Cleaning — quote request</option><option>Cutter Polish — quote request</option></select></div>
           <div class="enquiry-field"><label for="enq-date">Preferred date</label><input id="enq-date" name="date" type="date"></div>
           <div class="enquiry-field"><label for="enq-time">Preferred time</label><select id="enq-time" name="time"><option value="">Flexible</option><option>08:30 AM – 10:30 AM</option><option>10:30 AM – 12:30 PM</option><option>12:30 PM – 02:30 PM</option><option>02:30 PM – 04:30 PM</option><option>04:30 PM – 06:30 PM</option><option>06:30 PM – 07:30 PM</option></select></div>
           <div class="enquiry-field full"><label for="enq-note">Vehicle model / extra details (optional)</label><textarea id="enq-note" name="note" maxlength="220" placeholder="Example: Maruti Ertiga, white colour"></textarea></div>
-        </div><p class="enquiry-note">The form opens WhatsApp with your details. Nothing is sent until you press Send in WhatsApp.</p><button class="btn btn-gold" type="submit">Prepare WhatsApp enquiry ↗</button></form>
+        </div>
+        <div class="enquiry-field full" style="margin-top:12px"><label style="display:flex;gap:9px;align-items:flex-start"><input name="whatsapp_opt_in" type="checkbox" style="margin-top:4px;accent-color:#d8b467"><span>I agree to receive WhatsApp follow-ups and service updates from Prime Auto Care. (Optional; unchecked by default.)</span></label></div>
+        <div class="enquiry-field full"><div data-pac-turnstile-host></div><p class="enquiry-note" data-pac-lead-status role="status" aria-live="polite">The WhatsApp enquiry remains available. Secure CRM saving will be enabled after the website anti-spam key is configured.</p></div>
+        <p class="enquiry-note">This opens WhatsApp with your details. Nothing is sent until you press Send in WhatsApp. CRM capture is a separate secure step and does not replace your WhatsApp enquiry.</p>
+        <button class="btn btn-gold" type="submit">Prepare WhatsApp enquiry ↗</button></form>
       </div>
     </section>
     <section class="review-band" id="reviews">
@@ -307,7 +313,7 @@
       const dateInput=document.getElementById('enq-date');
       if(dateInput){const now=new Date(),today=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);dateInput.min=today;}
       document.getElementById('wash-enquiry-form')?.addEventListener('submit',event=>{
-        event.preventDefault();const data=new FormData(event.currentTarget),clean=value=>String(value||'').trim();
+        event.preventDefault();const form=event.currentTarget,data=new FormData(form),clean=value=>String(value||'').trim();
         const name=clean(data.get('name')),phone=clean(data.get('phone')),vehicle=clean(data.get('vehicle')),service=clean(data.get('service'));
         if(!name||!phone||!vehicle||!service){alert('Please complete your name, mobile number, vehicle type and wash preference.');return;}
         const lines=['Hello Prime Auto Care, I would like to enquire about a wash.','Name: '+name,'Mobile: '+phone,'Vehicle: '+vehicle,'Wash preference: '+service];
@@ -315,10 +321,19 @@
         if(clean(data.get('time')))lines.push('Preferred time: '+clean(data.get('time')));
         if(clean(data.get('note')))lines.push('Additional details: '+clean(data.get('note')));
         lines.push('Please confirm the current rates and availability. This is an enquiry only. Thank you.');
+        // Open the existing WhatsApp hand-off synchronously from the submit
+        // gesture. CRM capture runs separately and never blocks the customer's
+        // manual Send action or changes the enquiry content.
         window.open('https://wa.me/917777970261?text='+encodeURIComponent(lines.join('\\n')),'_blank','noopener,noreferrer');
+        const crm=window.PrimeAutoCareLeadCapture;
+        if(crm?.captureLead)void crm.captureLead({form,name,phone,email:clean(data.get('email')),source:'Vercel_Main',whatsappOptIn:data.get('whatsapp_opt_in')==='on'}).catch(error=>{
+          const status=form.querySelector('[data-pac-lead-status]');
+          if(status){status.textContent=error?.message||'Secure CRM capture is not available. Your WhatsApp enquiry remains ready.';status.dataset.state='error';}
+        });
       });
     })();
   </script>
+<script src="./pac-lead-capture.js"></script>
 <script type="module" src="./pac-3d-scene.js"></script>
 <script src="./pac-wash-preview.js" defer></script>
 </body>
