@@ -53,7 +53,7 @@ assert.match(app,/PURCHASES RECORDED/,'monthly PDF includes purchase rows');
 assert.ok(app.includes('BUSINESS / STAFF EXPENSES'),'monthly PDF includes business and staff expenses');
 assert.ok(app.includes('PERSONAL / HOUSEHOLD EXPENSES'),'monthly PDF includes personal expense rows');
 assert.match(app,/STAFF ADVANCES ISSUED/,'monthly PDF includes staff advance rows');
-assert.match(app,/Advance adj\\./,'monthly PDF reports salary advance adjustments in the same expense detail as Excel');
+assert.ok(app.includes('Advance adj.'),'monthly PDF reports salary advance adjustments in the same expense detail as Excel');
 assert.match(app,/prime-auto-care-logo\\.jpg/,'PDF exports use the existing approved Prime Auto Care logo asset');
 assert.match(app,/async function shareInvoice\(invId\)[\s\S]*?makePdfBlob\(i\)/,'invoice sharing uses the shared PDFMake renderer on Android and Windows');
 assert.match(app,/async function shareCustomerOutstanding\(cid\)[\s\S]*?buildCustomerOutstandingPdf\(data\)/,'outstanding sharing uses the shared PDFMake renderer on Android and Windows');
