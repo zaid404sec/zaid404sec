@@ -1,0 +1,665 @@
+{
+  "name": "Prime Auto Care - Daily Follow-up and Reviews (Consent Gated)",
+  "nodes": [
+    {
+      "id": "w2-schedule",
+      "name": "Daily at 9:30 AM IST",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 30 9 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "w2-due",
+      "name": "Load Due Follow-ups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'list_due_followups'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w2-split",
+      "name": "Split Due Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        -120
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const leads=Array.isArray($json.leads)?$json.leads:[];return leads.map(lead=>({json:{lead}}));"
+      }
+    },
+    {
+      "id": "w2-ollama",
+      "name": "Draft Follow-up Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/chat",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({model:'llama3.2',stream:false,format:'json',options:{temperature:0.25},messages:[{role:'system',content:'You are a cautious customer-service copywriter for Prime Auto Care in Surat, Gujarat. Use only verified information in the supplied context. Never invent prices, promotions, availability, bookings, service guarantees or claims. Keep replies concise and friendly. Return valid JSON with keys reply and summary.'},{role:'user',content:'Customer: '+$json.lead.name+'\\\\nPrevious AI summary: '+($json.lead.ai_summary||'No previous summary')+'\\\\nWrite one polite follow-up asking whether the customer would like help arranging a wash. Do not invent a price, discount, appointment slot or promise.'}]}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "w2-parse",
+      "name": "Parse Follow-up and Delay",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        -120
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const lead=$node[\"Split Due Leads\"].json.lead;const raw=String($json.message?.content||'').trim();let parsed={};try{parsed=JSON.parse(raw)}catch{parsed={reply:raw}}const message=String(parsed.reply||'').trim().slice(0,700);if(!message)throw new Error('Ollama returned an empty follow-up.');return [{json:{lead_id:lead.id,phone:lead.phone,whatsapp_opt_in:lead.whatsapp_opt_in===true&&!lead.whatsapp_opt_out_at,message,waitSeconds:30+Math.floor(Math.random()*61),next_followup_at:new Date(Date.now()+48*3600000).toISOString()}}];"
+      }
+    },
+    {
+      "id": "w2-consent",
+      "name": "Explicit Opt-In Still Present?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        -120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "w2-consent-condition",
+              "leftValue": "={{ $json.whatsapp_opt_in === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "w2-wait",
+      "name": "Wait 30-90 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        -120
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $json.waitSeconds }}",
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "w2-send",
+      "name": "Send Approved Follow-up",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://evolution-api:8080/message/sendText/prime-auto-care-test",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({number:$json.phone.replace(/\\D/g,''),text:$json.message,delay:1200}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "w2-update",
+      "name": "Update Follow-up Dates",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'update_lead',lead_id:$node[\"Parse Follow-up and Delay\"].json.lead_id,last_contacted_at:new Date().toISOString(),next_followup_at:$node[\"Parse Follow-up and Delay\"].json.next_followup_at}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w2-log",
+      "name": "Log FOLLOWUP_SENT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'log_activity',action_type:'FOLLOWUP_SENT',lead_id:$node[\"Parse Follow-up and Delay\"].json.lead_id,description:'Consent-approved WhatsApp follow-up sent by local n8n automation.'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w2-completed",
+      "name": "Load Completed Bookings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        -420
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'list_completed_bookings'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w2-reviewgate",
+      "name": "Owner Review Automation Approval?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        -420
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "w2-reviewgate-condition",
+              "leftValue": "={{ $json.review_automation_approved === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "w2-review-draft-only",
+      "name": "Review Request Gate - No Send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -520
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return [{json:{review_requests_sent:0,reason:$json.review_note||'Owner approval is required before review requests can be sent.'}}];"
+      }
+    },
+    {
+      "id": "w2-split-bookings",
+      "name": "Split Approved Booking Requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const rows=Array.isArray($json.bookings)?$json.bookings:[];return rows.map(booking=>({json:{booking}}));"
+      }
+    },
+    {
+      "id": "w2-review-ollama",
+      "name": "Draft Genuine Review Invitation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        -320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/chat",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({model:'llama3.2',stream:false,format:'json',options:{temperature:0.25},messages:[{role:'system',content:'You are a cautious customer-service copywriter for Prime Auto Care in Surat, Gujarat. Use only verified information in the supplied context. Never invent prices, promotions, availability, bookings, service guarantees or claims. Keep replies concise and friendly. Return valid JSON with keys reply and summary.'},{role:'user',content:'Customer: '+$json.booking.customer_name+'\\\\nService: '+$json.booking.service_type+'\\\\nWrite a polite optional request for an honest review after a completed service. Do not ask for a positive review or pressure the customer.'}]}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "w2-review-parse",
+      "name": "Parse Review Invitation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -320
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const b=$node[\"Split Approved Booking Requests\"].json.booking;const raw=String($json.message?.content||'').trim();let p={};try{p=JSON.parse(raw)}catch{p={reply:raw}}return [{json:{booking_id:b.id,phone:b.customer_phone,message:String(p.reply||'').slice(0,600),waitSeconds:30+Math.floor(Math.random()*61)}}];"
+      }
+    },
+    {
+      "id": "w2-review-send",
+      "name": "Send Owner-Approved Review Invitation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        -320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://evolution-api:8080/message/sendText/prime-auto-care-test",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({number:$json.phone.replace(/\\D/g,''),text:$json.message,delay:1200}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "w2-review-log",
+      "name": "Log REVIEW_SENT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        -320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'log_activity',action_type:'REVIEW_SENT',description:'Optional post-service review invitation sent to a consented customer after Owner approval.'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w2-review-wait2",
+      "name": "Wait Before Review Invitation",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        -320
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $json.waitSeconds }}",
+        "unit": "seconds"
+      }
+    }
+  ],
+  "connections": {
+    "Daily at 9:30 AM IST": {
+      "main": [
+        [
+          {
+            "node": "Load Due Follow-ups",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Load Completed Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Due Follow-ups": {
+      "main": [
+        [
+          {
+            "node": "Split Due Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Due Leads": {
+      "main": [
+        [
+          {
+            "node": "Draft Follow-up Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Follow-up Message": {
+      "main": [
+        [
+          {
+            "node": "Parse Follow-up and Delay",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Follow-up and Delay": {
+      "main": [
+        [
+          {
+            "node": "Explicit Opt-In Still Present?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Explicit Opt-In Still Present?": {
+      "main": [
+        [
+          {
+            "node": "Wait 30-90 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Wait 30-90 Seconds": {
+      "main": [
+        [
+          {
+            "node": "Send Approved Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Approved Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Update Follow-up Dates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Follow-up Dates": {
+      "main": [
+        [
+          {
+            "node": "Log FOLLOWUP_SENT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Completed Bookings": {
+      "main": [
+        [
+          {
+            "node": "Owner Review Automation Approval?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner Review Automation Approval?": {
+      "main": [
+        [
+          {
+            "node": "Split Approved Booking Requests",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Review Request Gate - No Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Approved Booking Requests": {
+      "main": [
+        [
+          {
+            "node": "Draft Genuine Review Invitation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Genuine Review Invitation": {
+      "main": [
+        [
+          {
+            "node": "Parse Review Invitation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Review Invitation": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Review Invitation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Owner-Approved Review Invitation": {
+      "main": [
+        [
+          {
+            "node": "Log REVIEW_SENT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Review Invitation": {
+      "main": [
+        [
+          {
+            "node": "Send Owner-Approved Review Invitation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none"
+  },
+  "versionId": "00000000-0000-4000-8000-000000000001",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

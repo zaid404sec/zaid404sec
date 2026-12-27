@@ -1,0 +1,311 @@
+(() => {
+  'use strict';
+  const TABLE_LEADS = 'marketing_leads';
+  const TABLE_LOGS = 'agent_activity_logs';
+  const state = {
+    workspace: null,
+    filter: 'Interested',
+    leads: [],
+    logs: [],
+    kpis: { reached: 0, explained: 0, interested: 0 },
+    loading: false,
+    error: '',
+    realtime: 'Disconnected',
+    unsubscribe: [],
+    busy: new Set(),
+    lastLoadedAt: null
+  };
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+  const dateKeyIST = date => new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(date);
+  const localDayRange = () => {
+    const today = dateKeyIST(new Date());
+    const start = new Date(today + 'T00:00:00+05:30').toISOString();
+    const nextDay = new Date(new Date(start).getTime() + 86400000).toISOString();
+    return { start, nextDay };
+  };
+  const formatIST = value => {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return '—';
+    return new Intl.DateTimeFormat('en-IN', {
+      timeZone:'Asia/Kolkata', day:'2-digit', month:'short',
+      hour:'2-digit', minute:'2-digit'
+    }).format(date);
+  };
+  function normalisePhone(value) {
+    let digits = String(value || '').replace(/\D/g, '');
+    if (digits.startsWith('00')) digits = digits.slice(2);
+    if (digits.length === 10 && /^[6-9]/.test(digits)) digits = '91' + digits;
+    if (digits.length === 11 && digits.startsWith('0')) digits = '91' + digits.slice(1);
+    if (digits.length < 8 || digits.length > 15) return '';
+    return digits;
+  }
+  async function context() {
+    const cloud = window.WashDeskCloud;
+    if (typeof cloud?.getApiContext !== 'function') {
+      throw new Error('The shared Prime Auto Care cloud module is not ready. Update the app and reopen it.');
+    }
+    const ctx = await cloud.getApiContext();
+    if (!ctx?.url || !ctx?.anonKey || !ctx?.accessToken || !ctx?.workspace?.workspace_id) {
+      throw new Error('Sign in and reconnect this device to the Prime Auto Care shared workspace.');
+    }
+    if (ctx.workspace.role !== 'owner') {
+      throw new Error('AI Marketing & CRM is available to the Workspace Owner only.');
+    }
+    return ctx;
+  }
+  async function rest(table, query, options = {}) {
+    const ctx = options.ctx || await context();
+    const headers = {
+      apikey: ctx.anonKey,
+      Authorization: 'Bearer ' + ctx.accessToken,
+      Accept: 'application/json'
+    };
+    if (options.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      headers.Prefer = options.prefer || 'return=representation';
+    } else if (options.count) {
+      headers.Prefer = 'count=exact';
+      headers.Range = '0-0';
+    }
+    const url = ctx.url + '/rest/v1/' + table + (query ? '?' + query : '');
+    const response = await fetch(url, {
+      method: options.method || 'GET',
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body)
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      const error = new Error(body.message || body.error || body.details || ('Supabase ' + table + ' request returned HTTP ' + response.status + '.'));
+      error.status = response.status;
+      throw error;
+    }
+    if (response.status === 204) return { data: null, count: null };
+    const data = await response.json().catch(() => null);
+    const range = response.headers.get('content-range') || '';
+    const count = range.includes('/') ? Number(range.split('/').pop()) : null;
+    return { data, count: Number.isFinite(count) ? count : null };
+  }
+  async function fetchCount(ctx, table, filters) {
+    const query = new URLSearchParams();
+    query.set('select','id');
+    query.set('workspace_id','eq.' + ctx.workspace.workspace_id);
+    for (const [key,value] of filters) query.append(key,value);
+    const result = await rest(table, query.toString(), { ctx, count:true });
+    return Number(result.count ?? (Array.isArray(result.data) ? result.data.length : 0));
+  }
+  async function loadData() {
+    if (state.loading) return;
+    state.loading = true;
+    state.error = '';
+    render();
+    try {
+      const ctx = await context();
+      state.workspace = ctx.workspace;
+      const today = localDayRange();
+      const leadQuery = new URLSearchParams({
+        select:'id,name,phone,email,source,status,ai_summary,last_contacted_at,next_followup_at,created_at,whatsapp_opt_in,whatsapp_opt_out_at',
+        workspace_id:'eq.' + ctx.workspace.workspace_id,
+        order:'created_at.desc',
+        limit:'1000'
+      });
+      if (state.filter === 'Interested') leadQuery.set('status','eq.Interested');
+      else if (state.filter === 'Booked') leadQuery.set('status','eq.Booked');
+      const logsQuery = new URLSearchParams({
+        select:'id,action_type,lead_id,description,created_at',
+        workspace_id:'eq.' + ctx.workspace.workspace_id,
+        order:'created_at.desc',
+        limit:'60'
+      });
+      const [leads,logs,reached,explained,interested] = await Promise.all([
+        rest(TABLE_LEADS, leadQuery.toString(), { ctx }),
+        rest(TABLE_LOGS, logsQuery.toString(), { ctx }),
+        fetchCount(ctx,TABLE_LOGS,[['action_type','eq.AD_REACHED'],['created_at','gte.'+today.start],['created_at','lt.'+today.nextDay]]),
+        fetchCount(ctx,TABLE_LOGS,[['action_type','eq.AI_EXPLAINED'],['created_at','gte.'+today.start],['created_at','lt.'+today.nextDay]]),
+        fetchCount(ctx,TABLE_LEADS,[['status','eq.Interested']])
+      ]);
+      state.leads = Array.isArray(leads.data) ? leads.data : [];
+      state.logs = Array.isArray(logs.data) ? logs.data : [];
+      state.kpis = { reached, explained, interested };
+      state.lastLoadedAt = new Date();
+    } catch (error) {
+      state.error = String(error?.message || error || 'AI Marketing & CRM data could not be loaded.');
+      if (/relation .* does not exist|could not find the table|schema cache/i.test(state.error)) {
+        state.error += ' The approval-gated AI Marketing SQL has not been installed. Confirm the Owner-approved security model first, then apply the SQL in Supabase.';
+      }
+    } finally {
+      state.loading = false;
+      render();
+    }
+  }
+  function closeSubscriptions() {
+    for (const stop of state.unsubscribe.splice(0)) {
+      try { stop?.(); } catch { /* connection cleanup */ }
+    }
+  }
+  function subscribe() {
+    closeSubscriptions();
+    const api = window.WashDeskCloud;
+    if (typeof api?.subscribeWorkspaceChanges !== 'function') {
+      state.realtime = 'Realtime unavailable in this app build';
+      render();
+      return;
+    }
+    for (const table of [TABLE_LEADS,TABLE_LOGS]) {
+      try {
+        const stop = api.subscribeWorkspaceChanges(table, () => {
+          if (document.visibilityState === 'visible') void loadData();
+        }, status => {
+          state.realtime = status === 'SUBSCRIBED' ? 'Live · Realtime connected' : 'Realtime ' + String(status || 'connecting').toLowerCase();
+          renderStatus();
+        });
+        state.unsubscribe.push(stop);
+      } catch (error) {
+        state.realtime = error?.message || 'Realtime could not start';
+      }
+    }
+    renderStatus();
+  }
+  function statusPill() {
+    return '<span class="badge">' + esc(state.realtime) + '</span>';
+  }
+  function renderStatus() {
+    const status = document.getElementById('pac-ai-crm-realtime-status');
+    if (status) status.innerHTML = statusPill();
+    const refreshed = document.getElementById('pac-ai-crm-refreshed');
+    if (refreshed) refreshed.textContent = state.lastLoadedAt ? 'Updated ' + formatIST(state.lastLoadedAt) + ' IST' : '';
+  }
+  function renderLeads() {
+    if (state.loading && !state.leads.length) return '<div class="empty">Loading customer leads…</div>';
+    if (!state.leads.length) return '<div class="empty">No leads are available in this view yet. New website enquiries will appear after the approved lead-capture integration is enabled.</div>';
+    return state.leads.map(lead => {
+      const id = esc(lead.id);
+      const phone = String(lead.phone || '');
+      const phoneDigits = normalisePhone(phone);
+      const email = String(lead.email || '').trim();
+      const whatsapp = phoneDigits ? 'https://wa.me/' + phoneDigits : '';
+      const call = phoneDigits ? 'tel:+' + phoneDigits : '';
+      const mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+        ? 'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Regarding Your Inquiry')
+        : '';
+      const booked = lead.status === 'Booked';
+      const reviewRequested = lead.status === 'Review_Requested';
+      const optOut = Boolean(lead.whatsapp_opt_out_at) || lead.whatsapp_opt_in !== true;
+      return '<article class="card pac-ai-lead" data-lead-id="' + id + '">' +
+        '<div class="pac-ai-lead-head"><div><h3>' + esc(lead.name || 'Customer') + '</h3><div class="help">' + esc(phone || 'No phone number') + (email ? ' · ' + esc(email) : '') + '</div></div>' +
+        '<div class="pac-ai-source">' + esc(lead.source || 'Unknown source') + '</div></div>' +
+        '<div class="pac-ai-lead-meta"><span class="badge">' + esc(lead.status || 'New') + '</span>' +
+        '<span class="help">Added ' + esc(formatIST(lead.created_at)) + '</span>' +
+        (lead.next_followup_at ? '<span class="help">Next follow-up ' + esc(formatIST(lead.next_followup_at)) + '</span>' : '') + '</div>' +
+        '<div class="pac-ai-summary"><b>AI conversation summary</b><p>' + esc(lead.ai_summary || 'No AI summary recorded for this lead.') + '</p></div>' +
+        '<div class="pac-ai-actions">' +
+        (whatsapp ? '<button type="button" class="btn small" data-pac-ai-open="' + esc(whatsapp) + '" title="' + (optOut?'Manual customer conversation only; marketing opt-in is not recorded.':'Open WhatsApp chat') + '">WhatsApp</button>' : '<button type="button" class="btn small" disabled>WhatsApp unavailable</button>') +
+        (call ? '<button type="button" class="btn small" data-pac-ai-open="' + esc(call) + '">Call</button>' : '<button type="button" class="btn small" disabled>Call unavailable</button>') +
+        (mail ? '<button type="button" class="btn small" data-pac-ai-open="' + esc(mail) + '">Email</button>' : '<button type="button" class="btn small" disabled>Email unavailable</button>') +
+        '<button type="button" class="btn small primary" data-pac-ai-status="Booked" data-pac-ai-id="' + id + '" ' + (booked || state.busy.has(lead.id) ? 'disabled' : '') + '>Mark Booked</button>' +
+        '<button type="button" class="btn small" data-pac-ai-status="Review_Requested" data-pac-ai-id="' + id + '" ' + (reviewRequested || state.busy.has(lead.id) ? 'disabled' : '') + '>Request Review</button>' +
+        '</div>' +
+        (optOut ? '<div class="help pac-ai-consent-note">No WhatsApp marketing opt-in is recorded. Opening chat is manual; automated marketing messages must stay disabled.</div>' : '') +
+        '</article>';
+    }).join('');
+  }
+  function renderLogs() {
+    if (!state.logs.length) return '<div class="empty">No agent activity has been recorded yet.</div>';
+    return state.logs.map(log => '<div class="pac-ai-log-row">' +
+      '<div><b>' + esc(log.action_type || 'ACTIVITY') + '</b><p>' + esc(log.description || '') + '</p></div>' +
+      '<time>' + esc(formatIST(log.created_at)) + ' IST</time>' +
+      '</div>').join('');
+  }
+  function render() {
+    const root = document.getElementById('pac-ai-marketing-crm');
+    if (!root) return;
+    root.innerHTML =
+      '<div class="pac-ai-kpis">' +
+        '<div class="stat"><div class="stat-top"><span>Reached Today</span></div><div class="stat-value">' + esc(state.kpis.reached) + '</div><div class="stat-foot">AD_REACHED activity events</div></div>' +
+        '<div class="stat"><div class="stat-top"><span>Explained by AI Today</span></div><div class="stat-value">' + esc(state.kpis.explained) + '</div><div class="stat-foot">AI_EXPLAINED activity events</div></div>' +
+        '<div class="stat"><div class="stat-top"><span>Interested Leads</span></div><div class="stat-value">' + esc(state.kpis.interested) + '</div><div class="stat-foot">Live lead status count</div></div>' +
+      '</div>' +
+      (state.error ? '<div class="notice" role="alert">' + esc(state.error) + '</div>' : '') +
+      '<div class="card"><div class="card-head"><div><h3>Interested Leads CRM</h3><span class="help">Owner-only · latest customer enquiries</span></div><div class="actions"><button type="button" class="btn small" data-pac-ai-refresh>Refresh</button><span id="pac-ai-crm-realtime-status">' + statusPill() + '</span></div></div>' +
+      '<div class="toolbar"><label>Lead view<select id="pac-ai-crm-filter"><option value="Interested" ' + (state.filter==='Interested'?'selected':'') + '>Interested</option><option value="All" ' + (state.filter==='All'?'selected':'') + '>All Leads</option><option value="Booked" ' + (state.filter==='Booked'?'selected':'') + '>Booked</option></select></label><span class="help" id="pac-ai-crm-refreshed">' + (state.lastLoadedAt?'Updated '+esc(formatIST(state.lastLoadedAt))+' IST':'') + '</span></div>' +
+      '<div class="pac-ai-leads">' + renderLeads() + '</div></div>' +
+      '<div class="card"><div class="card-head"><div><h3>Live Agent Activity</h3><span class="help">Latest events from agent_activity_logs</span></div><span class="badge">Realtime</span></div>' +
+      '<div class="pac-ai-log-feed" aria-live="polite">' + renderLogs() + '</div></div>';
+    renderStatus();
+  }
+  async function updateStatus(id, status) {
+    if (!['Booked','Review_Requested'].includes(status)) throw new Error('Unsupported lead status.');
+    if (state.busy.has(id)) return;
+    state.busy.add(id);
+    render();
+    try {
+      const ctx = await context();
+      const query = new URLSearchParams({ id:'eq.' + id, workspace_id:'eq.' + ctx.workspace.workspace_id });
+      const updated = await rest(TABLE_LEADS, query.toString(), {
+        ctx, method:'PATCH',
+        body:{ status, updated_at:new Date().toISOString() },
+        prefer:'return=representation'
+      });
+      if (!Array.isArray(updated.data) || updated.data.length !== 1) {
+        throw new Error('The lead status was not updated. Check Owner access and refresh the list.');
+      }
+      await loadData();
+    } catch (error) {
+      state.error = String(error?.message || error);
+      render();
+    } finally {
+      state.busy.delete(id);
+      render();
+    }
+  }
+  async function openExternal(value) {
+    const url = String(value || '');
+    const helper = window.PrimeAutoCareLinks?.openExternalUrl;
+    if (typeof helper !== 'function') throw new Error('The external link launcher is not loaded in this app version.');
+    await helper(url);
+  }
+  let initialized = false;
+  async function enter() {
+    if (initialized) { await loadData(); return; }
+    initialized = true;
+    subscribe();
+    await loadData();
+  }
+  function leave() {
+    closeSubscriptions();
+    initialized = false;
+  }
+  document.addEventListener('click', event => {
+    const open = event.target.closest('[data-pac-ai-open]');
+    if (open) {
+      event.preventDefault();
+      void openExternal(open.dataset.pacAiOpen).catch(error => {
+        state.error = error?.message || 'The selected contact app could not be opened.';
+        render();
+      });
+      return;
+    }
+    const status = event.target.closest('[data-pac-ai-status]');
+    if (status) {
+      void updateStatus(String(status.dataset.pacAiId || ''), String(status.dataset.pacAiStatus || ''));
+      return;
+    }
+    if (event.target.closest('[data-pac-ai-refresh]')) {
+      void loadData();
+    }
+  });
+  document.addEventListener('change', event => {
+    if (event.target?.id === 'pac-ai-crm-filter') {
+      state.filter = ['Interested','All','Booked'].includes(event.target.value) ? event.target.value : 'Interested';
+      void loadData();
+    }
+  });
+  function markup() {
+    return '<div class="pac-ai-crm-intro"><p class="help">Live leads and agent events from the Owner workspace. Customer messages remain manual; this module does not auto-send WhatsApp messages.</p></div>' +
+      '<div id="pac-ai-marketing-crm"><div class="empty">Loading AI Marketing & CRM…</div></div>';
+  }
+  window.PrimeAutoCareMarketingCRM = { enter, leave, render, markup };
+})();

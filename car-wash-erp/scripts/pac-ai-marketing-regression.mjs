@@ -1,0 +1,154 @@
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+
+const root = new URL('../', import.meta.url);
+const read = path => readFile(new URL(path, root), 'utf8');
+
+const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,connector,compose,serviceMigration,serviceRollback] = await Promise.all([
+  read('index.html'),
+  read('src/marketing-crm.js'),
+  read('src/cloud-sync.js'),
+  read('scripts/prepare-assets.mjs'),
+  read('electron-builder.yml'),
+  read('../.github/workflows/build-installers.yml'),
+  read('../supabase/ai_marketing_setup.sql'),
+  read('docs/AI-MARKETING-CRM-SECURITY-REVIEW.md'),
+  read('supabase/functions/agent-webhook/index.ts'),
+  read('supabase/functions/lead-capture/index.ts'),
+  read('../ai-marketing-automation/vercel_website_connector.js'),
+  read('../ai-marketing-automation/docker-compose.yml'),
+  read('supabase/migrations/20261227000100_pac_owner_service_display_names.sql'),
+  read('supabase/migrations/20261227000100_pac_owner_service_display_names.rollback.sql')
+]);
+
+assert.match(app,/data-page="ai-marketing-crm"/,'shared app navigation includes AI Marketing & CRM');
+assert.ok(app.includes("'ai-marketing-crm':'AI Marketing & CRM'"),'shared app heading recognises AI Marketing & CRM');
+assert.match(app,/window\.PrimeAutoCareMarketingCRM\?\.enter/,'CRM page starts its authenticated data load on entry');
+assert.match(app,/window\.PrimeAutoCareMarketingCRM\?\.leave/,'CRM page releases Realtime subscriptions on exit');
+assert.match(app,/marketing-crm\.bundle\.js/,'shared app loads the AI Marketing CRM bundle');
+
+assert.doesNotMatch(app,/data-page="google-reviews"/,'Google Review Center menu item is removed');
+assert.doesNotMatch(app,/'google-reviews':/,'Google Review Center route and page title are removed');
+assert.doesNotMatch(app,/function googleReviews\(/,'Google Review Center screen renderer is removed');
+assert.doesNotMatch(app,/function googleReviewSetupMarkup\(/,'Google Review setup screen is removed');
+assert.doesNotMatch(app,/function googleGrowthMarkup\(/,'Google Business Growth Studio screen is removed from the app');
+assert.doesNotMatch(app,/data-action="google-review-/,'Google Review Center app-only action buttons are removed');
+assert.doesNotMatch(app,/loadGoogleReviewCenter\(/,'Google Review Center page loader is removed');
+assert.match(app,/async function loadAiDraftConfig\(force=false\)/,'authenticated AI draft configuration helper is retained for CRM drafts');
+assert.match(app,/async function runAiDraft\(task,context\)/,'minimal authenticated server-side Gemini generation helper is retained for CRM drafts');
+assert.match(app,/async function loadAiDraftConfig\(force=false\)/,'CRM AI draft readiness is loaded without the removed Review Center screen');
+assert.match(app,/PrimeAutoCareAIDrafts/,'the standalone authenticated AI draft client is loaded');
+assert.doesNotMatch(app,/messageGroupManagerHtml/,'Offer & WhatsApp no longer renders Group Manager');
+assert.doesNotMatch(app,/data-edit-message-recipient|data-delete-message-recipient|data-action="add-message-recipient"/,'Group Manager recipient edit/delete controls are removed');
+assert.match(app,/data-action="copy-group-invite-link"/,'ordinary WhatsApp group invitation link remains available');
+assert.match(app,/function customerMarketingCampaignHtml\(/,'customer marketing campaigns remain available');
+assert.match(app,/workspace\?\.role==='member'&&p!=='bookings'/,'existing Member / staff bookings-only permission remains intact');
+
+assert.match(crm,/Reached Today/,'AI CRM shows Reached Today KPI');
+assert.match(crm,/Explained by AI Today/,'AI CRM shows Explained by AI Today KPI');
+assert.match(crm,/Interested Leads/,'AI CRM shows Interested Leads KPI');
+assert.match(crm,/leadQuery\.set\('status','eq\.Interested'\)/,'AI CRM loads Interested leads through the PostgREST status filter');
+assert.match(crm,/state\.filter==='All'/,'AI CRM supports All Leads filter');
+assert.match(crm,/state\.filter==='Booked'/,'AI CRM supports Booked filter');
+assert.match(crm,/data-pac-ai-status="Booked"/,'AI CRM exposes Mark Booked action');
+assert.match(crm,/data-pac-ai-status="Review_Requested"/,'AI CRM preserves Request Review status');
+assert.match(crm,/https:\/\/wa\.me\//,'AI CRM creates WhatsApp chat links');
+assert.match(crm,/tel:\+/,'AI CRM creates validated telephone links');
+assert.match(crm,/mailto:/,'AI CRM creates mailto links');
+assert.match(crm,/subscribeWorkspaceChanges/,'AI CRM subscribes to realtime lead/log updates');
+assert.match(cloud,/function subscribeWorkspaceChanges/,'shared cloud module exposes workspace-scoped subscriptions');
+assert.match(cloud,/workspace\.role !== 'owner'/,'Realtime marketing subscription requires Owner role');
+assert.match(crm,/ctx\.workspace\.role !== 'owner'/,'AI CRM data requests require Owner role');
+assert.match(crm,/Asia\/Kolkata/,'AI CRM KPI day boundaries use Asia/Kolkata');
+assert.match(crm,/whatsapp_opt_in !== true/,'AI CRM does not treat missing WhatsApp opt-in as consent');
+assert.doesNotMatch(crm,/SUPABASE_SERVICE_ROLE_KEY|service_role/i,'APK/EXE CRM has no service-role secret');
+
+assert.match(prepare,/marketing-crm\.bundle\.js/,'release asset preparation bundles the CRM module');
+assert.match(builder,/marketing-crm\.bundle\.js/,'Windows Electron installer includes the CRM bundle');
+assert.match(workflow,/marketing-crm\.bundle\.js/,'Android www asset copy includes the CRM bundle');
+assert.match(workflow,/deno check car-wash-erp\/supabase\/functions\/agent-webhook\/index\.ts/,'CI type-checks the secure automation Edge Function');
+assert.match(workflow,/deno check car-wash-erp\/supabase\/functions\/lead-capture\/index\.ts/,'CI type-checks the public lead-capture Edge Function');
+
+assert.match(sql,/APPROVAL_REQUIRED/,'AI Marketing SQL is gated pending Owner approval');
+assert.match(sql,/marketing_leads/,'AI Marketing SQL creates the requested lead table');
+assert.match(sql,/agent_activity_logs/,'AI Marketing SQL creates the requested agent activity table');
+assert.match(sql,/whatsapp_opt_in boolean not null default false/,'AI lead table defaults WhatsApp marketing consent to false');
+assert.match(sql,/workspace_id uuid not null/,'AI Marketing tables are isolated by workspace');
+assert.match(sql,/enable row level security/i,'AI Marketing tables enable RLS');
+assert.match(sql,/alter publication supabase_realtime add table public\.marketing_leads/,'marketing leads are configured for Realtime');
+assert.match(sql,/alter publication supabase_realtime add table public\.agent_activity_logs/,'agent activity is configured for Realtime');
+assert.match(sql,/revoke all on table public\.marketing_leads from anon/,'anonymous table access is explicitly revoked');
+assert.match(sql,/revoke all on table public\.agent_activity_logs from anon/,'anonymous activity-log access is explicitly revoked');
+assert.match(security,/Exact database-access conflict/,'security conflict is documented');
+assert.match(security,/Request Review/,'Google Review/Request Review overlap is documented');
+
+assert.match(agent,/x-pac-agent-secret/,'agent webhook requires its own shared secret');
+assert.match(agent,/SUPABASE_SERVICE_ROLE_KEY/,'service role is read only inside the server-side webhook');
+assert.match(agent,/list_due_followups/,'agent webhook can return due follow-ups');
+assert.match(agent,/list_completed_bookings/,'agent webhook reads real completed booking records');
+assert.match(agent,/whatsapp_opt_in',true/,'due follow-ups require explicit recorded WhatsApp opt-in');
+assert.match(agent,/review_automation_approved:false/,'review automation stays disabled until owner approval');
+assert.match(leadCapture,/TURNSTILE_SECRET_KEY/,'public lead capture requires server-side Turnstile verification');
+assert.match(leadCapture,/cf-connecting-ip/,'public lead capture uses request IP for rate limiting');
+assert.match(leadCapture,/whatsapp_opt_in:optIn/,'lead capture stores explicit consent rather than inferring it');
+assert.match(leadCapture,/SUPABASE_SERVICE_ROLE_KEY/,'public lead insertion uses a server-only service credential');
+assert.doesNotMatch(connector,/SUPABASE_SERVICE_ROLE_KEY|service_role/i,'public website connector contains no service-role key');
+assert.match(connector,/turnstile_token/,'public connector forwards the Turnstile verification token');
+assert.match(connector,/captureBookingAfterSuccess/,'booking lead capture helper is designed for post-success use');
+
+assert.match(compose,/n8nio\/n8n:3\.7\.5/,'local n8n stack pins the selected stable release');
+assert.match(compose,/N8N_HOST: 0\.0\.0\.0/,'n8n binds inside the container as required');
+assert.match(compose,/127\.0\.0\.1:/,'n8n and Evolution host ports are localhost-only');
+assert.match(compose,/ollama\/ollama:/,'local Ollama model service is included');
+assert.match(compose,/atendai\/evolution-api:v2\.1\.1/,'Evolution API is pinned');
+assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
+assert.match(compose,/redis:7-alpine/,'local Redis service is included');
+assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
+assert.match(serviceMigration,/verified Owner Cloud Backup|SHA-256|SHA256/i,'service migration requires a verified backup');
+assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
+assert.match(serviceMigration,/v_service_count <> 25/,'service migration verifies exact Owner service count');
+assert.match(serviceRollback,/verified Owner Cloud Backup|SHA-256|SHA256/i,'service rollback requires a verified backup');
+assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
+
+for (const file of [
+  '../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json',
+  '../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json',
+  '../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'
+]) {
+  const workflowData=JSON.parse(await read(file));
+  assert.equal(workflowData.active,false,file+' remains inactive by default');
+  const names=workflowData.nodes.map(n=>n.name);
+  assert.equal(new Set(names).size,names.length,file+' has unique node names');
+  const byName=new Map(workflowData.nodes.map(n=>[n.name,n]));
+  for (const [source,outputs] of Object.entries(workflowData.connections)) {
+    assert.ok(byName.has(source),file+' has an existing source node: '+source);
+    for (const lane of outputs.main||[]) {
+      for (const target of lane) assert.ok(byName.has(target.node),file+' connects to existing node: '+target.node);
+    }
+  }
+  assert.ok(workflowData.nodes.every(n=>!(n.credentials&&JSON.stringify(n.credentials).includes('service_role'))),file+' contains no Supabase service-role credential');
+}
+const salesWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json'));
+assert.ok(salesWorkflow.nodes.some(n=>n.type==='n8n-nodes-base.wait'&&n.parameters.amount==='={{ $json.waitSeconds }}'),'WhatsApp workflow includes variable 30-90 second wait');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recorded WhatsApp Opt-In?'),'WhatsApp sales workflow checks explicit consent before sending');
+const dailyWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json'));
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Owner Review Automation Approval?'),'daily review workflow has the Owner approval gate');
+const instagramWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'));
+assert.ok(instagramWorkflow.nodes.some(n=>n.name.includes('Disabled - Configure and Approve First')&&n.disabled===true),'Instagram Graph message node remains disabled pending Meta setup');
+
+
+assert.match(app,/function paymentIsVoided\(p\)/,'posted receipt voids are represented as historical records');
+assert.match(app,/function paymentEvents\(\)/,'payment audit events are persisted in the shared application payload');
+assert.match(app,/function paid\(i\)\{return sum\(db\.payments\.filter\(p=>p\.invoiceId===i\.id&&!paymentIsVoided\(p\)\)/,'voided receipt values are excluded from invoice paid totals');
+assert.match(app,/function editInvoicePayment\(paymentId\)[\s\S]*?Correction reason \*/,'payment correction requires an explicit reason');
+assert.match(app,/type:'payment-correction'/,'payment correction records before/after values in the audit history');
+assert.match(app,/function deleteInvoicePayment\(paymentId\)[\s\S]*?type:'payment-void'/,'payment Delete action is a reasoned void/reversal rather than physical deletion');
+assert.match(app,/type:'payment-received'/,'new payment receipts are captured in the audit history');
+assert.match(app,/receivedBy,payerSource,remarks,status:'posted'/,'payment records include receiver, payer/source, remarks and status');
+assert.match(app,/id="bill-due-date"/,'New Bill supports an optional promised payment due date');
+assert.match(app,/dueDate:dueDate\|\|null/,'invoice creation persists its due date');
+assert.match(app,/function statusBadge\(due,total,invoice=null\)[\s\S]*?Overdue/,'invoice status shows Overdue from an unpaid balance past its due date');
+assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date change reason');
+assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
+
+console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');

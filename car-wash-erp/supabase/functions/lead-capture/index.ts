@@ -1,0 +1,91 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
+
+const allowedOrigins=new Set([
+  'https://prime-auto-care-sigma.vercel.app',
+  'https://prime-auto-care-mz03200786-2785s-projects.vercel.app'
+]);
+function env(name:string){return Deno.env.get(name)?.trim()||''}
+function headers(req:Request){
+  const origin=req.headers.get('Origin')||'';
+  return {
+    'Access-Control-Allow-Origin':allowedOrigins.has(origin)?origin:'null',
+    'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info',
+    'Access-Control-Allow-Methods':'POST, OPTIONS',
+    'Vary':'Origin'
+  };
+}
+function json(req:Request,body:unknown,status=200){
+  return new Response(JSON.stringify(body),{status,headers:{...headers(req),'Content-Type':'application/json','Cache-Control':'no-store'}});
+}
+function clean(value:unknown,max:number,required=false){
+  const text=String(value??'').trim();
+  if(required&&!text) throw new Error('Please provide the required contact details.');
+  return text.slice(0,max);
+}
+function phone(value:unknown){
+  let digits=String(value||'').replace(/\D/g,'');
+  if(digits.startsWith('00'))digits=digits.slice(2);
+  if(digits.length===10&&/^[6-9]\d{9}$/.test(digits))digits='91'+digits;
+  else if(digits.length===11&&digits.startsWith('0')&&/^[6-9]\d{9}$/.test(digits.slice(1)))digits='91'+digits.slice(1);
+  if(digits.length<8||digits.length>15||!/^[1-9]\d+$/.test(digits))throw new Error('Enter a valid international phone number.');
+  return '+'+digits;
+}
+async function verifyTurnstile(token:string,ip:string){
+  const secret=env('TURNSTILE_SECRET_KEY');
+  if(!secret)throw new Error('Lead capture is not enabled yet: configure the Cloudflare Turnstile secret in the Edge Function environment.');
+  if(!token)throw new Error('Complete the website anti-spam verification and submit again.');
+  const form=new URLSearchParams({secret,response:token});
+  if(ip)form.set('remoteip',ip);
+  const response=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:form});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||result.success!==true)throw new Error('Website anti-spam verification failed. Please retry.');
+}
+const allowedSources=new Set(['Vercel_Main','Vercel_Booking','Instagram_DM','Local_Scraper']);
+const burst=new Map<string,{count:number,until:number}>();
+function rateLimit(ip:string){
+  const now=Date.now(),old=burst.get(ip);
+  if(!old||old.until<now){burst.set(ip,{count:1,until:now+60000});return}
+  old.count++;
+  if(old.count>12)throw new Error('Too many enquiries from this connection. Please try again shortly.');
+}
+function serviceRoleClient(){
+  const url=env('SUPABASE_URL'),key=env('SUPABASE_SERVICE_ROLE_KEY');
+  if(!url||!key)throw new Error('Lead capture backend is not configured.');
+  return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+}
+Deno.serve(async req=>{
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:headers(req)});
+  if(req.method!=='POST')return json(req,{error:'Method not allowed.'},405);
+  const origin=req.headers.get('Origin')||'';
+  if(!allowedOrigins.has(origin))return json(req,{error:'Website origin is not allowed.'},403);
+  try{
+    const ip=req.headers.get('cf-connecting-ip')||req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown';
+    rateLimit(ip);
+    const body=await req.json();
+    await verifyTurnstile(clean(body.turnstile_token,2048,true),ip);
+    const name=clean(body.name,120,true),mobile=phone(body.phone),email=clean(body.email,254);
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('The email address is invalid.');
+    const source=clean(body.source,40,true);
+    if(!allowedSources.has(source))throw new Error('The enquiry source is not allowed.');
+    const db=serviceRoleClient();
+    const {data:workspace,error:workspaceError}=await db.from('washdesk_workspaces')
+      .select('id').eq('singleton_key',true).single();
+    if(workspaceError||!workspace?.id)throw new Error('The Prime Auto Care workspace is unavailable.');
+    const optIn=body.whatsapp_opt_in===true;
+    const now=new Date().toISOString();
+    const {data:lead,error}=await db.from('marketing_leads').insert({
+      workspace_id:workspace.id,name,phone:mobile,email:email||null,source,status:'New',
+      ai_summary:null,whatsapp_opt_in:optIn,whatsapp_opt_in_at:optIn?now:null,
+      whatsapp_opt_in_source:optIn?clean(body.whatsapp_opt_in_source||source,80):null
+    }).select('id,status').single();
+    if(error||!lead)throw new Error('The enquiry could not be saved. Please use the existing booking or WhatsApp option.');
+    const {error:logError}=await db.from('agent_activity_logs').insert({
+      workspace_id:workspace.id,action_type:'AD_REACHED',lead_id:lead.id,
+      description:'New website enquiry received from '+source+'.'
+    });
+    if(logError)console.warn('Lead saved; activity log write failed:',logError.message);
+    return json(req,{ok:true,lead_id:lead.id,status:lead.status},201);
+  }catch(error){
+    return json(req,{error:String((error as any)?.message||error||'Lead capture failed.')},400);
+  }
+});
