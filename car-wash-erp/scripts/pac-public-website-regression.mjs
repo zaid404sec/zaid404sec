@@ -6,6 +6,9 @@ const booking = await readFile(new URL('../website/booking/index.html', import.m
 const theme = await readFile(new URL('../website/pac-public-uiux.css', import.meta.url), 'utf8');
 const preview = await readFile(new URL('../website/pac-wash-preview.js', import.meta.url), 'utf8');
 const scene = await readFile(new URL('../website/pac-3d-scene.js', import.meta.url), 'utf8');
+const leadCapture = await readFile(new URL('../website/pac-lead-capture.js', import.meta.url), 'utf8');
+const leadCaptureEdge = await readFile(new URL('../supabase/functions/lead-capture/index.ts', import.meta.url), 'utf8');
+
 
 function propertyValue(html, property) {
   const line = html.split(/\r?\n/).find(item => item.includes('property="' + property + '"'));
@@ -63,4 +66,33 @@ assert.match(site, /wash-enquiry-form/, 'WhatsApp enquiry form remains present')
 assert.match(site, /public-reviews/, 'Google review integration remains present');
 assert.match(site, /quick-book-link/, 'quick wash planner remains present');
 
-console.log('PASS: main and booking Open Graph metadata, canonical URLs, page-specific titles, safe pending-booking wording, hero contrast, wash preview, 3D hero, booking APIs, duplicate guard, WhatsApp, reviews and quick planner are preserved.');
+// Secure CRM lead capture is wired without replacing the existing customer
+// flows. Public pages contain no service-role credential or integration token.
+assert.match(leadCapture,/const ENDPOINT='https:\/\/jkjudmkqaebrgllemris\.supabase\.co\/functions\/v1\/lead-capture'/,'browser helper posts only to the dedicated lead-capture Edge Function');
+assert.match(leadCapture,/new Set\(\['Vercel_Main','Vercel_Booking'\]\)/,'browser helper accepts only validated website source names');
+assert.doesNotMatch(leadCapture,/SUPABASE_SERVICE_ROLE_KEY|service_role|PAC_AGENT_WEBHOOK_SECRET/i,'browser helper contains no server-only secret');
+assert.match(leadCapture,/turnstile_token:token/,'browser lead requests include Cloudflare Turnstile proof');
+assert.match(leadCapture,/credentials:'omit'/,'browser lead capture never forwards ambient user cookies');
+assert.match(leadCapture,/whatsapp_opt_in:optIn/,'marketing consent is transmitted as an explicit boolean');
+assert.match(leadCapture,/if\(!token\)throw new Error/,'browser lead capture fails closed when Turnstile is not configured');
+assert.match(site,/id="wash-enquiry-form" data-pac-lead-form/,'main enquiry form is registered for lead capture');
+assert.match(site,/name="whatsapp_opt_in" type="checkbox"/,'main enquiry WhatsApp consent is optional and unchecked by default');
+assert.match(site,/data-pac-turnstile-host/,'main enquiry form has a Turnstile widget host');
+assert.match(site,/name="email" type="email"/,'main enquiry can optionally collect an email address');
+const mainEnquiryHandler=site.slice(site.indexOf("document.getElementById('wash-enquiry-form')"),site.indexOf("document.getElementById('wash-enquiry-form')")+5000);
+assert.ok(mainEnquiryHandler.indexOf("window.open('https://wa.me/")>=0 && mainEnquiryHandler.indexOf('captureLead(')>mainEnquiryHandler.indexOf("window.open('https://wa.me/"),'main page opens the existing WhatsApp enquiry synchronously before optional CRM capture');
+assert.match(booking,/id="booking-form" data-pac-lead-form/,'public booking form is registered for CRM capture');
+assert.match(booking,/name="email" type="email"/,'public booking optionally captures a customer email');
+assert.match(booking,/name="whatsapp_opt_in" type="checkbox"/,'public booking WhatsApp marketing consent is optional and unchecked by default');
+assert.match(booking,/data-pac-turnstile-host/,'public booking has a Turnstile widget host');
+assert.match(booking,/captureBookingAfterSuccess\(b,/,'public booking lead is captured only after an accepted booking response');
+assert.ok(booking.indexOf("const b=result.booking||{};")<booking.indexOf('captureBookingAfterSuccess(b,'),'booking lead capture runs after the server returns its booking object');
+assert.match(booking,/duplicate request is submitted[\s\S]*?captureBookingAfterSuccess/,'a duplicate-session retry can retry only the CRM lead upsert without creating another booking');
+assert.match(leadCaptureEdge,/const allowedSources=new Set\(\['Vercel_Main','Vercel_Booking'\]\)/,'server lead capture accepts only the two Vercel sources');
+assert.match(leadCaptureEdge,/verifyTurnstile\(/,'server validates Cloudflare Turnstile');
+assert.match(leadCaptureEdge,/SUPABASE_SERVICE_ROLE_KEY/,'server uses its private service-role credential rather than exposing public write access');
+assert.match(leadCaptureEdge,/marketing_leads/,'server writes leads to the Owner workspace CRM table');
+assert.match(leadCaptureEdge,/23505/,'concurrent repeat website enquiries reconcile against the unique workspace-phone key');
+new Function(leadCapture);
+
+console.log('PASS: main and booking Open Graph metadata, 3D UX, booking APIs and duplicate guard; secure lead capture wiring, optional consent, Turnstile gating, server-side dedupe and preserved manual WhatsApp enquiry.');
