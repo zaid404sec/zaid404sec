@@ -217,9 +217,9 @@ begin
       inv.item->>'id' as invoice_id,
       coalesce(inv.item->>'number','') as invoice_number,
       case
-        when coalesce(inv.item->>'date','') ~ '^\\d{4}-\\d{2}-\\d{2}'
+        when coalesce(inv.item->>'date','') ~ '^\d{4}-\d{2}-\d{2}'
           then left(inv.item->>'date',10)
-        when coalesce(inv.item->>'date','') ~ '^\\d{1,2}[/.\\-]\\d{1,2}[/.\\-]\\d{4}
+        when coalesce(inv.item->>'date','') ~ '^\d{1,2}[/.\-]\d{1,2}[/.\-]\d{4}
       round(greatest(
         0,
         public.washdesk_safe_number(inv.item->>'grandTotal')
@@ -552,8 +552,8 @@ grant execute on function public.washdesk_reverse_customer_payment(uuid,text) to
 
 commit;
 
-          then to_char(to_date(regexp_replace(inv.item->>'date','[.\\-]','/','g'),'DD/MM/YYYY'),'YYYY-MM-DD')
-        when coalesce(inv.item->>'date','') ~ '^\\d{4}[/.\\-]\\d{1,2}[/.\\-]\\d{1,2}
+          then to_char(to_date(regexp_replace(inv.item->>'date','[.\-]','/','g'),'DD/MM/YYYY'),'YYYY-MM-DD')
+        when coalesce(inv.item->>'date','') ~ '^\d{4}[/.\-]\d{1,2}[/.\-]\d{1,2}
       round(greatest(
         0,
         public.washdesk_safe_number(inv.item->>'grandTotal')
@@ -886,7 +886,7 @@ grant execute on function public.washdesk_reverse_customer_payment(uuid,text) to
 
 commit;
 
-          then to_char(to_date(regexp_replace(inv.item->>'date','[.\\-]','/','g'),'YYYY/MM/DD'),'YYYY-MM-DD')
+          then to_char(to_date(regexp_replace(inv.item->>'date','[.\-]','/','g'),'YYYY/MM/DD'),'YYYY-MM-DD')
         else coalesce(inv.item->>'date','')
       end as invoice_date,
       coalesce(public.washdesk_safe_number(inv.item->>'createdAt'),0) as created_at,
