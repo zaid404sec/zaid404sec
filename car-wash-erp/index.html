@@ -4332,9 +4332,8 @@ async function loadBookingCenter(force=false){
         money(p.unitCost),money(p.total),txt(p.paymentMode||p.status||'—'),txt(p.ref||'—')
       ]);
       const businessRows=businessExpenses.map(e=>[
-        txt(e.date),txt(e.category),txt(e.paidTo||''),txt(e.note||''),txt(e.mode||''),money(e.amount)
+        txt(e.date),txt(e.category),txt(e.paidTo||''),txt(e.note||''),txt(e.mode||''),money(e.amount),money(e.advanceAdjustment||0)
       ]);
-      if(salaryAdjustments)businessRows.push([m+' · salary adjustment','Salary adjustment','—','Advance / salary adjustment','—',money(salaryAdjustments)]);
       const personalRows=personal.map(e=>[
         txt(e.date),txt(e.paidTo||'—'),txt(String(e.category||'').replace('Personal / Household · ','')),txt(e.note||''),txt(e.mode||''),money(e.amount)
       ]);
@@ -4370,7 +4369,7 @@ async function loadBookingCenter(force=false){
           ...section('SALES / INVOICES',['Invoice','Date','Customer','Vehicle','Services','Total','Paid','Balance'],invoiceRows,[62,48,92,82,'*',62,62,62]),
           ...section('PAYMENT RECEIPTS',['Date received','Invoice','Customer','Mode','Reference / UTR','Amount'],paymentRows,[58,62,105,65,'*',70]),
           ...section('PURCHASES RECORDED',['Purchase date','Supplier','Item','Qty','Unit cost','Total','Payment mode','Reference'],purchaseRows,[58,82,'*',38,65,65,65,75]),
-          ...section('BUSINESS / STAFF EXPENSES',['Date','Category','Paid to','Description','Mode','Amount'],businessRows,[58,80,85,'*',60,72]),
+          ...section('BUSINESS / STAFF EXPENSES',['Date','Category','Paid to','Description','Mode','Amount','Advance adj.'],businessRows,[58,80,85,'*',60,72,72]),
           ...section('PERSONAL / HOUSEHOLD EXPENSES',['Date','Account / Person','Category','Description','Mode','Amount'],personalRows,[58,95,80,'*',60,72]),
           ...section('STAFF MONTHLY SUMMARY',['Staff','Role','Monthly salary','Paid / adjusted','Salary balance','Present','Half days','Absent'],staffRows,[100,70,78,78,78,45,45,45]),
           ...section('STAFF ADVANCES ISSUED',['Date','Staff','Reason','Issued','Adjusted','Outstanding','Mode'],advanceRows,[58,100,'*',70,70,70,65])
