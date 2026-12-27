@@ -133,6 +133,9 @@ begin
      or length(btrim(p_idempotency_key)) > 128
      or p_amount is null
      or p_payment_method is null
+     or length(coalesce(p_transaction_reference,'')) > 120
+     or length(coalesce(p_notes,'')) > 500
+     or length(coalesce(p_recorded_by_label,'')) > 100
      or p_payment_date is null
      or p_payment_date > (now() at time zone 'Asia/Kolkata')::date then
     raise exception 'A valid customer, payment ID, idempotency key and non-future payment date are required.';
