@@ -225,7 +225,8 @@ if (!html.includes('Founder') || !html.includes('Owner Operator')) throw new Err
 console.log('PASS: Founder and Owner Operator roles');
 if (!html.includes('Personal / Household · Vehicle Petrol') || !html.includes('Personal / Household · House Light Bill') || !html.includes("expenseType==='personal'")) throw new Error('Personal and household expense classification is missing.');
 console.log('PASS: personal and household expense separation');
-if (!html.includes('https://share.google/6g3f0aJqTezi6JH5T') || !html.includes('google-review-form') || !html.includes('google-review-whatsapp') || !html.includes('invoice-review-footer')) throw new Error('Google review workflow is incomplete.');
+if (html.includes('function googleReviews()') || html.includes('data-page="google-reviews"') || html.includes('google-reviews.bundle.js') || html.includes('googleReviewState')) throw new Error('Google Review Center must remain removed from the APK and Windows app.');
+console.log('PASS: Google Review Center app navigation, screen and runtime module are removed.');
 if (!html.includes('data-page="bookings"') || !html.includes("function bookings(){") ||
     !html.includes("function loadBookingCenter(") || !html.includes("submitBookingQuickForm") ||
     !html.includes("saveBookingSettingsForm") || !html.includes("PUBLIC_BOOKING_URL") ||
@@ -575,103 +576,8 @@ for (const match of websiteInlineScripts) {
 }
 console.log('PASS: public business website review feed, DOM rendering, Schema.org JSON-LD and JavaScript syntax');
 
-if (!html.includes('google-auto-reply-enabled') || !html.includes('google-review-save-auto-reply') ||
-    !html.includes('Only the original Workspace Owner') ||
-    !html.includes('function googleReviewSetupMarkup(state)') ||
-    !html.includes('google-review-save-project-number') ||
-    !html.includes('google-review-copy-oauth-callback') ||
-    !html.includes('oauth_credentials_ready') ||
-    !html.includes('pubsub_credentials_ready') ||
-    html.includes('google-ai-api-key') ||
-    !existsSync(new URL('../supabase/functions/google-review-worker/index.ts', import.meta.url))) {
-  throw new Error('Owner-controlled event-driven Google AI reply workflow is incomplete.');
-}
-const googleReviewWorkerSource = await readFile(new URL('../supabase/functions/google-review-worker/index.ts', import.meta.url), 'utf8');
-const googleReviewApiSource = await readFile(new URL('../supabase/functions/google-review-api/index.ts', import.meta.url), 'utf8');
-if (!googleReviewApiSource.includes("env('GEMINI_API_KEY')") ||
-    googleReviewApiSource.includes('body.api_key') ||
-    !googleReviewApiSource.includes('save-google-project-number') ||
-    !googleReviewApiSource.includes('oauth_callback_url') ||
-    !googleReviewApiSource.includes('gemini_api_key_configured') ||
-    googleReviewApiSource.includes('openrouter') ||
-    !googleReviewApiSource.includes('save-google-oauth-config') ||
-    !googleReviewApiSource.includes('pac_store_google_oauth_app_config') ||
-    !googleReviewApiSource.includes('pac_get_google_oauth_app_config') ||
-    googleReviewApiSource.includes('save-openrouter-key') ||
-    googleReviewApiSource.includes('pac_store_openrouter_key') ||
-    !googleReviewApiSource.includes('save-google-pubsub-settings') ||
-    !googleReviewApiSource.includes('pac_store_google_review_worker_secret') ||
-    !googleReviewApiSource.includes('google_pubsub_audience')) {
-  throw new Error('Google setup must use server-only Gemini configuration and save OAuth/Pub/Sub credentials through the paired owner session into Supabase Vault.');
-}
-const googleVaultSetupClient = await readFile(new URL('../src/google-reviews.js', import.meta.url), 'utf8');
-if (!html.includes('google-oauth-client-id') ||
-    !html.includes('google-oauth-client-secret') ||
-    !html.includes('GEMINI_API_KEY') ||
-    !html.includes('Gemini AI key') ||
-    !html.includes('google-pubsub-topic') ||
-    !html.includes('google-pubsub-service-account') ||
-    !html.includes('google-review-save-oauth-config') ||
-    !html.includes('google-review-save-pubsub-settings') ||
-    html.includes('google-openrouter-api-key') ||
-    html.includes('google-review-save-openrouter-key') ||
-    !googleVaultSetupClient.includes('saveGoogleOAuthConfig') ||
-    googleVaultSetupClient.includes('saveOpenRouterKey') ||
-    !googleVaultSetupClient.includes('savePubSubSettings')) {
-  throw new Error('Google Review Center must expose OAuth/PubSub owner setup and server-only Gemini configuration without a client-side API-key field.');
-}
-const googleVaultSetupCallback = await readFile(new URL('../supabase/functions/google-review-oauth-callback/index.ts', import.meta.url), 'utf8');
-const googleVaultSetupWebhook = await readFile(new URL('../supabase/functions/google-review-pubsub-webhook/index.ts', import.meta.url), 'utf8');
-const googleVaultSetupMigration = await readFile(new URL('../supabase/migrations/20261119160000_google_vault_setup_wizard.sql', import.meta.url), 'utf8');
-if (!googleVaultSetupMigration.includes('ORIGINAL_WORKSPACE_OWNER_REQUIRED') ||
-    !googleVaultSetupMigration.includes('vault.create_secret') ||
-    !googleVaultSetupMigration.includes('vault.update_secret') ||
-    !googleVaultSetupMigration.includes('revoke all on function public.pac_store_google_review_worker_secret')) {
-  throw new Error('The internal Pub/Sub worker secret must be stored in Supabase Vault through an original-owner-only RPC.');
-}
-if (!googleVaultSetupCallback.includes('pac_get_google_oauth_app_config') ||
-    !googleReviewWorkerSource.includes('pac_get_google_oauth_app_config') ||
-    !googleVaultSetupWebhook.includes('google_pubsub_audience') ||
-    !googleVaultSetupWebhook.includes('pac_get_google_review_worker_secret') ||
-    googleVaultSetupWebhook.includes("env('GOOGLE_PUBSUB_AUDIENCE')") ||
-    googleVaultSetupWebhook.includes("env('GOOGLE_REVIEW_WORKER_SECRET')") ||
-    !googleReviewWorkerSource.includes('pac_get_google_review_worker_secret')) {
-  throw new Error('Google OAuth callback and Pub/Sub event processing must load their per-workspace credentials from Vault.');
-}
-console.log('PASS: Google setup wizard uses paired session, original-owner OAuth and server-side AI secrets');
-if (!googleReviewWorkerSource.includes('readGoogleReplyModeration') ||
-    !googleReviewWorkerSource.includes('reviewReplyState') ||
-    !googleReviewWorkerSource.includes('publication_state') ||
-    !googleReviewApiSource.includes('readGoogleReplyModeration') ||
-    !googleReviewApiSource.includes('reviewReplyState') ||
-    !googleReviewApiSource.includes('publication_state')) {
-  throw new Error('Google public and AI-generated replies must record moderation states after submission.');
-}
-console.log('PASS: Google AI auto-reply and manual reply both track moderation status from Google');
-if (!html.includes('replyPublicationPill') || !html.includes('Google moderation state')) {
-  throw new Error('Google Review Center must display the moderation status for each public reply.');
-}
-console.log('PASS: Google Review Center displays pending, approved and rejected publication states');
-console.log('PASS: AI auto-reply controls are owner-only, off by default and have a server-side worker');
-
-
-console.log('PASS: Google review workflow');
-const googleReviewPageStart=html.indexOf('function googleReviews(){');
-const googleReviewPageEnd=html.indexOf('async function loadGoogleReviewCenter(',googleReviewPageStart);
-const googleReviewPage=html.slice(googleReviewPageStart,googleReviewPageEnd);
-if(!googleReviewPage.includes('id="google-manual-review"') ||
-   !googleReviewPage.includes('id="google-manual-reply"') ||
-   !googleReviewPage.includes('data-action="google-review-copy-manual-reply"') ||
-   !googleReviewPage.includes('data-action="google-review-open-manager"') ||
-   googleReviewPage.includes('data-action="google-review-connect"')) {
-  throw new Error('Google Review Center must expose a manual reply workflow without making OAuth a prerequisite.');
-}
-if(!html.includes("async function googleReviewOpenManager()") ||
-   !html.includes("https://business.google.com/") ||
-   !html.includes("document.addEventListener('input',e=>{const target=e.target;") || !html.includes("if(target?.id==='google-manual-review')") ) {
-  throw new Error('Manual Google reply copy and Business Profile manager actions are incomplete.');
-}
-console.log('PASS: manual Google review composer can copy replies and open Google Business Profile without OAuth');
+if (html.includes('google-review') || html.includes('googleReviewState') || html.includes('function googleReviews()') || html.includes('google-reviews.bundle.js')) throw new Error('Google Review Center app-only controls must not be present.');
+console.log('PASS: app-only Google Review Center controls are absent; the public website review feed is checked separately.');
 if(!html.includes('id="sidebar-backdrop"') ||
    !html.includes('sidebar-backdrop.active') ||
    !html.includes('overscroll-behavior-y:contain') ||
@@ -928,7 +834,7 @@ if (inlineStart < 0 || inlineEnd < 0) throw new Error('No inline application scr
 const inlineSource = html.slice(inlineStart + '<script>'.length, inlineEnd);
 await transform(inlineSource, { loader: 'js', target: 'es2020', logLevel: 'silent' });
 console.log('PASS: inline application JavaScript syntax');
-for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','google-reviews.bundle.js','bookings.bundle.js','vehicle-scanner.bundle.js','additional-work.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
+for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','ai-drafts.bundle.js','bookings.bundle.js','vehicle-scanner.bundle.js','additional-work.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
   const path = new URL('../' + asset, import.meta.url);
   if (!existsSync(path) || statSync(path).size < 500) throw new Error('Missing or empty bundled asset: ' + asset);
   console.log('PASS: bundled asset ' + asset);
@@ -948,14 +854,14 @@ if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || 
 console.log('PASS: Android on-device OCR parser recognizes Indian, Dubai/UAE and generic international formats; UI requires manual confirmation');
 
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!serviceWorkerSource.includes('prime-auto-care-shell-v55') || !serviceWorkerSource.includes("'./bookings.bundle.js'") || !serviceWorkerSource.includes("'./additional-work.bundle.js'") || !html.includes('<script src="./additional-work.bundle.js"></script>')) throw new Error('Browser PWA must refresh to v55 and load/precache the Additional Work helper bundle.');
+if (!serviceWorkerSource.includes('prime-auto-care-shell-v56') || !serviceWorkerSource.includes("'./bookings.bundle.js'") || !serviceWorkerSource.includes("'./additional-work.bundle.js'") || !html.includes('<script src="./additional-work.bundle.js"></script>')) throw new Error('Browser PWA must refresh to v56 and load/precache the Additional Work helper bundle.');
 if (!html.includes("const isNativeContainer=location.protocol==='capacitor:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'||Boolean(window.Capacitor?.isNativePlatform?.())") ||
     !html.includes("if(isNativeContainer && 'serviceWorker' in navigator)") ||
     !html.includes('navigator.serviceWorker.getRegistrations()') ||
     !html.includes("else if(!isNativeContainer && 'serviceWorker' in navigator")) {
   throw new Error('Native Capacitor WebViews must unregister/avoid PWA service workers so native plugin headers can be injected; browser PWA caching must remain enabled.');
 }
-console.log('PASS: browser PWA cache refreshes to v55; native Capacitor WebViews disable/unregister service workers');
+console.log('PASS: browser PWA cache refreshes to v56; native Capacitor WebViews disable/unregister service workers');
 if (!html.includes('const billRows=open.map') || !html.includes('data-customer-edit=') || !html.includes('verify the PDF and caption, then press Send.')) throw new Error('Outstanding PDF must include bill-wise details and customer mobile editing must be available.');
 console.log('PASS: outstanding PDF includes bill-wise details and customer mobile is editable');
 const pdfFontsBundle = await readFile(new URL('../pdfmake-vfs.js', import.meta.url), 'utf8');
@@ -1671,7 +1577,7 @@ console.log('PASS: database supports secure shared workspace membership and pair
 if (!packageJson.dependencies['@andreeewill/exceljs'] || !packageJson.dependencies['@supabase/supabase-js'] || !packageJson.dependencies['pdfmake'] || !packageJson.dependencies['@capacitor/local-notifications'] || !packageJson.dependencies['@capacitor/core']) throw new Error('Excel, PDFMake, cloud sync or local notifications runtime dependency missing.');
 
 const electronBuilderAuth = await readFile(new URL('../electron-builder.yml', import.meta.url), 'utf8');
-for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','google-reviews.bundle.js','cloud-sync-setup.sql']) {
+for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','ai-drafts.bundle.js','cloud-sync-setup.sql']) {
   if (!electronBuilderAuth.includes('- ' + asset)) throw new Error('Windows installer is missing a required runtime asset: ' + asset);
 }
 console.log('PASS: Windows installer includes PDFMake, fonts, images, Excel and cloud-sync assets');
@@ -1687,8 +1593,8 @@ for (const asset of ['communications.bundle.js','native-links.bundle.js']) {
 }
 if (!html.includes('<script src="./communications.bundle.js"></script>') ||
     !sw.includes("'./communications.bundle.js'") ||
-    !html.includes('<script src="./google-reviews.bundle.js"></script>') ||
-    !sw.includes("'./google-reviews.bundle.js'") ||
+    html.includes('<script src="./google-reviews.bundle.js"></script>') ||
+    sw.includes("'./google-reviews.bundle.js'") ||
     !html.includes('<script src="./native-links.bundle.js"></script>') ||
     !sw.includes("'./native-links.bundle.js'") ||
     !html.includes('whatsapp_marketing_image_template') ||
@@ -1808,116 +1714,10 @@ console.log('PASS: staff advances support Edit/Delete with linked cash-ledger sy
 console.log('PASS: WhatsApp group link is persisted, displayed and opened externally without WebView navigation');
 
 
-const googleReviewClient = await readFile(new URL('../src/google-reviews.js', import.meta.url), 'utf8');
-const googleReviewCallback = await readFile(new URL('../supabase/functions/google-review-oauth-callback/index.ts', import.meta.url), 'utf8');
-const googleReviewWorker = await readFile(new URL('../supabase/functions/google-review-worker/index.ts', import.meta.url), 'utf8');
-const googleReviewWebhook = await readFile(new URL('../supabase/functions/google-review-pubsub-webhook/index.ts', import.meta.url), 'utf8');
-const googleReviewPubSubMigration = await readFile(new URL('../supabase/migrations/20261118000100_google_review_pubsub.sql', import.meta.url), 'utf8');
-const googleReviewMigration = await readFile(new URL('../supabase/migrations/20261117000100_google_reviews.sql', import.meta.url), 'utf8');
-const googleReviewAdminMigration = await readFile(new URL('../supabase/migrations/20261118082000_google_review_admins.sql', import.meta.url), 'utf8');
-const googleReviewDeploy = await readFile(new URL('../../.github/workflows/deploy-communications.yml', import.meta.url), 'utf8');
-const googleReviewCron = await readFile(new URL('../google-reviews-cron-setup.sql', import.meta.url), 'utf8');
+const website = businessWebsite;
 const prepareAssets = await readFile(new URL('../scripts/prepare-assets.mjs', import.meta.url), 'utf8');
-if (!prepareAssets.includes("src', 'google-reviews.js") || !prepareAssets.includes('google-reviews.bundle.js')) throw new Error('Google Reviews browser source is not bundled.');
-if (!googleReviewClient.includes("functions/v1/google-review-api") || !googleReviewClient.includes('getApiContext') ||
-    googleReviewClient.includes('GOOGLE_OAUTH_CLIENT_SECRET') || googleReviewClient.includes('GEMINI_API_KEY') ||
-    googleReviewClient.includes('GOOGLE_TOKEN_ENCRYPTION_KEY')) {
-  throw new Error('Google Reviews client must call the authenticated Edge Function and contain no server secrets.');
-}
-for (const token of ['google-review-connect','google-review-sync','google-review-chat','google-review-analyze','google-review-copilot','google-review-publish','google-review-qr']) {
-  if (!html.includes(token)) throw new Error('Google Review Center is missing UI action: '+token);
-}
-if (!html.includes('googleAccountEmail') || !html.includes('13506481990772076097') ||
-    !html.includes('https://share.google/6g3f0aJqTezi6JH5T') ||
-    !html.includes('https://jkjudmkqaebrgllemris.supabase.co/functions/v1/prime-auto-care-site/')) {
-  throw new Error('Prime Auto Care Google owner/profile/website settings were not prefilled.');
-}
-if (!html.includes('qr:reviewProfileLink') || !googleReviewClient.includes('qr: target') ||
-    !html.includes('google-review-log-wa-sent') || !html.includes('google-review-log-pdf-prepared')) {
-  throw new Error('Invoice QR, counter QR, and prepared-versus-sent invitation tracking are incomplete.');
-}
-for (const token of ['pac_google_review_settings','pac_google_oauth_states','pac_google_oauth_credentials',
-  'pac_google_reviews','pac_review_invitation_logs','pac_review_ai_analysis','pac_review_reply_drafts',
-  'pac_google_review_sync_logs','pac_review_copilot_runs','pac_is_workspace_member']) {
-  if (!googleReviewMigration.includes(token)) throw new Error('Google Review migration is missing: '+token);
-}
-for (const token of ['pac_google_review_admins','google_reviews_admin','workspace_id','auth_user_id','revoked_at','revoke all on public.pac_google_review_admins from anon, authenticated']) {
-  if (!googleReviewAdminMigration.includes(token)) throw new Error('Scoped Google Reviews admin migration is missing: '+token);
-}
-for (const token of ['auth.getUser(token)','GOOGLE_TOKEN_ENCRYPTION_KEY','GOOGLE_OAUTH_CLIENT_SECRET',
-  'business.manage','mybusiness.googleapis.com/v4','level1-chat','level2-analyze','level3-copilot',
-  'approved !== true','requireGoogleReviewAdmin(ctx)','pac_google_review_admins','GEMINI_API_KEY']) {
-  if (!googleReviewApiSource.includes(token)) throw new Error('Google Review API missing authentication/AI/platform safeguard: '+token);
-}
-for (const token of ['oauth2.googleapis.com/token','email_verified','business.manage','encrypted_refresh_token','consumed_at','pac_google_review_admins','initiated_by']) {
-  if (!googleReviewCallback.includes(token)) throw new Error('Google OAuth callback missing: '+token);
-}
-for (const token of ['pac_get_google_review_worker_secret','api_status','last_successful_sync_at','pac_google_reviews']) {
-  if (!googleReviewWorker.includes(token)) throw new Error('Scheduled Google review worker missing: '+token);
-}
-for (const token of ['google-review-api','google-review-oauth-callback','google-review-worker','google-review-pubsub-webhook','supabase db push']) {
-  if (!googleReviewDeploy.includes(token)) throw new Error('Supabase deployment workflow missing Google Review step: '+token);
-}
-if (!googleReviewCron.includes('pg_cron') || !googleReviewCron.includes('pg_net') ||
-    !googleReviewCron.includes('x-google-review-worker-secret') ||
-    !googleReviewCron.includes('prime-auto-care-google-reviews-worker')) {
-  throw new Error('Vault-backed scheduled Google review catch-up sync is incomplete.');
-}
-for (const token of ['google_pubsub_audience','pubsub_push_service_account','tokeninfo?id_token=','NEW_REVIEW','UPDATED_REVIEW','google-review-worker','pac_google_review_events','nested.type','nested.location','nested.review']) {
-  if (!googleReviewWebhook.includes(token)) throw new Error('Pub/Sub notification receiver is missing safeguard: '+token);
-}
-if (googleReviewWebhook.includes("env('GOOGLE_PUBSUB_AUDIENCE')") ||
-    googleReviewWebhook.includes("env('GOOGLE_PUBSUB_PUSH_SERVICE_ACCOUNT')")) {
-  throw new Error('Pub/Sub identity must be verified against workspace-scoped database configuration.');
-}
-for (const token of ['notifications_enabled','notifications_last_event_at','pac_google_review_events','pac_is_workspace_member']) {
-  if (!googleReviewPubSubMigration.includes(token)) {
-    throw new Error('Pub/Sub migration is missing: '+token);
-  }
-}
-if (!googleReviewApiSource.includes('enable-notifications') || !googleReviewApiSource.includes('mybusinessnotifications.googleapis.com/v1/')) {
-  throw new Error('Google Notifications API registration is missing.');
-}
-if (!googleReviewDeploy.includes('google-review-pubsub-webhook')) throw new Error('Pub/Sub webhook is not included in deployment.');
-if (!googleReviewPage.includes('API sync') || !googleReviewPage.includes('optional') ||
-    !googleReviewApiSource.includes('enable-notifications') ||
-    !googleReviewPubSubMigration.includes('notifications_last_event_at')) {
-  throw new Error('Google API automation must remain an optional backend capability while manual replies work without it.');
-}
-console.log('PASS: manual replies are the default; OAuth, scheduled sync, Gemini and instant alerts remain optional API capabilities');
-
-
-const growthMigration = await readFile(new URL('../supabase/migrations/20261118110000_google_ai_growth_studio.sql', import.meta.url), 'utf8');
-const dailyGrowthMigration = await readFile(new URL('../supabase/migrations/20261118143000_google_growth_daily_runs.sql', import.meta.url), 'utf8');
-const growthClient = await readFile(new URL('../src/google-reviews.js', import.meta.url), 'utf8');
-const growthApi = await readFile(new URL('../supabase/functions/google-review-api/index.ts', import.meta.url), 'utf8');
-const website = await readFile(new URL('../website/index.html', import.meta.url), 'utf8');
-for (const token of ['pac_google_growth_posts','pac_google_growth_keywords','enable row level security','revoke all on public.pac_google_growth_posts from anon, authenticated','pac-google-growth-media','5242880','image/jpeg','image/png']) {
-  if (!growthMigration.includes(token)) throw new Error('Google AI Growth migration is missing a security or storage safeguard: '+token);
-}
-for (const token of ['pac_google_growth_daily_runs','unique (workspace_id, run_date)','revoke all on public.pac_google_growth_daily_runs from public, anon, authenticated','grant all on public.pac_google_growth_daily_runs to service_role']) {
-  if (!dailyGrowthMigration.includes(token)) throw new Error('Daily AI Growth migration is missing its workspace idempotency or service-only security safeguard: '+token);
-}
-for (const token of ['Server-connected free AI','AI GROWTH STUDIO','Generate 2 additional drafts','AI relevance estimates','data-growth-photo','aistudio.google.com/apikey','Gemini AI assistant','GEMINI_API_KEY','googleGrowthMarkup','Daily post autopilot','Create gold-glass poster','ensureDailyGrowthPosts','[vehicle number removed]']) {
-  if (!html.includes(token)) throw new Error('Google AI Growth Studio UI is missing: '+token);
-}
-if (html.includes('openrouter.ai/keys') || html.includes('google-openrouter-api-key')) {
-  throw new Error('Google AI Growth Studio must not expose the retired OpenRouter key setup.');
-}
-for (const token of ['ai-generate','ensure-daily-growth-posts','Asia/Kolkata','list-growth-posts','save-growth-post','save-growth-keywords','upload-growth-photo','publish-growth-post',"env('GEMINI_API_KEY')",'GEMINI_MODEL','gemini-3.8-flash','Photo must be between 10 KB and 5 MB','250 × 250 pixels','pac_google_growth_posts','pac_google_growth_daily_runs']) {
-  if (!growthApi.includes(token)) throw new Error('Google AI Growth backend is missing: '+token);
-}
-if (growthApi.includes('openrouter') || growthApi.includes('OPENROUTER_API_KEY')) {
-  throw new Error('Google AI Growth backend must use the Gemini server-side provider, not OpenRouter.');
-}
-if (!growthClient.includes('ensureDailyGrowthPosts') ||
-    growthClient.includes('GOOGLE_OAUTH_CLIENT_SECRET') ||
-    growthClient.includes('api_key:') ||
-    html.includes('google-ai-api-key') ||
-    html.includes('localStorage.setItem(GOOGLE_AI_KEY_STORAGE')) {
-  throw new Error('The browser API client must not store or transmit AI provider keys.');
-}
-console.log('PASS: browser and APK no longer store OpenRouter keys; AI runs through server-side secrets');
+if (prepareAssets.includes("src', 'google-reviews.js") || prepareAssets.includes('google-reviews.bundle.js')) throw new Error('Google Review Center must not be bundled into APK or Windows.');
+if (!prepareAssets.includes("src', 'ai-drafts.js") || !prepareAssets.includes('ai-drafts.bundle.js') || !html.includes('<script src="./ai-drafts.bundle.js"></script>')) throw new Error('The minimal authenticated AI draft helper must remain available to CRM and Taxi notices.');
 for (const token of ['canonical','og:title','twitter:card','AutoWash','openingHoursSpecification','Prime Auto Care','wash-enquiry-form','WhatsApp','href="./booking/"','08:30 AM – 07:30 PM']) {
   if (!website.includes(token)) throw new Error('Public website SEO or enquiry markup is missing: '+token);
 }
