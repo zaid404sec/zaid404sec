@@ -1,0 +1,162 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
+
+function env(name: string) { return Deno.env.get(name)?.trim() || ''; }
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type':'application/json', 'Cache-Control':'no-store' }
+  });
+}
+function constantTimeEqual(a: string, b: string) {
+  if (!a || !b || a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return mismatch === 0;
+}
+function normalisePhone(value: unknown) {
+  let digits = String(value || '').replace(/\D/g,'');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.length === 10 && /^[6-9]\d{9}$/.test(digits)) digits = '91' + digits;
+  else if (digits.length === 11 && digits.startsWith('0') && /^[6-9]\d{9}$/.test(digits.slice(1))) digits = '91' + digits.slice(1);
+  if (digits.length < 8 || digits.length > 15 || !/^[1-9]\d+$/.test(digits)) {
+    throw new Error('The phone number is invalid.');
+  }
+  return '+' + digits;
+}
+function cleanText(value: unknown, max: number, required = false) {
+  const text = String(value ?? '').trim();
+  if (required && !text) throw new Error('A required text field is missing.');
+  return text.slice(0,max);
+}
+function admin() {
+  const url = env('SUPABASE_URL');
+  const key = env('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !key) throw new Error('The secure Supabase server configuration is incomplete.');
+  return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+}
+const allowedSources = new Set(['Vercel_Main','Vercel_Booking','Instagram_DM','Local_Scraper']);
+const allowedStatuses = new Set(['New','AI_Explained','Interested','Booked','Review_Requested']);
+const allowedActions = new Set(['AD_REACHED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED']);
+
+async function workspaceId(db: any) {
+  const {data,error} = await db.from('washdesk_workspaces')
+    .select('id,owner_auth_user_id').eq('singleton_key',true).single();
+  if(error || !data?.id || !data?.owner_auth_user_id) throw new Error('The Prime Auto Care Owner workspace is not available.');
+  return {id:data.id,ownerAuthUserId:data.owner_auth_user_id};
+}
+async function logEvent(db: any, workspace: string, action: string, description: string, leadId: string | null = null) {
+  if(!allowedActions.has(action)) throw new Error('The activity type is not allowed.');
+  const {error} = await db.from('agent_activity_logs').insert({
+    workspace_id:workspace, action_type:action, lead_id:leadId,
+    description:cleanText(description,1000,true)
+  });
+  if(error) throw new Error('Agent activity could not be saved.');
+}
+async function createLead(db: any, workspace: string, body: any) {
+  const name=cleanText(body.name,120,true);
+  const phone=normalisePhone(body.phone);
+  const email=cleanText(body.email,254);
+  if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('The email address is invalid.');
+  const source=cleanText(body.source,40,true);
+  if(!allowedSources.has(source)) throw new Error('The enquiry source is not allowed.');
+  const optIn=body.whatsapp_opt_in === true;
+  const now=new Date().toISOString();
+  const {data,error}=await db.from('marketing_leads').insert({
+    workspace_id:workspace, name, phone, email:email||null, source, status:'New',
+    ai_summary:null, whatsapp_opt_in:optIn,
+    whatsapp_opt_in_at:optIn?now:null,
+    whatsapp_opt_in_source:optIn?cleanText(body.whatsapp_opt_in_source||source,80):null,
+    next_followup_at:null
+  }).select('id,name,phone,email,source,status,created_at,whatsapp_opt_in').single();
+  if(error) throw new Error('The customer lead could not be saved.');
+  await logEvent(db,workspace,'AD_REACHED','New lead received from '+source+'.',data.id);
+  return data;
+}
+async function findLeadByPhone(db: any, workspace: string, phone: string) {
+  const {data,error}=await db.from('marketing_leads')
+    .select('id,name,phone,email,source,status,ai_summary,whatsapp_opt_in,whatsapp_opt_out_at,next_followup_at')
+    .eq('workspace_id',workspace).eq('phone',phone)
+    .order('created_at',{ascending:false}).limit(1).maybeSingle();
+  if(error) throw new Error('The matching customer lead could not be loaded.');
+  return data;
+}
+async function listDueFollowups(db: any, workspace: string) {
+  const now=new Date().toISOString();
+  const {data,error}=await db.from('marketing_leads')
+    .select('id,name,phone,email,source,status,ai_summary,next_followup_at,whatsapp_opt_in,whatsapp_opt_out_at')
+    .eq('workspace_id',workspace).eq('whatsapp_opt_in',true).is('whatsapp_opt_out_at',null)
+    .lte('next_followup_at',now).in('status',['New','AI_Explained','Interested'])
+    .order('next_followup_at',{ascending:true}).limit(100);
+  if(error) throw new Error('Due follow-up leads could not be loaded.');
+  return data||[];
+}
+async function listCompletedBookings(db: any, workspace: string) {
+  const now=new Date();
+  const start=new Date(now.getTime()-7*86400000).toISOString();
+  const {data,error}=await db.from('pac_bookings')
+    .select('id,booking_code,customer_name,customer_phone,vehicle_number,vehicle_type,service_type,booking_date,start_time,completed_at,status')
+    .eq('workspace_id',workspace).eq('status','completed')
+    .gte('completed_at',start).not('completed_at','is',null)
+    .order('completed_at',{ascending:false}).limit(100);
+  if(error) throw new Error('Completed bookings could not be loaded.');
+  const bookings=data||[];
+  if(!bookings.length) return [];
+  const phones=[...new Set(bookings.map((b:any)=>normalisePhone(b.customer_phone)))];
+  const {data:leads, error:leadError}=await db.from('marketing_leads')
+    .select('id,phone,whatsapp_opt_in,whatsapp_opt_out_at,status')
+    .eq('workspace_id',workspace).in('phone',phones)
+    .eq('whatsapp_opt_in',true).is('whatsapp_opt_out_at',null);
+  if(leadError) throw new Error('Booking customer communication consent could not be checked.');
+  const allowed=new Set((leads||[]).map((l:any)=>l.phone));
+  return bookings.filter((b:any)=>allowed.has(normalisePhone(b.customer_phone)));
+}
+async function runOperation(db: any, workspace: string, body: any) {
+  const op=cleanText(body.operation,50,true);
+  if(op==='create_lead') return {lead:await createLead(db,workspace,body.lead||{})};
+  if(op==='find_lead_by_phone') {
+    const lead=await findLeadByPhone(db,workspace,normalisePhone(body.phone));
+    return {lead};
+  }
+  if(op==='list_due_followups') return {leads:await listDueFollowups(db,workspace)};
+  if(op==='list_completed_bookings') return {bookings:await listCompletedBookings(db,workspace)};
+  if(op==='update_lead') {
+    const id=cleanText(body.lead_id,64,true);
+    const update:any={updated_at:new Date().toISOString()};
+    if(body.status!==undefined) {
+      if(!allowedStatuses.has(String(body.status))) throw new Error('The lead status is not allowed.');
+      update.status=String(body.status);
+    }
+    if(body.ai_summary!==undefined) update.ai_summary=cleanText(body.ai_summary,3000);
+    if(body.last_contacted_at!==undefined) update.last_contacted_at=body.last_contacted_at?new Date(body.last_contacted_at).toISOString():null;
+    if(body.next_followup_at!==undefined) update.next_followup_at=body.next_followup_at?new Date(body.next_followup_at).toISOString():null;
+    const {data,error}=await db.from('marketing_leads').update(update)
+      .eq('workspace_id',workspace).eq('id',id)
+      .select('id,name,phone,status,ai_summary,next_followup_at,whatsapp_opt_in').single();
+    if(error || !data) throw new Error('The requested lead update was not saved.');
+    return {lead:data};
+  }
+  if(op==='log_activity') {
+    const action=cleanText(body.action_type,40,true);
+    const leadId=body.lead_id?cleanText(body.lead_id,64):null;
+    await logEvent(db,workspace,action,body.description,leadId);
+    return {logged:true};
+  }
+  throw new Error('The requested agent operation is not supported.');
+}
+
+Deno.serve(async req => {
+  if(req.method==='OPTIONS') return new Response(null,{status:204});
+  if(req.method!=='POST') return json({error:'Method not allowed.'},405);
+  const expected=env('PAC_AGENT_WEBHOOK_SECRET');
+  const supplied=req.headers.get('x-pac-agent-secret')||'';
+  if(!expected || !constantTimeEqual(supplied,expected)) return json({error:'Forbidden.'},403);
+  try {
+    const body=await req.json();
+    const db=admin();
+    const workspace=await workspaceId(db);
+    const result=await runOperation(db,workspace.id,body||{});
+    return json({ok:true,...result});
+  } catch(error) {
+    return json({error:String((error as any)?.message||error||'Agent operation failed.')},400);
+  }
+});
