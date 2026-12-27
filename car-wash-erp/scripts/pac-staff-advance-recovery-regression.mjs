@@ -63,7 +63,7 @@ const advances = [
   { id: 'other-staff', staffId: 'staff-2', date: '2026-11-01', createdAt: 0, open: 900 }
 ];
 const plan = core.planStaffAdvanceRecoveryAllocation(
-  advances, 'staff-1', valid.amount, advance => advance.open
+  advances, 'staff-1', valid.amount, advance => advance.open, '2026-12-27'
 );
 assert.deepEqual(JSON.parse(JSON.stringify(plan.allocations)), [
   { advanceId: 'older', amount: 100, priorOutstanding: 100, remainingOutstanding: 0 },
@@ -85,6 +85,13 @@ assert.deepEqual(JSON.parse(JSON.stringify(datedPlan.allocations)), [
   { advanceId: 'issued-before', amount: 100, priorOutstanding: 120, remainingOutstanding: 20 }
 ], 'a back-dated recovery can only allocate to advances issued on or before its receipt date');
 assert.equal(datedPlan.remaining, 0);
+const tooEarly = core.planStaffAdvanceRecoveryAllocation(
+  datedAdvances, 'staff-1', 150, advance => advance.open, '2026-11-15'
+);
+assert.deepEqual(JSON.parse(JSON.stringify(tooEarly.allocations)), [
+  { advanceId: 'issued-before', amount: 120, priorOutstanding: 120, remainingOutstanding: 0 }
+], 'FIFO cannot allocate a back-dated receipt against advances issued after the receipt date');
+assert.equal(tooEarly.remaining, 30, 'unallocatable amount remains due rather than shifting into a future advance');
 const successfulSubmission = { submitting: false };
 assert.equal(core.beginStaffAdvanceRecoverySubmission(successfulSubmission), true,
   'first valid submit is accepted');
