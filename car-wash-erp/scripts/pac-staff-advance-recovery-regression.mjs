@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+
+const app = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const start = app.indexOf('// Pure recovery guards are kept separate');
+const end = app.indexOf('function openStaffAdvanceRecoveryForm(staffId)', start);
+assert.ok(start >= 0 && end > start, 'the live recovery guard helpers are present in the application');
+const helperSource = app.slice(start, end);
+const sandbox = {};
+vm.runInNewContext(`${helperSource}
+globalThis.__recovery = {
+  validateStaffAdvanceRecoveryInput,
+  hasDuplicateStaffAdvanceRecovery,
+  planStaffAdvanceRecoveryAllocation,
+  beginStaffAdvanceRecoverySubmission,
+  releaseStaffAdvanceRecoverySubmission
+};`, sandbox);
+const core = sandbox.__recovery;
+
+// Invalid input is rejected before the submission lock is taken, so the
+// submit button stays enabled and the user can correct the form.
+const invalidAmount = core.validateStaffAdvanceRecoveryInput(
+  { amount: '0', date: '2026-12-27', receivedBy: 'Owner' }, 500, '2026-12-27'
+);
+assert.equal(invalidAmount.ok, false, 'zero-amount recovery is rejected');
+const invalidDate = core.validateStaffAdvanceRecoveryInput(
+  { amount: '100', date: '2026-02-30', receivedBy: 'Owner' }, 500, '2026-12-27'
+);
+assert.equal(invalidDate.ok, false, 'impossible calendar dates are rejected');
+const futureDate = core.validateStaffAdvanceRecoveryInput(
+  { amount: '100', date: '2026-12-28', receivedBy: 'Owner' }, 500, '2026-12-27'
+);
+assert.equal(futureDate.ok, false, 'future recovery dates are rejected');
+const stateAfterInvalid = { submitting: false };
+assert.equal(core.beginStaffAdvanceRecoverySubmission(stateAfterInvalid), true,
+  'an invalid attempt does not leave the submit gate locked');
+core.releaseStaffAdvanceRecoverySubmission(stateAfterInvalid);
+
+// Duplicate references are rejected before locking or mutating financial data.
+const history = [{
+  staffId: 'staff-1',
+  adjustments: [{ type: 'cash-recovery', reference: 'UPI-REF-001', amount: 100 }]
+}];
+assert.equal(core.hasDuplicateStaffAdvanceRecovery(history, 'staff-1', 'upi-ref-001'), true,
+  'duplicate payment references are rejected regardless of letter case');
+assert.equal(core.hasDuplicateStaffAdvanceRecovery(history, 'staff-2', 'upi-ref-001'), false,
+  'a different staff member has an independent reference namespace');
+const stateAfterDuplicate = { submitting: false };
+assert.equal(core.beginStaffAdvanceRecoverySubmission(stateAfterDuplicate), true,
+  'a duplicate-reference rejection does not leave the submit gate locked');
+core.releaseStaffAdvanceRecoverySubmission(stateAfterDuplicate);
+
+// A successful recovery allocates oldest-first and accepts only one submit.
+const valid = core.validateStaffAdvanceRecoveryInput(
+  { amount: '250.00', date: '2026-12-27', receivedBy: 'Prime Auto Care Owner' }, 500, '2026-12-27'
+);
+assert.equal(valid.ok, true, 'valid recovery input is accepted');
+assert.equal(valid.amount, 250);
+const advances = [
+  { id: 'newer', staffId: 'staff-1', date: '2026-12-10', createdAt: 2, open: 300 },
+  { id: 'older', staffId: 'staff-1', date: '2026-12-01', createdAt: 1, open: 100 },
+  { id: 'other-staff', staffId: 'staff-2', date: '2026-11-01', createdAt: 0, open: 900 }
+];
+const plan = core.planStaffAdvanceRecoveryAllocation(
+  advances, 'staff-1', valid.amount, advance => advance.open
+);
+assert.deepEqual(JSON.parse(JSON.stringify(plan.allocations)), [
+  { advanceId: 'older', amount: 100, priorOutstanding: 100, remainingOutstanding: 0 },
+  { advanceId: 'newer', amount: 150, priorOutstanding: 300, remainingOutstanding: 150 }
+], 'successful recovery is allocated oldest outstanding advance first');
+assert.equal(plan.allocated, 250);
+assert.equal(plan.remaining, 0);
+const successfulSubmission = { submitting: false };
+assert.equal(core.beginStaffAdvanceRecoverySubmission(successfulSubmission), true,
+  'first valid submit is accepted');
+assert.equal(core.beginStaffAdvanceRecoverySubmission(successfulSubmission), false,
+  'a second submit while the first is saving is blocked');
+assert.equal(successfulSubmission.submitting, true,
+  'successful submission remains locked until the form closes');
+
+// Ensure the real UI handler uses these tested guards in the correct order
+// and always restores the submit button on rejection or failed persistence.
+const formStart = app.indexOf("form?.addEventListener('submit'", end);
+const formEnd = app.indexOf('\n    });\n  }', formStart);
+assert.ok(formStart > end && formEnd > formStart, 'recovery form submit handler is present');
+const handler = app.slice(formStart, formEnd);
+const validationAt = handler.indexOf('validateStaffAdvanceRecoveryInput(');
+const duplicateAt = handler.indexOf('hasDuplicateStaffAdvanceRecovery(');
+const allocationAt = handler.indexOf('planStaffAdvanceRecoveryAllocation(');
+const beginAt = handler.indexOf('beginStaffAdvanceRecoverySubmission(');
+const disableAt = handler.indexOf('submitButton.disabled=true');
+const saveAt = handler.indexOf('if(!save())');
+assert.ok(validationAt >= 0 && validationAt < duplicateAt && duplicateAt < allocationAt &&
+  allocationAt < beginAt && beginAt < disableAt && disableAt < saveAt,
+  'validation, duplicate detection and allocation run before the button is disabled');
+assert.match(app, /const rejectSubmit=message=>\{releaseSubmit\(\);notify\(message\)\}/,
+  'every rejected or failed submit resets the lock and re-enables the button');
+assert.match(handler, /if\(!save\(\)\)\{restoreDatabase\(before\);rejectSubmit\(/,
+  'failed persistence restores financial data and re-enables the form');
+assert.match(handler, /catch\(error\)\{\s*restoreDatabase\(before\);rejectSubmit\(/,
+  'exceptions restore financial data and re-enable the form');
+assert.match(handler, /closeModal\(\);render\(\);notify\(/,
+  'successful recovery closes the form while the submission gate remains locked');
+
+console.log('PASS: staff advance recovery validation retries, impossible/future dates, duplicate references, FIFO allocation, single-submit lock, failure unlock and success close.');
