@@ -1766,7 +1766,7 @@ if(!html.includes('कच्चे माल की लागत')||!html.includ
 if(!publicBookingHtml.includes('bookingSuccessRevealTimer=setTimeout(reveal,650)'))throw new Error('Booking success confirmation should be revealed promptly.');
 console.log('PASS: CRM vehicle segmentation, consent-filtered Taxi rate notice in three languages, and prompt booking confirmation.');
 
-const taxiNoticeStart=html.indexOf('async function generateTaxiRateNotice('),taxiNoticeEnd=html.indexOf('async function openNextTaxiRateNotice(',taxiNoticeStart);if(taxiNoticeStart<0||taxiNoticeEnd<0||!html.slice(taxiNoticeStart,taxiNoticeEnd).includes('await loadGoogleReviewCenter(true)'))throw new Error('Taxi rate AI must refresh the existing CRM AI configuration before generating a server-side draft.');
+const taxiNoticeStart=html.indexOf('async function generateTaxiRateNotice('),taxiNoticeEnd=html.indexOf('async function openNextTaxiRateNotice(',taxiNoticeStart);if(taxiNoticeStart<0||taxiNoticeEnd<0||!html.slice(taxiNoticeStart,taxiNoticeEnd).includes('await loadAiDraftConfig(true)') || !html.slice(taxiNoticeStart,taxiNoticeEnd).includes('runAiDraft('))throw new Error('Taxi rate AI must refresh the existing CRM AI configuration before generating a server-side draft.');
 
 if(!html.includes("saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Auto Care/Invoices','Invoice',dataUrl)"))throw new Error('Invoice PDF share must reuse the prepared PDF data URL instead of converting the same PDF twice.');
 
