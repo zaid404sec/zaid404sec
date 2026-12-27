@@ -1427,7 +1427,7 @@ const invoiceMarkup = vm.runInNewContext(
     fy:()=> '26-27'
   }
 );
-for (const field of ['TAX / SERVICE INVOICE','INVOICE NO.','SERVICE / DELIVERY TIME','CUSTOMER & VEHICLE DETAILS','VEHICLE REGISTRATION NUMBER','WORK NOTES / CUSTOMER REQUEST','GRAND TOTAL','₹100.00','Cash','₹25.00','BALANCE DUE','₹75.00','SERVICE TEAM']) {
+for (const field of ['TAX / SERVICE INVOICE','INVOICE NO.','SERVICE / DELIVERY TIME','CUSTOMER &amp; VEHICLE DETAILS','VEHICLE REGISTRATION NUMBER','WORK NOTES / CUSTOMER REQUEST','GRAND TOTAL','₹100.00','Cash','₹25.00','BALANCE DUE','₹75.00','SERVICE TEAM']) {
   if (!invoiceMarkup.includes(field)) throw new Error('Invoice PDF is missing required field: ' + field);
 }
 if (!invoiceMarkup.includes('--invoice-dark:#101113') || !invoiceMarkup.includes('--invoice-gold:#c99a35')) throw new Error('The selected classic invoice theme is not applied to the preview.');
