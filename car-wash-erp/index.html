@@ -3765,13 +3765,6 @@ async function loadBookingCenter(force=false){
     activePdfActions.add(key);
     try{
       notify('Creating '+data.c.name+' customer statement…',0);
-      if(window.Capacitor?.isNativePlatform?.()&&typeof window.PrimeAutoCareLinks?.saveOutstandingStatement==='function'){
-        const payload=buildNativeOutstandingPayload(data,filename);
-        const result=await withPdfTimeout(window.PrimeAutoCareLinks.saveOutstandingStatement(payload),8000,'Android outstanding PDF generation and Downloads save');
-        if(!result.saved||!result.uri)throw new Error('Android did not confirm the statement in Downloads.');
-        notify('SUCCESS: '+filename+' saved in Downloads / Prime Auto Care / Customer Statements ('+(Number(result.sizeBytes)/1024).toFixed(1)+' KB). Total due: '+INR(data.total)+'.');
-        return;
-      }
       const blob=await withPdfTimeout(buildCustomerOutstandingPdf(data),15000,'Outstanding PDF generation');
       const result=await saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Auto Care/Customer Statements','Outstanding statement');
       if(result.saved)notify('SUCCESS: Outstanding PDF saved in Downloads / Prime Auto Care / Customer Statements. File: '+filename+'. Total due: '+INR(data.total)+'.');
@@ -3791,26 +3784,15 @@ async function loadBookingCenter(force=false){
     try{
       notify('Creating '+c.name+' outstanding PDF for WhatsApp…',0);
       const filename=customerOutstandingPdfFilename(c);
-      if(window.Capacitor?.isNativePlatform?.()&&typeof window.PrimeAutoCareLinks?.shareOutstandingStatement==='function'){
-        const payload=buildNativeOutstandingPayload(data,filename);
-        const result=await withPdfTimeout(window.PrimeAutoCareLinks.shareOutstandingStatement(payload),8000,'Android outstanding PDF generation and WhatsApp handoff');
-        if(!result?.completed||!result?.attachment)throw new Error('Android did not confirm the PDF attachment handoff.');
-        if(result.fallback==='android-share-sheet'){
-          notify('PDF attached to Android share sheet. Select WhatsApp Business, choose '+c.name+', verify the caption and press Send. Total due: '+INR(total)+'.');
-        }else{
-          notify('WhatsApp Business composer opened for '+c.name+'. Verify the PDF and payment-request caption, then press Send. Total due: '+INR(total)+'.');
-        }
-        return;
-      }
       const blob=await withPdfTimeout(buildCustomerOutstandingPdf(data),15000,'Outstanding PDF generation');
       await validatePdfBlob(blob,'Outstanding statement');
       const base64Data=await withPdfTimeout(blobAsDataUrl(blob),15000,'Outstanding PDF attachment conversion');
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The WhatsApp PDF sharing module is not loaded. Reopen the latest app and retry.');
-      const shareResult=await withPdfTimeout(share(phone,message,{filename,contentType:'application/pdf',base64Data}),15000,'Android WhatsApp share handoff');
-      if(!shareResult?.completed)throw new Error('Android did not confirm that the share sheet opened.');
-      if(shareResult.fallback==='android-share-sheet')notify('SHARE SHEET OPENED: '+filename+'. Select WhatsApp Business, choose '+c.name+' manually, verify the PDF and caption, then press Send. Total due: '+INR(total)+'.');
-      else if(shareResult.web)notify('Browser share/download flow opened for '+c.name+'. Attach '+filename+' in WhatsApp and verify the caption before Send.');
+      const shareResult=await withPdfTimeout(share(phone,message,{filename,contentType:'application/pdf',base64Data,forceShareSheet:true}),15000,'WhatsApp share handoff');
+      if(!shareResult?.completed)throw new Error('The PDF handoff to the Android share sheet or browser WhatsApp flow was not confirmed.');
+      if(shareResult.fallback==='android-share-sheet')notify('PDF attached to Android share sheet. Select WhatsApp Business, choose '+c.name+', verify the PDF and caption, then press Send. Total due: '+INR(total)+'.');
+      else if(shareResult.web)notify('Browser download and WhatsApp chat flow opened for '+c.name+'. Attach '+filename+' in WhatsApp and verify the caption before Send. Total due: '+INR(total)+'.');
       else notify('SHARE HANDOFF COMPLETED for '+c.name+'. Verify the PDF attachment and bill-wise message in WhatsApp Business before pressing Send. Total due: '+INR(total)+'.');
     }catch(error){
       console.error('Customer outstanding WhatsApp handoff failed:',error);
