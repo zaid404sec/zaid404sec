@@ -47,7 +47,7 @@ assert.match(app,/workspace\?\.role==='member'&&p!=='bookings'/,'existing Member
 assert.match(crm,/Reached Today/,'AI CRM shows Reached Today KPI');
 assert.match(crm,/Explained by AI Today/,'AI CRM shows Explained by AI Today KPI');
 assert.match(crm,/Interested Leads/,'AI CRM shows Interested Leads KPI');
-assert.match(crm,/status:'eq\.Interested'/,'AI CRM loads Interested leads');
+assert.match(crm,/leadQuery\.set\('status','eq\.Interested'\)/,'AI CRM loads Interested leads through the PostgREST status filter');
 assert.match(crm,/state\.filter==='All'/,'AI CRM supports All Leads filter');
 assert.match(crm,/state\.filter==='Booked'/,'AI CRM supports Booked filter');
 assert.match(crm,/data-pac-ai-status="Booked"/,'AI CRM exposes Mark Booked action');
