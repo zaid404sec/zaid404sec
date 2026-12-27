@@ -3222,9 +3222,10 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const updatePreview=()=>{
       const amount=Math.round((Number(amountInput.value)||0)*100)/100;
       const manualTotal=[...form.querySelectorAll('[data-customer-allocation]')].reduce((n,x)=>n+(Number(x.value)||0),0);
-      const valid=!manual.checked||Math.abs(Math.round(manualTotal*100)/100-amount)<=0.009;
-      const remaining=Math.max(0,Math.round((due-amount)*100)/100);
-      preview.innerHTML='Previous outstanding: <b>'+INR(due)+'</b> · Payment: <b>'+INR(amount)+'</b> · Remaining: <b>'+INR(remaining)+'</b>'+(manual.checked&&!valid?'<p class="help">Manual allocations must add up exactly to the amount received.</p>':'');
+      const valid=!manual.checked||Math.round((manualTotal-amount)*100)===0;
+      const remaining=Math.round((due-amount)*100)/100;
+      const overBalance=amount>due;
+      preview.innerHTML='Previous outstanding: <b>'+INR(due)+'</b> · Payment: <b>'+INR(amount)+'</b> · Remaining: <b>'+INR(Math.max(0,remaining))+'</b>'+(overBalance?'<p class="help">The received amount cannot exceed the customer outstanding balance.</p>':manual.checked&&!valid?'<p class="help">Manual allocations must add up exactly to the amount received.</p>':'');
     };
     form.addEventListener('input',updatePreview);
     form.addEventListener('change',()=>{manualBox.style.display=manual.checked?'block':'none';updatePreview()});
@@ -3233,12 +3234,12 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       event.preventDefault();
       const f=new FormData(form),amount=Math.round((Number(f.get('amount'))||0)*100)/100;
       const paymentDate=String(f.get('paymentDate')||''),paymentMethod=String(f.get('paymentMethod')||'');
-      if(!Number.isFinite(amount)||amount<=0||amount>due+0.009||!/^\d{4}-\d{2}-\d{2}$/.test(paymentDate)||paymentDate>today()){notify('Enter a valid amount, payment method and payment date.');return}
+      if(!Number.isFinite(amount)||amount<=0||amount>due||!/^\d{4}-\d{2}-\d{2}$/.test(paymentDate)||paymentDate>today()){notify('Enter a valid amount, payment method and payment date.');return}
       let allocations=null;
       if(manual.checked){
         allocations=[...form.querySelectorAll('[data-customer-allocation]')].map(x=>({invoice_id:x.dataset.customerAllocation,amount:Math.round((Number(x.value)||0)*100)/100})).filter(x=>x.amount>0);
         const allocated=Math.round(allocations.reduce((n,x)=>n+x.amount,0)*100)/100;
-        if(!allocations.length||Math.abs(allocated-amount)>0.009){notify('Manual invoice allocations must add up exactly to the payment amount.');return}
+        if(!allocations.length||Math.round((allocated-amount)*100)!==0){notify('Manual invoice allocations must add up exactly to the payment amount.');return}
       }
       const button=form.querySelector('[type="submit"]');if(button)button.disabled=true;
       const result=await window.WashDeskCloud?.collectCustomerPayment?.({
@@ -3770,6 +3771,23 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const node=document.getElementById('pac-cloud-backup-status');
     if(node){node.textContent=message;node.style.color=isError?'#ffaaa0':'#efd49a'}
   }
+  async function pacVerifyCloudBackupEnvelope(backup){
+    if(!backup||backup.format!=='pac-owner-cloud-backup'||backup.backupVersion!==1||!backup.data?.tables||!Array.isArray(backup.data.storage))throw new Error('Cloud backup envelope is incomplete or unsupported.');
+    if(!/^[0-9a-f]{64}$/i.test(String(backup.checksum||'')))throw new Error('Cloud backup SHA-256 checksum is missing or malformed.');
+    const {checksum,...unsigned}=backup;
+    const calculated=await pacBackupSha256(JSON.stringify(unsigned));
+    if(calculated!==String(checksum).toLowerCase())throw new Error('Cloud backup checksum verification failed. Do not use or restore this file.');
+    const syncRows=backup.data.tables.washdesk_sync;
+    if(!Array.isArray(syncRows)||syncRows.length!==1||String(syncRows[0]?.user_id||'')!==String(backup.ownerAuthUserId||''))throw new Error('Cloud backup does not contain exactly one matching canonical Owner sync row.');
+    const payload=syncRows[0]?.payload;
+    for(const key of ['customers','vehicles','invoices','payments','services','products','purchases','expenses','staff','attendance','staffAdvances']){
+      if(!Array.isArray(payload?.[key]))throw new Error('Cloud backup is missing the Owner '+key+' snapshot.');
+    }
+    for(const [table,rows] of Object.entries(backup.data.tables)){
+      if(!Array.isArray(rows)||Number(backup.recordCounts?.[table])!==rows.length)throw new Error('Cloud backup row count does not match the '+table+' table.');
+    }
+    return true;
+  }
   async function exportCloudBackup(){
     const button=document.querySelector('[data-action="cloud-backup-export"]');
     if(button)button.disabled=true;
@@ -3777,7 +3795,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     try{
       const result=await pacOwnerCloudBackupRequest('export');
       const backup=result.backup;
-      if(!backup||backup.format!=='pac-owner-cloud-backup'||!backup.checksum)throw new Error('Cloud backup service returned an invalid backup envelope.');
+      await pacVerifyCloudBackupEnvelope(backup);
       const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
       const filename='prime-auto-care-cloud-backup-'+today()+'.json';
       const location=await pacSaveBackupBlob(blob,filename);
@@ -3797,6 +3815,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         const button=document.querySelector('[data-action="cloud-backup-restore"]');if(button)button.disabled=true;
         try{
           const backup=JSON.parse(String(reader.result||''));
+          await pacVerifyCloudBackupEnvelope(backup);
           pacCloudBackupStatus('Checking the cloud backup checksum, Owner identity, workspace and record keys…');
           const checked=await pacOwnerCloudBackupRequest('preview_restore',backup);
           const summary=checked.preview||{};
@@ -4324,7 +4343,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const receivedBy=String(f.get('receivedBy')||'').trim().slice(0,100);
       const payerSource=String(f.get('payerSource')||'').trim().slice(0,120);
       const remarks=String(f.get('remarks')||'').trim().slice(0,500);
-      if(!Number.isFinite(amount)||amount<=0||amount>due+.009||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!receivedBy){
+      if(!Number.isFinite(amount)||amount<=0||amount>due||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!receivedBy){
         notify('Enter a valid positive amount within the balance, receipt date and received-by name.');return;
       }
       const before=snapshotDatabase(),at=Date.now(),paymentId=id();
