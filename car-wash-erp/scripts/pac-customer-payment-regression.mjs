@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const app = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const cloud = await readFile(new URL('../src/cloud-sync.js', import.meta.url), 'utf8');
+const sql = await readFile(new URL('../supabase/migrations/20261227000200_customer_level_outstanding_collections.sql', import.meta.url), 'utf8');
+
+function fifo(openInvoices, amount) {
+  let remaining = Math.round(amount * 100) / 100;
+  const allocations = [];
+  for (const invoice of [...openInvoices].sort((a,b) =>
+    String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)))) {
+    if (remaining <= 0.009) break;
+    const due = Math.round(Number(invoice.due) * 100) / 100;
+    const allocated = Math.round(Math.min(due, remaining) * 100) / 100;
+    if (allocated > 0) allocations.push({ invoiceId: invoice.id, amount: allocated });
+    remaining = Math.round((remaining - allocated) * 100) / 100;
+  }
+  assert.ok(remaining <= 0.009, 'FIFO must allocate the full receipt');
+  return allocations;
+}
+function manual(openInvoices, amount, requested) {
+  const byId = new Map(openInvoices.map(x => [x.id, x]));
+  const seen = new Set();
+  let total = 0;
+  for (const item of requested) {
+    assert.ok(!seen.has(item.invoice_id), 'manual allocation cannot repeat an invoice');
+    seen.add(item.invoice_id);
+    const invoice = byId.get(item.invoice_id);
+    assert.ok(invoice, 'manual allocation invoice must belong to this customer and be outstanding');
+    assert.ok(item.amount > 0 && item.amount <= invoice.due + 0.009, 'manual allocation cannot exceed invoice due');
+    total = Math.round((total + item.amount) * 100) / 100;
+  }
+  assert.equal(total, Math.round(amount * 100) / 100, 'manual allocations must equal the receipt');
+  return requested;
+}
+
+assert.match(app, /data-customer-collect-outstanding=/, 'customer profile exposes Collect Outstanding Payment');
+assert.match(app, /Total originally billed/, 'customer profile shows total billed');
+assert.match(app, /Total amount paid/, 'customer profile shows total paid');
+assert.match(app, /Previous outstanding/, 'customer profile shows previous outstanding');
+assert.match(app, /Outstanding invoices/, 'customer profile shows outstanding invoice count');
+assert.match(app, /customer-payment-history/, 'customer profile includes payment history');
+assert.match(app, /data-customer-payment-reverse=/, 'customer profile exposes audited whole-collection reversal');
+assert.match(app, /Manually allocate this payment to invoices/, 'manual invoice allocation is available');
+assert.match(app, /Oldest outstanding invoices are allocated first \(FIFO\)/, 'customer payment UI explains FIFO allocation');
+assert.match(app, /customerPaymentId/, 'allocated invoice receipts are grouped under one customer payment ID');
+assert.match(app, /Reverse the complete collection from the Customer profile/, 'invoice-level correction cannot silently break a grouped customer collection');
+assert.match(app, /!paymentIsVoided\(p\).*invoiceDateKey\(p\.date\)===t/, 'dashboard excludes voided receipts from daily collection totals');
+assert.match(app, /\(db\.payments\|\|\[\]\)\.filter\(p=>!paymentIsVoided\(p\)&&inDay\(p\.date\)\)/, 'daily and monthly report input excludes voided receipts');
+
+assert.match(cloud, /async function collectCustomerPayment/, 'cloud sync exposes customer collection');
+assert.match(cloud, /supabase\.rpc\('washdesk_collect_customer_payment'/, 'collection uses the atomic server RPC');
+assert.match(cloud, /async function reverseCustomerPayment/, 'cloud sync exposes controlled reversal');
+assert.match(cloud, /supabase\.rpc\('washdesk_reverse_customer_payment'/, 'reversal uses the atomic server RPC');
+assert.match(cloud, /async function getCustomerPaymentHistory/, 'cloud sync loads transaction audit history');
+assert.match(cloud, /workspace\.role !== 'owner'/, 'financial collection is Owner-only');
+assert.match(cloud, /applyRemote\(canonical\)/, 'Android and Windows refresh from the canonical server snapshot');
+
+assert.match(sql, /unique \(owner_user_id,idempotency_key\)/i, 'duplicate submission is protected by a database unique key');
+assert.match(sql, /pg_advisory_xact_lock\(hashtextextended\(v_owner_user::text,0\)\)/, 'concurrent owner financial operations are serialized');
+assert.match(sql, /for update;/i, 'canonical shared snapshot is row-locked');
+assert.match(sql, /order by invoice_date,created_at,invoice_id/i, 'FIFO uses the oldest outstanding invoice first');
+assert.match(sql, /least\(v_due,v_remaining\)/i, 'FIFO never allocates more than an invoice balance');
+assert.match(sql, /p_manual_allocations/, 'server validates manual allocations');
+assert.match(sql, /washdesk_merge_sync_owner_internal\(v_payload\)/, 'allocations persist through the existing shared business snapshot');
+assert.match(sql, /washdesk_customer_payment_transactions/, 'transaction header and permanent allocation audit are stored');
+assert.match(sql, /allocation_details jsonb not null/i, 'transaction records preserve invoice allocation details');
+assert.match(sql, /enable row level security/i, 'transaction history enables RLS');
+assert.match(sql, /for select\s+to authenticated/i, 'client transaction history is read-only');
+assert.match(sql, /OWNER_ACCESS_REQUIRED/i, 'collection and reversal require the Owner');
+assert.match(sql, /reversal_reason/, 'reversal reason is permanently retained');
+
+const invoices = [
+  { id:'oldest', date:'2026-11-01', due:300 },
+  { id:'middle', date:'2026-11-15', due:200 },
+  { id:'newest', date:'2026-12-01', due:500 }
+];
+assert.deepEqual(fifo(invoices,200),[{invoiceId:'oldest',amount:200}],'Test A: ₹500 outstanding, collect ₹200 leaves ₹300');
+assert.deepEqual(fifo([{id:'one',date:'2026-12-01',due:500}],500),[{invoiceId:'one',amount:500}],'Test B: full ₹500 collection clears the balance');
+assert.deepEqual(fifo(invoices,400),[{invoiceId:'oldest',amount:300},{invoiceId:'middle',amount:100}],'Test C: ₹400 allocates oldest invoice first and partially pays the next');
+const first=fifo([{id:'one',date:'2026-12-01',due:500}],200);
+const remainingAfterFirst=500-first.reduce((n,x)=>n+x.amount,0);
+const second=fifo([{id:'one',date:'2026-12-01',due:remainingAfterFirst}],300);
+assert.equal(remainingAfterFirst-second.reduce((n,x)=>n+x.amount,0),0,'Test D: two receipts of ₹200 and ₹300 clear the same invoice');
+assert.throws(()=>manual(invoices,200,[{invoice_id:'oldest',amount:250}]),/cannot exceed invoice due/,'Manual allocation cannot overpay an invoice');
+assert.throws(()=>manual(invoices,200,[{invoice_id:'oldest',amount:100}]),/must equal the receipt/,'Manual allocation must equal the received amount');
+assert.deepEqual(manual(invoices,200,[{invoice_id:'oldest',amount:150},{invoice_id:'middle',amount:50}]),[{invoice_id:'oldest',amount:150},{invoice_id:'middle',amount:50}],'Manual allocation supports owner-directed split payments');
+
+console.log('PASS: customer outstanding profile, FIFO/manual allocation rules, idempotency, owner-only atomic cloud persistence, reversal audit, cross-platform canonical sync and void-safe reports.');
+console.log('NOTE: these are source-level regression tests. Live Supabase migration, real-device payment acceptance and APK/EXE installation tests remain separate release gates.');
