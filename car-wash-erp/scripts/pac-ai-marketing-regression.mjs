@@ -134,4 +134,19 @@ assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Owner Review Automation Approval
 const instagramWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'));
 assert.ok(instagramWorkflow.nodes.some(n=>n.name.includes('Disabled - Configure and Approve First')&&n.disabled===true),'Instagram Graph message node remains disabled pending Meta setup');
 
+
+assert.match(app,/function paymentIsVoided\(p\)/,'posted receipt voids are represented as historical records');
+assert.match(app,/function paymentEvents\(\)/,'payment audit events are persisted in the shared application payload');
+assert.match(app,/function paid\(i\)\{return sum\(db\.payments\.filter\(p=>p\.invoiceId===i\.id&&!paymentIsVoided\(p\)\)/,'voided receipt values are excluded from invoice paid totals');
+assert.match(app,/function editInvoicePayment\(paymentId\)[\s\S]*?Correction reason \*/,'payment correction requires an explicit reason');
+assert.match(app,/type:'payment-correction'/,'payment correction records before/after values in the audit history');
+assert.match(app,/function deleteInvoicePayment\(paymentId\)[\s\S]*?type:'payment-void'/,'payment Delete action is a reasoned void/reversal rather than physical deletion');
+assert.match(app,/type:'payment-received'/,'new payment receipts are captured in the audit history');
+assert.match(app,/receivedBy,payerSource,remarks,status:'posted'/,'payment records include receiver, payer/source, remarks and status');
+assert.match(app,/id="bill-due-date"/,'New Bill supports an optional promised payment due date');
+assert.match(app,/dueDate:dueDate\|\|null/,'invoice creation persists its due date');
+assert.match(app,/function statusBadge\(due,total,invoice=null\)[\s\S]*?Overdue/,'invoice status shows Overdue from an unpaid balance past its due date');
+assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date change reason');
+assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
+
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
