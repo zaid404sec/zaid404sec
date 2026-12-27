@@ -90,7 +90,10 @@
     return { data, count: Number.isFinite(count) ? count : null };
   }
   async function fetchCount(ctx, table, filters) {
-    const query = new URLSearchParams({ select:'id', workspace_id:'eq.' + ctx.workspace.workspace_id, ...filters });
+    const query = new URLSearchParams();
+    query.set('select','id');
+    query.set('workspace_id','eq.' + ctx.workspace.workspace_id);
+    for (const [key,value] of filters) query.append(key,value);
     const result = await rest(table, query.toString(), { ctx, count:true });
     return Number(result.count ?? (Array.isArray(result.data) ? result.data.length : 0));
   }
@@ -120,9 +123,9 @@
       const [leads,logs,reached,explained,interested] = await Promise.all([
         rest(TABLE_LEADS, leadQuery.toString(), { ctx }),
         rest(TABLE_LOGS, logsQuery.toString(), { ctx }),
-        fetchCount(ctx,TABLE_LOGS,{action_type:'eq.AD_REACHED',created_at:'gte.'+today.start,created_at:'lt.'+today.nextDay}),
-        fetchCount(ctx,TABLE_LOGS,{action_type:'eq.AI_EXPLAINED',created_at:'gte.'+today.start,created_at:'lt.'+today.nextDay}),
-        fetchCount(ctx,TABLE_LEADS,{status:'eq.Interested'})
+        fetchCount(ctx,TABLE_LOGS,[['action_type','eq.AD_REACHED'],['created_at','gte.'+today.start],['created_at','lt.'+today.nextDay]]),
+        fetchCount(ctx,TABLE_LOGS,[['action_type','eq.AI_EXPLAINED'],['created_at','gte.'+today.start],['created_at','lt.'+today.nextDay]]),
+        fetchCount(ctx,TABLE_LEADS,[['status','eq.Interested']])
       ]);
       state.leads = Array.isArray(leads.data) ? leads.data : [];
       state.logs = Array.isArray(logs.data) ? logs.data : [];
