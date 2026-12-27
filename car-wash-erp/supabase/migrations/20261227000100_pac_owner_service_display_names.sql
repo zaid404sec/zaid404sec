@@ -100,7 +100,7 @@ begin
   select count(*) into v_match_count
   from pg_temp.pac_service_display_name_map m
   join public.washdesk_sync ws on ws.user_id = v_owner
-  cross join lateral jsonb_array_elements(ws.payload->'services') svc
+  join lateral jsonb_array_elements(ws.payload->'services') svc
     on svc->>'id' = m.service_id
   where svc->>'name' in (m.old_name,m.new_name);
 
@@ -111,7 +111,7 @@ begin
   select count(*) into v_bad_count
   from pg_temp.pac_service_display_name_map m
   join public.washdesk_sync ws on ws.user_id = v_owner
-  cross join lateral jsonb_array_elements(ws.payload->'services') svc
+  join lateral jsonb_array_elements(ws.payload->'services') svc
     on svc->>'id' = m.service_id
   where svc->>'name' not in (m.old_name,m.new_name);
 
@@ -165,7 +165,7 @@ begin
   select count(*) into v_updated
   from pg_temp.pac_service_display_name_map m
   join public.washdesk_sync ws on ws.user_id = v_owner
-  cross join lateral jsonb_array_elements(ws.payload->'services') svc
+  join lateral jsonb_array_elements(ws.payload->'services') svc
     on svc->>'id' = m.service_id
   where svc->>'name' = m.new_name;
 
