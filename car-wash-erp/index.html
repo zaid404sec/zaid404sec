@@ -2662,7 +2662,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     openModal('Correct recorded payment',\`<p class="help">Invoice \${esc(invoice.number)} · Maximum active payment amount \${INR(remaining)}. A correction is recorded in the audit history.</p><form id="edit-invoice-payment-form"><div class="field-grid"><div class="field"><label>Amount received (₹)</label><input name="amount" type="number" min="0.01" max="\${remaining}" step=".01" value="\${Number(p.amount)||0}" required /></div><div class="field"><label>Payment date</label><input name="date" type="date" value="\${esc(p.date||invoice.date||today())}" required /></div><div class="field"><label>Payment mode</label><select name="mode">\${['Cash','UPI','Card','Bank Transfer','Mixed'].map(v=>\`<option \${v===(p.mode||'Cash')?'selected':''}>\${v}</option>\`).join('')}</select></div><div class="field full"><label>Payment reference / UTR (optional)</label><input name="reference" value="\${esc(p.reference||p.transactionReference||p.utr||'')}" maxlength="100" /></div><div class="field full"><label>Correction reason *</label><textarea name="reason" required minlength="5" maxlength="500" placeholder="Explain why this receipt needs correction"></textarea></div></div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button class="btn primary">Save audited correction</button></div></form>\`);
     document.getElementById('edit-invoice-payment-form')?.addEventListener('submit',event=>{
       event.preventDefault();const f=new FormData(event.currentTarget),amount=Number(f.get('amount')),date=String(f.get('date')||''),mode=String(f.get('mode')||'Cash'),reference=String(f.get('reference')||'').trim().slice(0,100),reason=String(f.get('reason')||'').trim().slice(0,500);
-      if(!Number.isFinite(amount)||amount<=0||amount>remaining+.009||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||reason.length<5){notify('Check the payment amount, date and correction reason.');return;}
+      if(!Number.isFinite(amount)||amount<=0||amount>remaining+.009||!/^\d{4}-\d{2}-\d{2}$/.test(date)||reason.length<5){notify('Check the payment amount, date and correction reason.');return;}
       const before=snapshotDatabase(),at=Date.now(),beforeValues={amount:p.amount,date:p.date,mode:p.mode,reference:p.reference||p.transactionReference||p.utr||'',status:p.status||'posted'};
       p.amount=amount;p.date=date;p.mode=mode;p.reference=reference;p.updatedAt=at;
       paymentEvents().push({id:id(),type:'payment-correction',paymentId:p.id,invoiceId:invoice.id,actor:paymentActor(),at,reason,before:beforeValues,after:{amount:p.amount,date:p.date,mode:p.mode,reference:p.reference,status:p.status||'posted'}});
@@ -4186,7 +4186,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const receivedBy=String(f.get('receivedBy')||'').trim().slice(0,100);
       const payerSource=String(f.get('payerSource')||'').trim().slice(0,120);
       const remarks=String(f.get('remarks')||'').trim().slice(0,500);
-      if(!Number.isFinite(amount)||amount<=0||amount>due+.009||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!receivedBy){
+      if(!Number.isFinite(amount)||amount<=0||amount>due+.009||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!receivedBy){
         notify('Enter a valid positive amount within the balance, receipt date and received-by name.');return;
       }
       const before=snapshotDatabase(),at=Date.now(),paymentId=id();
