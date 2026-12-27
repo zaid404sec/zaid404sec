@@ -3147,17 +3147,14 @@ async function loadBookingCenter(force=false){
     return `<div class="invoice-preview" id="invoice-paper">
       <header class="premium-invoice-header">
         <div class="premium-logo-panel"><img src="./prime-auto-care-logo.jpg" alt="Prime Auto Care original logo" /></div>
-        <div class="premium-brand-center"><h2>PRIME AUTO CARE</h2><div class="premium-brand-subtitle">GOLD & BLACK CAR SERVICES</div><div class="premium-brand-tagline">A PREMIUM AUTOMOTIVE STUDIO</div><div class="premium-business-details">${esc(b.address||'Business address not configured')} · ${esc(b.city||'')}, ${esc(b.state||'')} ${details?' · '+details:''}</div></div>
-        <div class="premium-car-mark">
-          <img src="./prime-auto-care-car-photo.jpg" alt="Prime Auto Care premium car" />
-          <span>CARE · DETAIL · DRIVE</span>
-        </div>
+        <div class="premium-brand-center"><h2>PRIME AUTO CARE</h2><div class="premium-brand-subtitle">CAR WASH &amp; CLEANING</div><div class="premium-brand-tagline">Prime Care for a Perfect Shine</div><div class="premium-business-details">CAR WASH  |  FOAM WASH  |  INTERIOR CLEANING<br>ENGINE CLEANING  |  CUTTING / RUBBING POLISH</div></div>
+        <div class="premium-contact-panel"><b>CALL ${esc(b.phone||'+91 9712033444')}</b><b>WHATSAPP +91 7777970261</b><span>${esc(b.address||'Fulwadi, Surat, Gujarat 395004')}</span><span>OPEN DAILY ${esc(b.openingTime||'08:30')} - ${esc(b.closingTime||'19:30')}</span></div>
       </header>
       <div class="invoice-title-strip"><strong>${registered?'TAX INVOICE':'INVOICE'} / SERVICE BILL</strong><div class="invoice-reference"><span>INVOICE NO. <b>${esc(i.number)}</b></span><span>DATE <b>${esc(i.date)}</b></span><span>FINANCIAL YEAR <b>${esc(i.financialYear||fy(i.date))}</b></span></div></div>
       <div class="invoice-status-strip"><span>${status}</span><span>Thank you for choosing Prime Auto Care</span></div>${i.loyaltyFreeService?'<div class="notice">Complimentary wash applied under the Prime Auto Care 4 paid + 1 free offer.</div>':i.loyaltyRewardEarned===true?'<div class="notice">Four fully paid eligible washes are recorded. One free wash has been earned for this vehicle.</div>':''}
       <section class="invoice-party-grid">
         <div class="invoice-party-card"><div class="invoice-section-label">BILL TO</div><strong class="invoice-customer-name">${esc(invoiceCustomerName(i))}</strong><div>${esc(i.customerAddress||cust?.address||'Address not provided')}</div><div>${esc(i.customerCity||cust?.city||'')}${(i.customerCity||cust?.city)?', ':''}${esc(i.customerState||cust?.state||'')}</div><div>${cust?.phone?'Mobile: '+esc(cust.phone):'Mobile: —'} ${i.customerGstin?' · GSTIN: '+esc(i.customerGstin):''}</div></div>
-        <div class="invoice-party-card vehicle-party-card"><div class="invoice-section-label">VEHICLE & SERVICE</div><strong class="invoice-vehicle-number">${esc(i.vehicleNumber||'WALK-IN')}</strong><div>Vehicle name / model: <b>${esc(i.vehicleName||i.make||'—')}</b></div><div>Vehicle class: <b>${esc(i.vehicleType||'Not specified')}</b></div><div>Registration country / region: <b>${esc(i.vehicleRegistrationCountry||'—')}</b></div><div>Service team: <b>${esc(staffName)}</b></div></div>
+        <div class="invoice-party-card vehicle-party-card"><div class="invoice-section-label">VEHICLE & SERVICE</div><strong class="invoice-vehicle-number">${esc(i.vehicleNumber||'WALK-IN')}</strong><div>Vehicle name / model: <b>${esc(i.vehicleName||i.make||'—')}</b></div><div>Vehicle class: <b>${esc(i.vehicleType||'Not specified')}</b></div><div>Service team: <b>${esc(staffName)}</b></div></div>
       </section>
       <table class="premium-invoice-table"><thead><tr><th>Description / SAC-HSN</th><th>Qty</th><th class="right">Unit price</th><th class="right">Taxable</th><th class="right">GST</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No service items recorded.</td></tr>'}</tbody></table>
       <section class="invoice-lower-grid">
@@ -3177,7 +3174,7 @@ async function loadBookingCenter(force=false){
         <div class="invoice-terms-card"><div class="invoice-footer-label">TERMS & CONDITIONS</div><p>${esc(i.notes||'Please retain this invoice for your records.')}</p><p>${esc(b.terms||'Thank you for choosing Prime Auto Care. Drive safe!')}</p></div>
         <div class="invoice-signature-card"><div class="invoice-footer-label">AUTHORISED SIGNATURE</div><div class="invoice-signature-space"></div><b>For PRIME AUTO CARE</b><div class="invoice-signature-caption">Authorised Signatory</div><div class="invoice-gold-seal">PRIME<br/>AUTO<br/>CARE</div></div>
       </footer>
-      <div class="invoice-bottom-line">PRIME AUTO CARE · GOLD & BLACK CAR SERVICES · THANK YOU FOR YOUR TRUST</div><div class="invoice-review-footer">Share your honest experience: <a href="${esc(b.googleReviewLink||'https://share.google/6g3f0aJqTezi6JH5T')}">${esc(b.googleReviewLink||'https://share.google/6g3f0aJqTezi6JH5T')}</a></div>
+      <div class="invoice-bottom-line">CALL ${esc(b.phone||'+91 9712033444')}  |  WHATSAPP +91 7777970261  |  BOOKING prime-auto-care-sigma.vercel.app/booking</div>
     </div>`
   }
   function invoicePdfName(i){const clean=v=>String(v||'').normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32);return `Prime-Auto-Care-${clean(i.number||'Invoice')}.pdf`}
@@ -3571,16 +3568,6 @@ async function loadBookingCenter(force=false){
     try{
       notify('Creating invoice PDF and opening the customer WhatsApp composer…',0);
       const filename=invoicePdfName(i);
-      if(window.Capacitor?.isNativePlatform?.()&&typeof window.PrimeAutoCareLinks?.createInvoicePdfAndShare==='function'){
-        const payload=buildNativeInvoicePayload(i,customer,phone,message,filename);
-        const result=await withPdfTimeout(window.PrimeAutoCareLinks.createInvoicePdfAndShare(payload),10000,'Android invoice PDF generation, Downloads save and WhatsApp handoff');
-        saved=Boolean(result.saved);
-        if(!result.completed||!result.attachment)throw new Error('Android did not confirm the invoice PDF attachment handoff.');
-        saved=Boolean(result.saved&&result.savedUri);
-        const route=result.fallback==='android-share-sheet'?'Android share sheet opened; select WhatsApp Business and the customer manually.':'WhatsApp Business composer opened for the saved customer number.';
-        notify((saved?'Invoice PDF also saved in Downloads / Prime Auto Care / Invoices. ':'Invoice PDF was attached for WhatsApp; its optional local Downloads copy was not confirmed. ')+route+' The caption includes the payment thank-you and balance. Verify the PDF, customer and caption, then press Send.');
-        return;
-      }
       const blob=await withPdfTimeout(makePdfBlob(i),15000,'Invoice PDF generation');
       await validatePdfBlob(blob,'Invoice');
       const dataUrl=await withPdfTimeout(blobAsDataUrl(blob),15000,'Invoice PDF attachment conversion');
@@ -3591,7 +3578,7 @@ async function loadBookingCenter(force=false){
       const share=window.PrimeAutoCareLinks?.shareWhatsAppFile;
       if(typeof share!=='function')throw new Error('The WhatsApp Business PDF sharing bridge is not available.');
       const shareResult=await withPdfTimeout(share(phone,message,{filename,contentType:'application/pdf',base64Data:dataUrl}),15000,'Invoice WhatsApp PDF handoff');
-      if(!shareResult?.completed)throw new Error('Android did not confirm that the invoice PDF share handoff opened.');
+      if(!shareResult?.completed)throw new Error('The invoice PDF share handoff was not confirmed.');
       notify((saved?'Invoice PDF saved in Downloads. ':'Invoice PDF download was started. ')+(shareResult.fallback==='android-share-sheet'?'Android share sheet opened. ':'WhatsApp composer opened. ')+'Verify the correct customer, PDF attachment and thank-you caption, then press Send.');
     }catch(err){
       if(err?.name==='AbortError'||err?.message==='USER_CANCELLED')return;
