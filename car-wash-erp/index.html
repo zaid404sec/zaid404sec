@@ -1499,12 +1499,13 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   }
   function staffAdvanceOpenAmount(a){const adjustmentTotal=sum(a?.adjustments||[],x=>Number(x.amount)||0),recovered=Math.max(Number(a?.recoveredAmount)||0,adjustmentTotal);return Math.max(0,Number(a?.amount||0)-recovered);}
   function staffAdvancesOutstanding(staffId,cutoffDate=null){
+    const asOf=cutoffDate||today();
     const rows=(db.staffAdvances||[]).filter(a=>(!staffId||a.staffId===staffId)&&(!cutoffDate||!a.date||String(a.date)<=cutoffDate));
-    return sum(rows,staffAdvanceOpenAmount);
+    return sum(rows,a=>staffAdvanceOutstandingAsOf(a,asOf));
   }
   function staffAdvancesOutstandingForPeriod(staffId,fromDate,toDate){
     const rows=(db.staffAdvances||[]).filter(a=>a.staffId===staffId&&a.date&&String(a.date)>=fromDate&&String(a.date)<=toDate);
-    return sum(rows,staffAdvanceOpenAmount);
+    return sum(rows,a=>staffAdvanceOutstandingAsOf(a,toDate));
   }
   function staffSalaryPaid(staffId,month=monthKey()){
     const rows=(db.expenses||[]).filter(e=>e.category==='Salary'&&e.staffId===staffId&&(e.salaryMonth||monthKey(e.date))===month);
@@ -1661,7 +1662,32 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     groups.forEach((items,key)=>{const staff=(db.staff||[]).find(s=>s.id===key),name=staff?.name||items[0]?.staffName||'Staff record',amount=sum(items,a=>a.amount),reasons=[...new Set(items.map(a=>String(a.reason||'Advance').trim()).filter(Boolean))];total+=amount;body+='<tr><td><b>'+esc(name)+'</b></td><td class="right">'+items.length+'</td><td class="right strong">'+INR(amount)+'</td><td>'+esc(reasons.join(' · '))+'</td></tr>'});
     return '<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Today’s staff advances</h3><span>'+today()+'</span></div><div class="table-wrap"><table><thead><tr><th>Staff member</th><th class="right">Number of advances</th><th class="right">Total today</th><th>Reasons</th></tr></thead><tbody>'+body+'</tbody><tfoot><tr><th>Total today</th><th class="right">'+rows.length+'</th><th class="right">'+INR(total)+'</th><th>'+groups.size+' staff members</th></tr></tfoot></table></div></div>';
   }
-  function staffAdvanceReportHtml(){const month=document.getElementById('advance-month-filter')?.value||monthKey(),staffId=document.getElementById('advance-staff-filter')?.value||'all',rows=(db.staffAdvances||[]).filter(a=>monthKey(a.date)===month&&(staffId==='all'||a.staffId===staffId)),total=sum(rows,a=>a.amount),adjusted=sum(rows,a=>staffAdvanceRecoveredAmount(a)),outstanding=sum(rows,a=>Math.max(0,Number(a.amount||0)-staffAdvanceRecoveredAmount(a))),name=staffId==='all'?'All staff':(db.staff.find(s=>s.id===staffId)?.name||'Selected staff');return '<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Advance summary</h3><b>'+INR(total)+'</b></div><div class="toolbar"><label>Staff <select id="advance-staff-filter"><option value="all" '+(staffId==='all'?'selected':'')+'>All staff</option>'+db.staff.map(s=>'<option value="'+esc(s.id)+'" '+(staffId===s.id?'selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></label><label>Month <input id="advance-month-filter" type="month" value="'+esc(month)+'" /></label></div><div class="grid stats"><div class="stat"><div class="stat-top"><span>Advance grand total</span></div><div class="stat-value">'+INR(total)+'</div><div class="stat-foot">'+esc(name)+' · '+esc(month)+'</div></div><div class="stat"><div class="stat-top"><span>Advance entries</span></div><div class="stat-value">'+rows.length+'</div><div class="stat-foot">Selected period</div></div><div class="stat"><div class="stat-top"><span>Adjusted</span></div><div class="stat-value">'+INR(adjusted)+'</div></div><div class="stat"><div class="stat-top"><span>Outstanding</span></div><div class="stat-value">'+INR(outstanding)+'</div></div></div></div>'}
+  function staffAdvanceReportHtml(){
+    const month=document.getElementById('advance-month-filter')?.value||monthKey();
+    const staffId=document.getElementById('advance-staff-filter')?.value||'all';
+    const monthEnd=month+'-'+String(staffMonthDayCount(month)).padStart(2,'0');
+    const rows=(db.staffAdvances||[]).filter(a=>monthKey(a.date)===month&&(staffId==='all'||a.staffId===staffId));
+    const eligible=(db.staffAdvances||[]).filter(a=>a.date&&String(a.date)<=monthEnd&&(staffId==='all'||a.staffId===staffId));
+    const name=staffId==='all'?'All staff':(db.staff.find(s=>s.id===staffId)?.name||'Selected staff');
+    const totalIssued=sum(rows,a=>a.amount);
+    const issueBreakdowns=rows.map(a=>({advance:a,breakdown:staffAdvanceAdjustmentBreakdown(a,monthEnd)}));
+    const salaryAdjusted=sum(eligible,a=>staffAdvanceAdjustmentBreakdown(a,monthEnd).salaryAdjustment);
+    const cashRows=(db.staffAdvances||[]).flatMap(a=>(a.adjustments||[])
+      .filter(x=>x.type==='cash-recovery'&&x.date&&String(x.date)>=month+'-01'&&String(x.date)<=monthEnd&&(staffId==='all'||a.staffId===staffId))
+      .map(x=>({advance:a,receipt:x}))).sort((a,b)=>String(a.receipt.date).localeCompare(String(b.receipt.date))||(Number(a.receipt.createdAt)||0)-(Number(b.receipt.createdAt)||0));
+    const cashRecovered=sum(cashRows,row=>Number(row.receipt.amount)||0);
+    const openingAndIssuedOutstanding=sum(eligible,a=>staffAdvanceAdjustmentBreakdown(a,monthEnd).outstandingAtDate);
+    const undatedLegacy=sum(eligible,a=>staffAdvanceAdjustmentBreakdown(a,monthEnd).undatedAdjustment);
+    const issueBody=issueBreakdowns.length?issueBreakdowns.map(({advance:a,breakdown:b})=>'<tr><td>'+esc(a.date||'—')+'</td><td>'+esc(db.staff.find(st=>st.id===a.staffId)?.name||a.staffName||'Staff record')+'</td><td>'+esc(a.reason||'Staff advance')+'</td><td class="right">'+INR(b.issued)+'</td><td class="right">'+INR(b.salaryAdjustment)+'</td><td class="right">'+INR(b.cashRecovery)+'</td><td class="right">'+INR(b.undatedAdjustment)+'</td><td class="right strong">'+INR(b.outstandingAtDate)+'</td></tr>').join(''):'<tr><td colspan="8">No advances were issued in this month.</td></tr>';
+    const recoveryBody=cashRows.length?cashRows.map(({advance:a,receipt:x})=>'<tr><td>'+esc(x.date||'—')+'</td><td>'+esc(db.staff.find(st=>st.id===a.staffId)?.name||a.staffName||'Staff record')+'</td><td>'+esc(a.date||'—')+'</td><td>'+esc(x.mode||'—')+'</td><td>'+esc(x.reference||'—')+'</td><td>'+esc(x.receivedBy||x.recordedBy||'—')+'</td><td class="right strong">'+INR(x.amount)+'</td></tr>').join(''):'<tr><td colspan="7">No direct cash recoveries were received in this month.</td></tr>';
+    return '<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Staff advance reconciliation</h3><b>'+INR(totalIssued)+'</b></div>'+
+      '<div class="toolbar"><label>Staff <select id="advance-staff-filter"><option value="all" '+(staffId==='all'?'selected':'')+'>All staff</option>'+db.staff.map(st=>'<option value="'+esc(st.id)+'" '+(staffId===st.id?'selected':'')+'>'+esc(st.name)+'</option>').join('')+'</select></label><label>Month <input id="advance-month-filter" type="month" value="'+esc(month)+'" /></label></div>'+
+      '<div class="grid stats"><div class="stat"><div class="stat-top"><span>Advances issued in month</span></div><div class="stat-value">'+INR(totalIssued)+'</div><div class="stat-foot">'+esc(name)+' · '+esc(month)+'</div></div><div class="stat"><div class="stat-top"><span>Salary offsets by month end</span></div><div class="stat-value">'+INR(salaryAdjusted)+'</div><div class="stat-foot">Non-cash salary adjustments</div></div><div class="stat"><div class="stat-top"><span>Cash recovered in month</span></div><div class="stat-value">'+INR(cashRecovered)+'</div><div class="stat-foot">Actual receipts by recovery date</div></div><div class="stat"><div class="stat-top"><span>Outstanding at month end</span></div><div class="stat-value">'+INR(openingAndIssuedOutstanding)+'</div><div class="stat-foot">Dated issue and recovery records</div></div></div>'+
+      (undatedLegacy>0.009?'<p class="notice">Undated legacy adjustments: '+INR(undatedLegacy)+'. These remain visible separately and are not assigned to a reporting month.</p>':'')+
+      '<h4>Advances issued in '+esc(month)+'</h4><div class="table-wrap"><table><thead><tr><th>Date issued</th><th>Staff</th><th>Reason</th><th class="right">Issued</th><th class="right">Salary adjusted</th><th class="right">Cash recovered</th><th class="right">Undated legacy</th><th class="right">Dated balance</th></tr></thead><tbody>'+issueBody+'</tbody></table></div>'+
+      '<h4 style="margin-top:18px">Direct cash recoveries received in '+esc(month)+'</h4><div class="table-wrap"><table><thead><tr><th>Received date</th><th>Staff</th><th>Advance issued</th><th>Method</th><th>Reference</th><th>Received by</th><th class="right">Amount received</th></tr></thead><tbody>'+recoveryBody+'</tbody></table></div>'+
+      '<p class="help">Salary offsets are non-cash settlements recorded with payroll. Direct cash recoveries appear by the date received and are not recorded as salary expense. Dated balances exclude any undated legacy amount shown above.</p></div>';
+  }
   function calculateStaffStatementBalance({grossAccrual,absenceDeduction,salaryPayments,advanceAdjustments,openAdvances}){
     const available=Math.max(0,Number(grossAccrual||0)-Number(absenceDeduction||0)-Number(salaryPayments||0)-Number(advanceAdjustments||0));
     return Math.round(Math.max(0,available-Number(openAdvances||0)+Number.EPSILON)*100)/100;
@@ -1699,15 +1725,10 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     const salaryRowsForStatement=salaryRows.map(e=>{const m=e.salaryMonth||monthKey(e.date),stored=Math.max(0,Number(e.advanceAdjustment)||0),remaining=remainingAdjustments.get(m)||0,applied=Math.min(stored,remaining);remainingAdjustments.set(m,Math.max(0,remaining-applied));return {Date:e.date||'',Amount:Number(e.amount)||0,'Advance Adjustment':applied,Mode:e.mode||'',Note:e.note||'', 'Salary Month':m}});
     const issuedAdvances=(db.staffAdvances||[]).filter(a=>a.staffId===staffId&&a.date>=fromDate&&a.date<=toDate).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
     const advances=issuedAdvances.map(a=>{
-      const entries=Array.isArray(a.adjustments)?a.adjustments:[];
-      const adjusted=entries.length?sum(entries.filter(x=>String(x.date||'')<=today()&&(!x.salaryMonth||x.salaryMonth<=toDate.slice(0,7))),x=>Number(x.amount)||0):Math.min(Number(a.amount)||0,Number(a.recoveredAmount)||0);
-      return {Date:a.date||'',Reason:a.reason||'Staff advance','Amount Issued':Number(a.amount)||0,Adjusted:adjusted,Outstanding:Math.max(0,(Number(a.amount)||0)-adjusted),Mode:a.mode||''};
+      const b=staffAdvanceAdjustmentBreakdown(a,toDate);
+      return {Date:a.date||'',Reason:a.reason||'Staff advance','Amount Issued':b.issued,'Salary Adjusted':b.salaryAdjustment,'Direct Cash Recovered':b.cashRecovery,'Undated Legacy Adjustment':b.undatedAdjustment,'Outstanding (dated)':b.outstandingAtDate,Mode:a.mode||''};
     });
-    const allOpenAdvances=sum((db.staffAdvances||[]).filter(a=>a.staffId===staffId&&String(a.date||'')>=fromDate&&String(a.date||'')<=toDate),a=>{
-      const entries=Array.isArray(a.adjustments)?a.adjustments:[];
-      const adjusted=entries.length?sum(entries.filter(x=>String(x.date||'')<=today()&&(!x.salaryMonth||x.salaryMonth<=toDate.slice(0,7))),x=>Number(x.amount)||0):Math.min(Number(a.amount)||0,Number(a.recoveredAmount)||0);
-      return Math.max(0,(Number(a.amount)||0)-adjusted);
-    });
+    const allOpenAdvances=sum((db.staffAdvances||[]).filter(a=>a.staffId===staffId&&String(a.date||'')>=fromDate&&String(a.date||'')<=toDate),a=>staffAdvanceOutstandingAsOf(a,toDate));
     const totalHours=sum(attendance.filter(a=>a['Hours Worked']!=='Not recorded'),a=>a['Hours Worked']),totalOvertimeHours=sum(attendance,a=>a['Overtime hours']),totalExtraWorkBonus=sum(attendance,a=>a['Extra-work bonus']);
     const priorOpenAdvances=sum((db.staffAdvances||[]).filter(a=>a.staffId===staffId&&String(a.date||'')<fromDate),staffAdvanceOpenAmount);
     const netPayable=calculateStaffStatementBalance({grossAccrual,absenceDeduction:0,salaryPayments,advanceAdjustments,openAdvances:allOpenAdvances});
@@ -4073,6 +4094,31 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const adjustmentRows=Array.isArray(advance?.adjustments)?advance.adjustments:[];
     const summed=sum(adjustmentRows,item=>Number(item.amount)||0);
     return Math.max(0,recorded,summed);
+  }
+  function staffAdvanceAdjustmentBreakdown(advance,asOfDate=today()){
+    const issued=Math.max(0,Number(advance?.amount)||0);
+    const entries=Array.isArray(advance?.adjustments)?advance.adjustments:[];
+    const dated=entries.filter(item=>item?.date&&String(item.date)<=String(asOfDate));
+    const undated=entries.filter(item=>!item?.date);
+    const cashRecovery=sum(dated.filter(item=>item.type==='cash-recovery'),item=>Number(item.amount)||0);
+    // Historical entries without a type are salary offsets created by the
+    // existing payroll settlement path. Cash receipts are explicitly tagged.
+    const salaryAdjustment=sum(dated.filter(item=>item.type!=='cash-recovery'),item=>Number(item.amount)||0);
+    const mappedTotal=sum(entries,item=>Number(item.amount)||0);
+    const unlinkedLegacy=Math.max(0,(Number(advance?.recoveredAmount)||0)-mappedTotal);
+    const undatedAdjustment=sum(undated,item=>Number(item.amount)||0)+unlinkedLegacy;
+    const adjustedAtDate=cashRecovery+salaryAdjustment;
+    return {
+      issued,cashRecovery,salaryAdjustment,undatedAdjustment,adjustedAtDate,
+      outstandingAtDate:Math.max(0,Math.round((issued-adjustedAtDate+Number.EPSILON)*100)/100),
+      currentOutstanding:Math.max(0,Math.round((issued-staffAdvanceRecoveredAmount(advance)+Number.EPSILON)*100)/100)
+    };
+  }
+  function staffAdvanceOutstandingAsOf(advance,asOfDate=today()){
+    const breakdown=staffAdvanceAdjustmentBreakdown(advance,asOfDate);
+    // Undated/legacy adjustments remain visible separately rather than being
+    // silently assigned to a historical month.
+    return breakdown.outstandingAtDate;
   }
   function deleteStaffAdvance(advanceId){
     const advance=(db.staffAdvances||[]).find(item=>item.id===advanceId);if(!advance)return;
