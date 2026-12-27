@@ -3094,6 +3094,14 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     try{
       notify('Creating invoice PDF and opening the customer WhatsApp composer…',0);
       const filename=invoicePdfName(i);
+      if(window.PrimeAutoCareLinks?.isNativePlatform?.()){
+        const nativeShare=window.PrimeAutoCareLinks?.createInvoicePdfAndShare;
+        if(typeof nativeShare!=='function')throw new Error('The Android native invoice PDF bridge is not loaded. Reopen the latest app and retry.');
+        const nativeResult=await withPdfTimeout(nativeShare(buildNativeInvoicePayload(i,customer,phone,message,filename)),12000,'Native invoice WhatsApp handoff');
+        if(!nativeResult?.completed||!nativeResult?.attachment)throw new Error('Android did not confirm the invoice PDF attachment handoff.');
+        notify((nativeResult.saved?'Invoice PDF saved in Downloads. ':'Invoice PDF was attached for sharing. ')+(nativeResult.savedUri?'Saved file: '+filename+'. ':'')+'Verify the correct customer, PDF attachment and thank-you caption in WhatsApp Business, then press Send.');
+        return;
+      }
       const blob=await withPdfTimeout(makePdfBlob(i),15000,'Invoice PDF generation');
       await validatePdfBlob(blob,'Invoice');
       const dataUrl=await withPdfTimeout(blobAsDataUrl(blob),15000,'Invoice PDF attachment conversion');
@@ -3420,6 +3428,14 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     activePdfActions.add(key);
     try{
       notify('Creating '+data.c.name+' customer statement…',0);
+      if(window.PrimeAutoCareLinks?.isNativePlatform?.()){
+        const save=window.PrimeAutoCareLinks?.saveOutstandingStatement;
+        if(typeof save!=='function')throw new Error('The Android native outstanding PDF saver is not loaded. Reopen the latest app and retry.');
+        const nativeResult=await withPdfTimeout(save(buildNativeOutstandingPayload(data,filename)),10000,'Native outstanding PDF save');
+        if(!nativeResult?.saved||!nativeResult?.uri)throw new Error('Android did not confirm the Outstanding PDF in Downloads.');
+        notify('SUCCESS: Outstanding PDF saved in Downloads / Prime Auto Care / Customer Statements. File: '+filename+'. Total due: '+INR(data.total)+'.');
+        return;
+      }
       const blob=await withPdfTimeout(buildCustomerOutstandingPdf(data),15000,'Outstanding PDF generation');
       const result=await saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Auto Care/Customer Statements','Outstanding statement');
       if(result.saved)notify('SUCCESS: Outstanding PDF saved in Downloads / Prime Auto Care / Customer Statements. File: '+filename+'. Total due: '+INR(data.total)+'.');
@@ -3439,6 +3455,14 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     try{
       notify('Creating '+c.name+' outstanding PDF for WhatsApp…',0);
       const filename=customerOutstandingPdfFilename(c);
+      if(window.PrimeAutoCareLinks?.isNativePlatform?.()){
+        const nativeShare=window.PrimeAutoCareLinks?.shareOutstandingStatement;
+        if(typeof nativeShare!=='function')throw new Error('The Android native outstanding PDF share bridge is not loaded. Reopen the latest app and retry.');
+        const nativeResult=await withPdfTimeout(nativeShare(buildNativeOutstandingPayload(data,filename)),12000,'Native outstanding WhatsApp handoff');
+        if(!nativeResult?.completed||!nativeResult?.attachment)throw new Error('Android did not confirm the Outstanding PDF attachment handoff.');
+        notify('PDF attached to Android share sheet. Select WhatsApp Business, choose '+c.name+', verify the bill-wise statement and caption, then press Send. Total due: '+INR(total)+'.');
+        return;
+      }
       const blob=await withPdfTimeout(buildCustomerOutstandingPdf(data),15000,'Outstanding PDF generation');
       await validatePdfBlob(blob,'Outstanding statement');
       const base64Data=await withPdfTimeout(blobAsDataUrl(blob),15000,'Outstanding PDF attachment conversion');
