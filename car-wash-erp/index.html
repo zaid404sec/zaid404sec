@@ -3191,7 +3191,7 @@ async function loadBookingCenter(force=false){
     const invoiceThemeName=String(db.settings?.invoiceTemplate||'classic');
     const invoiceThemeIndex=({classic:0,navy:1,forest:2,bordeaux:3,graphite:4}[invoiceThemeName]??0);
     const invoiceTheme=[
-      {dark:'#17130c',primary:'#d6b15f',header:'#e6c77d',border:'#8b672a',paper:'#fbf4e3',card:'#fff9e9',alt:'#f8efd9',line:'#d9c48f',edge:'#bd9650',lightText:'#e9cf91'},
+      {dark:'#101113',primary:'#c99a35',header:'#101113',border:'#c99a35',paper:'#ffffff',card:'#f4f4f2',alt:'#f7f7f5',line:'#d9d9d5',edge:'#c99a35',lightText:'#f4d58a'},
       {dark:'#10243d',primary:'#1d426d',header:'#dbe8f7',border:'#315d8a',paper:'#edf3fa',card:'#f7faff',alt:'#eaf1f9',line:'#c7d7e8',edge:'#b9cde2',lightText:'#e5effa'},
       {dark:'#153b31',primary:'#23624f',header:'#d8eadf',border:'#3d8068',paper:'#edf6f0',card:'#f7fcf8',alt:'#e8f2ec',line:'#c7ddcf',edge:'#b6d1c1',lightText:'#e0f0e6'},
       {dark:'#401722',primary:'#8a2635',header:'#f0d7dc',border:'#a94a57',paper:'#fff1f2',card:'#fff8f8',alt:'#f8e9eb',line:'#e7c7cc',edge:'#dfb7bf',lightText:'#f8e4e7'},
@@ -3200,8 +3200,6 @@ async function loadBookingCenter(force=false){
     if(!pdfMake||typeof pdfMake.createPdf!=='function')throw new Error('The local invoice PDF engine did not load. Close and reopen Prime Auto Care, then retry.');
     if(!window.__primeAutoCarePdfFontsReady)throw new Error('The invoice PDF font bundle did not initialize. Update Prime Auto Care and reopen it before creating the PDF.');
     const b=i.businessSnapshot||db.business,registered=i.gstRegistered??b.registered;
-    const reviewLink=String(b.googleReviewLink||'https://share.google/6g3f0aJqTezi6JH5T');
-    const reviewProfileLink=String(b.googleBusinessProfileUrl||'https://share.google/6g3f0aJqTezi6JH5T');
     const txLines=invoiceTaxLines(i),cgst=sum(txLines,x=>x.cgst),sgst=sum(txLines,x=>x.sgst),igst=sum(txLines,x=>x.igst),gstTotal=Number(i.tax??sum(txLines,x=>x.tax))||0;
     const customer=db.customers.find(c=>c.id===i.customerId);
     const staffName=getInvoiceStaffNames(i);
@@ -3225,28 +3223,6 @@ async function loadBookingCenter(force=false){
       img.onerror=()=>resolve(null);
       img.src='./prime-auto-care-logo.jpg';
     });
-    const carPhotoData=await new Promise(resolve=>{
-      if(window.__primeAutoCareCarPhotoData){resolve(window.__primeAutoCareCarPhotoData);return;}
-      const img=new Image();
-      img.onload=()=>{
-        try{
-          const canvas=document.createElement('canvas');
-          canvas.width=img.naturalWidth||360;canvas.height=img.naturalHeight||195;
-          const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);
-          const data=canvas.toDataURL('image/jpeg',.90);
-          window.__primeAutoCareCarPhotoData=data;
-          resolve(data);
-        }catch(error){console.warn('Prime Auto Care car photo conversion failed:',error);resolve(null);}
-      };
-      img.onerror=()=>resolve(null);
-      img.src='./prime-auto-care-car-photo.jpg';
-    });
-    const carSvg=String.raw`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="94" viewBox="0 0 240 94">
-      <path d="M10 66 L22 50 Q29 43 47 41 L72 36 L94 17 Q101 10 113 10 L158 10 Q176 11 188 30 L205 44 L224 48 Q233 50 236 62 L234 73 L213 73 Q211 57 195 57 Q178 57 176 73 L72 73 Q70 57 53 57 Q35 57 33 73 L12 73 Z" fill="none" stroke="#17130c" stroke-width="4.3" stroke-linejoin="round"/>
-      <path d="M88 36 L106 17 L157 17 Q171 19 181 36 Z M24 51 L47 51 M204 48 L226 53" fill="none" stroke="#17130c" stroke-width="2.7" stroke-linecap="round"/>
-      <circle cx="53" cy="74" r="10" fill="#d6b15f" stroke="#17130c" stroke-width="3.5"/><circle cx="195" cy="74" r="10" fill="#d6b15f" stroke="#17130c" stroke-width="3.5"/>
-      <path d="M113 30 L129 24 L145 30 L142 49 L129 61 L116 49 Z" fill="#17130c" stroke="#d7b45f" stroke-width="1.5"/>
-    </svg>`;
     const paymentBody=[
       [{text:'PAYMENT DETAILS',style:'sectionTitleDark',colSpan:2,fillColor:invoiceTheme.dark,border:[false,false,false,false]},{}],
       [{text:'Payment mode',style:'smallLabel'},{text:safeText(invoicePaymentModeLabel(i)),style:'smallValue',alignment:'right'}]
@@ -3298,10 +3274,10 @@ async function loadBookingCenter(force=false){
       pageSize:'A4',pageMargins:[28,27,28,34],
       defaultStyle:{font:'Roboto',fontSize:9,color:'#241f16',lineHeight:1.15},
       styles:{
-        brandTitle:{fontSize:21,bold:true,color:'#11100c',characterSpacing:1.1},
-        brandSubtitle:{fontSize:11,bold:true,color:'#18140d',characterSpacing:.6},
-        brandTagline:{fontSize:7,bold:true,color:'#5d471f',characterSpacing:1.5},
-        brandDetails:{fontSize:7,color:'#44361e',lineHeight:1.25},
+        brandTitle:{fontSize:20,bold:true,color:'#f4d58a',characterSpacing:1.1},
+        brandSubtitle:{fontSize:9,bold:true,color:'#ffffff',characterSpacing:.6},
+        brandTagline:{fontSize:7,bold:true,color:'#e5c36d',characterSpacing:1.0},
+        brandDetails:{fontSize:6.5,color:'#f1f1ed',lineHeight:1.2},
         carCaption:{fontSize:6,bold:true,color:'#2d210f',characterSpacing:1},
         invoiceTitle:{fontSize:13,bold:true,color:'#75531e',characterSpacing:.5},
         metaLabel:{fontSize:7,color:'#786744'},
@@ -3343,20 +3319,27 @@ async function loadBookingCenter(force=false){
       }),
       content:[
         {
-          table:{widths:[70,'*',120],body:[[
-            logoData?{image:logoData,fit:[50,50],alignment:'center',margin:[3,0,3,0],border:[false,false,false,false]}:{text:'PRIME\nAUTO CARE',bold:true,fontSize:10,alignment:'center',color:invoiceTheme.dark},
+          table:{widths:[74,'*',190],body:[[
+            logoData?{image:logoData,fit:[58,54],alignment:'center',margin:[2,0,2,0],border:[false,false,false,false]}:{text:'PRIME\nAUTO CARE',bold:true,fontSize:10,alignment:'center',color:invoiceTheme.lightText},
             {stack:[
               {text:'PRIME AUTO CARE',style:'brandTitle',alignment:'center'},
-              {text:'GOLD & BLACK CAR SERVICES',style:'brandSubtitle',alignment:'center',margin:[0,2,0,0]},
-              {text:'A PREMIUM AUTOMOTIVE STUDIO',style:'brandTagline',alignment:'center',margin:[0,3,0,4]},
-              {text:brandDetails,style:'brandDetails',alignment:'center'}
-            ],margin:[2,5,2,5],border:[false,false,false,false]},
-            {stack:[carPhotoData?{image:carPhotoData,fit:[100,54],alignment:'center',margin:[0,0,0,2]}:{svg:carSvg,width:112,alignment:'center'},{text:'CARE  ·  DETAIL  ·  DRIVE',style:'carCaption',alignment:'center',margin:[0,0,0,0]}],border:[false,false,false,false],margin:[0,7,0,0]}
+              {text:'CAR WASH & CLEANING',style:'brandSubtitle',alignment:'center',margin:[0,2,0,0]},
+              {text:'Prime Care for a Perfect Shine',style:'brandTagline',alignment:'center',italics:true,margin:[0,3,0,4]},
+              {text:'CAR WASH  |  FOAM WASH  |  INTERIOR CLEANING',style:'brandDetails',alignment:'center'},
+              {text:'ENGINE CLEANING  |  CUTTING / RUBBING POLISH',style:'brandDetails',alignment:'center',margin:[0,2,0,0]}
+            ],margin:[2,4,2,4],border:[false,false,false,false]},
+            {stack:[
+              {text:'CALL  '+safeText(b.phone||'+91 9712033444'),style:'brandDetails',alignment:'right',bold:true},
+              {text:'WHATSAPP  +91 7777970261',style:'brandDetails',alignment:'right',bold:true,margin:[0,2,0,4]},
+              {text:safeText(b.address),style:'brandDetails',alignment:'right'},
+              {text:[b.city,b.state].filter(Boolean).join(', ')||'Surat, Gujarat',style:'brandDetails',alignment:'right'},
+              {text:'OPEN DAILY  '+safeText(b.openingTime||'08:30')+' - '+safeText(b.closingTime||'19:30'),style:'brandTagline',alignment:'right',margin:[0,4,0,0]}
+            ],margin:[2,4,2,4],border:[false,false,false,false]}
           ]]},
           layout:{
-            fillColor:()=> invoiceTheme.header,
-            hLineWidth:()=>1.4,vLineWidth:()=>1.4,hLineColor:()=> invoiceTheme.border,vLineColor:()=> invoiceTheme.border,
-            paddingLeft:()=>8,paddingRight:()=>8,paddingTop:()=>7,paddingBottom:()=>7
+            fillColor:()=> invoiceTheme.dark,
+            hLineWidth:()=>1.1,vLineWidth:()=>1.1,hLineColor:()=> invoiceTheme.border,vLineColor:()=> invoiceTheme.border,
+            paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>6,paddingBottom:()=>6
           }
         },
         {
@@ -3391,7 +3374,6 @@ async function loadBookingCenter(force=false){
               {text:safeText(i.vehicleNumber||'WALK-IN'),style:'vehicleNumber'},
               {text:'Vehicle name / model: '+safeText(i.vehicleName||i.make),style:'partyText'},
               {text:[{text:'Vehicle class: ',bold:false},{text:safeText(i.vehicleType),bold:true}],style:'partyText'},
-              {text:[{text:'Registration country / region: ',bold:false},{text:safeText(i.vehicleRegistrationCountry||'—'),bold:true}],style:'partyText'},
               {text:'Service team: '+safeText(staffName),style:'partyText'},
               ...(i.loyaltyFreeService?[{text:'COMPLIMENTARY WASH · 4 PAID + 1 FREE OFFER',bold:true,color:'#8a6628',fontSize:8,margin:[0,4,0,0]}]:i.loyaltyRewardEarned===true?[{text:'NEXT VISIT IS COMPLIMENTARY · 4+1 LOYALTY OFFER',bold:true,color:'#8a6628',fontSize:8,margin:[0,4,0,0]}]:[])
             ],fillColor:invoiceTheme.card,margin:[9,8,9,8],border:[true,true,true,true]}
@@ -3464,14 +3446,6 @@ async function loadBookingCenter(force=false){
           ]]},
           layout:{hLineColor:()=> invoiceTheme.edge,vLineColor:()=> invoiceTheme.edge,hLineWidth:()=>.7,vLineWidth:()=>8,paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0}
         },
-        {columns:[
-          {qr:reviewProfileLink,fit:58,width:68,alignment:'center',foreground:'#17130c',background:'#ffffff'},
-          {stack:[
-            {text:'SCAN TO OPEN OUR GOOGLE PROFILE',bold:true,fontSize:8,color:'#8a6628',margin:[0,3,0,4]},
-            {text:'Share your honest experience. Your feedback is optional and every opinion is welcome.',fontSize:7.5,color:'#5d513a',lineHeight:1.2},
-            {text:[{text:'Direct review link: '},{text:reviewLink,link:reviewLink,color:'#8a6628',decoration:'underline'}],fontSize:6.5,margin:[0,5,0,0]}
-          ],width:'*',alignment:'left'}
-        ],columnGap:10,margin:[0,9,0,0]},
         {text:'PRIME AUTO CARE  ·  GOLD & BLACK CAR SERVICES  ·  THANK YOU FOR YOUR TRUST',alignment:'center',style:'bottomLine',margin:[0,10,0,0]}
       ]
     };
