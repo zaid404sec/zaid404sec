@@ -54,6 +54,21 @@ assert.ok(app.includes('BUSINESS / STAFF EXPENSES'),'monthly PDF includes busine
 assert.ok(app.includes('PERSONAL / HOUSEHOLD EXPENSES'),'monthly PDF includes personal expense rows');
 assert.match(app,/STAFF ADVANCES ISSUED/,'monthly PDF includes staff advance rows');
 assert.ok(app.includes('Advance adj.'),'monthly PDF reports salary advance adjustments in the same expense detail as Excel');
+
+assert.match(app,/id="expense-month-filter"/,'expense ledger can filter by calendar month');
+assert.match(app,/expenseMonthFilter=value/,'selected expense month is retained when the view refreshes');
+assert.match(app,/function addExpenseForm\(existing=null\)/,'personal and operating expenses can be edited from the same form');
+assert.match(app,/name="correctionReason" required/,'expense corrections require a reason');
+assert.match(app,/current\.editHistory\.push/,'expense corrections retain before/after audit values');
+assert.match(app,/data-edit-expense=/,'personal and business expense rows expose Edit actions');
+assert.match(app,/function archiveProduct\(productId\)/,'inventory Delete uses a history-preserving archive action');
+assert.match(app,/data-delete-product=/,'active inventory rows expose Delete');
+assert.match(app,/data-restore-product=/,'archived inventory rows can be restored');
+assert.match(app,/if\(quantity>0\.000001\)/,'inventory deletion is blocked while on-hand stock remains');
+assert.match(app,/if\(linked\)/,'inventory deletion is blocked while an active service consumes the item');
+assert.match(app,/archiveHistory\.push/,'inventory archive/restore actions retain an audit history');
+assert.match(app,/function purchases\(\)/,'purchase ledger remains available alongside the new inventory lifecycle');
+
 assert.ok(app.includes('prime-auto-care-logo.jpg'),'PDF exports use the existing approved Prime Auto Care logo asset');
 assert.match(app,/async function shareInvoice\(invId\)[\s\S]*?makePdfBlob\(i\)/,'invoice sharing uses the shared PDFMake renderer on Android and Windows');
 assert.match(app,/async function shareCustomerOutstanding\(cid\)[\s\S]*?buildCustomerOutstandingPdf\(data\)/,'outstanding sharing uses the shared PDFMake renderer on Android and Windows');
@@ -194,7 +209,7 @@ assert.match(booking,/Engine Cleaning is handled as a separate enquiry/,'engine 
 assert.doesNotMatch(booking,/rubbing polish/i,'obsolete rubbing-polish wording is absent from booking');
 
 assert.match(scene,/THREE_VERSION = '0\.186\.1'/,'3D engine version pinned');
-aassert.match(scene,/PCFSoftShadowMap/,'PBR vehicle lighting uses soft shadow filtering');
+assert.match(scene,/PCFSoftShadowMap/,'PBR vehicle lighting uses soft shadow filtering');
 assert.match(scene,/shadowMap\.enabled\s*=\s*true/,'real shadow-map rendering is enabled');
 assert.match(scene,/EquirectangularReflectionMapping/,'procedural HDR environment map is created');
 assert.match(scene,/PMREMGenerator/,'HDR environment is prefiltered for physically based reflections');
