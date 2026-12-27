@@ -4170,17 +4170,22 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const unlinkedLegacy=Math.max(0,(Number(advance?.recoveredAmount)||0)-mappedTotal);
     const undatedAdjustment=sum(undated,item=>Number(item.amount)||0)+unlinkedLegacy;
     const adjustedAtDate=cashRecovery+salaryAdjustment;
+    const currentDated=entries.filter(item=>item?.date&&String(item.date)<=String(today()));
+    const currentCash=sum(currentDated.filter(item=>item.type==='cash-recovery'),item=>Number(item.amount)||0);
+    const currentSalary=sum(currentDated.filter(item=>item.type!=='cash-recovery'),item=>Number(item.amount)||0);
+    const currentAdjusted=currentCash+currentSalary+undatedAdjustment;
     return {
       issued,cashRecovery,salaryAdjustment,undatedAdjustment,adjustedAtDate,
       outstandingAtDate:Math.max(0,Math.round((issued-adjustedAtDate+Number.EPSILON)*100)/100),
-      currentOutstanding:Math.max(0,Math.round((issued-staffAdvanceRecoveredAmount(advance)+Number.EPSILON)*100)/100)
+      currentOutstanding:Math.max(0,Math.round((issued-currentAdjusted+Number.EPSILON)*100)/100)
     };
   }
   function staffAdvanceOutstandingAsOf(advance,asOfDate=today()){
     const breakdown=staffAdvanceAdjustmentBreakdown(advance,asOfDate);
-    // Undated/legacy adjustments remain visible separately rather than being
-    // silently assigned to a historical month.
-    return breakdown.outstandingAtDate;
+    // Undated/legacy adjustments remain part of today's known settlement total,
+    // but are not silently assigned to an earlier reporting month. Future-dated
+    // rows do not reduce today's open balance.
+    return String(asOfDate)>=String(today())?breakdown.currentOutstanding:breakdown.outstandingAtDate;
   }
   function deleteStaffAdvance(advanceId){
     const advance=(db.staffAdvances||[]).find(item=>item.id===advanceId);if(!advance)return;
