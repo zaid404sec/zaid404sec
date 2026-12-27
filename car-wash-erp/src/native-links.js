@@ -147,15 +147,28 @@ async function shareWhatsAppFile(phone, body, file={}) {
   return {completed:true,web:true,attachmentRequiresManualSelection:true,downloadStarted,downloadError,destination:digits};
 }
 async function openExternalUrl(value) {
-  const parsed=new URL(String(value||''));
-  if(parsed.protocol!=='https:')throw new Error('Only secure HTTPS links can be opened.');
+  const raw=String(value||'').trim();
+  let target='';
+  if(/^https:\/\//i.test(raw)){
+    const parsed=new URL(raw);
+    if(parsed.protocol!=='https:')throw new Error('Only secure HTTPS links can be opened.');
+    target=parsed.href;
+  }else if(/^tel:/i.test(raw)){
+    if(!/^tel:\+?[0-9]{7,16}$/i.test(raw))throw new Error('The telephone number is invalid.');
+    target=raw;
+  }else if(/^mailto:/i.test(raw)){
+    if(!/^mailto:[^@\s?]+@[^@\s?]+\.[^@\s?]+(?:\?subject=[^\r\n]*)?$/i.test(raw))throw new Error('The email address is invalid.');
+    target=raw;
+  }else{
+    throw new Error('Only secure HTTPS, telephone and email links can be opened.');
+  }
   if(Capacitor.isNativePlatform()){
-    const result=await AppLauncher.openUrl({url:parsed.href});
-    if(result?.completed===false)throw new Error('The external link could not be opened.');
+    const result=await AppLauncher.openUrl({url:target});
+    if(result?.completed===false)throw new Error('The external app could not be opened.');
     return result;
   }
-  const opened=window.open(parsed.href,'_blank','noopener,noreferrer');
-  if(!opened)window.location.href=parsed.href;
+  const opened=window.open(target,'_blank','noopener,noreferrer');
+  if(!opened)window.location.href=target;
   return {completed:true};
 }
 
