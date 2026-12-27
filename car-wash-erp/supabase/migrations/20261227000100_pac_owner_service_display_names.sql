@@ -12,8 +12,10 @@
 --
 -- This is an idempotent rename-only change. It updates ONLY services[].name
 -- for the listed existing IDs in the canonical Owner row of washdesk_sync.
--- It does not merge duplicates, add a Superbike item, change prices,
--- descriptions, categories, tax settings, service flags, IDs, invoices or history.
+-- It does not merge/delete duplicate services or change any existing price,
+-- description, category, tax setting, ID, invoice or booking history. It adds
+-- one separate Superbike entry with no guessed rate, quoteRequired=true and
+-- publicBookingEnabled=false until the Owner configures an approved quote.
 
 begin;
 
@@ -26,29 +28,29 @@ create temporary table pac_service_display_name_map (
 ) on commit drop;
 
 insert into pac_service_display_name_map(service_id,old_name,new_name) values
-('d2zccg4gzuke','REGULAR AUTO RICKSHAW WASH','Auto Rickshaw - Standard Wash'),
-('emqsu6ogagr3','OUTER AUTO RICKSHAW HALF','Auto Rickshaw - Exterior Half Wash'),
-('ojqfowdfk8ko','Auto rickshaw sit and cover','Auto Rickshaw - Seat & Cover Cleaning'),
+('d2zccg4gzuke','REGULAR AUTO RICKSHAW WASH','Auto Rickshaw – Standard Wash'),
+('emqsu6ogagr3','OUTER AUTO RICKSHAW HALF','Auto Rickshaw – Exterior Half Wash'),
+('ojqfowdfk8ko','Auto rickshaw sit and cover','Auto Rickshaw – Seat & Cover Cleaning'),
 ('p367d9ry7wi1','AUTO RICKSHAW WC','Open-Body Auto Rickshaw Wash'),
-('h9kyy31m544e','REGULAR WASH 5 SEATER','5-Seater Car - Regular Wash'),
-('ti1zixjnbxhj','REGULAR BIG CAR','SUV / 7-Seater - Regular Wash'),
-('bbt54u7bnamq','FOAM WASH SMALL CAR','5-Seater Car - Foam Wash'),
-('svcdd1b23bc7','FOAM WASH BIG CAR','SUV / 7-Seater - Foam Wash'),
-('yw5gpf71pn9q','WAX AND SHINE SMALL CAR','5-Seater Car - Wax & Shine'),
-('svccbc1cffff','WAX AND SHINE BIG CAR','SUV / 7-Seater - Wax & Shine'),
-('qm32g7riy0mt','OUTER WASHING CAR','Car - Exterior Wash'),
-('5ehtnrz80tp6','WASH AND SHINE BIG CAR','SUV / 7-Seater - Wash & Shine'),
+('h9kyy31m544e','REGULAR WASH 5 SEATER','5-Seater Car – Regular Wash'),
+('ti1zixjnbxhj','REGULAR BIG CAR','SUV / 7-Seater – Regular Wash'),
+('bbt54u7bnamq','FOAM WASH SMALL CAR','5-Seater Car – Foam Wash'),
+('svcdd1b23bc7','FOAM WASH BIG CAR','SUV / 7-Seater – Foam Wash'),
+('yw5gpf71pn9q','WAX AND SHINE SMALL CAR','5-Seater Car – Wax & Shine'),
+('svccbc1cffff','WAX AND SHINE BIG CAR','SUV / 7-Seater – Wax & Shine'),
+('qm32g7riy0mt','OUTER WASHING CAR','Car – Exterior Wash'),
+('5ehtnrz80tp6','WASH AND SHINE BIG CAR','SUV / 7-Seater – Wash & Shine'),
 ('6tjr2pa0vuaz','Full car wash','Complete Car Wash'),
 ('2o1hlf25xvru','WATER WASH ONLY','Water-Only Wash'),
 ('8pp3mti6wr0e','WATER WASH ONLY','Water-Only Wash'),
-('kt8vnwfou50l','REGULAR TWO WHEELER','Standard Motorcycle - Regular Wash'),
-('drwmo2ijdwg1','ROYAL ENFIELD','Royal Enfield - Special Care Wash'),
-('62rrds2n0s1c','REGULAR 3 WHEELER TEMPO','3-Wheeler Tempo - Regular Wash'),
-('b9jdyzyg1txe','REGULAR FOUR WHEELER TEMPO','4-Wheeler Tempo - Regular Wash'),
+('kt8vnwfou50l','REGULAR TWO WHEELER','Standard Motorcycle – Regular Wash'),
+('drwmo2ijdwg1','ROYAL ENFIELD','Royal Enfield – Special Care Wash'),
+('62rrds2n0s1c','REGULAR 3 WHEELER TEMPO','3-Wheeler Tempo – Regular Wash'),
+('b9jdyzyg1txe','REGULAR FOUR WHEELER TEMPO','4-Wheeler Tempo – Regular Wash'),
 ('a5oup2ksrq6g','INTERIOR CLEANING','Interior Cleaning'),
 ('vbidg89itv5s','ENGINE ROOM CLEANING','Engine Bay Cleaning'),
 ('axjyek5y85k8','CUTTER POLISH PREMIUM SERVICE','Premium Cutting & Polishing'),
-('v06apihl13d2','Cover washing','Car Cover - Water Wash'),
+('v06apihl13d2','Cover washing','Car Cover – Water Wash'),
 ('vy3r4ldx839t','DIESEL WASH PLUS REGULAR WASHING','Diesel Pre-Treatment & Regular Wash'),
 ('mh96zox228d8','FLOOR MATE TRAY TYPE','Floor Mat Supply - Tray Type');
 
@@ -88,13 +90,36 @@ begin
   where user_id = v_owner
     and jsonb_typeof(payload->'services') = 'array';
 
-  if v_service_count <> 25 then
-    raise exception 'STOP: expected 25 services in the canonical Owner snapshot; found %.',coalesce(v_service_count,-1);
+  if v_service_count not in (25,26) then
+    raise exception 'STOP: expected 25 existing services, or 26 if the separate Superbike item is already present; found %.',coalesce(v_service_count,-1);
   end if;
 
   select count(*) into v_map_count from pg_temp.pac_service_display_name_map;
   if v_map_count <> 25 then
     raise exception 'STOP: migration map expected 25 service IDs; found %.',v_map_count;
+  end if;
+
+  -- The new Superbike entry is deliberately separate and quote-required. It
+  -- has no owner-supplied price yet, is hidden from public booking and cannot
+  -- be billed at a guessed amount. Refuse conflicting IDs/names rather than
+  -- merging or overwriting an existing service.
+  if exists (
+    select 1 from public.washdesk_sync ws,
+         lateral jsonb_array_elements(ws.payload->'services') svc
+    where ws.user_id=v_owner
+      and svc->>'id'='pac_sbk_spcl_care_v1'
+      and svc->>'name'<>'Superbike – Special Care Wash'
+  ) then
+    raise exception 'STOP: the reserved Superbike service ID is already used by a different service.';
+  end if;
+  if exists (
+    select 1 from public.washdesk_sync ws,
+         lateral jsonb_array_elements(ws.payload->'services') svc
+    where ws.user_id=v_owner
+      and svc->>'name'='Superbike – Special Care Wash'
+      and svc->>'id'<>'pac_sbk_spcl_care_v1'
+  ) then
+    raise exception 'STOP: a Superbike service already exists under a different ID; owner review is required to avoid duplicates.';
   end if;
 
   select count(*) into v_match_count
@@ -153,11 +178,48 @@ and exists (
   where svc->>'name' = m.old_name
 );
 
--- Postflight: every requested stable ID must now carry its approved display name.
+-- Add one independent Superbike service only when it does not already
+-- exist. No rate is guessed: quoteRequired=true and price=0 are guard/display
+-- metadata only; public booking remains disabled until the Owner configures it.
+update public.washdesk_sync ws
+set payload = jsonb_set(
+  ws.payload,
+  '{services}',
+  coalesce(ws.payload->'services','[]'::jsonb) || jsonb_build_array(jsonb_build_object(
+    'id','pac_sbk_spcl_care_v1',
+    'name','Superbike – Special Care Wash',
+    'category','Wash',
+    'vehicleClass','Two Wheeler',
+    'price',0,
+    'prices',jsonb_build_object('private',null,'taxi',null,'commercial',null,'suv',null),
+    'taxRate',0,
+    'sac','',
+    'description','Separate Superbike service. Owner-approved quote required; no default rate is configured.',
+    'consumption','[]'::jsonb,
+    'quoteRequired',true,
+    'publicBookingEnabled',false,
+    'publicBookingName','',
+    'publicBookingVehicleClass','Two Wheeler',
+    'publicBookingDurationMinutes',30,
+    'active',false,
+    'updatedAt',(extract(epoch from clock_timestamp())*1000)::bigint
+  )),
+  true
+), updated_at=now()
+where ws.user_id=(select owner_auth_user_id from public.washdesk_workspaces where singleton_key=true)
+  and not exists (
+    select 1 from jsonb_array_elements(coalesce(ws.payload->'services','[]'::jsonb)) existing
+    where existing->>'id'='pac_sbk_spcl_care_v1'
+  );
+
+-- Postflight: every existing ID has the approved name and the separate
+-- Superbike item exists exactly once, is disabled for public booking and
+-- requires an owner-approved quote.
 do $postflight$
 declare
   v_owner uuid;
   v_updated integer;
+  v_superbike integer;
 begin
   select owner_auth_user_id into v_owner
   from public.washdesk_workspaces where singleton_key = true;
@@ -172,7 +234,19 @@ begin
   if v_updated <> 25 then
     raise exception 'STOP: postflight found % of 25 renamed service records.',v_updated;
   end if;
-  raise notice 'PASS: all 25 Owner service display names match. No service was inserted or merged.';
+  select count(*) into v_superbike
+  from public.washdesk_sync ws,
+       lateral jsonb_array_elements(ws.payload->'services') svc
+  where ws.user_id=v_owner
+    and svc->>'id'='pac_sbk_spcl_care_v1'
+    and svc->>'name'='Superbike – Special Care Wash'
+    and coalesce((svc->>'quoteRequired')::boolean,false)=true
+    and coalesce((svc->>'publicBookingEnabled')::boolean,false)=false
+    and coalesce((svc->>'active')::boolean,false)=false;
+  if v_superbike <> 1 then
+    raise exception 'STOP: expected one disabled, quote-required Superbike service; found %.',v_superbike;
+  end if;
+  raise notice 'PASS: 25 stable service names updated; one separate, quote-required Superbike entry present. No existing service was merged or deleted.';
 end
 $postflight$;
 
