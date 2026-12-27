@@ -194,7 +194,14 @@ assert.match(booking,/Engine Cleaning is handled as a separate enquiry/,'engine 
 assert.doesNotMatch(booking,/rubbing polish/i,'obsolete rubbing-polish wording is absent from booking');
 
 assert.match(scene,/THREE_VERSION = '0\.186\.1'/,'3D engine version pinned');
-assert.match(scene,/procedural-suv-v1/,'3D scene uses the bundled procedural SUV model');
+aassert.match(scene,/PCFSoftShadowMap/,'PBR vehicle lighting uses soft shadow filtering');
+assert.match(scene,/shadowMap\.enabled\s*=\s*true/,'real shadow-map rendering is enabled');
+assert.match(scene,/EquirectangularReflectionMapping/,'procedural HDR environment map is created');
+assert.match(scene,/PMREMGenerator/,'HDR environment is prefiltered for physically based reflections');
+assert.match(scene,/new Reflector/,'planar floor reflection is implemented');
+assert.match(scene,/for\(int i=0;i<20;i\+\+\)/,'bounded volumetric fog shader ray marches the view path');
+assert.match(scene,/new EffectComposer/,'cinematic colour grade runs as a postprocessing pass');
+assert.match(scene,/new ShaderPass/,'colour grading shader is active');
 assert.match(scene,/new THREE\.BoxGeometry/,'3D scene builds visible vehicle body geometry locally');
 assert.match(scene,/new THREE\.CylinderGeometry/,'3D scene builds detailed wheel geometry locally');
 assert.doesNotMatch(scene,/https?:\/\/[^'"]+\.glb/,'3D model does not depend on a remote GLB host');
