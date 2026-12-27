@@ -244,6 +244,18 @@ assert.match(api,/settings\.closing_time \|\| '19:30'/,'booking slot closing def
 assert.match(api,/digits\.length > 15/,'international mobile number maximum');
 assert.match(api,/digits\.startsWith\('00'\)/,'international 00 prefix normalisation');
 
+
+assert.match(app,/function inventory\\(\\)[\\s\\S]*?Archived inventory items/, 'inventory archive view keeps archived stock accessible');
+assert.match(app,/data-archive-product/, 'active inventory items have a safe archive control');
+assert.match(app,/data-restore-product/, 'archived inventory items can be restored');
+assert.match(app,/function stockAdjustForm\\(\\)[\\s\\S]*?db\.products\.filter\\(p=>!p\.archivedAt\\)/, 'stock adjustment excludes archived items');
+assert.match(app,/function addPurchaseForm\\(\\)[\\s\\S]*?db\.products\.filter\\(p=>!p\.archivedAt\\)/, 'new purchases exclude archived items');
+assert.match(app,/function expenses\\(\\)[\\s\\S]*?id="expense-month"/, 'expense history has a selectable month with a current-month default');
+assert.match(app,/function addExpenseForm\\(expense\\)/, 'expense entries support editing existing records');
+assert.match(app,/data-edit-expense/, 'expense rows expose an edit action');
+assert.match(app,/expenseForm\.elements\.category\.value=expense\.category/, 'expense editor restores the saved category');
+assert.match(app,/expense\.category==='Staff Advance'/, 'staff advance changes remain in the Staff & Payroll register');
+
 console.log('PASS: Prime Auto Care regression checks — business rules, Cutter Polish and Interior Cleaning enquiries, real GLB loader, 360-degree drag rotation, scroll wash stages and confirmed booking prices.');
 
 const googleAiApi=await readFile(new URL('../supabase/functions/google-review-api/index.ts',import.meta.url),'utf8');
