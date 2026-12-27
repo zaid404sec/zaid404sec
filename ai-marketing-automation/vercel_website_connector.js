@@ -14,7 +14,7 @@
   'use strict';
 
   const ENDPOINT = 'https://jkjudmkqaebrgllemris.supabase.co/functions/v1/lead-capture';
-  const SOURCES = new Set(['Vercel_Main', 'Vercel_Booking', 'Instagram_DM', 'Local_Scraper']);
+  const SOURCES = new Set(['Vercel_Main', 'Vercel_Booking']); // browser lead capture cannot spoof server integrations
 
   function clean(value, max) {
     return String(value == null ? '' : value).trim().slice(0, max);
