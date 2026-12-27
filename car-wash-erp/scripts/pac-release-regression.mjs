@@ -28,6 +28,42 @@ assert.equal(additionalWork.isWashEligible([standardWash,extraLine],new Set(['re
 assert.ok(app.includes('function dashboardStat(label,value,icon,note,key)'), 'dashboard KPI cards are implemented as interactive controls');
 assert.match(app,/data-dashboard-stat=/,'dashboard KPI controls expose delegated click targets');
 assert.ok(app.includes('function openDashboardDrilldown(key)'), 'dashboard metrics open database-backed detail views');
+
+assert.match(app,/newBillCashRows=todayPaymentRows\.filter\(x=>invoiceDateKey\(x\.invoice\.date\)===t\)/,'dashboard splits receipts against invoices created on the selected date');
+assert.match(app,/previousRecoveryRows=todayPaymentRows\.filter\(x=>invoiceDateKey\(x\.invoice\.date\)<t\)/,'dashboard splits receipts against earlier invoices');
+assert.match(app,/totalCollectedToday=newBillCash\+previousInvoiceRecovery/,'dashboard daily collection total is the sum of the two non-overlapping receipt groups');
+assert.match(app,/dashboardStat\('New Bill Cash'/,'dashboard labels new-bill receipts');
+assert.match(app,/dashboardStat\('Previous Invoice Recovery'/,'dashboard labels previous invoice recovery');
+assert.match(app,/dashboardStat\('Total Collected Today'/,'dashboard labels the combined received cash');
+assert.doesNotMatch(app,/Tomorrow’s WhatsApp message/,'the Tomorrow WhatsApp dashboard card has been removed');
+assert.doesNotMatch(app,/function tomorrowMessageCardHtml/,'the dashboard-only Tomorrow WhatsApp card renderer has been removed');
+assert.doesNotMatch(app,/data-action="google-review-open"/,'the dashboard Google Review promo card is not rendered');
+assert.doesNotMatch(app,/id="bill-vehicle-country"/,'New Bill no longer asks for registration country');
+assert.match(app,/vehicleRegistrationCountry:registrationCountry/,'historical vehicle registration country is preserved on existing invoice data');
+
+assert.match(app,/async function exportMonthlyBusinessReportPdf\(month=monthKey\(\)\)/,'monthly report exposes a PDF export using the selected month');
+assert.match(app,/data-action="export-monthly-report-pdf"/,'monthly report has a working Download PDF action');
+assert.match(app,/Prime-Auto-Care-Monthly-Business-Report-/,'monthly PDF filename includes the selected YYYY-MM');
+assert.match(app,/SALES \\/ INVOICES/,'monthly PDF includes invoice detail rows');
+assert.match(app,/PAYMENT RECEIPTS/,'monthly PDF includes payment receipt rows');
+assert.match(app,/PURCHASES RECORDED/,'monthly PDF includes purchase rows');
+assert.match(app,/BUSINESS \\/ STAFF EXPENSES/,'monthly PDF includes business and staff expenses');
+assert.match(app,/PERSONAL \\/ HOUSEHOLD EXPENSES/,'monthly PDF includes personal expense rows');
+assert.match(app,/STAFF ADVANCES ISSUED/,'monthly PDF includes staff advance rows');
+assert.match(app,/Advance adj\\./,'monthly PDF reports salary advance adjustments in the same expense detail as Excel');
+assert.match(app,/prime-auto-care-logo\\.jpg/,'PDF exports use the existing approved Prime Auto Care logo asset');
+assert.match(app,/async function shareInvoice\(invId\)[\s\S]*?makePdfBlob\(i\)/,'invoice sharing uses the shared PDFMake renderer on Android and Windows');
+assert.match(app,/async function shareCustomerOutstanding\(cid\)[\s\S]*?buildCustomerOutstandingPdf\(data\)/,'outstanding sharing uses the shared PDFMake renderer on Android and Windows');
+assert.match(app,/OUTSTANDING STATEMENT/,'outstanding statement follows the supplied statement template');
+assert.match(app,/TOTAL INVOICED/,'outstanding statement includes total invoiced');
+assert.match(app,/TOTAL PAID/,'outstanding statement includes total paid');
+assert.match(app,/OUTSTANDING DUE/,'outstanding statement includes outstanding due');
+assert.match(app,/INVOICE \\/ DATE/,'outstanding statement includes bill-wise invoice/date rows');
+assert.match(app,/BALANCE \\(Rs\\.\\)/,'outstanding statement includes a bill-wise balance column');
+assert.match(app,/CUSTOMER ACKNOWLEDGEMENT/,'outstanding statement includes customer acknowledgement area');
+assert.match(app,/AUTHORISED SIGNATURE/,'outstanding statement includes Prime Auto Care signature area');
+assert.match(app,/premium-contact-panel/,'invoice preview includes the owner-template contact panel');
+
 assert.match(app,/Customer-wise outstanding/,'total outstanding opens a customer-wise balance register');
 assert.match(app,/data-dashboard-customer-due=/,'each outstanding customer can open their own unpaid invoices');
 assert.ok(app.includes('bookingState.loaded?String(bookingState.bookings'), 'online booking KPI does not invent a count before live booking data loads');
