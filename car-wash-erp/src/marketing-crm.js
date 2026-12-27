@@ -110,7 +110,7 @@
         select:'id,name,phone,email,source,status,ai_summary,last_contacted_at,next_followup_at,created_at,whatsapp_opt_in,whatsapp_opt_out_at',
         workspace_id:'eq.' + ctx.workspace.workspace_id,
         order:'created_at.desc',
-        limit:'250'
+        limit:'1000'
       });
       if (state.filter === 'Interested') leadQuery.set('status','eq.Interested');
       else if (state.filter === 'Booked') leadQuery.set('status','eq.Booked');
