@@ -847,6 +847,35 @@ async function disconnect() {
   localStorage.removeItem(WORKSPACE_KEY);
   setStatus('This device disconnected · local records remain safe');
 }
+function subscribeWorkspaceChanges(table, listener, onStatus) {
+  if (!['marketing_leads','agent_activity_logs'].includes(String(table))) {
+    throw new Error('Only the approved Prime Auto Care marketing tables can be subscribed.');
+  }
+  if (!supabase || !user || !workspace) {
+    throw new Error('Connect this device to the shared Prime Auto Care cloud first.');
+  }
+  if (workspace.role !== 'owner') {
+    throw new Error('Only the Workspace Owner can view AI Marketing & CRM data.');
+  }
+  if (typeof listener !== 'function') throw new Error('A Realtime update callback is required.');
+  const filter = 'workspace_id=eq.' + workspace.workspace_id;
+  const channel = supabase.channel('pac-ai-marketing-' + table + '-' + workspace.workspace_id)
+    .on('postgres_changes', {
+      event: '*',
+      schema: 'public',
+      table,
+      filter
+    }, payload => {
+      try { listener(payload); } catch (error) { console.warn('AI Marketing Realtime listener:', error); }
+    })
+    .subscribe(status => {
+      try { onStatus?.(status); } catch { /* UI status callback only */ }
+    });
+  return () => {
+    if (supabase) void supabase.removeChannel(channel);
+  };
+}
+
 async function getApiContext() {
   if (!supabase) initialize(readConfig());
   if (!user) await ensureSession();
@@ -864,6 +893,7 @@ async function getApiContext() {
 }
 window.WashDeskCloud = {
   getApiContext,
+  subscribeWorkspaceChanges,
   signInOwner,
   requestOwnerPasswordRecovery,
   completeOwnerPasswordRecovery,
