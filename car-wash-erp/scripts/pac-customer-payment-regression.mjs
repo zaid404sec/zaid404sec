@@ -36,7 +36,7 @@ function manual(openInvoices, amount, requested) {
 }
 
 assert.match(app, /data-customer-collect-outstanding=/, 'customer profile exposes Collect Outstanding Payment');
-assert.match(app, /data-customer-collect-outstanding="\\$\{cid\}" disabled/, 'collection remains disabled until the Supabase migration is detected');
+assert.match(app, /data-customer-collect-outstanding="\$\{cid\}" disabled/, 'collection remains disabled until the Supabase migration is detected');
 assert.match(app, /host\.dataset\.ready='true'/, 'collection unlocks only after authenticated transaction history is available');
 assert.match(app, /owner-approved payment migration must be installed after a verified backup/, 'missing migration fails closed without disrupting existing receipts');
 assert.match(app, /Total originally billed/, 'customer profile shows total billed');
