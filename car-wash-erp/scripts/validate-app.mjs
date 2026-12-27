@@ -1300,7 +1300,7 @@ if (!remoteReceive.includes('if(shouldDeferRemoteUpdate())') ||
 }
 if (!html.includes('let pendingRemotePayload=null;') ||
     !html.includes('function applyPendingRemoteData()') ||
-    !html.includes('if(page!==p)applyPendingRemoteData();')) {
+    !html.includes('if(previousPage!==p)applyPendingRemoteData();')) {
   throw new Error('Deferred cloud updates are not applied safely when navigating between modules.');
 }
 if (!html.includes('function render(preserveScroll=true)') ||
