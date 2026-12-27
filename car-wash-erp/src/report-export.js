@@ -64,8 +64,10 @@ window.WashDeskExcel = {
       { header: 'Date', key: 'Date', width: 16 }, { header: 'Bills Count', key: 'Bills Count', width: 15 },
       { header: 'Sales', key: 'Sales', width: 18 }, { header: 'Payments Received', key: 'Payments Received', width: 21 },
       { header: 'Outstanding', key: 'Outstanding', width: 18 }, { header: 'Purchases', key: 'Purchases', width: 18 }, { header: 'Expenses', key: 'Expenses', width: 18 },
-      { header: 'Personal Expenses', key: 'Personal Expenses', width: 21 }, { header: 'Salary Expenses', key: 'Salary Expenses', width: 20 }, { header: 'Staff Advances Issued', key: 'Staff Advances Issued', width: 24 }
-    ], ['Sales','Payments Received','Outstanding','Purchases','Expenses','Personal Expenses','Salary Expenses','Staff Advances Issued']);
+      { header: 'Personal Expenses', key: 'Personal Expenses', width: 21 }, { header: 'Salary Expenses', key: 'Salary Expenses', width: 20 }, { header: 'Staff Advances Issued', key: 'Staff Advances Issued', width: 24 },
+      { header: 'Staff Advance Cash Recovery', key: 'Staff Advance Cash Recovery', width: 28 },
+      { header: 'Staff Advance Online Recovery', key: 'Staff Advance Online Recovery', width: 30 }
+    ], ['Sales','Payments Received','Outstanding','Purchases','Expenses','Personal Expenses','Salary Expenses','Staff Advances Issued','Staff Advance Cash Recovery','Staff Advance Online Recovery']);
     addSheet(workbook, 'Purchases', purchases, [
       { header: 'Date', key: 'Date', width: 16 }, { header: 'Supplier', key: 'Supplier', width: 28 },
       { header: 'Item', key: 'Item', width: 28 }, { header: 'Quantity', key: 'Quantity', width: 14 },
@@ -90,10 +92,13 @@ window.WashDeskExcel = {
     ], ['Amount']);
     addSheet(workbook, 'Staff Advances', advances, [
       { header: 'Date', key: 'Date', width: 16 }, { header: 'Staff', key: 'Staff', width: 26 },
-      { header: 'Reason', key: 'Reason', width: 34 }, { header: 'Amount Issued', key: 'Amount Issued', width: 18 },
-      { header: 'Adjusted', key: 'Adjusted', width: 18 }, { header: 'Outstanding', key: 'Outstanding', width: 18 },
-      { header: 'Mode', key: 'Mode', width: 16 }, { header: 'Status', key: 'Status', width: 16 }
-    ], ['Amount Issued','Adjusted','Outstanding']);
+      { header: 'Reason', key: 'Reason', width: 34 }, { header: 'Advance Date', key: 'AdvanceDate', width: 16 },
+      { header: 'Amount Issued', key: 'Amount Issued', width: 18 }, { header: 'Amount Recovered', key: 'Amount Recovered', width: 18 },
+      { header: 'Salary Adjusted', key: 'Salary Adjusted', width: 18 }, { header: 'Undated Legacy Adjustment', key: 'Undated Legacy Adjustment', width: 28 },
+      { header: 'Dated Outstanding', key: 'Dated Outstanding', width: 18 }, { header: 'Current Outstanding', key: 'Current Outstanding', width: 18 },
+      { header: 'Received By', key: 'ReceivedBy', width: 24 }, { header: 'Mode', key: 'Mode', width: 16 },
+      { header: 'Reference', key: 'Reference', width: 22 }, { header: 'Status', key: 'Status', width: 22 }
+    ], ['Amount Issued','Amount Recovered','Salary Adjusted','Undated Legacy Adjustment','Dated Outstanding','Current Outstanding']);
     addSheet(workbook, 'Staff Salaries', staff, [
       { header: 'Staff Name', key: 'Staff Name', width: 28 }, { header: 'Role', key: 'Role', width: 20 },
       { header: 'Phone', key: 'Phone', width: 18 }, { header: 'Monthly Salary', key: 'Monthly Salary', width: 20 },
@@ -131,7 +136,7 @@ window.WashDeskExcel = {
     a.href = url; a.download = filename; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
     return { saved: true, location: 'browser Downloads' };
   },
-  async exportDailyBusinessReport({ filename, summary, sales, collections, purchases = [], expenses = [], personalExpenses = [], advances = [] }) {
+  async exportDailyBusinessReport({ filename, summary, sales, collections, purchases = [], expenses = [], personalExpenses = [], advances = [], advanceRecoveries = [] }) {
     const ExcelJS = window.ExcelJS;
     if (!ExcelJS?.Workbook) throw new Error('The Excel workbook library is not loaded. Reopen Prime Auto Care and retry.');
     const workbook = new ExcelJS.Workbook();
@@ -150,8 +155,14 @@ window.WashDeskExcel = {
       { header: 'Operating Expenses', key: 'Operating Expenses', width: 22 },
       { header: 'Personal Expenses', key: 'Personal Expenses', width: 21 },
       { header: 'Staff Payments', key: 'Staff Payments', width: 18 },
-      { header: 'Staff Advances Issued', key: 'Staff Advances Issued', width: 24 }
-    ], ['Sales','Collections','Invoice Outstanding','Purchases','Operating Expenses','Personal Expenses','Staff Payments','Staff Advances Issued']);
+      { header: 'Staff Advances Issued', key: 'Staff Advances Issued', width: 24 },
+      { header: 'Staff Advances Cash Recovered', key: 'Staff Advances Cash Recovered', width: 28 },
+      { header: 'Staff Advances Online Recovered', key: 'Staff Advances Online Recovered', width: 30 },
+      { header: 'Staff Advances Recovered', key: 'Staff Advances Recovered', width: 25 },
+      { header: 'Salary Advance Adjustments', key: 'Salary Advance Adjustments', width: 27 },
+      { header: 'Cash Remaining From Today Activity', key: 'Cash Remaining From Today Activity', width: 32 },
+      { header: 'Net Online Movement', key: 'Net Online Movement', width: 22 }
+    ], ['Sales','Collections','Invoice Outstanding','Purchases','Operating Expenses','Personal Expenses','Staff Payments','Staff Advances Issued','Staff Advances Cash Recovered','Staff Advances Online Recovered','Staff Advances Recovered','Salary Advance Adjustments','Cash Remaining From Today Activity','Net Online Movement']);
     addSheet(workbook, 'Sales Register', sales || [], [
       { header: 'Invoice', key: 'Invoice', width: 20 }, { header: 'Customer', key: 'Customer', width: 26 },
       { header: 'Mobile', key: 'Mobile', width: 16 }, { header: 'Vehicle', key: 'Vehicle', width: 16 },
@@ -185,9 +196,16 @@ window.WashDeskExcel = {
     addSheet(workbook, 'Staff Advances', advances || [], [
       { header: 'Date', key: 'Date', width: 16 }, { header: 'Staff', key: 'Staff', width: 26 },
       { header: 'Reason', key: 'Reason', width: 30 }, { header: 'Amount Issued', key: 'Amount Issued', width: 18 },
-      { header: 'Adjusted', key: 'Adjusted', width: 18 }, { header: 'Outstanding', key: 'Outstanding', width: 18 },
+      { header: 'Salary Adjusted', key: 'Salary Adjusted', width: 18 }, { header: 'Cash Recovered', key: 'Cash Recovered', width: 18 },
+      { header: 'Undated Legacy Adjustment', key: 'Undated Legacy Adjustment', width: 28 }, { header: 'Dated Outstanding', key: 'Outstanding (dated)', width: 18 },
       { header: 'Mode', key: 'Mode', width: 16 }, { header: 'Status', key: 'Status', width: 16 }
-    ], ['Amount Issued','Adjusted','Outstanding']);
+    ], ['Amount Issued','Salary Adjusted','Cash Recovered','Undated Legacy Adjustment','Outstanding (dated)']);
+    addSheet(workbook, 'Staff Advance Recoveries', advanceRecoveries || [], [
+      { header: 'Date Received', key: 'Date', width: 16 }, { header: 'Staff', key: 'Staff', width: 26 },
+      { header: 'Advance Date', key: 'Advance Date', width: 16 }, { header: 'Method', key: 'Mode', width: 18 },
+      { header: 'Reference', key: 'Reference', width: 24 }, { header: 'Received By', key: 'Received By', width: 24 },
+      { header: 'Amount Received', key: 'Amount', width: 18 }
+    ], ['Amount']);
     const buffer = await workbook.xlsx.writeBuffer();
     const base64Data = arrayBufferToBase64(buffer);
     const contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
