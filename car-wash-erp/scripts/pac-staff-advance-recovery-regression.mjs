@@ -7,7 +7,7 @@ const start = app.indexOf('// Pure recovery guards are kept separate');
 const end = app.indexOf('function openStaffAdvanceRecoveryForm(staffId)', start);
 assert.ok(start >= 0 && end > start, 'the live recovery guard helpers are present in the application');
 const helperSource = app.slice(start, end);
-const sandbox = {};
+const sandbox = { today: () => '2026-12-27' };
 vm.runInNewContext(`${helperSource}
 globalThis.__recovery = {
   validateStaffAdvanceRecoveryInput,
@@ -71,6 +71,20 @@ assert.deepEqual(JSON.parse(JSON.stringify(plan.allocations)), [
 ], 'successful recovery is allocated oldest outstanding advance first');
 assert.equal(plan.allocated, 250);
 assert.equal(plan.remaining, 0);
+
+// Back-dated receipts cannot consume advances that had not yet been issued.
+// They also use the balance as of the selected receipt date, not today's balance.
+const datedAdvances = [
+  { id: 'issued-before', staffId: 'staff-1', date: '2026-11-01', createdAt: 1, open: 120 },
+  { id: 'issued-after', staffId: 'staff-1', date: '2026-12-20', createdAt: 2, open: 500 }
+];
+const datedPlan = core.planStaffAdvanceRecoveryAllocation(
+  datedAdvances, 'staff-1', 100, advance => advance.open, '2026-12-10'
+);
+assert.deepEqual(JSON.parse(JSON.stringify(datedPlan.allocations)), [
+  { advanceId: 'issued-before', amount: 100, priorOutstanding: 120, remainingOutstanding: 20 }
+], 'a back-dated recovery can only allocate to advances issued on or before its receipt date');
+assert.equal(datedPlan.remaining, 0);
 const successfulSubmission = { submitting: false };
 assert.equal(core.beginStaffAdvanceRecoverySubmission(successfulSubmission), true,
   'first valid submit is accepted');
@@ -103,4 +117,37 @@ assert.match(handler, /catch\(error\)\{\s*restoreDatabase\(before\);rejectSubmit
 assert.match(handler, /closeModal\(\);render\(\);notify\(/,
   'successful recovery closes the form while the submission gate remains locked');
 
-console.log('PASS: staff advance recovery validation retries, impossible/future dates, duplicate references, FIFO allocation, single-submit lock, failure unlock and success close.');
+// Verify the date-aware advance accounting helper independently using
+// existing ledger rows. No database or live Owner data is changed by this test.
+const breakdownStart = app.indexOf('function staffAdvanceRecoveredAmount(advance)');
+const breakdownEnd = app.indexOf('function deleteStaffAdvance(advanceId)', breakdownStart);
+assert.ok(breakdownStart >= 0 && breakdownEnd > breakdownStart, 'date-aware staff advance accounting helpers are present');
+const accountingSandbox = { today: () => '2026-12-27', sum: (rows, fn) => rows.reduce((total, row) => total + fn(row), 0) };
+vm.runInNewContext(`${app.slice(breakdownStart, breakdownEnd)}
+globalThis.__accounting = { staffAdvanceAdjustmentBreakdown, staffAdvanceOutstandingAsOf };
+`, accountingSandbox);
+const accounting = accountingSandbox.__accounting;
+const ledgerAdvance = {
+  amount: 300,
+  recoveredAmount: 160,
+  adjustments: [
+    { date: '2026-11-20', amount: 50, salaryMonth: '2026-11' },
+    { date: '2026-12-20', type: 'cash-recovery', amount: 75, reference: 'CASH-001' },
+    { date: '2026-12-28', type: 'cash-recovery', amount: 25, reference: 'FUTURE-001' },
+    { amount: 10 }
+  ]
+};
+const asOfBeforeCash = accounting.staffAdvanceAdjustmentBreakdown(ledgerAdvance, '2026-12-19');
+assert.equal(asOfBeforeCash.salaryAdjustment, 50, 'salary offsets are included by their recorded adjustment date');
+assert.equal(asOfBeforeCash.cashRecovery, 0, 'cash recovery received later is excluded from earlier periods');
+assert.equal(asOfBeforeCash.undatedAdjustment, 10, 'undated legacy adjustments are kept separate');
+assert.equal(asOfBeforeCash.outstandingAtDate, 250, 'historical outstanding uses dated transactions only');
+const asOfAfterCash = accounting.staffAdvanceAdjustmentBreakdown(ledgerAdvance, '2026-12-20');
+assert.equal(asOfAfterCash.salaryAdjustment, 50);
+assert.equal(asOfAfterCash.cashRecovery, 75, 'direct cash recovery is included on its actual receipt date');
+assert.equal(asOfAfterCash.outstandingAtDate, 175);
+assert.equal(asOfAfterCash.currentOutstanding, 140, 'current balance includes later records while prior-period balances do not');
+assert.equal(accounting.staffAdvanceOutstandingAsOf(ledgerAdvance, '2026-12-20'), 175);
+
+console.log('PASS: staff advance recovery validation retries, impossible/future dates, duplicate references, FIFO allocation, back-date eligibility, single-submit lock, failure unlock and success close.');
+console.log('PASS: advance balance reporting separates dated payroll offsets, direct cash receipts, undated legacy records and later transactions.');
