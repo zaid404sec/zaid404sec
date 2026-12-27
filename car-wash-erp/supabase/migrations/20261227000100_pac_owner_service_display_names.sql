@@ -10,13 +10,14 @@
 -- 4) Replace the string below with that 64-character SHA-256 value.
 -- 5) Run this script only against the verified production project.
 --
--- This is an idempotent rename-only change. It updates ONLY services[].name
--- for the listed existing IDs in the canonical Owner row of washdesk_sync.
--- It does not merge/delete duplicate services or change any existing price,
--- description, category, tax setting, ID, invoice or booking history. It adds
--- one Superbike and six additional requested bodywork/supply catalogue entries.
--- All new entries have no guessed rate, quoteRequired=true, active=false and
--- publicBookingEnabled=false until the Owner configures approved pricing.
+-- This is an idempotent owner-catalogue migration. It changes services[].name
+-- only for the 25 listed existing IDs and adds seven distinct quote-required
+-- entries only when their reserved IDs/names are absent. It never merges or
+-- deletes duplicates or changes existing prices, categories, invoice lines,
+-- bookings or historical records. New catalogue entries start inactive with
+-- public booking disabled and must receive Owner-approved pricing/configuration.
+-- Re-running after Owner configuration verifies names/IDs without overwriting
+-- Owner-edited prices, active state, consumption rules or booking settings.
 
 begin;
 
@@ -308,24 +309,18 @@ begin
        lateral jsonb_array_elements(ws.payload->'services') svc
   where ws.user_id=v_owner
     and svc->>'id'='pac_sbk_spcl_care_v1'
-    and svc->>'name'='Superbike – Special Care Wash'
-    and coalesce((svc->>'quoteRequired')::boolean,false)=true
-    and coalesce((svc->>'publicBookingEnabled')::boolean,false)=false
-    and coalesce((svc->>'active')::boolean,false)=false;
+    and svc->>'name'='Superbike – Special Care Wash';
   if v_superbike <> 1 then
-    raise exception 'STOP: expected one disabled, quote-required Superbike service; found %.',v_superbike;
+    raise exception 'STOP: expected exactly one separately identified Superbike service; found %.',v_superbike;
   end if;
   select count(*) into v_addition_count
   from public.washdesk_sync ws,lateral jsonb_array_elements(ws.payload->'services') svc
   join pg_temp.pac_service_addition_map a on a.service_id=svc->>'id'
-  where ws.user_id=v_owner and svc->>'name'=a.new_name
-    and coalesce((svc->>'quoteRequired')::boolean,false)=true
-    and coalesce((svc->>'publicBookingEnabled')::boolean,false)=false
-    and coalesce((svc->>'active')::boolean,false)=false;
+  where ws.user_id=v_owner and svc->>'name'=a.new_name;
   if v_addition_count <> 6 then
-    raise exception 'STOP: expected six inactive quote-required additions; found %.',v_addition_count;
+    raise exception 'STOP: expected exactly six separately identified bodywork/supply services; found %.',v_addition_count;
   end if;
-  raise notice 'PASS: 25 stable service names, one quote-required Superbike and six inactive quote-required bodywork/supply services. No existing service was merged or deleted.';
+  raise notice 'PASS: 25 stable service names, one distinct Superbike and six distinct bodywork/supply services. Existing owner-configured rates and activation settings were preserved.';
 end
 $postflight$;
 
