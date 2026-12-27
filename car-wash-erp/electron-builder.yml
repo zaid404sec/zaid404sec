@@ -21,7 +21,6 @@ files:
   - notifications-native.bundle.js
   - native-links.bundle.js
   - communications.bundle.js
-  - google-reviews.bundle.js
   - bookings.bundle.js
   - vehicle-scanner.bundle.js
   - additional-work.bundle.js
