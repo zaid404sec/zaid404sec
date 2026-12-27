@@ -92,7 +92,7 @@ const first=fifo([{id:'one',date:'2026-12-01',due:500}],200);
 const remainingAfterFirst=500-first.reduce((n,x)=>n+x.amount,0);
 const second=fifo([{id:'one',date:'2026-12-01',due:remainingAfterFirst}],300);
 assert.equal(remainingAfterFirst-second.reduce((n,x)=>n+x.amount,0),0,'Test D: two receipts of ₹200 and ₹300 clear the same invoice');
-assert.throws(()=>manual(invoices,200,[{invoice_id:'oldest',amount:250}]),/cannot exceed invoice due/,'Manual allocation cannot overpay an invoice');
+assert.throws(()=>manual(invoices,200,[{invoice_id:'oldest',amount:350}]),/cannot exceed invoice due/,'Manual allocation cannot overpay an invoice');
 assert.throws(()=>manual(invoices,200,[{invoice_id:'oldest',amount:100}]),/must equal the receipt/,'Manual allocation must equal the received amount');
 assert.deepEqual(manual(invoices,200,[{invoice_id:'oldest',amount:150},{invoice_id:'middle',amount:50}]),[{invoice_id:'oldest',amount:150},{invoice_id:'middle',amount:50}],'Manual allocation supports owner-directed split payments');
 
