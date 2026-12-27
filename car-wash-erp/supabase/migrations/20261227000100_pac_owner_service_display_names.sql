@@ -14,8 +14,9 @@
 -- for the listed existing IDs in the canonical Owner row of washdesk_sync.
 -- It does not merge/delete duplicate services or change any existing price,
 -- description, category, tax setting, ID, invoice or booking history. It adds
--- one separate Superbike entry with no guessed rate, quoteRequired=true and
--- publicBookingEnabled=false until the Owner configures an approved quote.
+-- one Superbike and six additional requested bodywork/supply catalogue entries.
+-- All new entries have no guessed rate, quoteRequired=true, active=false and
+-- publicBookingEnabled=false until the Owner configures approved pricing.
 
 begin;
 
@@ -26,6 +27,22 @@ create temporary table pac_service_display_name_map (
   old_name text not null,
   new_name text not null
 ) on commit drop;
+
+create temporary table pac_service_addition_map (
+  service_id text primary key,
+  new_name text not null,
+  service_category text not null,
+  vehicle_class text not null,
+  description text not null
+) on commit drop;
+
+insert into pac_service_addition_map(service_id,new_name,service_category,vehicle_class,description) values
+('pac_bodywork_denting_v1','Vehicle Denting Services','Bodywork','All','Separate body denting service. Owner-approved quote required.'),
+('pac_bodywork_painting_v1','Vehicle Painting Services','Bodywork','All','Separate vehicle painting service. Owner-approved quote required.'),
+('pac_bodywork_colour_v1','Vehicle Colour Work','Bodywork','All','Separate vehicle colour work. Owner-approved quote required.'),
+('pac_oil_supply_v1','Engine Oil Supply','Additional','All','Engine oil supply. Product/grade and owner-approved price must be configured.'),
+('pac_coolant_supply_v1','Coolant Supply','Additional','All','Coolant supply. Product/grade and owner-approved price must be configured.'),
+('pac_extra_services_supplies_v1','Additional Vehicle Products & Services','Additional','All','Additional vehicle products or services. Owner-approved scope and price required.');
 
 insert into pac_service_display_name_map(service_id,old_name,new_name) values
 ('d2zccg4gzuke','REGULAR AUTO RICKSHAW WASH','Auto Rickshaw – Standard Wash'),
@@ -52,7 +69,7 @@ insert into pac_service_display_name_map(service_id,old_name,new_name) values
 ('axjyek5y85k8','CUTTER POLISH PREMIUM SERVICE','Premium Cutting & Polishing'),
 ('v06apihl13d2','Cover washing','Car Cover – Water Wash'),
 ('vy3r4ldx839t','DIESEL WASH PLUS REGULAR WASHING','Diesel Pre-Treatment & Regular Wash'),
-('mh96zox228d8','FLOOR MATE TRAY TYPE','Floor Mat Supply - Tray Type');
+('mh96zox228d8','FLOOR MATE TRAY TYPE','Floor Mat Supply – Tray Type');
 
 do $guard$
 declare
@@ -60,6 +77,8 @@ declare
   v_sync_rows integer;
   v_service_count integer;
   v_map_count integer;
+  v_addition_map_count integer;
+  v_addition_count integer;
   v_match_count integer;
   v_bad_count integer;
   v_backup text := current_setting('app.pac_verified_backup_reference',true);
@@ -90,13 +109,37 @@ begin
   where user_id = v_owner
     and jsonb_typeof(payload->'services') = 'array';
 
-  if v_service_count not in (25,26) then
-    raise exception 'STOP: expected 25 existing services, or 26 if the separate Superbike item is already present; found %.',coalesce(v_service_count,-1);
+  if v_service_count < 25 or v_service_count > 32 then
+    raise exception 'STOP: expected 25 existing services plus at most seven separately identified new catalogue entries; found %.',coalesce(v_service_count,-1);
   end if;
 
   select count(*) into v_map_count from pg_temp.pac_service_display_name_map;
   if v_map_count <> 25 then
     raise exception 'STOP: migration map expected 25 service IDs; found %.',v_map_count;
+  end if;
+
+  select count(*) into v_addition_map_count from pg_temp.pac_service_addition_map;
+  if v_addition_map_count <> 6 then
+    raise exception 'STOP: expected six additional quote-required service entries; found %.',v_addition_map_count;
+  end if;
+
+  -- Existing requested additions are accepted only under their reserved IDs
+  -- and exact names; a conflicting ID or duplicate name aborts the migration.
+  if exists (
+    select 1 from public.washdesk_sync ws,
+         lateral jsonb_array_elements(ws.payload->'services') svc
+    join pg_temp.pac_service_addition_map a on a.service_id=svc->>'id'
+    where ws.user_id=v_owner and svc->>'name'<>a.new_name
+  ) then
+    raise exception 'STOP: an additional service reserved ID is already occupied by a different service.';
+  end if;
+  if exists (
+    select 1 from public.washdesk_sync ws,
+         lateral jsonb_array_elements(ws.payload->'services') svc
+    join pg_temp.pac_service_addition_map a on a.new_name=svc->>'name'
+    where ws.user_id=v_owner and svc->>'id'<>a.service_id
+  ) then
+    raise exception 'STOP: an additional service name already exists under another ID; manual owner review is required to avoid duplicates.';
   end if;
 
   -- The new Superbike entry is deliberately separate and quote-required. It
@@ -178,6 +221,31 @@ and exists (
   where svc->>'name' = m.old_name
 );
 
+-- Add the six additional services/supplies with no guessed pricing. They are
+-- visible to the Owner catalogue but inactive and unavailable for public
+-- booking or automatic billing until Owner pricing/product configuration.
+update public.washdesk_sync ws
+set payload=jsonb_set(
+  ws.payload,'{services}',
+  coalesce(ws.payload->'services','[]'::jsonb) || coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id',a.service_id,'name',a.new_name,'category',a.service_category,
+      'vehicleClass',a.vehicle_class,'price',0,
+      'prices',jsonb_build_object('private',null,'taxi',null,'commercial',null,'suv',null),
+      'taxRate',0,'sac','', 'description',a.description,'consumption','[]'::jsonb,
+      'quoteRequired',true,'publicBookingEnabled',false,'publicBookingName','',
+      'publicBookingVehicleClass',a.vehicle_class,'publicBookingDurationMinutes',30,
+      'active',false,'updatedAt',(extract(epoch from clock_timestamp())*1000)::bigint
+    ) order by a.service_id)
+    from pg_temp.pac_service_addition_map a
+    where not exists (
+      select 1 from jsonb_array_elements(coalesce(ws.payload->'services','[]'::jsonb)) existing
+      where existing->>'id'=a.service_id
+    )
+  ),'[]'::jsonb),true
+),updated_at=now()
+where ws.user_id=(select owner_auth_user_id from public.washdesk_workspaces where singleton_key=true);
+
 -- Add one independent Superbike service only when it does not already
 -- exist. No rate is guessed: quoteRequired=true and price=0 are guard/display
 -- metadata only; public booking remains disabled until the Owner configures it.
@@ -220,6 +288,7 @@ declare
   v_owner uuid;
   v_updated integer;
   v_superbike integer;
+  v_addition_count integer;
 begin
   select owner_auth_user_id into v_owner
   from public.washdesk_workspaces where singleton_key = true;
@@ -246,7 +315,17 @@ begin
   if v_superbike <> 1 then
     raise exception 'STOP: expected one disabled, quote-required Superbike service; found %.',v_superbike;
   end if;
-  raise notice 'PASS: 25 stable service names updated; one separate, quote-required Superbike entry present. No existing service was merged or deleted.';
+  select count(*) into v_addition_count
+  from public.washdesk_sync ws,lateral jsonb_array_elements(ws.payload->'services') svc
+  join pg_temp.pac_service_addition_map a on a.service_id=svc->>'id'
+  where ws.user_id=v_owner and svc->>'name'=a.new_name
+    and coalesce((svc->>'quoteRequired')::boolean,false)=true
+    and coalesce((svc->>'publicBookingEnabled')::boolean,false)=false
+    and coalesce((svc->>'active')::boolean,false)=false;
+  if v_addition_count <> 6 then
+    raise exception 'STOP: expected six inactive quote-required additions; found %.',v_addition_count;
+  end if;
+  raise notice 'PASS: 25 stable service names, one quote-required Superbike and six inactive quote-required bodywork/supply services. No existing service was merged or deleted.';
 end
 $postflight$;
 
