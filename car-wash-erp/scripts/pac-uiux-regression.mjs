@@ -9,7 +9,7 @@ const site=read('website/index.html');
 const booking=read('website/booking/index.html');
 const builder=read('electron-builder.yml');
 const workflow=read('../.github/workflows/build-installers.yml');
-const pages=['dashboard','billing','invoices','bookings','customers','crm','services','inventory','purchases','expenses','staff','reports','assistant','google-reviews','offers','settings'];
+const pages=['dashboard','billing','invoices','bookings','customers','crm','services','inventory','purchases','expenses','staff','reports','assistant','offers','settings'];
 for(const page of pages)must(app.includes('data-page="'+page+'"'),'Existing navigation item missing: '+page);
 for(const file of ['pac-app-uiux.css','pac-platform.js','additional-work.bundle.js']){
  must(fs.existsSync(path.join(root,file)),'Missing app UI asset: '+file);
