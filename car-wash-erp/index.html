@@ -2834,7 +2834,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       b.address||'Fulwadi, Surat, Gujarat 395004',
       '',(registered?'TAX / SERVICE INVOICE':'SERVICE INVOICE'),'Invoice No: '+(i.number||'—'),'Invoice Date: '+(i.date||'—'),'Financial Year: '+(i.financialYear||fy(i.date)),
       'Service / Delivery Time: '+(i.serviceTime||i.deliveryTime||i.time||'—'),
-      '','CUSTOMER & VEHICLE DETAILS','Customer: '+invoiceCustomerName(i),'Mobile: '+(c?.phone||i.customerPhone||'—'),'Customer Address: '+(customerAddress||'—'),'Customer GSTIN: '+(customerGstin||'—'),
+      '','CUSTOMER & VEHICLE DETAILS','Customer: '+invoiceCustomerName(i),'Mobile: '+(c?.phone||i.customerPhone||'—'),'Customer Address: '+(customerAddress||'—'),'Customer GSTIN: '+(customerGstin||'—'),'Business Email: '+(b.email||'—'),
       'Vehicle Model: '+(i.vehicleName||i.make||'—'),'Registration: '+(i.vehicleNumber||'—'),
       'KM / Odometer: '+(i.odometer||i.km||'—'),'Service Team: '+(getInvoiceStaffNames(i)||'—'),
       '','SERVICE / WORK DESCRIPTION',lines||'No service lines recorded.',
@@ -2919,7 +2919,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         {table:{widths:[72,'*',175],body:[[
           logoData?{image:logoData,fit:[58,54],alignment:'center',margin:[3,0,3,0],border:[false,false,false,false]}:{text:'PRIME\nAUTO CARE',fontSize:10,bold:true,color:'#e7c36a',alignment:'center'},
           {stack:[{text:'PRIME AUTO CARE',style:'brand',alignment:'center'},{text:'CAR WASH & CLEANING',style:'brandSub',alignment:'center'},{text:'Prime Care for a Perfect Shine',style:'brandTag',alignment:'center',margin:[0,3,0,3]},{text:'CAR WASH  |  FOAM WASH  |  INTERIOR CLEANING',style:'brandInfo',alignment:'center'},{text:'ENGINE CLEANING  |  CUTTING / RUBBING POLISH',style:'brandInfo',alignment:'center'}],margin:[2,5,2,4],border:[false,false,false,false]},
-          {stack:[{text:'CALL  '+callNumber,style:'contact',alignment:'right',bold:true},{text:'WHATSAPP  '+whatsappNumber,style:'contact',alignment:'right',bold:true},{text:address,style:'contact',alignment:'right',margin:[0,2,0,0]},...(registered&&b.gstin?[{text:'GSTIN  '+b.gstin,style:'contact',alignment:'right'}]:[]),{text:'OPEN DAILY  '+safe(b.openingTime||'08:30')+' - '+safe(b.closingTime||'19:30'),style:'contact',alignment:'right',margin:[0,3,0,0]}],margin:[2,5,2,4],border:[false,false,false,false]}
+          {stack:[{text:'CALL  '+callNumber,style:'contact',alignment:'right',bold:true},{text:'WHATSAPP  '+whatsappNumber,style:'contact',alignment:'right',bold:true},{text:address,style:'contact',alignment:'right',margin:[0,2,0,0]},...(b.email?[{text:'EMAIL  '+b.email,style:'contact',alignment:'right'}]:[]),...(registered&&b.gstin?[{text:'GSTIN  '+b.gstin,style:'contact',alignment:'right'}]:[]),{text:'OPEN DAILY  '+safe(b.openingTime||'08:30')+' - '+safe(b.closingTime||'19:30'),style:'contact',alignment:'right',margin:[0,3,0,0]}],margin:[2,5,2,4],border:[false,false,false,false]}
         ]]},layout:{fillColor:()=>'#101113',hLineWidth:()=>1,vLineWidth:()=>1,hLineColor:()=>'#c99a35',vLineColor:()=>'#c99a35',paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>6,paddingBottom:()=>6}},
         {text:registered?'TAX / SERVICE INVOICE':'SERVICE INVOICE',style:'title',margin:[0,13,0,5]},
         {canvas:[{type:'line',x1:0,y1:0,x2:220,y2:0,lineWidth:2,lineColor:'#c99a35'}],margin:[0,0,0,10]},
