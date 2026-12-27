@@ -1489,7 +1489,10 @@ if (!html.includes('function reconcileStockLedger(data)') ||
     !html.includes("collections=['customers','vehicles','services','invoices','products','stockMovements','purchases','expenses','staff','staffAdvances','attendance','payments','messageRecipients']") ||
     !html.includes("recordStockMovement(productId,-qty,'invoice',invoiceId") ||
     !html.includes("recordStockMovement(productId,qty,'invoice-cancellation',i.id") ||
-    !html.includes("recordStockMovement(p.id,q,'purchase',purchaseId") ||
+    !html.includes("recordStockMovement(product.id,qty,'purchase',purchaseId") ||
+    !html.includes("recordStockMovement(oldProduct.id,-Number(purchase.qty||0),'purchase-edit-reversal',purchase.id") ||
+    !html.includes("recordStockMovement(newProduct.id,Number(next.qty||0),'purchase-edit-reapply',purchase.id") ||
+    !html.includes("recordStockMovement(product.id,-Number(purchase.qty||0),'purchase-cancellation',purchase.id") ||
     !html.includes("recordStockMovement(p.id,delta,'manual-adjustment',movementId")) {
   throw new Error('Stock movements must be recorded for every stock-changing workflow and merged by unique ID.');
 }
