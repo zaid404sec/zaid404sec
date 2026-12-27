@@ -627,9 +627,9 @@ public class WhatsAppBusinessPlugin extends Plugin {
     }
 
     private void drawTotalBand(Canvas canvas, float y, String total, String label) {
-        Paint navy = paint(0xff263548, true);
-        canvas.drawRoundRect(30, y, 565, y + 48, 8, 8, navy);
-        drawText(canvas, label, 44, y + 20, 8, Color.WHITE, true);
+        Paint black = paint(0xff101113, true);
+        canvas.drawRoundRect(30, y, 565, y + 48, 8, 8, black);
+        drawText(canvas, label, 44, y + 20, 8, 0xffefcf82, true);
         drawText(canvas, total, 390, y + 30, 16, 0xffffdda0, true);
     }
 
