@@ -3301,23 +3301,24 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   function getCustomerOutstandingData(cid){
     const c=db.customers.find(x=>String(x.id)===String(cid));
     if(!c){notify('Customer record could not be found. Refresh the customer list and retry.');return null}
-    const open=db.invoices.filter(i=>!i.cancelled&&!i.complimentary&&String(i.customerId)===String(c.id)&&invoiceDue(i)>0.009).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+    const accountInvoices=db.invoices.filter(i=>!i.cancelled&&!i.complimentary&&String(i.customerId)===String(c.id)).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+    const open=accountInvoices.filter(i=>invoiceDue(i)>0.009);
     if(!open.length){notify('No pending bill balance was found for this customer. Refresh cloud data and check the invoice payments.');return null}
-    const total=sum(open,invoiceDue),totalInvoiced=sum(open,i=>Number(i.grandTotal)||0),totalPaid=sum(open,paid);
+    const total=sum(open,invoiceDue),totalInvoiced=sum(accountInvoices,i=>Number(i.grandTotal)||0),totalPaid=sum(accountInvoices,paid);
     const phone=offerPhone(c.phone||'');
     const vehicleRows=db.vehicles.filter(v=>String(v.customerId)===String(c.id));
     const vehicles=vehicleRows.map(v=>[v.vehicleName||v.make||v.type||'',v.number||''].filter(Boolean).join(' · ')).filter(Boolean);
     const billRows=open.map(i=>{
-      const refs=db.payments.filter(p=>p.invoiceId===i.id).map(p=>String(p.reference||p.transactionReference||p.utr||'').trim()).filter(Boolean);
+      const refs=db.payments.filter(p=>p.invoiceId===i.id&&!paymentIsVoided(p)).map(p=>String(p.reference||p.transactionReference||p.utr||'').trim()).filter(Boolean);
       const service=(i.lines||[]).map(line=>String(line.name||'').trim()).filter(Boolean).join(', ')||'Service details not recorded';
       const vehicle=[i.vehicleName||i.make||i.vehicleType||'',i.vehicleNumber||''].filter(Boolean).join(' · ')||'Vehicle not recorded';
       return {invoice:String(i.number||'—'),date:String(invoiceDateKey(i.date)||'—'),serviceVehicle:service+'\n'+vehicle,vehicle,service,invoiceAmount:INR(i.grandTotal),paid:INR(paid(i)),due:INR(invoiceDue(i)),reference:refs.join(', ')||'—'};
     });
-    const allPayments=db.payments.filter(p=>open.some(i=>i.id===p.invoiceId)&&!paymentIsVoided(p)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+    const allPayments=db.payments.filter(p=>accountInvoices.some(i=>i.id===p.invoiceId)&&!paymentIsVoided(p)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
     const lastPayment=allPayments[0]||null;
     const billSummary=open.map(i=>(i.number||'Bill')+' ('+(i.date||'date unavailable')+'): '+INR(invoiceDue(i))+' due').join('; ');
     const message='Hello '+c.name+', greetings from Prime Auto Care. Thank you for choosing us. Your bill-wise outstanding statement is attached. Pending bills: '+billSummary+'. Total pending amount: '+INR(total)+' across '+open.length+' bill(s). If you have already paid, please share the payment details so we can update our records. Thank you for your trust.';
-    const dates=open.map(i=>invoiceDateKey(i.date)).filter(Boolean).sort();
+    const dates=accountInvoices.map(i=>invoiceDateKey(i.date)).filter(Boolean).sort();
     const accountPeriod=dates.length?dates[0]+' to '+dates[dates.length-1]:'—';
     const statementNumber='PAC-OS-'+today().replace(/-/g,'')+'-'+String(Date.now()).slice(-6);
     return {c,open,total,totalInvoiced,totalPaid,phone,message,billRows,vehicles,lastPayment,accountPeriod,statementNumber};
