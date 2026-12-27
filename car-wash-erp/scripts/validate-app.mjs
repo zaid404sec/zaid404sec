@@ -1403,8 +1403,8 @@ const sampleInvoice = {
   customerId:null, customerNameSnapshot:'PDF Test Customer', customerAddress:'Surat',
   customerCity:'Surat', customerState:'Gujarat', vehicleNumber:'GJ05AB1234',
   vehicleType:'Private Car', staffId:null, staffNameSnapshot:'Test Washer',
-  businessSnapshot:{name:'Prime Auto Care',address:'Surat',city:'Surat',state:'Gujarat',stateCode:'24',registered:false},
-  gstRegistered:false, lines:[{name:'Premium Wash',kind:'service',sac:'',qty:1,unit:'service',rate:100,discount:0}],
+  businessSnapshot:{name:'Prime Auto Care',address:'Surat',city:'Surat',state:'Gujarat',stateCode:'24',registered:true,gstin:'24TESTGSTIN'},
+  gstRegistered:true, lines:[{name:'Premium Wash',kind:'service',sac:'',qty:1,unit:'service',rate:100,discount:0}],
   subtotal:100,lineDiscount:0,discount:0,taxable:100,tax:0,grandTotal:100,
   paymentMode:'Cash',notes:''
 };
