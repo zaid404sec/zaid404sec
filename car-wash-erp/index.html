@@ -4286,14 +4286,14 @@ async function loadBookingCenter(force=false){
       const invoices=db.invoices.filter(i=>!i.cancelled&&monthKey(i.date)===m).sort((a,b)=>invoiceDateKey(a.date).localeCompare(invoiceDateKey(b.date))||String(a.number||'').localeCompare(String(b.number||'')));
       const expenses=db.expenses.filter(e=>monthKey(e.date)===m);
       const personal=expenses.filter(e=>e.expenseType==='personal'||String(e.category||'').startsWith('Personal / Household · '));
-      const businessExpenses=expenses.filter(e=>!personal.includes(e)&&e.category!=='Staff Advance');
+      // Keep the monthly PDF aligned to the existing Excel workbook's row filters and date rules.
+      const businessExpenses=expenses.filter(e=>!personal.includes(e));
       const salaryAdjustments=sum(expenses.filter(e=>e.category==='Salary'),e=>Number(e.advanceAdjustment)||0);
       const operatingExpenses=sum(businessExpenses,e=>Number(e.amount)||0);
-      const expensesTotal=operatingExpenses+salaryAdjustments;
+      const expensesTotal=operatingExpenses;
       const personalTotal=sum(personal,e=>Number(e.amount)||0);
       const sales=sum(invoices,invoiceRevenueAmount);
-      const collected=sum(invoices,paid);
-      const stockCost=sum(invoices,i=>Number(i.stockCost)||0);
+      const collected=sum((db.payments||[]).filter(p=>inRange(p.date)),p=>Number(p.amount)||0);
       const advanceIssued=sum(expenses.filter(e=>e.category==='Staff Advance'),e=>Number(e.amount)||0);
       const advanceOutstanding=staffAdvancesOutstanding();
       const purchases=db.purchases.filter(p=>inRange(p.date)).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
@@ -4367,12 +4367,12 @@ async function loadBookingCenter(force=false){
           {table:{widths:['*','*','*','*','*','*'],body:[[
             {stack:[{text:'TOTAL SALES',fontSize:7,color:'#666666',bold:true},{text:money(sales),fontSize:13,bold:true}],margin:[7,6,7,6]},
             {stack:[{text:'PAYMENTS RECEIVED',fontSize:7,color:'#666666',bold:true},{text:money(collected),fontSize:13,bold:true}],margin:[7,6,7,6]},
-            {stack:[{text:'OPERATING EXPENSES',fontSize:7,color:'#666666',bold:true},{text:money(expensesTotal),fontSize:13,bold:true}],margin:[7,6,7,6]},
+            {stack:[{text:'OUTSTANDING DUE',fontSize:7,color:'#666666',bold:true},{text:money(sum(invoices,invoiceDue)),fontSize:13,bold:true}],margin:[7,6,7,6]},
+            {stack:[{text:'BUSINESS / STAFF EXPENSES',fontSize:7,color:'#666666',bold:true},{text:money(expensesTotal),fontSize:13,bold:true}],margin:[7,6,7,6]},
             {stack:[{text:'PURCHASES RECORDED',fontSize:7,color:'#666666',bold:true},{text:money(sum(purchases,p=>p.total)),fontSize:13,bold:true}],margin:[7,6,7,6]},
-            {stack:[{text:'PERSONAL EXPENSES',fontSize:7,color:'#666666',bold:true},{text:money(personalTotal),fontSize:13,bold:true}],margin:[7,6,7,6]},
-            {stack:[{text:'ESTIMATED SURPLUS',fontSize:7,color:'#f0d187',bold:true},{text:money(sales-expensesTotal-cogs),fontSize:13,bold:true,color:'#ffffff'}],fillColor:'#101113',margin:[7,6,7,6]}
+            {stack:[{text:'PERSONAL EXPENSES',fontSize:7,color:'#666666',bold:true},{text:money(personalTotal),fontSize:13,bold:true}],margin:[7,6,7,6]}
           ]]},layout:{fillColor:(row,col)=>col===5?'#101113':'#f4f4f2',hLineWidth:()=>0,vLineWidth:()=>5,vLineColor:()=>'#ffffff',paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2}},
-          {text:'Payments received against invoices dated in the selected month: '+money(collected)+'. Advances issued during the month: '+money(advanceIssued)+'. All open staff advance balances at report time: '+money(advanceOutstanding)+'. Estimated stock cost of completed invoices: '+money(cogs)+'.',fontSize:7,color:'#666666',margin:[0,7,0,0]},
+          {text:'Payments received by payment date within the selected month (including recovery on earlier invoices): '+money(collected)+'. Staff advances issued during the month: '+money(advanceIssued)+'. Salary advance adjustments recorded in the month: '+money(salaryAdjustments)+'. All open staff advance balances at report time: '+money(advanceOutstanding)+'.',fontSize:7,color:'#666666',margin:[0,7,0,0]},
           ...section('SALES / INVOICES',['Invoice','Date','Customer','Vehicle','Services','Total','Paid','Balance'],invoiceRows,[62,48,92,82,'*',62,62,62]),
           ...section('PAYMENT RECEIPTS',['Date received','Invoice','Customer','Mode','Reference / UTR','Amount'],paymentRows,[58,62,105,65,'*',70]),
           ...section('PURCHASES RECORDED',['Purchase date','Supplier','Item','Qty','Unit cost','Total','Payment mode','Reference'],purchaseRows,[58,82,'*',38,65,65,65,75]),
