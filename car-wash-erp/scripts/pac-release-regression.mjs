@@ -66,7 +66,7 @@ assert.match(app,/Correct salary and staff advance records through Staff managem
 
 assert.match(app,/function openStaffAdvanceRecoveryForm\(staffId\)/,'owner can collect older staff advance balances from the Staff module');
 assert.match(app,/type:'cash-recovery'/,'direct staff recovery is recorded as a separate transaction type, not salary payment');
-assert.match(app,/staffAdvanceOpenAmount\(a\)>.009/,'staff cash recovery allocates only against verified open advance balances');
+assert.match(app,/planStaffAdvanceRecoveryAllocation\(db\.staffAdvances,staffId,validation\.amount,a=>staffAdvanceOpenAmount\(a\)\)/,'staff cash recovery FIFO allocation uses each verified open advance balance');
 assert.match(app,/priorOutstanding:open,remainingOutstanding:/,'staff recovery stores before and after outstanding balances for audit');
 assert.match(app,/function showStaffAdvanceRecoveryHistory\(staffId\)/,'staff advance recovery history is inspectable');
 assert.match(app,/const advanceRecoveries=\(db\.staffAdvances\|\|\[\]\)\.flatMap/,'monthly Excel reports include staff cash recovery receipts by their actual receipt date');
