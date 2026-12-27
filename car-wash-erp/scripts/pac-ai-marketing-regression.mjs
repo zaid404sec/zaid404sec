@@ -22,7 +22,7 @@ const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,con
 ]);
 
 assert.match(app,/data-page="ai-marketing-crm"/,'shared app navigation includes AI Marketing & CRM');
-assert.match(app,/ai-marketing-crm:'AI Marketing & CRM'/,'shared app heading recognises AI Marketing & CRM');
+assert.ok(app.includes("'ai-marketing-crm':'AI Marketing & CRM'"),'shared app heading recognises AI Marketing & CRM');
 assert.match(app,/window\.PrimeAutoCareMarketingCRM\?\.enter/,'CRM page starts its authenticated data load on entry');
 assert.match(app,/window\.PrimeAutoCareMarketingCRM\?\.leave/,'CRM page releases Realtime subscriptions on exit');
 assert.match(app,/marketing-crm\.bundle\.js/,'shared app loads the AI Marketing CRM bundle');
