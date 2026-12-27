@@ -26,6 +26,22 @@ assert.match(app,/ai-marketing-crm:'AI Marketing & CRM'/,'shared app heading rec
 assert.match(app,/window\.PrimeAutoCareMarketingCRM\?\.enter/,'CRM page starts its authenticated data load on entry');
 assert.match(app,/window\.PrimeAutoCareMarketingCRM\?\.leave/,'CRM page releases Realtime subscriptions on exit');
 assert.match(app,/marketing-crm\.bundle\.js/,'shared app loads the AI Marketing CRM bundle');
+
+assert.doesNotMatch(app,/data-page="google-reviews"/,'Google Review Center menu item is removed');
+assert.doesNotMatch(app,/'google-reviews':/,'Google Review Center route and page title are removed');
+assert.doesNotMatch(app,/function googleReviews\(/,'Google Review Center screen renderer is removed');
+assert.doesNotMatch(app,/function googleReviewSetupMarkup\(/,'Google Review setup screen is removed');
+assert.doesNotMatch(app,/function googleGrowthMarkup\(/,'Google Business Growth Studio screen is removed from the app');
+assert.doesNotMatch(app,/data-action="google-review-/,'Google Review Center app-only action buttons are removed');
+assert.doesNotMatch(app,/loadGoogleReviewCenter\(/,'Google Review Center page loader is removed');
+assert.match(app,/async function loadGoogleAIConfig\(/,'secure Gemini AI config helper is retained for CRM drafts');
+assert.match(app,/async function googleAiRun\(task,context\)/,'secure server-side Gemini generation helper is retained for CRM drafts');
+assert.doesNotMatch(app,/messageGroupManagerHtml/,'Offer & WhatsApp no longer renders Group Manager');
+assert.doesNotMatch(app,/data-edit-message-recipient|data-delete-message-recipient|data-action="add-message-recipient"/,'Group Manager recipient edit/delete controls are removed');
+assert.match(app,/data-action="copy-group-invite-link"/,'ordinary WhatsApp group invitation link remains available');
+assert.match(app,/function customerMarketingCampaignHtml\(/,'customer marketing campaigns remain available');
+assert.match(app,/workspace\?\.role==='member'&&p!=='bookings'/,'existing Member / staff bookings-only permission remains intact');
+
 assert.match(crm,/Reached Today/,'AI CRM shows Reached Today KPI');
 assert.match(crm,/Explained by AI Today/,'AI CRM shows Explained by AI Today KPI');
 assert.match(crm,/Interested Leads/,'AI CRM shows Interested Leads KPI');
