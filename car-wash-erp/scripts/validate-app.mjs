@@ -497,7 +497,7 @@ if (!html.includes('id="bill-date"') ||
     !html.includes('function deleteInvoicePayment(paymentId)') ||
     !html.includes('data-edit-payment=') ||
     !html.includes('data-delete-payment=') ||
-    !html.includes('db._deletedIds[paymentId]')) {
+    !html.includes("p.status='voided'") || !html.includes("type:'payment-void'")) {
   throw new Error('Invoice date, Cash/UPI payment methods, payment edit/delete or synced payment deletion is missing.');
 }
 if (!html.includes('Delete / cancel bill') || !html.includes('voided (not physically erased)')) {
