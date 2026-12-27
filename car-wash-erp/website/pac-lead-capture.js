@@ -8,11 +8,11 @@
 
   function clean(value,max){return String(value==null?'':value).trim().slice(0,max)}
   function phone(value){
-    let digits=String(value||'').replace(/\\D/g,'');
+    let digits=String(value||'').replace(/\D/g,'');
     if(digits.startsWith('00'))digits=digits.slice(2);
     if(digits.length===10&&/^[6-9]/.test(digits))digits='91'+digits;
     else if(digits.length===11&&digits.startsWith('0'))digits='91'+digits.slice(1);
-    if(digits.length<8||digits.length>15||!/^[1-9]\\d+$/.test(digits))throw new Error('Enter a valid international phone number.');
+    if(digits.length<8||digits.length>15||!/^[1-9]\d+$/.test(digits))throw new Error('Enter a valid international phone number.');
     return '+'+digits;
   }
   function siteKey(){
@@ -67,7 +67,7 @@
     if(!token)throw new Error('Secure lead capture is not enabled until the Turnstile site key is configured and verified.');
     const name=clean(value.name,120),mobile=phone(value.phone),email=clean(value.email,254);
     if(!name)throw new Error('Please enter your name.');
-    if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw new Error('Please enter a valid email address.');
+    if(email&&!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))throw new Error('Please enter a valid email address.');
     const optIn=value.whatsappOptIn===true;
     try{
       const response=await fetch(ENDPOINT,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({
