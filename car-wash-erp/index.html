@@ -571,6 +571,72 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       .nav button{min-height:46px}
       input,select,textarea{scroll-margin-bottom:120px}
     }
+
+    /* Owner supplied invoice sample layout */
+    .invoice-sample-template{background:#fff;color:#111;padding:16px;border:1px solid #d8d8d2;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+    .invoice-sample-template .premium-invoice-header{grid-template-columns:108px minmax(0,1fr) 210px;min-height:112px;padding:12px 14px;border:2px solid #c99a35;border-radius:0;background:#101113;box-shadow:none}
+    .invoice-sample-template .premium-logo-panel{width:96px;height:82px;padding:4px;border:1px solid #c99a35;background:#050505}
+    .invoice-sample-template .premium-brand-center h2{font-family:Arial,sans-serif!important;color:#e7c36a!important;font-size:25px!important;letter-spacing:1px!important;text-shadow:none!important}
+    .invoice-sample-template .premium-brand-subtitle{font-family:Arial,sans-serif;color:#fff;font-size:12px}
+    .invoice-sample-template .premium-brand-tagline{color:#ddd;letter-spacing:.4px}
+    .invoice-sample-template .premium-business-details{color:#e7c36a;font-size:8px}
+    .invoice-sample-template .premium-contact-panel{display:flex;flex-direction:column;gap:5px;text-align:right;font-size:8px;line-height:1.35;color:#f0d58d;overflow-wrap:anywhere}
+    .invoice-sample-template .premium-contact-panel b{color:#f0d58d}
+    .invoice-sample-template .premium-contact-panel span{color:#eee}
+    .invoice-sample-template .invoice-title-strip{display:block;margin:13px 0 8px;padding:8px 0;border:0;border-bottom:2px solid #c99a35;background:#fff}
+    .invoice-sample-template .invoice-title-strip>strong{font-family:Arial,sans-serif;color:#101113;font-size:23px;letter-spacing:.3px}
+    .invoice-sample-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0 14px}
+    .invoice-sample-meta>div{min-width:0}
+    .invoice-sample-meta label,.invoice-sample-details label,.invoice-payment-fields label,.invoice-sample-signatures label{display:block;font-size:8px;font-weight:850;letter-spacing:.25px;color:#666}
+    .invoice-sample-meta b{display:block;min-height:32px;margin-top:5px;padding:8px;border:1px solid #c99a35;background:#fbf7ee;color:#111;font-size:10px;overflow-wrap:anywhere}
+    .invoice-section-banner{margin-top:12px;padding:8px 12px;background:#c99a35;color:#111;font-size:9px;font-weight:900;letter-spacing:.3px}
+    .invoice-sample-details{display:grid;grid-template-columns:1.3fr .9fr .9fr;gap:0;padding:6px 10px 8px;background:#f4f4f2;border-radius:0 0 8px 8px}
+    .invoice-sample-details>div{min-width:0;padding:5px 7px;border-bottom:1px solid #e1e1dc}
+    .invoice-sample-details b{display:block;min-height:30px;margin-top:4px;padding:7px;border:1px solid #c99a35;background:#fbf7ee;color:#171717;font-size:9px;overflow-wrap:anywhere}
+    .invoice-sample-template .invoice-sample-lines{margin-top:12px}
+    .invoice-sample-template .invoice-sample-lines th{background:#101113;color:#e9cf91;border:1px solid #101113;padding:8px 6px}
+    .invoice-sample-template .invoice-sample-lines td{background:#fff;border:1px solid #d8d8d2;padding:8px 6px}
+    .invoice-sample-template .invoice-sample-lines tbody tr:nth-child(even) td{background:#fbf7ee}
+    .invoice-sample-template .invoice-sample-lines th:nth-child(1),.invoice-sample-template .invoice-sample-lines td:nth-child(1){width:46%}
+    .invoice-sample-template .invoice-sample-lines th:nth-child(2),.invoice-sample-template .invoice-sample-lines td:nth-child(2){width:22%}
+    .invoice-sample-template .invoice-sample-lines th:nth-child(3),.invoice-sample-template .invoice-sample-lines td:nth-child(3){width:15%}
+    .invoice-sample-template .invoice-sample-lines th:nth-child(4),.invoice-sample-template .invoice-sample-lines td:nth-child(4){width:17%}
+    .invoice-notes-summary{display:grid;grid-template-columns:1.2fr .9fr;gap:14px;align-items:stretch;margin-top:13px}
+    .invoice-work-notes{min-width:0;min-height:112px;border:1px solid #e0e0dc;background:#f4f4f2}
+    .invoice-work-notes .invoice-section-banner{margin:0}
+    .invoice-work-notes p{margin:0;padding:12px;font-size:9px;line-height:1.45;color:#333;white-space:pre-line;overflow-wrap:anywhere}
+    .invoice-work-notes .invoice-loyalty-note{padding-top:0;color:#77551c;font-weight:700}
+    .invoice-sample-template .invoice-summary{align-self:start;width:100%;padding:9px 10px;border:0;border-radius:8px;background:#f4f4f2}
+    .invoice-sample-template .invoice-summary-row{padding:5px 2px}
+    .invoice-sample-template .invoice-grand-total{margin:8px 0 0;padding:10px 11px;border:0;border-radius:0;background:#101113;color:#e9cf91}
+    .invoice-sample-template .invoice-grand-total span{color:#e9cf91}
+    .invoice-sample-template .invoice-grand-total strong{color:#fff}
+    .invoice-sample-template>.invoice-section-banner{margin-top:13px}
+    .invoice-payment-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:10px 12px;background:#f4f4f2;border-radius:0 0 8px 8px}
+    .invoice-payment-fields>div{min-width:0}
+    .invoice-payment-fields b{display:block;min-height:32px;margin-top:5px;padding:7px;border:1px solid #c99a35;background:#fbf7ee;color:#111;font-size:9px;overflow-wrap:anywhere}
+    .invoice-payment-history{margin-top:8px;padding:7px 9px;border:1px solid #e3e3df;background:#fafaf8;color:#555;font-size:8px;line-height:1.4;overflow-wrap:anywhere}
+    .invoice-thank-you{margin-top:14px;font-size:10px;color:#171717}
+    .invoice-thank-you>b{font-size:10px;font-weight:900}
+    .invoice-thank-you p{margin:5px 0;color:#666;font-size:9px;line-height:1.4}
+    .invoice-sample-signatures{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:16px;padding-top:10px;border-top:1px solid #d8d8d2}
+    .invoice-sample-signatures>div{min-width:0}
+    .invoice-sample-signatures>div>div{height:30px;margin:12px 18px 6px;border-bottom:1px solid #cfcfc7}
+    .invoice-sample-signatures b{display:block;margin-left:18px;color:#333;font-size:8px}
+    .invoice-sample-template .invoice-bottom-line{margin-top:13px;padding:9px 0;border-top:3px solid #c99a35;text-align:center;color:#666;font-size:8px;line-height:1.4}
+    @media(max-width:700px){
+      .invoice-sample-template{padding:9px}
+      .invoice-sample-template .premium-invoice-header{grid-template-columns:68px minmax(0,1fr);gap:8px;padding:8px}
+      .invoice-sample-template .premium-logo-panel{width:62px;height:62px}
+      .invoice-sample-template .premium-brand-center h2{font-size:17px!important}
+      .invoice-sample-template .premium-contact-panel{grid-column:1/-1;text-align:left;display:grid;grid-template-columns:1fr 1fr}
+      .invoice-sample-meta{grid-template-columns:1fr;gap:6px}
+      .invoice-sample-details{grid-template-columns:1fr 1fr}
+      .invoice-notes-summary{grid-template-columns:1fr}
+      .invoice-payment-fields{grid-template-columns:1fr 1fr}
+      .invoice-sample-signatures{grid-template-columns:1fr}
+    }
+
 </style>
 <link rel="stylesheet" href="./pac-app-uiux.css">
 </head>
