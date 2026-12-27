@@ -362,7 +362,7 @@
         "sendBody": true,
         "contentType": "raw",
         "rawContentType": "application/json",
-        "body": "={{ JSON.stringify({operation:'update_lead',lead_id:$node[\"Prepare Consent-Gated Send\"].json.lead_id,status:$node[\"Prepare Consent-Gated Send\"].json.interested?'Interested':'AI_Explained',last_contacted_at:new Date().toISOString()}) }}",
+        "body": "={{ JSON.stringify({operation:'update_lead',lead_id:$node[\"Prepare Consent-Gated Send\"].json.lead_id,status:$node[\"Prepare Consent-Gated Send\"].json.interested?'Interested':'AI_Explained',last_contacted_at:new Date().toISOString(),next_followup_at:new Date(Date.now()+48*3600000).toISOString()}) }}",
         "options": {
           "timeout": 60000
         }
