@@ -810,7 +810,6 @@ const mustContain = [
   'function staffAccruedDays',
   'function staffTodayAdvancesHtml',
   'tomorrowOpeningMessage',
-  'data-action="share-tomorrow-message"',
   'Selected date’s',
   'Selected date’s',
   'Online received (UPI / Card / Bank)',
@@ -825,6 +824,7 @@ const mustContain = [
 for (const token of mustContain) {
   if (!html.includes(token)) throw new Error('Missing feature hook: ' + token);
 }
+if (html.includes('data-action="share-tomorrow-message"') || html.includes('data-page="tomorrow-message"')) throw new Error('The removed Tomorrow WhatsApp Message card/action must not return.');
 if (html.includes('cdnjs.cloudflare.com') || html.includes('unpkg.com/html2pdf') || html.includes('unpkg.com/jspdf')) {
   throw new Error('Invoice PDF dependencies must be local/offline bundled assets.');
 }
