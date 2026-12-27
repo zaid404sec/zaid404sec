@@ -3856,8 +3856,9 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       'Payment Mode':invoicePaymentModeLabel(i),Notes:i.notes||''
     }));
     const collections=payments.map(p=>{
-      const invoice=db.invoices.find(i=>i.id===p.invoiceId);
-      return {Date:p.date||dateKey,Invoice:invoice?.number||'—',Customer:invoice?invoiceCustomerName(invoice):'—',
+      const invoice=db.invoices.find(i=>i.id===p.invoiceId),invoiceDate=invoice?invoiceDateKey(invoice.date):'';
+      return {Date:p.date||dateKey,'Invoice Date':invoice?.date||'—',Invoice:invoice?.number||'—',Customer:invoice?invoiceCustomerName(invoice):'—',
+        'Collection Type':invoiceDate&&invoiceDate<dateKey?'Previous Outstanding Recovery':'New Bill Collection',
         'Payment Mode':p.mode||'Other','Amount Received':Number(p.amount)||0,Reference:p.reference||p.transactionId||''};
     });
     const purchaseRows=purchases.map(p=>({Date:p.date||dateKey,Supplier:p.supplier||'',Item:productName(p.productId),
@@ -3882,6 +3883,12 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const cashReceived=sum(payments.filter(p=>modeIsCash(p.mode)),p=>Number(p.amount)||0);
     const upiReceived=sum(payments.filter(p=>modeIsUpi(p.mode)),p=>Number(p.amount)||0);
     const otherOnlineReceived=sum(payments.filter(p=>!modeIsCash(p.mode)&&!modeIsUpi(p.mode)),p=>Number(p.amount)||0);
+    const previousRecoveryPayments=payments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceDateKey(invoice.date)<dateKey});
+    const newBillPaymentRows=payments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceDateKey(invoice.date)===dateKey});
+    const previousOutstandingRecovery=sum(previousRecoveryPayments,p=>Number(p.amount)||0);
+    const previousOutstandingRecoveryCash=sum(previousRecoveryPayments.filter(p=>modeIsCash(p.mode)),p=>Number(p.amount)||0);
+    const previousOutstandingRecoveryOnline=sum(previousRecoveryPayments.filter(p=>!modeIsCash(p.mode)),p=>Number(p.amount)||0);
+    const newBillCollections=sum(newBillPaymentRows,p=>Number(p.amount)||0);
     const cashBusinessExpenses=sum(businessRows.filter(e=>modeIsCash(e.mode)),e=>Number(e.amount)||0);
     const cashPersonalExpenses=sum(personalRows.filter(e=>modeIsCash(e.mode)),e=>Number(e.amount)||0);
     const onlineExpenses=sum([...businessRows,...personalRows].filter(e=>!modeIsCash(e.mode)),e=>Number(e.amount)||0);
@@ -3894,6 +3901,8 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const summary={
       'Report Date':dateKey,'Invoice Count':invoices.length,
       Sales:sum(invoices,invoiceRevenueAmount),Collections:sum(payments,p=>Number(p.amount)||0),
+      'New Bill Collections':newBillCollections,'Previous Outstanding Recovery':previousOutstandingRecovery,
+      'Previous Outstanding Cash Recovery':previousOutstandingRecoveryCash,'Previous Outstanding Online Recovery':previousOutstandingRecoveryOnline,
       'Cash Received':cashReceived,'UPI Received':upiReceived,'Other Online Received':otherOnlineReceived,
       'Invoice Outstanding':sum(invoices,invoiceDue),Purchases:sum(purchases,p=>Number(p.total)||0),
       'Operating Expenses':operatingExpenses,'Personal Expenses':personalExpenseTotal,
@@ -3928,7 +3937,11 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const advanceRows=report.advances.map(r=>[r.Staff,r.Reason,money(r['Amount Issued']),money(r.Adjusted),money(r.Outstanding)]);
       const summaryRows=[
         ['Invoice count',String(report.summary['Invoice Count'])],['Sales',money(report.summary.Sales)],
-        ['Collections',money(report.summary.Collections)],['Invoice outstanding',money(report.summary['Invoice Outstanding'])],
+        ['Collections',money(report.summary.Collections)],['New bill collections',money(report.summary['New Bill Collections'])],
+        ['Previous outstanding recovery',money(report.summary['Previous Outstanding Recovery'])],
+        ['Previous outstanding cash recovery',money(report.summary['Previous Outstanding Cash Recovery'])],
+        ['Previous outstanding online recovery',money(report.summary['Previous Outstanding Online Recovery'])],
+        ['Invoice outstanding',money(report.summary['Invoice Outstanding'])],
         ['Purchases',money(report.summary.Purchases)],['Operating expenses',money(report.summary['Operating Expenses'])],
         ['Personal expenses',money(report.summary['Personal Expenses'])],['Staff payments',money(report.summary['Staff Payments'])],
         ['Staff advances issued',money(report.summary['Staff Advances Issued'])]
@@ -3997,11 +4010,18 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const expensesTotal=operatingExpenses;
       const personalTotal=sum(personal,e=>Number(e.amount)||0);
       const sales=sum(invoices,invoiceRevenueAmount);
-      const collected=sum((db.payments||[]).filter(p=>inRange(p.date)),p=>Number(p.amount)||0);
+      const monthlyPayments=(db.payments||[]).filter(p=>!paymentIsVoided(p)&&inRange(p.date));
+      const collected=sum(monthlyPayments,p=>Number(p.amount)||0);
+      const previousRecoveryPayments=monthlyPayments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceDateKey(invoice.date)<invoiceDateKey(p.date)});
+      const newBillPayments=monthlyPayments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceDateKey(invoice.date)===invoiceDateKey(p.date)});
+      const previousOutstandingRecovery=sum(previousRecoveryPayments,p=>Number(p.amount)||0);
+      const previousRecoveryCash=sum(previousRecoveryPayments.filter(p=>/^cash$/i.test(String(p.mode||''))),p=>Number(p.amount)||0);
+      const previousRecoveryOnline=sum(previousRecoveryPayments.filter(p=>!/^cash$/i.test(String(p.mode||''))),p=>Number(p.amount)||0);
+      const newBillCollections=sum(newBillPayments,p=>Number(p.amount)||0);
       const advanceIssued=sum(expenses.filter(e=>e.category==='Staff Advance'),e=>Number(e.amount)||0);
       const advanceOutstanding=staffAdvancesOutstanding();
       const purchases=db.purchases.filter(p=>inRange(p.date)).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-      const payments=(db.payments||[]).filter(p=>inRange(p.date)).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+      const payments=monthlyPayments.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
       const staff=db.staff.map(st=>({
         name:st.name,role:st.role||'Staff',salary:Number(st.salary)||0,
         paid:staffSalaryPaid(st.id,m),due:staffSalaryDue(st,m),
@@ -4036,7 +4056,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       ]);
       const paymentRows=payments.map(p=>{
         const inv=db.invoices.find(i=>i.id===p.invoiceId);
-        return [txt(p.date),txt(inv?.number),txt(inv?invoiceCustomerName(inv):'—'),txt(p.mode),txt(p.reference||p.transactionReference||p.utr||'—'),money(p.amount)];
+        return [txt(p.date),txt(inv?.date||'—'),txt(inv?.number),txt(inv?invoiceCustomerName(inv):'—'),txt(inv&&invoiceDateKey(inv.date)<invoiceDateKey(p.date)?'Previous outstanding recovery':'New bill collection'),txt(p.mode),txt(p.reference||p.transactionReference||p.utr||'—'),money(p.amount)];
       });
       const purchaseRows=purchases.map(p=>[
         txt(p.date),txt(p.supplier),txt(productName(p.productId)),String(Number(p.qty)||0),
@@ -4068,17 +4088,18 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
             {stack:[{text:'REPORT PERIOD  '+m,fontSize:8,bold:true,color:'#f0d187',alignment:'right'},{text:'GENERATED  '+today(),fontSize:7,color:'#f0f0ed',alignment:'right'},{text:'CALL  '+txt(business.phone||'+91 9712033444')+'  |  WHATSAPP +91 7777970261',fontSize:7,color:'#f0f0ed',alignment:'right'}],border:[false,false,false,false]}
           ]]},layout:{fillColor:()=>'#101113',hLineWidth:()=>1,vLineWidth:()=>1,hLineColor:()=>'#c99a35',vLineColor:()=>'#c99a35',paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>6,paddingBottom:()=>6}},
           {text:'MONTHLY SUMMARY',fontSize:11,bold:true,color:'#9a7227',margin:[0,12,0,6]},
-          {table:{widths:['*','*','*','*','*','*'],body:[[
+          {table:{widths:['*','*','*','*','*','*','*'],body:[[
             {stack:[{text:'TOTAL SALES',fontSize:7,color:'#666666',bold:true},{text:money(sales),fontSize:13,bold:true}],margin:[7,6,7,6]},
             {stack:[{text:'PAYMENTS RECEIVED',fontSize:7,color:'#666666',bold:true},{text:money(collected),fontSize:13,bold:true}],margin:[7,6,7,6]},
+            {stack:[{text:'PREVIOUS OUTSTANDING RECOVERY',fontSize:7,color:'#666666',bold:true},{text:money(previousOutstandingRecovery),fontSize:13,bold:true}],margin:[7,6,7,6]},
             {stack:[{text:'OUTSTANDING DUE',fontSize:7,color:'#666666',bold:true},{text:money(sum(invoices,invoiceDue)),fontSize:13,bold:true}],margin:[7,6,7,6]},
             {stack:[{text:'BUSINESS / STAFF EXPENSES',fontSize:7,color:'#666666',bold:true},{text:money(expensesTotal),fontSize:13,bold:true}],margin:[7,6,7,6]},
             {stack:[{text:'PURCHASES RECORDED',fontSize:7,color:'#666666',bold:true},{text:money(sum(purchases,p=>p.total)),fontSize:13,bold:true}],margin:[7,6,7,6]},
             {stack:[{text:'PERSONAL EXPENSES',fontSize:7,color:'#666666',bold:true},{text:money(personalTotal),fontSize:13,bold:true}],margin:[7,6,7,6]}
           ]]},layout:{fillColor:(row,col)=>col===5?'#101113':'#f4f4f2',hLineWidth:()=>0,vLineWidth:()=>5,vLineColor:()=>'#ffffff',paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2}},
-          {text:'Payments received by payment date within the selected month (including recovery on earlier invoices): '+money(collected)+'. Staff advances issued during the month: '+money(advanceIssued)+'. Salary advance adjustments recorded in the month: '+money(salaryAdjustments)+'. All open staff advance balances at report time: '+money(advanceOutstanding)+'.',fontSize:7,color:'#666666',margin:[0,7,0,0]},
+          {text:'Payments received by payment date within the selected month: '+money(collected)+'. New bill collections: '+money(newBillCollections)+'. Previous outstanding recovery: '+money(previousOutstandingRecovery)+' (cash '+money(previousRecoveryCash)+', online/other '+money(previousRecoveryOnline)+'). Staff advances issued during the month: '+money(advanceIssued)+'. Salary advance adjustments recorded in the month: '+money(salaryAdjustments)+'. All open staff advance balances at report time: '+money(advanceOutstanding)+'.',fontSize:7,color:'#666666',margin:[0,7,0,0]},
           ...section('SALES / INVOICES',['Invoice','Date','Customer','Vehicle','Services','Total','Paid','Balance'],invoiceRows,[62,48,92,82,'*',62,62,62]),
-          ...section('PAYMENT RECEIPTS',['Date received','Invoice','Customer','Mode','Reference / UTR','Amount'],paymentRows,[58,62,105,65,'*',70]),
+          ...section('PAYMENT RECEIPTS',['Date received','Invoice date','Invoice','Customer','Collection type','Mode','Reference / UTR','Amount'],paymentRows,[55,55,55,85,105,55,'*',65]),
           ...section('PURCHASES RECORDED',['Purchase date','Supplier','Item','Qty','Unit cost','Total','Payment mode','Reference'],purchaseRows,[58,82,'*',38,65,65,65,75]),
           ...section('BUSINESS / STAFF EXPENSES',['Date','Category','Paid to','Description','Mode','Amount','Advance adj.'],businessRows,[58,80,85,'*',60,72,72]),
           ...section('PERSONAL / HOUSEHOLD EXPENSES',['Date','Account / Person','Category','Description','Mode','Amount'],personalRows,[58,95,80,'*',60,72]),
