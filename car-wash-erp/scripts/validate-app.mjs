@@ -1430,6 +1430,7 @@ const invoiceMarkup = vm.runInNewContext(
 for (const field of ['TAX / SERVICE INVOICE','INVOICE NO.','SERVICE / DELIVERY TIME','CUSTOMER & VEHICLE DETAILS','VEHICLE REGISTRATION NUMBER','WORK NOTES / CUSTOMER REQUEST','GRAND TOTAL','₹100.00','Cash','₹25.00','BALANCE DUE','₹75.00','SERVICE TEAM']) {
   if (!invoiceMarkup.includes(field)) throw new Error('Invoice PDF is missing required field: ' + field);
 }
+if (!invoiceMarkup.includes('--invoice-dark:#101113') || !invoiceMarkup.includes('--invoice-gold:#c99a35')) throw new Error('The selected classic invoice theme is not applied to the preview.');
 console.log('PASS: invoice PDF HTML matches the supplied Tax / Service Invoice structure and retains payment, GST and staff details');
 
 const complimentaryMarkup = vm.runInNewContext(
