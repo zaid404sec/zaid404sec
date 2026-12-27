@@ -16,7 +16,6 @@ const cloudBundleTarget = path.join(root, 'cloud-sync.bundle.js');
 const notificationsBundleTarget = path.join(root, 'notifications-native.bundle.js');
 const communicationsBundleTarget = path.join(root, 'communications.bundle.js');
 const nativeLinksBundleTarget = path.join(root, 'native-links.bundle.js');
-const googleReviewBundleTarget = path.join(root, 'google-reviews.bundle.js');
 const bookingsBundleTarget = path.join(root, 'bookings.bundle.js');
 const vehicleScannerBundleTarget = path.join(root, 'vehicle-scanner.bundle.js');
 const additionalWorkBundleTarget = path.join(root, 'additional-work.bundle.js');
@@ -52,9 +51,8 @@ await build({ entryPoints: [path.join(root, 'src', 'cloud-sync.js')], outfile: c
 await build({ entryPoints: [path.join(root, 'src', 'local-notifications.js')], outfile: notificationsBundleTarget, bundle: true, platform: 'browser', format: 'iife', target: ['es2020'], minify: true, legalComments: 'none' });
 await build({ entryPoints: [path.join(root, 'src', 'communications.js')], outfile: communicationsBundleTarget, bundle: true, platform: 'browser', format: 'iife', target: ['es2020'], minify: true, legalComments: 'none' });
 await build({ entryPoints: [path.join(root, 'src', 'native-links.js')], outfile: nativeLinksBundleTarget, bundle: true, platform: 'browser', format: 'iife', target: ['es2020'], minify: true, legalComments: 'none' });
-await build({ entryPoints: [path.join(root, 'src', 'google-reviews.js')], outfile: googleReviewBundleTarget, bundle: true, platform: 'browser', format: 'iife', target: ['es2020'], minify: true, legalComments: 'none' });
 await build({ entryPoints: [path.join(root, 'src', 'bookings.js')], outfile: bookingsBundleTarget, bundle: true, platform: 'browser', format: 'iife', target: ['es2020'], minify: true, legalComments: 'none' });
 await build({ entryPoints: [path.join(root, 'src', 'vehicle-scanner.js')], outfile: vehicleScannerBundleTarget, bundle: true, platform: 'browser', format: 'iife', target: ['es2020'], minify: true, legalComments: 'none' });
 await build({ entryPoints: [path.join(root, 'src', 'additional-work.js')], outfile: additionalWorkBundleTarget, bundle: true, platform: 'browser', format: 'iife', target: ['es2020'], minify: true, legalComments: 'none' });
 await build({ entryPoints: [path.join(root, 'src', 'marketing-crm.js')], outfile: marketingCrmBundleTarget, bundle: true, platform: 'browser', format: 'iife', target: ['es2020'], minify: true, legalComments: 'none' });
-console.log('Prepared native PDFMake invoices, native file sharing, local notifications, secure Excel export, cloud sync and queued communications native SMS composer and Google Review, Bookings, Android vehicle scanner and Additional Work eligibility bundles.');
+console.log('Prepared native PDFMake invoices, native file sharing, local notifications, secure Excel export, cloud sync and queued communications native SMS composer, Bookings, Android vehicle scanner and Additional Work eligibility bundles.');
