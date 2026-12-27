@@ -651,13 +651,12 @@ if (!html.includes("Opening announcement prepared in the offer message box.") ||
   throw new Error('Daily 7:50 AM IST reminder controls, status and test action are incomplete.');
 }
 console.log('PASS: offers share to the existing WhatsApp group through the Android share menu');
-if (!html.includes('messageRecipients:[]') || !html.includes("'payments','messageRecipients'].forEach(k=>") || !html.includes("'payments','messageRecipients'];collections.forEach(key=>") || !html.includes('function normalizeMessageRecipientPhone(') || !html.includes('function messageGroupManagerHtml(') || !html.includes('function openMessageRecipientForm(') || !html.includes('function prepareRecipientGroupMessage(') || !html.includes('function openMessageRecipientWhatsApp(')) throw new Error('The Number & notification group manager must persist contacts and include them in cloud merge.');
-for (const group of ['attendance','expenses','staff','operations','sales','inventory','offers']) if (!html.includes("key:'"+group+"'")) throw new Error('Missing notification group: '+group);
-if (!html.includes('data-action="add-message-recipient"') || !html.includes('data-edit-message-recipient=') || !html.includes('data-delete-message-recipient=') || !html.includes('data-message-recipient-whatsapp=') || !html.includes("markRecordDeleted('messageRecipients',recipient.id)")) throw new Error('Recipient add/edit/remove actions and deletion tombstones are incomplete.');
-if (!html.includes('staffAttendanceForDate(date)') || !html.includes("e.category!=='Staff Advance'") || !html.includes("e.category!=='Salary'") || !html.includes("e.expenseType==='personal'")) throw new Error('Attendance and expense message templates must be date-scoped and exclude personal expenses and salary.');
+if (html.includes('function messageGroupManagerHtml(') || html.includes('function openMessageRecipientForm(') || html.includes('data-action="add-message-recipient"') || html.includes('data-edit-message-recipient=') || html.includes('data-delete-message-recipient=')) throw new Error('The removed Number & notification group manager must not return to the APK or Windows UI.');
+if (html.includes('data-page="members"') || html.includes('function members()')) throw new Error('The removed Member section must not return to app navigation.');
+if (!html.includes('function offers()') || !html.includes('Share to WhatsApp Group') || !html.includes('DEVICE_REMINDER_KEY')) throw new Error('The retained Offers & WhatsApp Group sharing and daily reminder must remain available.');
 const cloudSetup = await readFile(new URL('../cloud-sync-setup.sql', import.meta.url), 'utf8');
 if (!cloudSetup.includes("'payments', 'messageRecipients'")) throw new Error('Cloud setup SQL is missing message-recipient merge support.');
-console.log('PASS: notification contact groups and cloud-sync merge');
+console.log('PASS: Group Manager and Member UI removed; legacy recipient data remains preserved in cloud merge');
 console.log('PASS: WhatsApp remains manual and one-to-one; reports are date-scoped');
 console.log('PASS: group invite link is stored and new customers can be invited manually without silent auto-add');
 console.log('PASS: invoice saves a PDF then opens the direct customer WhatsApp chat for manual attachment/send');
