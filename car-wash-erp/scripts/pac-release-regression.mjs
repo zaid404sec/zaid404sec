@@ -66,10 +66,18 @@ assert.match(app,/Correct salary and staff advance records through Staff managem
 
 assert.match(app,/function openStaffAdvanceRecoveryForm\(staffId\)/,'owner can collect older staff advance balances from the Staff module');
 assert.match(app,/type:'cash-recovery'/,'direct staff recovery is recorded as a separate transaction type, not salary payment');
-assert.match(app,/planStaffAdvanceRecoveryAllocation\(db\.staffAdvances,staffId,validation\.amount,a=>staffAdvanceOpenAmount\(a\)\)/,'staff cash recovery FIFO allocation uses each verified open advance balance');
+assert.match(app,/planStaffAdvanceRecoveryAllocation\(db\.staffAdvances,staffId,validation\.amount,\(a,asOfDate\)=>staffAdvanceOutstandingAsOf\(a,asOfDate\),validation\.date\)/,'staff cash recovery FIFO allocation uses balance on the selected receipt date and excludes later-issued advances');
 assert.match(app,/priorOutstanding:allocation\.priorOutstanding,remainingOutstanding:allocation\.remainingOutstanding/,'staff recovery stores before and after outstanding balances for audit');
 assert.match(app,/function showStaffAdvanceRecoveryHistory\(staffId\)/,'staff advance recovery history is inspectable');
 assert.match(app,/const advanceRecoveries=\(db\.staffAdvances\|\|\[\]\)\.flatMap/,'monthly Excel reports include staff cash recovery receipts by their actual receipt date');
+assert.match(app,/function staffAdvanceAdjustmentBreakdown\(advance,asOfDate=today\(\)\)/,'staff advance balances distinguish historical and current transaction dates');
+assert.match(app,/function staffAdvanceOutstandingAsOf\(advance,asOfDate=today\(\)\)/,'staff advance balances can be recomputed at a historical cutoff');
+assert.match(app,/const advanceCashRecoveryRows=report\.advanceRecoveries\.map/,'daily PDF includes cash recovery receipts by the date received');
+assert.match(app,/advanceRecoveries:report\.advanceRecoveries/,'daily Excel passes the dated cash-recovery register to the workbook exporter');
+assert.match(app,/STAFF ADVANCE CASH RECOVERIES/,'monthly PDF provides a separate dated staff cash-recovery register');
+assert.match(app,/const advanceRecoveries=\(db\.staffAdvances\|\|\[\]\)\.flatMap/,'monthly Excel includes cash-recovery receipts by receipt date');
+assert.match(app,/Date received/,'daily and monthly Excel identifies the cash receipt date separately from issue date');
+assert.match(app,/Direct Cash Recovered/,'individual staff statement separates direct cash recovery from payroll salary offsets');
 assert.match(app,/data-staff-advance-recover=/,'staff payroll cards expose a collect-old-balance action');
 
 assert.match(app,/function archiveProduct\(productId\)/,'inventory Delete uses a history-preserving archive action');
