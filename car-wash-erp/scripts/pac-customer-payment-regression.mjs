@@ -69,6 +69,7 @@ assert.match(sql, /unique \(owner_user_id,idempotency_key\)/i, 'duplicate submis
 assert.match(sql, /pg_advisory_xact_lock\(hashtextextended\(v_owner_user::text,0\)\)/, 'concurrent owner financial operations are serialized');
 assert.match(sql, /for update;/i, 'canonical shared snapshot is row-locked');
 assert.match(sql, /order by invoice_date,created_at,invoice_id/i, 'FIFO uses the oldest outstanding invoice first');
+assert.match(sql, /order by item->>'invoice_date',item->>'created_at',item->>'invoice_id'/i, 'FIFO tie-breaks same-day invoices by creation time and stable ID');
 assert.match(sql, /least\(v_due,v_remaining\)/i, 'FIFO never allocates more than an invoice balance');
 assert.match(sql, /p_manual_allocations/, 'server validates manual allocations');
 assert.match(sql, /washdesk_merge_sync_owner_internal\(v_payload\)/, 'allocations persist through the existing shared business snapshot');
