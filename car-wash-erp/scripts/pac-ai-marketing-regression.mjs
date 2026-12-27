@@ -35,7 +35,9 @@ assert.doesNotMatch(app,/function googleGrowthMarkup\(/,'Google Business Growth 
 assert.doesNotMatch(app,/data-action="google-review-/,'Google Review Center app-only action buttons are removed');
 assert.doesNotMatch(app,/loadGoogleReviewCenter\(/,'Google Review Center page loader is removed');
 assert.match(app,/async function loadGoogleAIConfig\(/,'secure Gemini AI config helper is retained for CRM drafts');
-assert.match(app,/async function googleAiRun\(task,context\)/,'secure server-side Gemini generation helper is retained for CRM drafts');
+assert.match(app,/async function runAiDraft\(task,context\)/,'minimal authenticated server-side Gemini generation helper is retained for CRM drafts');
+assert.match(app,/async function loadAiDraftConfig\(force=false\)/,'CRM AI draft readiness is loaded without the removed Review Center screen');
+assert.match(app,/PrimeAutoCareAIDrafts/,'the standalone authenticated AI draft client is loaded');
 assert.doesNotMatch(app,/messageGroupManagerHtml/,'Offer & WhatsApp no longer renders Group Manager');
 assert.doesNotMatch(app,/data-edit-message-recipient|data-delete-message-recipient|data-action="add-message-recipient"/,'Group Manager recipient edit/delete controls are removed');
 assert.match(app,/data-action="copy-group-invite-link"/,'ordinary WhatsApp group invitation link remains available');
