@@ -416,20 +416,17 @@ public class WhatsAppBusinessPlugin extends Plugin {
     }
 
     private void drawOutstandingRow(Canvas canvas, JSONObject row, float y, int index) {
-        int[] widths = new int[]{72, 58, 104, 60, 60, 105, 68};
+        int[] widths = new int[]{72, 190, 78, 82, 103};
         String[] values = new String[]{
-            row.optString("invoice", "—"), row.optString("date", "—"), row.optString("vehicle", "—"),
-            row.optString("bill", "—"), row.optString("paid", "—"), row.optString("reference", "—"), row.optString("due", "—")
+            row.optString("invoice", "—") + " · " + row.optString("date", "—"),
+            row.optString("service", "—") + " · " + row.optString("vehicle", "—"),
+            row.optString("bill", "—"), row.optString("paid", "—"), row.optString("due", "—")
         };
-        if (index % 2 == 0) {
-            Paint shade = paint(0xfff1f4f7, false);
-            canvas.drawRect(30, y, 565, y + 42, shade);
-        }
-        Paint line = paint(0xffd8dee7, false);
-        canvas.drawLine(30, y + 42, 565, y + 42, line);
+        if (index % 2 == 0) canvas.drawRect(30, y, 565, y + 42, paint(0xfff4f4f2, false));
+        canvas.drawLine(30, y + 42, 565, y + 42, paint(0xffded8c9, false));
         float x = 30;
         for (int i = 0; i < values.length; i++) {
-            drawWrapped(canvas, values[i], x + 4, y + 13, widths[i] - 7, 7, 9, 3, 0xff27313d, i == 0 || i == 6);
+            drawWrapped(canvas, values[i], x + 4, y + 13, widths[i] - 7, 7, 9, 3, 0xff27313d, i == 0 || i == 4);
             x += widths[i];
         }
     }
