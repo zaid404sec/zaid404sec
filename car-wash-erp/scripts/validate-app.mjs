@@ -737,10 +737,10 @@ const dailyReport=vm.runInNewContext(dailyReportFn+String.fromCharCode(10)+"buil
   db:{
     invoices:[
       {id:'inv-day',date:'2026-11-16',number:'PAC-TEST-01',customerId:'c1',vehicleNumber:'GJ05AB1234',staffId:'s1',grandTotal:500,paidAmount:200,paymentMode:'Cash',notes:'Same-day invoice'},
-      {id:'inv-old',date:'2026-11-15',number:'PAC-TEST-OLD',customerId:'c1',grandTotal:300,paidAmount:300},
+      {id:'inv-old',date:'2026-11-15',number:'PAC-TEST-OLD',customerId:'c1',grandTotal:500,paidAmount:400},
       {id:'inv-cancel',date:'2026-11-16',number:'PAC-TEST-CANCEL',customerId:'c1',grandTotal:900,paidAmount:0,cancelled:true}
     ],
-    payments:[{id:'pay-day',invoiceId:'inv-day',date:'2026-11-16',amount:200,mode:'Cash'},{id:'pay-old',invoiceId:'inv-old',date:'2026-11-15',amount:300,mode:'UPI'}],
+    payments:[{id:'pay-day',invoiceId:'inv-day',date:'2026-11-16',amount:200,mode:'Cash'},{id:'pay-old',invoiceId:'inv-old',date:'2026-11-15',amount:300,mode:'UPI'},{id:'pay-recovery',invoiceId:'inv-old',date:'2026-11-16',amount:100,mode:'UPI'},{id:'pay-voided',invoiceId:'inv-day',date:'2026-11-16',amount:50,mode:'Cash',status:'voided'}],
     purchases:[{id:'purchase-day',date:'2026-11-16',supplier:'Supplier A',productId:'prod1',qty:2,unitCost:60,total:120,paymentMode:'Cash'}],
     expenses:[
       {id:'salary-day',date:'2026-11-16',category:'Salary',amount:100,advanceAdjustment:50,staffId:'s1',paidTo:'Ansu'},
@@ -753,6 +753,7 @@ const dailyReport=vm.runInNewContext(dailyReportFn+String.fromCharCode(10)+"buil
     staff:[{id:'s1',name:'Ansu'}],
     products:[{id:'prod1',name:'Car Shampoo'}]
   },
+  paymentIsVoided:p=>p?.status==='voided'||!!p?.voidedAt,
   invoiceDateKey:value=>String(value||'').slice(0,10),
   invoiceCustomerName:i=>'Test Customer',
   paid:i=>Number(i.paidAmount)||0,
@@ -763,10 +764,10 @@ const dailyReport=vm.runInNewContext(dailyReportFn+String.fromCharCode(10)+"buil
   productName:id=>id==='prod1'?'Car Shampoo':'Item',
   sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
 });
-if(dailyReport.sales.length!==1||dailyReport.collections.length!==1||dailyReport.purchases.length!==1||
+if(dailyReport.sales.length!==1||dailyReport.collections.length!==2||dailyReport.purchases.length!==1||
    dailyReport.expenses.length!==2||dailyReport.personalExpenses.length!==1||dailyReport.advances.length!==1||
    dailyReport.summary['Invoice Count']!==1||dailyReport.summary.Sales!==500||
-   dailyReport.summary.Collections!==200||dailyReport.summary['Invoice Outstanding']!==300||
+   dailyReport.summary.Collections!==300||dailyReport.summary['New Bill Collections']!==200||dailyReport.summary['Previous Outstanding Recovery']!==100||dailyReport.summary['Previous Outstanding Online Recovery']!==100||dailyReport.summary['Invoice Outstanding']!==300||
    dailyReport.summary.Purchases!==120||dailyReport.summary['Operating Expenses']!==175||
    dailyReport.summary['Personal Expenses']!==200||dailyReport.summary['Staff Payments']!==100||
    dailyReport.summary['Staff Advances Issued']!==300||dailyReport.advances[0].Outstanding!==200){
