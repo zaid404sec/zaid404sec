@@ -4011,9 +4011,10 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     if(!key)return false;
     return (advances||[]).some(a=>a.staffId===staffId&&(a.adjustments||[]).some(x=>x.type==='cash-recovery'&&String(x.reference||'').trim().toLocaleLowerCase()===key));
   }
-  function planStaffAdvanceRecoveryAllocation(advances,staffId,amount,getOpenAmount){
+  function planStaffAdvanceRecoveryAllocation(advances,staffId,amount,getOpenAmount,asOfDate=today()){
     let remaining=Math.round((Number(amount)+Number.EPSILON)*100)/100;
-    const rows=(advances||[]).filter(a=>a.staffId===staffId).map(a=>({advance:a,open:Math.max(0,Number(getOpenAmount(a))||0)})).filter(x=>x.open>.009).sort((a,b)=>String(a.advance.date||'').localeCompare(String(b.advance.date||''))||(Number(a.advance.createdAt)||0)-(Number(b.advance.createdAt)||0)||String(a.advance.id||'').localeCompare(String(b.advance.id||'')));
+    const cutoff=String(asOfDate||today());
+    const rows=(advances||[]).filter(a=>a.staffId===staffId&&(!a.date||String(a.date)<=cutoff)).map(a=>({advance:a,open:Math.max(0,Number(getOpenAmount(a,cutoff))||0)})).filter(x=>x.open>.009).sort((a,b)=>String(a.advance.date||'').localeCompare(String(b.advance.date||''))||(Number(a.advance.createdAt)||0)-(Number(b.advance.createdAt)||0)||String(a.advance.id||'').localeCompare(String(b.advance.id||'')));
     const allocations=[];
     for(const row of rows){
       if(remaining<=.009)break;
@@ -4047,20 +4048,29 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       </div><div class="notice">This is a direct recovery from the staff member against an older advance. It is not salary paid and not an expense. The receipt is allocated oldest advance first, with its amount, method, reference, receiver and remaining balance retained in the audit history.</div>
       <div class="notice" id="staff-advance-recovery-preview">Remaining balance after recovery: ${INR(priorBalance)}</div>
       <div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button class="btn primary">Record recovery</button></div></form>`);
-    const form=document.getElementById('staff-advance-recovery-form'),amountField=form?.elements.amount,preview=document.getElementById('staff-advance-recovery-preview'),submitButton=form?.querySelector('button.primary'),submissionState={submitting:false};
+    const form=document.getElementById('staff-advance-recovery-form'),amountField=form?.elements.amount,dateField=form?.elements.date,preview=document.getElementById('staff-advance-recovery-preview'),submitButton=form?.querySelector('button.primary'),submissionState={submitting:false};
     const releaseSubmit=()=>{releaseStaffAdvanceRecoverySubmission(submissionState);if(submitButton)submitButton.disabled=false};
     const rejectSubmit=message=>{releaseSubmit();notify(message)};
-    const updatePreview=()=>{const amount=Math.max(0,Number(amountField?.value)||0),currentOutstanding=staffAdvancesOutstanding(staffId);if(preview)preview.textContent='Remaining balance after recovery: '+INR(Math.max(0,currentOutstanding-amount))};
+    const updatePreview=()=>{
+      const amount=Math.max(0,Number(amountField?.value)||0),date=String(dateField?.value||today());
+      const validDate=date.length===10&&date[4]==='-'&&date[7]==='-';
+      const dateBalance=validDate?staffAdvancesOutstanding(staffId,date):staffAdvancesOutstanding(staffId);
+      if(preview)preview.textContent='Outstanding on '+date+': '+INR(dateBalance)+' · Remaining after recovery: '+INR(Math.max(0,dateBalance-amount));
+    };
     amountField?.addEventListener('input',updatePreview);
+    dateField?.addEventListener('change',updatePreview);
     form?.addEventListener('submit',e=>{
       e.preventDefault();
       if(submissionState.submitting)return;
       const values=new FormData(form),raw={amount:values.get('amount'),date:values.get('date'),receivedBy:values.get('receivedBy')};
-      const currentOutstanding=staffAdvancesOutstanding(staffId),validation=validateStaffAdvanceRecoveryInput(raw,currentOutstanding,today());
+      const basicValidation=validateStaffAdvanceRecoveryInput(raw,Number.MAX_SAFE_INTEGER,today());
+      if(!basicValidation.ok){rejectSubmit(basicValidation.message);return}
+      const dateOutstanding=staffAdvancesOutstanding(staffId,basicValidation.date);
+      const validation=validateStaffAdvanceRecoveryInput(raw,dateOutstanding,today());
       if(!validation.ok){rejectSubmit(validation.message);return}
       const method=String(values.get('mode')||'Other'),reference=String(values.get('reference')||'').trim(),note=String(values.get('note')||'').trim();
       if(hasDuplicateStaffAdvanceRecovery(db.staffAdvances,staffId,reference)){rejectSubmit('This transaction reference is already recorded for this staff member.');return}
-      const plan=planStaffAdvanceRecoveryAllocation(db.staffAdvances,staffId,validation.amount,a=>staffAdvanceOpenAmount(a));
+      const plan=planStaffAdvanceRecoveryAllocation(db.staffAdvances,staffId,validation.amount,(a,asOfDate)=>staffAdvanceOutstandingAsOf(a,asOfDate),validation.date);
       if(plan.remaining>.009||plan.allocated<=0){rejectSubmit('Recovery could not be allocated to verified advances. No changes were saved.');return}
       const before=snapshotDatabase();
       if(!beginStaffAdvanceRecoverySubmission(submissionState))return;
@@ -4069,7 +4079,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         const rowsById=new Map((db.staffAdvances||[]).map(a=>[a.id,a]));
         for(const allocation of plan.allocations){
           const advance=rowsById.get(allocation.advanceId);
-          if(!advance||staffAdvanceOpenAmount(advance)+.009<allocation.amount)throw new Error('An advance balance changed while the recovery was being saved. Refresh and try again.');
+          if(!advance||String(advance.date||'')>validation.date||staffAdvanceOpenAmount(advance)+.009<allocation.amount)throw new Error('An advance balance changed or was not outstanding on the selected receipt date. Refresh and try again.');
           advance.adjustments=Array.isArray(advance.adjustments)?advance.adjustments:[];
           const recoveredBefore=staffAdvanceRecoveredAmount(advance);
           advance.adjustments.push({id:id(),type:'cash-recovery',date:validation.date,amount:allocation.amount,mode:method,reference,note,receivedBy:validation.receivedBy,recordedBy:String(db.business?.name||'Prime Auto Care Owner'),createdAt:Date.now(),priorOutstanding:allocation.priorOutstanding,remainingOutstanding:allocation.remainingOutstanding});
@@ -4409,7 +4419,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       if(!window.WashDeskExcel?.exportDailyBusinessReport)throw new Error('The date-wise Excel report module is not loaded. Reopen Prime Auto Care and retry.');
       const safe=String(db.business.name||'Prime Auto Care').replace(/[^A-Za-z0-9_-]+/g,'-').slice(0,40);
       const filename=safe+'-Date-Wise-Business-Report-'+dateKey+'.xlsx';
-      const result=await window.WashDeskExcel.exportDailyBusinessReport({filename,summary:report.summary,sales:report.sales,collections:report.collections,purchases:report.purchases,expenses:report.expenses,personalExpenses:report.personalExpenses,advances:report.advances});
+      const result=await window.WashDeskExcel.exportDailyBusinessReport({filename,summary:report.summary,sales:report.sales,collections:report.collections,purchases:report.purchases,expenses:report.expenses,personalExpenses:report.personalExpenses,advances:report.advances,advanceRecoveries:report.advanceRecoveries});
       notify('Date-wise Excel workbook saved for '+dateKey+'. Check '+(result?.location||'Downloads')+'.');
     }catch(error){console.error('Date-wise business Excel:',error);notify(error?.message||'Date-wise Excel export failed.')}
   }
