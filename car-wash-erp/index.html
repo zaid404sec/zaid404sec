@@ -2821,8 +2821,36 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   }
   function invoicePdfName(i){const clean=v=>String(v||'').normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32);return `Prime-Auto-Care-${clean(i.number||'Invoice')}.pdf`}
   function invoiceTextContent(i){
-    const c=db.customers.find(row=>row.id===i.customerId),payments=db.payments.filter(row=>row.invoiceId===i.id&&!paymentIsVoided(row)),lines=(i.lines||[]).map((line,n)=>`${n+1}. ${line.name} | ${line.qty} ${line.unit||''} × ${INR(line.rate)} | ${INR(line.amount??(Number(line.qty)*Number(line.rate)-(Number(line.discount)||0)))}`).join('\n');
-    return ['PRIME AUTO CARE','PROFESSIONAL CARE · PREMIUM SHINE','', 'INVOICE / SERVICE BILL',`Invoice: ${i.number||'—'}`,`Date: ${i.date||'—'}`,`Customer: ${invoiceCustomerName(i)}`,`Mobile: ${c?.phone||'—'}`,`Vehicle: ${[i.vehicleName||'',i.vehicleNumber||''].filter(Boolean).join(' ')||'—'}`,`Assigned staff: ${getInvoiceStaffNames(i)||'—'}`,'','SERVICE DETAILS',lines||'No service lines recorded.','',`Subtotal: ${INR(i.subtotal)}`,`Discount: ${INR(Number(i.discount||0)+Number(i.lineDiscount||0))}`,`Tax: ${INR(i.tax)}`,`TOTAL: ${INR(i.grandTotal)}`,`Paid: ${INR(paid(i))}`,`BALANCE DUE: ${INR(invoiceDue(i))}`,`Payment mode: ${invoicePaymentModeLabel(i)}`,'','PAYMENT HISTORY',payments.length?payments.map(p=>`${p.date||'—'} | ${p.mode||'—'} | ${INR(p.amount)}`).join('\n'):'No separate payment entries.','','Terms & conditions:',i.notes||db.business.terms||'Thank you for choosing Prime Auto Care. Drive safe!','',`Contact: +91 77779 70261 | primeautoconsult@gmail.com`].join('\n');
+    const b=i.businessSnapshot||db.business,c=db.customers.find(row=>row.id===i.customerId);
+    const payments=db.payments.filter(row=>row.invoiceId===i.id&&!paymentIsVoided(row));
+    const registered=i.gstRegistered??b.registered,pay=paid(i),balance=invoiceDue(i);
+    const lines=(i.lines||[]).map((line,n)=>String(n+1)+'. '+line.name+' | '+(i.vehicleType||'Vehicle')+' / '+(line.qty||1)+' '+(line.unit||'')+' | Rate '+INR(line.rate)+' | Amount '+INR(line.amount??((Number(line.qty)||1)*(Number(line.rate)||0)-(Number(line.discount)||0)))).join('\n');
+    const discount=Number(i.lineDiscount||0)+Number(i.discount||0);
+    const status=i.cancelled?'CANCELLED · BILL VOID':i.complimentary?'COMPLIMENTARY · NO CHARGE':balance>0?'PAYMENT PENDING':'PAID IN FULL';
+    return [
+      'PRIME AUTO CARE','CAR WASH & CLEANING','Prime Care for a Perfect Shine',
+      'CALL '+(b.phone||'+91 9712033444')+' | WHATSAPP +91 7777970261',
+      b.address||'Fulwadi, Surat, Gujarat 395004',
+      '','TAX / SERVICE INVOICE','Invoice No: '+(i.number||'—'),'Invoice Date: '+(i.date||'—'),
+      'Service / Delivery Time: '+(i.serviceTime||i.deliveryTime||i.time||'—'),
+      '','CUSTOMER & VEHICLE DETAILS','Customer: '+invoiceCustomerName(i),'Mobile: '+(c?.phone||i.customerPhone||'—'),
+      'Vehicle Model: '+(i.vehicleName||i.make||'—'),'Registration: '+(i.vehicleNumber||'—'),
+      'KM / Odometer: '+(i.odometer||i.km||'—'),'Service Team: '+(getInvoiceStaffNames(i)||'—'),
+      '','SERVICE / WORK DESCRIPTION',lines||'No service lines recorded.',
+      '','WORK NOTES / CUSTOMER REQUEST',i.notes||'No additional customer request recorded.',
+      '','SUBTOTAL: '+INR(i.subtotal),'DISCOUNT: '+INR(discount),
+      ...(registered?['TAXABLE VALUE: '+INR(i.taxable),'GST: '+INR(i.tax||0)]:[]),
+      'GRAND TOTAL: '+INR(i.grandTotal),
+      '','PAYMENT DETAILS','Payment Mode: '+invoicePaymentModeLabel(i),'Amount Received: '+INR(pay),
+      'Balance Due: '+INR(balance),'Payment Status: '+status,
+      '','PAYMENT RECORDS',payments.length?payments.map(p=>(p.date||'—')+' | '+(p.mode||'—')+' | '+INR(p.amount)+' | '+(p.reference||'—')).join('\n'):'No separate payment entries.',
+      '','THANK YOU FOR CHOOSING PRIME AUTO CARE!',
+      'Please check your vehicle and services before leaving. Keep this invoice for your records.',
+      'Booking: https://prime-auto-care-sigma.vercel.app/booking/',
+      '','CUSTOMER SIGNATURE: __________________________',
+      'AUTHORISED SIGNATURE: _________________________',
+      'PRIME AUTO CARE | '+(b.openingTime||'08:30')+' - '+(b.closingTime||'19:30')
+    ].join('\n');
   }
   async function shareInvoiceText(invId){const i=db.invoices.find(row=>row.id===invId);if(!i)return;const customer=db.customers.find(row=>row.id===i.customerId),phone=String(customer?.phone||'').trim();const text=invoiceTextContent(i),filename=invoicePdfName(i).replace(/\.pdf$/i,'.txt'),blob=new Blob([text],{type:'text/plain;charset=utf-8'});try{if(window.WashDeskFileSharer?.save){await window.WashDeskFileSharer.save({filename,contentType:'text/plain',base64Data:await blobAsDataUrl(blob),android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Invoices'}});}else downloadBlob(blob,filename);if(phone&&window.PrimeAutoCareLinks?.openWhatsApp){await window.PrimeAutoCareLinks.openWhatsApp(phone,'Hello '+invoiceCustomerName(i)+', your invoice '+i.number+' TXT statement has been saved in Downloads. Please find it attached. Total: '+INR(i.grandTotal)+'. Balance: '+INR(invoiceDue(i))+'.');notify('Invoice TXT saved. WhatsApp Business opened for '+invoiceCustomerName(i)+'. Attach the TXT file and press Send.');}else notify('Invoice TXT saved. Add a customer mobile number to open WhatsApp Business directly.');}catch(error){if(error?.name==='AbortError'||error?.message==='USER_CANCELLED')return;notify(error?.message||'Could not save the invoice TXT or open WhatsApp Business.');}}
   async function makePdfBlob(i){
