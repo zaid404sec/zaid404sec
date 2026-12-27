@@ -92,13 +92,23 @@ where ws.user_id = (
   select owner_auth_user_id from public.washdesk_workspaces where singleton_key = true
 );
 
--- Keep the newly introduced Superbike catalogue row for audit/history safety,
--- but ensure it cannot be booked or charged automatically after a rollback.
+-- Keep all seven newly introduced catalogue entries for audit/history
+-- safety, but disable public booking and automatic billing after a rollback.
+-- Their owner-configured pricing, product details, descriptions and history
+-- are deliberately retained; this is a disable-only action, not a deletion.
 update public.washdesk_sync ws
 set payload=jsonb_set(
   ws.payload,'{services}',
   (select jsonb_agg(
-      case when item.svc->>'id'='pac_sbk_spcl_care_v1'
+      case when item.svc->>'id' in (
+        'pac_sbk_spcl_care_v1',
+        'pac_bodywork_denting_v1',
+        'pac_bodywork_painting_v1',
+        'pac_bodywork_colour_v1',
+        'pac_oil_supply_v1',
+        'pac_coolant_supply_v1',
+        'pac_extra_services_supplies_v1'
+      )
         then jsonb_set(jsonb_set(jsonb_set(item.svc,'{active}','false'::jsonb,true),'{quoteRequired}','true'::jsonb,true),'{publicBookingEnabled}','false'::jsonb,true)
         else item.svc end
       order by item.ordinality)
@@ -106,6 +116,17 @@ set payload=jsonb_set(
   true),
   updated_at=now()
 where ws.user_id=(select owner_auth_user_id from public.washdesk_workspaces where singleton_key=true)
-  and exists (select 1 from jsonb_array_elements(ws.payload->'services') svc where svc->>'id'='pac_sbk_spcl_care_v1');
+  and exists (
+    select 1 from jsonb_array_elements(ws.payload->'services') svc
+    where svc->>'id' in (
+      'pac_sbk_spcl_care_v1',
+      'pac_bodywork_denting_v1',
+      'pac_bodywork_painting_v1',
+      'pac_bodywork_colour_v1',
+      'pac_oil_supply_v1',
+      'pac_coolant_supply_v1',
+      'pac_extra_services_supplies_v1'
+    )
+  );
 
 commit;
