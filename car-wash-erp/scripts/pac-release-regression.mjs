@@ -64,6 +64,14 @@ assert.match(app,/data-edit-expense=/,'personal and business expense rows expose
 assert.match(app,/e\.category==='Staff Advance'\|\|e\.category==='Salary'/,'payroll-generated salary and staff advance entries are not offered as ordinary expense edits');
 assert.match(app,/Correct salary and staff advance records through Staff management/,'salary and staff advance corrections are routed to the Staff workflow');
 
+assert.match(app,/function openStaffAdvanceRecoveryForm\(staffId\)/,'owner can collect older staff advance balances from the Staff module');
+assert.match(app,/type:'cash-recovery'/,'direct staff recovery is recorded as a separate transaction type, not salary payment');
+assert.match(app,/staffAdvanceOpenAmount\(a\)>.009/,'staff cash recovery allocates only against verified open advance balances');
+assert.match(app,/priorOutstanding:open,remainingOutstanding:/,'staff recovery stores before and after outstanding balances for audit');
+assert.match(app,/function showStaffAdvanceRecoveryHistory\(staffId\)/,'staff advance recovery history is inspectable');
+assert.match(app,/const advanceRecoveries=\(db\.staffAdvances\|\|\[\]\)\.flatMap/,'monthly Excel reports include staff cash recovery receipts by their actual receipt date');
+assert.match(app,/data-staff-advance-recover=/,'staff payroll cards expose a collect-old-balance action');
+
 assert.match(app,/function archiveProduct\(productId\)/,'inventory Delete uses a history-preserving archive action');
 assert.match(app,/data-delete-product=/,'active inventory rows expose Delete');
 assert.match(app,/data-restore-product=/,'archived inventory rows can be restored');
