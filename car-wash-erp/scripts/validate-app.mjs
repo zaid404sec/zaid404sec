@@ -1547,7 +1547,9 @@ const rollbackWorkflows=[
   ['async function saveBill()', 'function applyConsumption', 'if(!save({scheduleCloudSync:!useCloudCommit,persistLocal:!useCloudCommit})){restoreDatabase(dbBefore)'],
   ['function cancelInvoice(', 'function invoiceEditLineRows', 'if(!save()){restoreDatabase(dbBefore)'],
   ['function saveInvoiceEdits(', 'function invoiceTaxLines', 'if(!save()){restoreDatabase(dbBefore)'],
-  ['function addPurchaseForm(', 'function saveStaffAttendance', 'if(!save()){restoreDatabase(dbBefore)'],
+  ['function addPurchaseForm(', 'function saveStaffAttendance', 'if(!save()){restoreDatabase(before)'],
+  ['function savePurchaseEdit(', 'function addPurchaseForm(', 'if(!save()){restoreDatabase(before)'],
+  ['function cancelPurchase(', 'function savePurchaseEdit(', 'if(!save()){restoreDatabase(before)'],
   ['function stockAdjustForm(', 'function addVehicleForm', 'if(!save()){restoreDatabase(dbBefore)']
 ];
 for (const [startToken,endToken,guard] of rollbackWorkflows) {
