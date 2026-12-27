@@ -588,7 +588,7 @@ if(!html.includes('id="sidebar-backdrop"') ||
 }
 console.log('PASS: mobile navigation drawer has independent scrolling, backdrop, scroll lock and close controls');
 
-if (!html.includes("db.settings?.invoiceTemplate||'classic'") || !html.includes("{dark:'#17130c',primary:'#d6b15f'") || html.includes('{dark:invoiceTheme.dark')) throw new Error('Original default invoice template or safe theme initialisation is missing.');
+if (!html.includes("db.settings?.invoiceTemplate||'classic'") || !html.includes("{dark:'#101113',primary:'#c99a35'") || html.includes('{dark:invoiceTheme.dark')) throw new Error('Original default invoice template or safe theme initialisation is missing.');
 if (!html.includes('invoice-template-selector') || !html.includes('Navy Professional') || !html.includes('Forest Green') || !html.includes('Burgundy Professional')) throw new Error('The professional invoice template selector is incomplete.');
 console.log('PASS: original invoice is the default; alternative professional PDF templates are selectable');
 
