@@ -11,7 +11,7 @@ create or replace function auth.uid()
 returns uuid
 language sql
 stable
-as $$ select null::uuid $$;
+as $ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $;
 
 create table public.washdesk_workspaces (
   id uuid primary key,
