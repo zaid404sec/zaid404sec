@@ -85,7 +85,7 @@
   }
   async function captureBookingAfterSuccess(booking,details){
     const value=booking||{},input=details||{};
-    if(!value.booking_id&&!value.id&&!value.booking_code)throw new Error('A confirmed booking reference is required before lead capture.');
+    if(!value.booking_id&&!value.id&&!value.booking_code)throw new Error('A successfully received booking request reference is required before lead capture.');
     return captureLead({form:input.form,name:input.name||value.customer_name,phone:input.phone||value.customer_phone,email:input.email||'',source:'Vercel_Booking',whatsappOptIn:input.whatsappOptIn===true});
   }
   const api={captureLead,captureBookingAfterSuccess,mount};
