@@ -2756,7 +2756,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   }
   function invoicePdfName(i){const clean=v=>String(v||'').normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32);return `Prime-Auto-Care-${clean(i.number||'Invoice')}.pdf`}
   function invoiceTextContent(i){
-    const c=db.customers.find(row=>row.id===i.customerId),payments=db.payments.filter(row=>row.invoiceId===i.id),lines=(i.lines||[]).map((line,n)=>`${n+1}. ${line.name} | ${line.qty} ${line.unit||''} × ${INR(line.rate)} | ${INR(line.amount??(Number(line.qty)*Number(line.rate)-(Number(line.discount)||0)))}`).join('\n');
+    const c=db.customers.find(row=>row.id===i.customerId),payments=db.payments.filter(row=>row.invoiceId===i.id&&!paymentIsVoided(row)),lines=(i.lines||[]).map((line,n)=>`${n+1}. ${line.name} | ${line.qty} ${line.unit||''} × ${INR(line.rate)} | ${INR(line.amount??(Number(line.qty)*Number(line.rate)-(Number(line.discount)||0)))}`).join('\n');
     return ['PRIME AUTO CARE','PROFESSIONAL CARE · PREMIUM SHINE','', 'INVOICE / SERVICE BILL',`Invoice: ${i.number||'—'}`,`Date: ${i.date||'—'}`,`Customer: ${invoiceCustomerName(i)}`,`Mobile: ${c?.phone||'—'}`,`Vehicle: ${[i.vehicleName||'',i.vehicleNumber||''].filter(Boolean).join(' ')||'—'}`,`Assigned staff: ${getInvoiceStaffNames(i)||'—'}`,'','SERVICE DETAILS',lines||'No service lines recorded.','',`Subtotal: ${INR(i.subtotal)}`,`Discount: ${INR(Number(i.discount||0)+Number(i.lineDiscount||0))}`,`Tax: ${INR(i.tax)}`,`TOTAL: ${INR(i.grandTotal)}`,`Paid: ${INR(paid(i))}`,`BALANCE DUE: ${INR(invoiceDue(i))}`,`Payment mode: ${invoicePaymentModeLabel(i)}`,'','PAYMENT HISTORY',payments.length?payments.map(p=>`${p.date||'—'} | ${p.mode||'—'} | ${INR(p.amount)}`).join('\n'):'No separate payment entries.','','Terms & conditions:',i.notes||db.business.terms||'Thank you for choosing Prime Auto Care. Drive safe!','',`Contact: +91 77779 70261 | primeautoconsult@gmail.com`].join('\n');
   }
   async function shareInvoiceText(invId){const i=db.invoices.find(row=>row.id===invId);if(!i)return;const customer=db.customers.find(row=>row.id===i.customerId),phone=String(customer?.phone||'').trim();const text=invoiceTextContent(i),filename=invoicePdfName(i).replace(/\.pdf$/i,'.txt'),blob=new Blob([text],{type:'text/plain;charset=utf-8'});try{if(window.WashDeskFileSharer?.save){await window.WashDeskFileSharer.save({filename,contentType:'text/plain',base64Data:await blobAsDataUrl(blob),android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care/Invoices'}});}else downloadBlob(blob,filename);if(phone&&window.PrimeAutoCareLinks?.openWhatsApp){await window.PrimeAutoCareLinks.openWhatsApp(phone,'Hello '+invoiceCustomerName(i)+', your invoice '+i.number+' TXT statement has been saved in Downloads. Please find it attached. Total: '+INR(i.grandTotal)+'. Balance: '+INR(invoiceDue(i))+'.');notify('Invoice TXT saved. WhatsApp Business opened for '+invoiceCustomerName(i)+'. Attach the TXT file and press Send.');}else notify('Invoice TXT saved. Add a customer mobile number to open WhatsApp Business directly.');}catch(error){if(error?.name==='AbortError'||error?.message==='USER_CANCELLED')return;notify(error?.message||'Could not save the invoice TXT or open WhatsApp Business.');}}
@@ -2777,7 +2777,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const txLines=invoiceTaxLines(i),cgst=sum(txLines,x=>x.cgst),sgst=sum(txLines,x=>x.sgst),igst=sum(txLines,x=>x.igst),gstTotal=Number(i.tax??sum(txLines,x=>x.tax))||0;
     const customer=db.customers.find(c=>c.id===i.customerId);
     const staffName=getInvoiceStaffNames(i);
-    const payments=db.payments.filter(p=>p.invoiceId===i.id),totalPaid=paid(i),balance=invoiceDue(i);
+    const payments=db.payments.filter(p=>p.invoiceId===i.id&&!paymentIsVoided(p)),totalPaid=paid(i),balance=invoiceDue(i);
     const status=i.complimentary?'COMPLIMENTARY · NO CHARGE':balance>0?'PAYMENT PENDING':'PAID IN FULL';
     const safeText=value=>String(value??'').trim()||'—';
     const details=[b.phone?'Phone: '+b.phone:'',b.email?'Email: '+b.email:'',registered&&b.gstin?'GSTIN: '+b.gstin:''].filter(Boolean).join('  |  ');
@@ -3169,7 +3169,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const open=invoices.filter(i=>invoiceDue(i)>0.009).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
     const payments=db.payments.filter(p=>invoices.some(i=>i.id===p.invoiceId)&&!paymentIsVoided(p)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
     const lastPayment=payments[0]||null;
-    return {invoices,open,totalBilled:sum(invoices,invoiceRevenueAmount),totalPaid:sum(invoices,paid),outstanding:sum(open,invoiceDue),previousOutstanding:sum(open.filter(i=>invoiceDateKey(i.date)<today()),invoiceDue),lastPaymentDate:lastPayment?String(lastPayment.date||'—'):'—',lastPayment};
+    return {invoices,open,totalBilled:sum(invoices,invoiceRevenueAmount),totalPaid:sum(invoices,paid),outstanding:sum(open,invoiceDue),previousOutstanding:(payments.find(p=>p.customerPaymentId&&Number.isFinite(Number(p.previousOutstanding)))?.previousOutstanding??sum(open,invoiceDue)),lastPaymentDate:lastPayment?String(lastPayment.date||'—'):'—',lastPayment};
   }
   function showCustomer(cid){
     const c=db.customers.find(x=>x.id===cid);if(!c)return;
@@ -3181,7 +3181,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         ${stat('Total originally billed',INR(summary.totalBilled),'₹','All non-cancelled invoices')}
         ${stat('Total amount paid',INR(summary.totalPaid),'✓','Posted payment receipts')}
         ${stat('Total outstanding',INR(summary.outstanding),'₹',summary.open.length+' outstanding invoice(s)')}
-        ${stat('Previous outstanding',INR(summary.previousOutstanding),'↩','Open invoices dated before today')}
+        ${stat('Previous outstanding (before last collection)',INR(summary.previousOutstanding),'↩','Open invoices dated before today')}
         ${stat('Last payment',summary.lastPaymentDate,'◷',summary.lastPayment?String(summary.lastPayment.mode||'Payment received'):'No payment recorded')}
         ${stat('Outstanding invoices',String(summary.open.length),'▤','Invoices with a remaining balance')}
       </div>
