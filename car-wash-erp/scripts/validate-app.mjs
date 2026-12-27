@@ -968,7 +968,8 @@ const advancesOpen = vm.runInNewContext(advancesFunction + String.fromCharCode(1
     { staffId:'staff-1', amount:500, recoveredAmount:500 },
     { staffId:'staff-2', amount:900, recoveredAmount:100 }
   ] },
-  sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
+  sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0),
+  today: () => '2026-12-27'
 });
 if (advancesOpen !== 900) throw new Error('Staff advance outstanding calculation failed: ' + advancesOpen);
 console.log('PASS: staff advance register calculates adjusted and open balances by staff member');
