@@ -390,82 +390,161 @@ public class WhatsAppBusinessPlugin extends Plugin {
         PdfDocument.Page page = document.startPage(new PdfDocument.PageInfo.Builder(595, 842, pageNumber).create());
         Canvas canvas = page.getCanvas();
         canvas.drawColor(Color.WHITE);
-        Paint navy = paint(0xff1d2938, true);
-        canvas.drawRect(0, 0, 595, 105, navy);
         drawPageFrame(canvas);
-        drawBrandLogo(canvas, 30, 18, 82, 74);
-        drawText(canvas, business.optString("name", "PRIME AUTO CARE").toUpperCase(), 122, 42, 20, Color.WHITE, true);
-        drawText(canvas, "INVOICE / VEHICLE SERVICE BILL", 122, 65, 9, 0xffe8c98b, true);
-        drawWrapped(canvas, business.optString("phone", "+91 77779 70261") + " · " + business.optString("address", "Surat, Gujarat"), 122, 87, 438, 7, 9, 2, 0xffe1e6ed, false);
-        drawText(canvas, "INVOICE NO. " + invoice.optString("number", "—"), 32, 133, 12, 0xff202a36, true);
-        drawText(canvas, "DATE " + invoice.optString("date", "—"), 390, 133, 10, 0xff536071, true);
-        drawText(canvas, "BILL TO", 32, 169, 7, 0xff9a7438, true);
-        drawText(canvas, customer.optString("name", "Customer"), 32, 188, 13, 0xff202a36, true);
-        drawText(canvas, customer.optString("phone", "—"), 32, 205, 8, 0xff536071, false);
-        drawText(canvas, "VEHICLE", 315, 169, 7, 0xff9a7438, true);
-        drawText(canvas, invoice.optString("vehicleNumber", "—"), 315, 188, 13, 0xff202a36, true);
-        drawText(canvas, invoice.optString("vehicleName", "") + " · " + invoice.optString("vehicleType", ""), 315, 205, 8, 0xff536071, false);
-        float y = 236;
-        int[] widths = new int[]{235, 48, 76, 76, 100};
-        String[] headers = new String[]{"DESCRIPTION", "QTY", "RATE", "DISCOUNT", "AMOUNT"};
+
+        Paint black = paint(0xff101113, true);
+        Paint gold = paint(0xffc99a35, true);
+        Paint pale = paint(0xfff4f4f2, false);
+        Paint line = paint(0xffded8c9, false);
+        canvas.drawRect(0, 0, 595, 108, black);
+        drawBrandLogo(canvas, 28, 16, 82, 76);
+        drawText(canvas, business.optString("name", "PRIME AUTO CARE").toUpperCase(), 122, 38, 22, 0xfff0cf7b, true);
+        drawText(canvas, "CAR WASH & CLEANING", 122, 57, 9, Color.WHITE, true);
+        drawText(canvas, "Prime Care for a Perfect Shine", 122, 72, 8, 0xffe5c36d, false);
+        drawWrapped(canvas, "CAR WASH  |  FOAM WASH  |  INTERIOR CLEANING  |  ENGINE CLEANING  |  CUTTING / RUBBING POLISH",
+                122, 89, 286, 6.5f, 8, 2, Color.WHITE, false);
+        drawWrapped(canvas, "CALL " + business.optString("phone", "+91 9712033444") +
+                "  WHATSAPP " + business.optString("whatsapp", "+91 7777970261") +
+                "  " + business.optString("address", "Fulwadi, Surat, Gujarat 395004"),
+                418, 29, 148, 7, 9, 5, 0xfff1e6c9, true);
+        drawText(canvas, "OPEN DAILY " + business.optString("openingTime", "08:30") + " - " +
+                business.optString("closingTime", "19:30"), 418, 91, 6.5f, Color.WHITE, false);
+
+        canvas.drawRect(30, 112, 565, 145, paint(0xfff7f7f5, false));
+        canvas.drawRect(30, 112, 565, 115, gold);
+        drawText(canvas, invoice.optBoolean("gstRegistered", false) ? "TAX / SERVICE INVOICE" : "SERVICE INVOICE",
+                32, 137, 18, 0xff111113, true);
+        drawText(canvas, "INVOICE NO.", 32, 165, 7, 0xff686868, true);
+        drawText(canvas, invoice.optString("number", "—"), 32, 183, 10, 0xff171717, true);
+        drawText(canvas, "INVOICE DATE", 224, 165, 7, 0xff686868, true);
+        drawText(canvas, invoice.optString("date", "—"), 224, 183, 10, 0xff171717, true);
+        drawText(canvas, "SERVICE / DELIVERY TIME", 400, 165, 7, 0xff686868, true);
+        drawText(canvas, invoice.optString("serviceTime", "—"), 400, 183, 10, 0xff171717, true);
+        canvas.drawLine(30, 193, 565, 193, line);
+
+        canvas.drawRect(30, 202, 565, 225, gold);
+        drawText(canvas, "CUSTOMER & VEHICLE DETAILS", 40, 217, 9, Color.BLACK, true);
+        drawText(canvas, "CUSTOMER NAME", 42, 244, 7, 0xff686868, true);
+        drawWrapped(canvas, customer.optString("name", "Customer"), 42, 261, 235, 10, 12, 2, 0xff171717, true);
+        drawText(canvas, "MOBILE NUMBER", 292, 244, 7, 0xff686868, true);
+        drawWrapped(canvas, customer.optString("phone", "—"), 292, 261, 118, 9, 11, 2, 0xff171717, true);
+        drawText(canvas, "VEHICLE MODEL", 425, 244, 7, 0xff686868, true);
+        drawWrapped(canvas, invoice.optString("vehicleName", invoice.optString("vehicleType", "—")), 425, 261, 132, 9, 11, 2, 0xff171717, true);
+        drawText(canvas, "VEHICLE REGISTRATION NUMBER", 42, 286, 7, 0xff686868, true);
+        drawWrapped(canvas, invoice.optString("vehicleNumber", "—"), 42, 302, 235, 9, 11, 2, 0xff171717, true);
+        drawText(canvas, "KM / ODOMETER (OPTIONAL)", 292, 286, 7, 0xff686868, true);
+        drawText(canvas, invoice.optString("odometer", "—"), 292, 302, 9, 0xff171717, true);
+        drawText(canvas, "SERVICE TEAM", 425, 286, 7, 0xff686868, true);
+        drawWrapped(canvas, invoice.optString("serviceTeam", "—"), 425, 302, 132, 8, 10, 2, 0xff171717, true);
+
+        float y = 322;
+        int[] widths = new int[]{238, 112, 86, 99};
+        String[] headers = new String[]{"SERVICE / WORK DESCRIPTION", "VEHICLE / QTY", "RATE (Rs.)", "AMOUNT (Rs.)"};
+        canvas.drawRoundRect(30, y, 565, y + 28, 5, 5, black);
         float x = 30;
-        Paint headerFill = paint(0xff263548, true);
-        canvas.drawRect(30, y, 565, y + 26, headerFill);
-        for (int i = 0; i < headers.length; i++) {
-            drawWrapped(canvas, headers[i], x + 4, y + 11, widths[i] - 7, 7, 8, 2, Color.WHITE, true);
-            x += widths[i];
+        for (int col = 0; col < headers.length; col++) {
+            drawWrapped(canvas, headers[col], x + 5, y + 17, widths[col] - 9, 7, 8, 2, 0xffefcf82, true);
+            x += widths[col];
         }
-        y += 29;
+        y += 30;
         for (int index = 0; index < lines.length(); index++) {
             JSONObject row = lines.optJSONObject(index);
             if (row == null) continue;
-            if (y > 710) {
+            if (y > 610) {
                 document.finishPage(page);
                 pageNumber++;
                 page = document.startPage(new PdfDocument.PageInfo.Builder(595, 842, pageNumber).create());
                 canvas = page.getCanvas();
                 canvas.drawColor(Color.WHITE);
                 drawPageFrame(canvas);
-                drawBrandLogo(canvas, 30, 18, 82, 74);
-                drawText(canvas, "PRIME AUTO CARE · INVOICE " + invoice.optString("number", ""), 32, 42, 12, 0xff202a36, true);
-                y = 70;
+                canvas.drawRect(0, 0, 595, 66, black);
+                drawBrandLogo(canvas, 28, 9, 48, 48);
+                drawText(canvas, "PRIME AUTO CARE · INVOICE " + invoice.optString("number", ""), 88, 38, 12, 0xfff0cf7b, true);
+                y = 82;
+                canvas.drawRoundRect(30, y, 565, y + 28, 5, 5, black);
+                x = 30;
+                for (int col = 0; col < headers.length; col++) {
+                    drawWrapped(canvas, headers[col], x + 5, y + 17, widths[col] - 9, 7, 8, 2, 0xffefcf82, true);
+                    x += widths[col];
+                }
+                y += 30;
             }
-            if (index % 2 == 0) canvas.drawRect(30, y, 565, y + 38, paint(0xfff1f4f7, false));
-            String[] values = new String[]{row.optString("name", "Service"), row.optString("qty", "1"), row.optString("rate", "—"), row.optString("discount", "₹0.00"), row.optString("amount", "—")};
-            x = 30;
-            for (int col = 0; col < values.length; col++) {
-                drawWrapped(canvas, values[col], x + 4, y + 13, widths[col] - 7, 8, 10, 3, 0xff27313d, col == 0 || col == 4);
-                x += widths[col];
-            }
+            if (index % 2 == 0) canvas.drawRect(30, y, 565, y + 38, pale);
+            canvas.drawLine(30, y + 38, 565, y + 38, line);
+            String service = row.optString("name", "Service");
+            String description = row.optString("description", "");
+            drawWrapped(canvas, service + (description.isEmpty() ? "" : " · " + description), 35, y + 13, widths[0] - 10, 7.5f, 9, 3, 0xff202020, true);
+            drawWrapped(canvas, invoice.optString("vehicleType", "Vehicle") + " / " +
+                    row.optString("qty", "1") + " " + row.optString("unit", ""), 273, y + 13, widths[1] - 10, 7.5f, 9, 3, 0xff202020, false);
+            drawWrapped(canvas, row.optString("rate", "—"), 385, y + 13, widths[2] - 10, 7.5f, 9, 3, 0xff202020, false);
+            drawWrapped(canvas, row.optString("amount", "—"), 471, y + 13, widths[3] - 10, 7.5f, 9, 3, 0xff202020, true);
             y += 39;
         }
-        if (y > 500) {
+        if (y > 600) {
             document.finishPage(page);
             pageNumber++;
             page = document.startPage(new PdfDocument.PageInfo.Builder(595, 842, pageNumber).create());
             canvas = page.getCanvas();
             canvas.drawColor(Color.WHITE);
-            y = 65;
+            drawPageFrame(canvas);
+            canvas.drawRect(0, 0, 595, 66, black);
+            drawBrandLogo(canvas, 28, 9, 48, 48);
+            drawText(canvas, "PRIME AUTO CARE · INVOICE " + invoice.optString("number", ""), 88, 38, 12, 0xfff0cf7b, true);
+            y = 88;
         }
-        drawText(canvas, "SUBTOTAL  " + invoice.optString("subtotal", "—"), 340, y + 26, 9, 0xff536071, false);
-        drawText(canvas, "DISCOUNT  " + invoice.optString("discount", "₹0.00"), 340, y + 44, 9, 0xff536071, false);
-        drawText(canvas, "TAX / GST  " + invoice.optString("tax", "₹0.00"), 340, y + 62, 9, 0xff536071, false);
-        drawTotalBand(canvas, y + 76, invoice.optString("grandTotal", "—"), "GRAND TOTAL");
-        float paidY = y + 136;
-        drawText(canvas, "PAYMENTS", 32, paidY, 9, 0xff263548, true);
-        for (int p = 0; p < payments.length(); p++) {
+        float notesTop = y + 12;
+        drawText(canvas, "WORK NOTES / CUSTOMER REQUEST", 32, notesTop + 10, 8, 0xff171717, true);
+        drawWrapped(canvas, invoice.optString("notes", "No additional customer request recorded."), 32, notesTop + 28, 270, 7.5f, 10, 4, 0xff555555, false);
+        float summaryX = 340;
+        drawText(canvas, "SUBTOTAL", summaryX, notesTop + 10, 8, 0xff686868, true);
+        drawText(canvas, invoice.optString("subtotal", "—"), 485, notesTop + 10, 8, 0xff171717, true);
+        drawText(canvas, "DISCOUNT", summaryX, notesTop + 28, 8, 0xff686868, true);
+        drawText(canvas, invoice.optString("discount", "₹0.00"), 485, notesTop + 28, 8, 0xff171717, true);
+        if (invoice.optBoolean("gstRegistered", false)) {
+            drawText(canvas, "GST / TAX", summaryX, notesTop + 46, 8, 0xff686868, true);
+            drawText(canvas, invoice.optString("tax", "₹0.00"), 485, notesTop + 46, 8, 0xff171717, true);
+        }
+        drawTotalBand(canvas, notesTop + 58, invoice.optString("grandTotal", "—"), "GRAND TOTAL");
+
+        float paymentY = notesTop + 122;
+        canvas.drawRect(30, paymentY, 565, paymentY + 22, gold);
+        drawText(canvas, "PAYMENT DETAILS", 40, paymentY + 15, 8, Color.BLACK, true);
+        String paymentMode = payments.length() == 1 ? payments.optJSONObject(0).optString("mode", "—") : (payments.length() > 1 ? "Multiple" : "Not recorded");
+        drawText(canvas, "PAYMENT MODE", 42, paymentY + 40, 7, 0xff686868, true);
+        drawWrapped(canvas, paymentMode, 42, paymentY + 56, 118, 8, 10, 2, 0xff171717, true);
+        drawText(canvas, "AMOUNT RECEIVED (Rs.)", 176, paymentY + 40, 7, 0xff686868, true);
+        drawText(canvas, invoice.optString("paid", "₹0.00"), 176, paymentY + 56, 8, 0xff171717, true);
+        drawText(canvas, "BALANCE DUE (Rs.)", 350, paymentY + 40, 7, 0xff686868, true);
+        drawText(canvas, invoice.optString("balance", "₹0.00"), 350, paymentY + 56, 8, 0xff171717, true);
+        drawText(canvas, "PAYMENT STATUS", 462, paymentY + 40, 7, 0xff686868, true);
+        String status = invoice.optString("balance", "₹0.00").contains("0.00") ? "PAID" : "DUE";
+        drawText(canvas, status, 462, paymentY + 56, 8, status.equals("PAID") ? 0xff236a4f : 0xff9a352a, true);
+
+        float detailY = paymentY + 75;
+        int paymentLimit = Math.min(payments.length(), 3);
+        for (int p = 0; p < paymentLimit; p++) {
             JSONObject payment = payments.optJSONObject(p);
             if (payment == null) continue;
-            String detail = payment.optString("date", "—") + " · " + payment.optString("mode", "—") + " · " + payment.optString("amount", "—");
+            String detail = payment.optString("date", "—") + " · " + payment.optString("mode", "—") +
+                    " · " + payment.optString("amount", "—");
             String reference = payment.optString("reference", "");
             if (!reference.isEmpty()) detail += " · UTR " + reference;
-            drawText(canvas, detail, 32, paidY + 17 + (p * 14), 8, 0xff536071, false);
+            drawWrapped(canvas, detail, 32, detailY, 530, 7, 9, 2, 0xff666666, false);
+            detailY += 12;
         }
-        float received = paidY + 25 + (payments.length() * 14);
-        drawText(canvas, "TOTAL RECEIVED  " + invoice.optString("paid", "₹0.00"), 32, received, 9, 0xff236a4f, true);
-        drawText(canvas, "BALANCE DUE  " + invoice.optString("balance", "₹0.00"), 32, received + 18, 10, 0xff9a352a, true);
-        drawText(canvas, "Thank you for choosing Prime Auto Care.", 32, received + 52, 11, 0xff936d2b, true);
-        drawText(canvas, business.optString("terms", "Please retain this invoice for your records. Drive safe!"), 32, received + 69, 8, 0xff536071, false);
+        if (payments.length() > paymentLimit) {
+            drawText(canvas, (payments.length() - paymentLimit) + " additional payment receipt(s) recorded.", 32, detailY, 7, 0xff666666, false);
+            detailY += 12;
+        }
+        float footerY = Math.max(detailY + 18, 730);
+        drawText(canvas, "THANK YOU FOR CHOOSING PRIME AUTO CARE!", 32, footerY, 9, 0xff171717, true);
+        drawWrapped(canvas, "Please check your vehicle and services before leaving. Keep this invoice for your records.", 32, footerY + 16, 530, 7, 9, 2, 0xff686868, false);
+        canvas.drawLine(32, footerY + 55, 270, footerY + 55, line);
+        canvas.drawLine(325, footerY + 55, 563, footerY + 55, line);
+        drawText(canvas, "CUSTOMER SIGNATURE", 32, footerY + 70, 7, 0xff686868, true);
+        drawText(canvas, "AUTHORISED SIGNATURE", 325, footerY + 70, 7, 0xff686868, true);
+        drawText(canvas, "For PRIME AUTO CARE", 325, footerY + 84, 7, 0xff936d2b, true);
+
         document.finishPage(page);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         document.writeTo(output);
