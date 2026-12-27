@@ -87,7 +87,7 @@ assert.match(booking,/name="whatsapp_opt_in" type="checkbox"/,'public booking Wh
 assert.match(booking,/data-pac-turnstile-host/,'public booking has a Turnstile widget host');
 assert.match(booking,/captureBookingAfterSuccess\(b,/,'public booking lead is captured only after an accepted booking response');
 assert.ok(booking.indexOf("const b=result.booking||{};")<booking.indexOf('captureBookingAfterSuccess(b,'),'booking lead capture runs after the server returns its booking object');
-assert.match(booking,/duplicate request is submitted[\s\S]*?captureBookingAfterSuccess/,'a duplicate-session retry can retry only the CRM lead upsert without creating another booking');
+assert.match(booking,/This request was just submitted[\s\S]*?captureBookingAfterSuccess/,'a duplicate-session retry can retry only the CRM lead upsert without creating another booking');
 assert.match(leadCaptureEdge,/const allowedSources=new Set\(\['Vercel_Main','Vercel_Booking'\]\)/,'server lead capture accepts only the two Vercel sources');
 assert.match(leadCaptureEdge,/verifyTurnstile\(/,'server validates Cloudflare Turnstile');
 assert.match(leadCaptureEdge,/SUPABASE_SERVICE_ROLE_KEY/,'server uses its private service-role credential rather than exposing public write access');
