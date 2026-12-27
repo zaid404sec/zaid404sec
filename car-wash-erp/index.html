@@ -2711,48 +2711,47 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   function invoiceTaxLines(i){const pre=(i.lines||[]).map(l=>Math.max(0,l.qty*l.rate-(l.discount||0)));const preTotal=sum(pre);const supplierState=i.businessState||i.businessSnapshot?.state||db.business.state;const registered=i.gstRegistered??i.businessSnapshot?.registered??db.business.registered;const inter=!!(i.customerState&&supplierState&&i.customerState.trim().toLowerCase()!==supplierState.trim().toLowerCase());return (i.lines||[]).map((l,n)=>{const allocated=preTotal>0?(Number(i.discount)||0)*pre[n]/preTotal:0;const taxable=Math.max(0,pre[n]-allocated);const rate=registered?Number(l.taxRate)||0:0;const tax=taxable*rate/100;return {taxable,rate,tax,cgst:inter?0:tax/2,sgst:inter?0:tax/2,igst:inter?tax:0}})}
     function invoiceHTML(i){
     const b=i.businessSnapshot||db.business,registered=i.gstRegistered??b.registered;
-    const lines=invoiceTaxLines(i),cgst=sum(lines,x=>x.cgst),sgst=sum(lines,x=>x.sgst),igst=sum(lines,x=>x.igst),gstTotal=Number(i.tax??sum(lines,x=>x.tax))||0;
+    const lines=invoiceTaxLines(i),cust=db.customers.find(c=>c.id===i.customerId),pay=paid(i),balance=invoiceDue(i);
+    const status=i.cancelled?'CANCELLED · BILL VOID':i.complimentary?'COMPLIMENTARY · NO CHARGE':balance>0?'PAYMENT PENDING':'PAID IN FULL';
+    const staffName=getInvoiceStaffNames(i),paymentModeLabel=invoicePaymentModeLabel(i);
+    const payments=db.payments.filter(p=>p.invoiceId===i.id&&!paymentIsVoided(p));
     const rows=(i.lines||[]).map((l,n)=>{
-      const tx=lines[n]||{taxable:0,rate:0,tax:0};
-      return `<tr><td><span class="invoice-serial">${n+1}.</span> <b>${esc(l.name)}</b><div class="help">${l.additionalWork?'Additional work':l.kind==='service'?'Service':'Product'} · ${esc(l.sac||'SAC/HSN not set')} · GST ${tx.rate}%${l.additionalWork&&l.approvalNote?' · Customer approval: '+esc(l.approvalNote):''}</div></td><td>${Number(l.qty)||0} ${esc(l.unit||'')}</td><td class="right">${INR(l.rate)}</td><td class="right">${INR(tx.taxable)}</td><td class="right">${INR(tx.tax)}</td></tr>`;
+      const tx=lines[n]||{taxable:0,rate:0,tax:0},qty=Number(l.qty)||1;
+      const amount=Number(l.amount??(qty*(Number(l.rate)||0)-(Number(l.discount)||0)))||0;
+      const description=[l.additionalWork?'Additional work':l.kind==='service'?'Service':'Product',l.sac?'SAC/HSN '+l.sac:'',registered?'GST '+(tx.rate||0)+'%':''].filter(Boolean).join(' · ');
+      return '<tr><td><span class="invoice-serial">'+(n+1)+'.</span> <b>'+esc(l.name||'Service')+'</b><div class="help">'+esc(description)+'</div></td><td>'+esc((i.vehicleType||'Vehicle')+' / '+qty+' '+(l.unit||''))+'</td><td class="right">'+INR(l.rate)+'</td><td class="right">'+INR(amount)+'</td></tr>';
     }).join('');
-    const cust=db.customers.find(c=>c.id===i.customerId),pay=paid(i);
-    const staffName=getInvoiceStaffNames(i);
-    const paymentModeLabel=invoicePaymentModeLabel(i);
-    const balance=invoiceDue(i),status=i.cancelled?'CANCELLED · BILL VOID':i.complimentary?'COMPLIMENTARY · NO CHARGE':balance>0?'PAYMENT PENDING':'PAID IN FULL';
-    const details=[b.phone?'Phone: '+esc(b.phone):'',b.email?'Email: '+esc(b.email):'',registered&&b.gstin?'GSTIN: '+esc(b.gstin):''].filter(Boolean).join(' · ');
-    return `<div class="invoice-preview" id="invoice-paper">
-      <header class="premium-invoice-header">
-        <div class="premium-logo-panel"><img src="./prime-auto-care-logo.jpg" alt="Prime Auto Care original logo" /></div>
-        <div class="premium-brand-center"><h2>PRIME AUTO CARE</h2><div class="premium-brand-subtitle">CAR WASH &amp; CLEANING</div><div class="premium-brand-tagline">Prime Care for a Perfect Shine</div><div class="premium-business-details">CAR WASH  |  FOAM WASH  |  INTERIOR CLEANING<br>ENGINE CLEANING  |  CUTTING / RUBBING POLISH</div></div>
-        <div class="premium-contact-panel"><b>CALL ${esc(b.phone||'+91 9712033444')}</b><b>WHATSAPP +91 7777970261</b><span>${esc(b.address||'Fulwadi, Surat, Gujarat 395004')}</span><span>OPEN DAILY ${esc(b.openingTime||'08:30')} - ${esc(b.closingTime||'19:30')}</span></div>
-      </header>
-      <div class="invoice-title-strip"><strong>${registered?'TAX INVOICE':'INVOICE'} / SERVICE BILL</strong><div class="invoice-reference"><span>INVOICE NO. <b>${esc(i.number)}</b></span><span>DATE <b>${esc(i.date)}</b></span><span>FINANCIAL YEAR <b>${esc(i.financialYear||fy(i.date))}</b></span></div></div>
-      <div class="invoice-status-strip"><span>${status}</span><span>Thank you for choosing Prime Auto Care</span></div>${i.loyaltyFreeService?'<div class="notice">Complimentary wash applied under the Prime Auto Care 4 paid + 1 free offer.</div>':i.loyaltyRewardEarned===true?'<div class="notice">Four fully paid eligible washes are recorded. One free wash has been earned for this vehicle.</div>':''}
-      <section class="invoice-party-grid">
-        <div class="invoice-party-card"><div class="invoice-section-label">BILL TO</div><strong class="invoice-customer-name">${esc(invoiceCustomerName(i))}</strong><div>${esc(i.customerAddress||cust?.address||'Address not provided')}</div><div>${esc(i.customerCity||cust?.city||'')}${(i.customerCity||cust?.city)?', ':''}${esc(i.customerState||cust?.state||'')}</div><div>${cust?.phone?'Mobile: '+esc(cust.phone):'Mobile: —'} ${i.customerGstin?' · GSTIN: '+esc(i.customerGstin):''}</div></div>
-        <div class="invoice-party-card vehicle-party-card"><div class="invoice-section-label">VEHICLE & SERVICE</div><strong class="invoice-vehicle-number">${esc(i.vehicleNumber||'WALK-IN')}</strong><div>Vehicle name / model: <b>${esc(i.vehicleName||i.make||'—')}</b></div><div>Vehicle class: <b>${esc(i.vehicleType||'Not specified')}</b></div><div>Service team: <b>${esc(staffName)}</b></div></div>
-      </section>
-      <table class="premium-invoice-table"><thead><tr><th>Description / SAC-HSN</th><th>Qty</th><th class="right">Unit price</th><th class="right">Taxable</th><th class="right">GST</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No service items recorded.</td></tr>'}</tbody></table>
-      <section class="invoice-lower-grid">
-        <div class="invoice-payment-card"><div class="invoice-section-label">PAYMENT DETAILS</div><div class="invoice-payment-row"><span>Payment method</span><b>${esc(paymentModeLabel)}</b></div><div class="invoice-payment-row"><span>Total received</span><b>${INR(pay)}</b></div><div class="invoice-payment-row"><span>Invoice status</span><b class="invoice-payment-status">${status}</b></div><div class="invoice-payment-note">${i.complimentary?'Complimentary service approved. No payment is due.':pay>0?'Thank you. Your payment has been recorded.':balance>0?'Payment is pending. Please clear the balance at your convenience.':'No balance is outstanding.'}</div></div>
-        <div class="invoice-summary">
-          <div class="invoice-summary-row"><span>Subtotal</span><b>${INR(i.subtotal)}</b></div>
-          <div class="invoice-summary-row"><span>Item discounts</span><b>− ${INR(i.lineDiscount||0)}</b></div>
-          <div class="invoice-summary-row"><span>Bill discount</span><b>− ${INR(i.discount||0)}</b></div>
-          <div class="invoice-summary-row"><span>Taxable value</span><b>${INR(i.taxable)}</b></div>
-          ${registered?(igst>0?`<div class="invoice-summary-row"><span>IGST</span><b>${INR(igst)}</b></div>`:`<div class="invoice-summary-row"><span>CGST</span><b>${INR(cgst)}</b></div><div class="invoice-summary-row"><span>SGST</span><b>${INR(sgst)}</b></div>`)+`<div class="invoice-summary-row"><span>GST total</span><b>${INR(gstTotal)}</b></div>`:''}
-          <div class="invoice-grand-total"><span>GRAND TOTAL</span><strong>${INR(i.grandTotal)}</strong></div>
-          <div class="invoice-summary-row"><span>Paid</span><b>${INR(pay)}</b></div>
-          <div class="invoice-summary-row balance-row"><span>Balance due</span><b>${INR(balance)}</b></div>
-        </div>
-      </section>
-      <footer class="invoice-footer-grid">
-        <div class="invoice-terms-card"><div class="invoice-footer-label">TERMS & CONDITIONS</div><p>${esc(i.notes||'Please retain this invoice for your records.')}</p><p>${esc(b.terms||'Thank you for choosing Prime Auto Care. Drive safe!')}</p></div>
-        <div class="invoice-signature-card"><div class="invoice-footer-label">AUTHORISED SIGNATURE</div><div class="invoice-signature-space"></div><b>For PRIME AUTO CARE</b><div class="invoice-signature-caption">Authorised Signatory</div><div class="invoice-gold-seal">PRIME<br/>AUTO<br/>CARE</div></div>
-      </footer>
-      <div class="invoice-bottom-line">CALL ${esc(b.phone||'+91 9712033444')}  |  WHATSAPP +91 7777970261  |  BOOKING prime-auto-care-sigma.vercel.app/booking</div>
-    </div>`
+    const discount=Number(i.lineDiscount||0)+Number(i.discount||0);
+    const taxRows=registered?'<div class="invoice-summary-row"><span>GST</span><b>'+INR(i.tax||0)+'</b></div>':'';
+    const serviceTime=i.serviceTime||i.deliveryTime||i.time||'—',odometer=i.odometer||i.km||'—';
+    const paymentReferences=payments.map(p=>esc((p.date||'—')+' · '+(p.mode||'—')+' · '+INR(p.amount)+(p.reference?' · '+p.reference:''))).join(' | ');
+    const loyaltyNote=i.loyaltyFreeService?'Complimentary wash applied under the Prime Auto Care 4 paid + 1 free offer.':i.loyaltyRewardEarned===true?'Four fully paid eligible washes are recorded. One free wash has been earned for this vehicle.':'';
+    const address=[b.address,b.city,b.state].filter(Boolean).join(', ')||'Fulwadi, Surat, Gujarat 395004';
+    return '<div class="invoice-preview invoice-sample-template" id="invoice-paper">'+
+      '<header class="premium-invoice-header">'+
+        '<div class="premium-logo-panel"><img src="./prime-auto-care-logo.jpg" alt="Prime Auto Care original logo" /></div>'+
+        '<div class="premium-brand-center"><h2>PRIME AUTO CARE</h2><div class="premium-brand-subtitle">CAR WASH &amp; CLEANING</div><div class="premium-brand-tagline">Prime Care for a Perfect Shine</div><div class="premium-business-details">CAR WASH  |  FOAM WASH  |  INTERIOR CLEANING<br>ENGINE CLEANING  |  CUTTING / RUBBING POLISH</div></div>'+
+        '<div class="premium-contact-panel"><b>CALL '+esc(b.phone||'+91 9712033444')+'</b><b>WHATSAPP +91 7777970261</b><span>'+esc(address)+'</span><span>OPEN DAILY '+esc(b.openingTime||'08:30')+' - '+esc(b.closingTime||'19:30')+'</span></div>'+
+      '</header>'+
+      '<div class="invoice-title-strip"><strong>'+(registered?'TAX / SERVICE INVOICE':'SERVICE INVOICE')+'</strong></div>'+
+      '<div class="invoice-sample-meta"><div><label>INVOICE NO.</label><b>'+esc(i.number)+'</b></div><div><label>INVOICE DATE</label><b>'+esc(i.date)+'</b></div><div><label>SERVICE / DELIVERY TIME</label><b>'+esc(serviceTime)+'</b></div></div>'+
+      '<div class="invoice-section-banner">CUSTOMER &amp; VEHICLE DETAILS</div>'+
+      '<section class="invoice-sample-details">'+
+        '<div><label>CUSTOMER NAME</label><b>'+esc(invoiceCustomerName(i))+'</b></div><div><label>MOBILE NUMBER</label><b>'+esc(cust?.phone||i.customerPhone||'—')+'</b></div><div><label>VEHICLE MODEL</label><b>'+esc(i.vehicleName||i.make||'—')+'</b></div>'+
+        '<div><label>VEHICLE REGISTRATION NUMBER</label><b>'+esc(i.vehicleNumber||'—')+'</b></div><div><label>KM / ODOMETER (OPTIONAL)</label><b>'+esc(odometer)+'</b></div><div><label>SERVICE TEAM</label><b>'+esc(staffName||'—')+'</b></div>'+
+      '</section>'+
+      '<table class="premium-invoice-table invoice-sample-lines"><thead><tr><th>SERVICE / WORK DESCRIPTION</th><th>VEHICLE / QTY</th><th class="right">RATE (Rs.)</th><th class="right">AMOUNT (Rs.)</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4">No service items recorded.</td></tr>')+'</tbody></table>'+
+      '<section class="invoice-notes-summary">'+
+        '<div class="invoice-work-notes"><div class="invoice-section-banner">WORK NOTES / CUSTOMER REQUEST</div><p>'+esc(i.notes||'No additional customer request recorded.')+'</p>'+(loyaltyNote?'<p class="invoice-loyalty-note">'+esc(loyaltyNote)+'</p>':'')+'</div>'+
+        '<div class="invoice-summary"><div class="invoice-summary-row"><span>SUBTOTAL</span><b>'+INR(i.subtotal)+'</b></div><div class="invoice-summary-row"><span>DISCOUNT</span><b>− '+INR(discount)+'</b></div>'+(registered?'<div class="invoice-summary-row"><span>TAXABLE VALUE</span><b>'+INR(i.taxable)+'</b></div>'+taxRows:'')+'<div class="invoice-grand-total"><span>GRAND TOTAL</span><strong>'+INR(i.grandTotal)+'</strong></div></div>'+
+      '</section>'+
+      '<div class="invoice-section-banner">PAYMENT DETAILS</div>'+
+      '<section class="invoice-payment-fields"><div><label>PAYMENT MODE</label><b>'+esc(paymentModeLabel)+'</b></div><div><label>AMOUNT RECEIVED (Rs.)</label><b>'+INR(pay)+'</b></div><div><label>BALANCE DUE (Rs.)</label><b>'+INR(balance)+'</b></div><div><label>PAYMENT STATUS</label><b>'+esc(status)+'</b></div></section>'+
+      (paymentReferences?'<div class="invoice-payment-history"><b>PAYMENT RECORDS:</b> '+paymentReferences+'</div>':'')+
+      '<div class="invoice-thank-you"><b>THANK YOU FOR CHOOSING PRIME AUTO CARE!</b><p>Please check your vehicle and services before leaving. Keep this invoice for your records.</p><p>Booking: prime-auto-care-sigma.vercel.app/booking</p></div>'+
+      '<section class="invoice-sample-signatures"><div><label>CUSTOMER SIGNATURE</label><div></div></div><div><label>AUTHORISED SIGNATURE</label><div></div><b>For PRIME AUTO CARE</b></div></section>'+
+      '<div class="invoice-bottom-line">CALL '+esc(b.phone||'+91 9712033444')+'  |  WHATSAPP +91 7777970261  |  '+esc(address)+'  |  '+esc(b.openingTime||'08:30')+' - '+esc(b.closingTime||'19:30')+'</div>'+
+    '</div>';
   }
   function invoicePdfName(i){const clean=v=>String(v||'').normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32);return `Prime-Auto-Care-${clean(i.number||'Invoice')}.pdf`}
   function invoiceTextContent(i){
