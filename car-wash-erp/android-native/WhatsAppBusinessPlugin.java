@@ -480,7 +480,7 @@ public class WhatsAppBusinessPlugin extends Plugin {
             drawWrapped(canvas, row.optString("amount", "—"), 471, y + 13, widths[3] - 10, 7.5f, 9, 3, 0xff202020, true);
             y += 39;
         }
-        if (y > 600) {
+        if (y > 450) {
             document.finishPage(page);
             pageNumber++;
             page = document.startPage(new PdfDocument.PageInfo.Builder(595, 842, pageNumber).create());
