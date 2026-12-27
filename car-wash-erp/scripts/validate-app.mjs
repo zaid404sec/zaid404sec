@@ -84,7 +84,7 @@ if(nativeShareStart<0||nativeShareEnd<0||
    !nativePdfShareSource.includes("chooserTitle:'Share Prime Auto Care outstanding PDF'")||!nativePdfShareSource.includes('await FileSharer.share({filename,contentType,base64Data')||!nativePdfShareSource.includes('downloadStarted=true')||!nativePdfShareSource.includes('await openWhatsApp(digits,message+')) {
   throw new Error('Native PDF share must retain direct WhatsApp Business routing and a caption-preserving Android chooser recovery path.');
 }
-if(!invoiceShareSource.includes('share(phone,message,{filename,contentType:\'application/pdf\',base64Data:dataUrl})')||!outstandingShareSource.includes('share(phone,message,{filename,contentType:\'application/pdf\',base64Data})'))throw new Error('Invoice and outstanding PDF actions must attempt the saved customer WhatsApp Business destination before the Android chooser fallback.');
+if(!invoiceShareSource.includes('share(phone,message,{filename,contentType:\'application/pdf\',base64Data:dataUrl})')||!outstandingShareSource.includes('share(phone,message,{filename,contentType:\'application/pdf\',base64Data,forceShareSheet:true})'))throw new Error('Invoice and outstanding PDF actions must attempt the saved customer WhatsApp Business destination before the Android chooser fallback.');
 console.log('PASS: invoice and outstanding PDF attempt direct customer WhatsApp Business routing first, with chooser recovery only when direct routing fails.');
 
 
