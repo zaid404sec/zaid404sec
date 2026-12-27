@@ -495,6 +495,72 @@
           "timeout": 60000
         }
       }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "id": "8f26b6aa-8e17-4e1a-b7c5-pacpoll000001",
+      "name": "Poll New Supabase Leads (Every 2 Minutes)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        3740,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'list_new_leads'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "8f26b6aa-8e17-4e1a-b7c5-pacpoll000002",
+      "name": "Load Unprocessed Supabase Leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3960,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const leads=Array.isArray($json.leads)?$json.leads:[];return leads.map(lead=>({json:{body:{lead}}}));"
+      },
+      "id": "8f26b6aa-8e17-4e1a-b7c5-pacpoll000003",
+      "name": "Split Pending Lead Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4180,
+        700
+      ]
     }
   ],
   "connections": {
@@ -716,6 +782,39 @@
         [
           {
             "node": "Recorded WhatsApp Opt-In?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll New Supabase Leads (Every 2 Minutes)": {
+      "main": [
+        [
+          {
+            "node": "Load Unprocessed Supabase Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Unprocessed Supabase Leads": {
+      "main": [
+        [
+          {
+            "node": "Split Pending Lead Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Pending Lead Records": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead or WhatsApp Event",
             "type": "main",
             "index": 0
           }
