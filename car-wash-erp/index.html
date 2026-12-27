@@ -3606,27 +3606,115 @@ async function loadBookingCenter(force=false){
     if(!c){notify('Customer record could not be found. Refresh the customer list and retry.');return null}
     const open=db.invoices.filter(i=>!i.cancelled&&!i.complimentary&&String(i.customerId)===String(c.id)&&invoiceDue(i)>0.009).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
     if(!open.length){notify('No pending bill balance was found for this customer. Refresh cloud data and check the invoice payments.');return null}
-    const total=sum(open,invoiceDue);
+    const total=sum(open,invoiceDue),totalInvoiced=sum(open,i=>Number(i.grandTotal)||0),totalPaid=sum(open,paid);
     const phone=offerPhone(c.phone||'');
-    const billSummary=open.map(i=>(i.number||'Bill')+' ('+(i.date||'date unavailable')+'): '+INR(invoiceDue(i))+' due').join('; '),message='Hello '+c.name+', greetings from Prime Auto Care. Thank you for choosing us. Your bill-wise outstanding statement is attached. Pending bills: '+billSummary+'. Total pending amount: '+INR(total)+' across '+open.length+' bill(s). If you have already paid, please share the payment details so we can update our records. Thank you for your trust.';
-    const billRows=open.map(i=>{const refs=db.payments.filter(p=>p.invoiceId===i.id).map(p=>String(p.reference||p.transactionReference||p.utr||'').trim()).filter(Boolean);return [String(i.number||'—'),String(i.date||'—'),String([i.vehicleName||i.vehicleType||'',i.vehicleNumber||''].filter(Boolean).join(' · ')||'—'),INR(i.grandTotal),INR(paid(i)),refs.join(', ')||'—',INR(invoiceDue(i))]});
-    return {c,open,total,phone,message,billRows};
+    const vehicleRows=db.vehicles.filter(v=>String(v.customerId)===String(c.id));
+    const vehicles=vehicleRows.map(v=>[v.vehicleName||v.make||v.type||'',v.number||''].filter(Boolean).join(' · ')).filter(Boolean);
+    const billRows=open.map(i=>{
+      const refs=db.payments.filter(p=>p.invoiceId===i.id).map(p=>String(p.reference||p.transactionReference||p.utr||'').trim()).filter(Boolean);
+      const service=(i.lines||[]).map(line=>String(line.name||'').trim()).filter(Boolean).join(', ')||'Service details not recorded';
+      const vehicle=[i.vehicleName||i.make||i.vehicleType||'',i.vehicleNumber||''].filter(Boolean).join(' · ')||'Vehicle not recorded';
+      return {invoice:String(i.number||'—'),date:String(invoiceDateKey(i.date)||'—'),serviceVehicle:service+'\n'+vehicle,vehicle,service,invoiceAmount:INR(i.grandTotal),paid:INR(paid(i)),due:INR(invoiceDue(i)),reference:refs.join(', ')||'—'};
+    });
+    const allPayments=db.payments.filter(p=>open.some(i=>i.id===p.invoiceId)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+    const lastPayment=allPayments[0]||null;
+    const billSummary=open.map(i=>(i.number||'Bill')+' ('+(i.date||'date unavailable')+'): '+INR(invoiceDue(i))+' due').join('; ');
+    const message='Hello '+c.name+', greetings from Prime Auto Care. Thank you for choosing us. Your bill-wise outstanding statement is attached. Pending bills: '+billSummary+'. Total pending amount: '+INR(total)+' across '+open.length+' bill(s). If you have already paid, please share the payment details so we can update our records. Thank you for your trust.';
+    const dates=open.map(i=>invoiceDateKey(i.date)).filter(Boolean).sort();
+    const accountPeriod=dates.length?dates[0]+' to '+dates[dates.length-1]:'—';
+    const statementNumber='PAC-OS-'+today().replace(/-/g,'')+'-'+String(Date.now()).slice(-6);
+    return {c,open,total,totalInvoiced,totalPaid,phone,message,billRows,vehicles,lastPayment,accountPeriod,statementNumber};
   }
   async function buildCustomerOutstandingPdf(data){
-    const {c,total,billRows}=data;
+    const {c,total,totalInvoiced,totalPaid,billRows,vehicles,lastPayment,accountPeriod,statementNumber}=data;
     const pdfMake=window.pdfMake;
     if(!pdfMake?.createPdf||!window.__primeAutoCarePdfFontsReady)throw new Error('The PDF engine or its Roboto font bundle is not ready. Close and reopen Prime Auto Care, then retry.');
-    const doc={pageSize:'A4',pageMargins:[34,42,34,42],defaultStyle:{font:'Roboto',fontSize:9,color:'#27313d'},content:[
-      {text:'PRIME AUTO CARE',fontSize:22,bold:true,color:'#202a36',characterSpacing:1.2,alignment:'center'},
-      {text:'CUSTOMER ACCOUNT · OUTSTANDING STATEMENT',fontSize:10,bold:true,color:'#b0833c',alignment:'center',margin:[0,5,0,18]},
-      {columns:[[{text:'CUSTOMER',fontSize:8,bold:true,color:'#9a7b48'},{text:c.name||'Customer',fontSize:14,bold:true},{text:'Mobile: '+(c.phone||'—')},{text:'Vehicle account: '+(db.vehicles.filter(v=>String(v.customerId)===String(c.id)).map(v=>v.number).join(', ')||'—')}],[{text:'PREPARED BY',fontSize:8,bold:true,color:'#9a7b48'},{text:'Prime Auto Care',fontSize:12,bold:true},{text:'+91 77779 70261'},{text:'primeautoconsult@gmail.com'}]],columnGap:22,margin:[0,0,0,18]},
-      {text:'Bill-wise pending balances',fontSize:12,bold:true,color:'#253344',margin:[0,0,0,8]},
-      {table:{headerRows:1,widths:['auto','auto','*','auto','auto','*','auto'],body:[[{text:'Invoice no.',bold:true},{text:'Date',bold:true},{text:'Vehicle',bold:true},{text:'Bill',bold:true,alignment:'right'},{text:'Paid',bold:true,alignment:'right'},{text:'Payment reference / UTR',bold:true},{text:'Due',bold:true,alignment:'right'}],...billRows.map(row=>[row[0],row[1],row[2],{text:row[3],alignment:'right'},{text:row[4],alignment:'right'},row[5],{text:row[6],alignment:'right',bold:true}])]},layout:{fillColor:(row)=>row===0?'#202a36':row%2===0?'#f1f4f7':null,hLineColor:'#d7dee6',vLineColor:'#e5eaf0',paddingTop:7,paddingBottom:7}},
-      {columns:[{text:'TOTAL OUTSTANDING',bold:true,color:'#fff',fillColor:'#202a36',margin:[10,12,0,12]},{text:INR(total),bold:true,fontSize:17,color:'#f3d7a1',fillColor:'#202a36',alignment:'right',margin:[0,9,10,9]}],margin:[0,12,0,12]},
-      {text:'THANK YOU FOR CHOOSING PRIME AUTO CARE',fontSize:11,bold:true,color:'#9a7131',alignment:'center',margin:[0,14,0,5]},
-      {text:'If any amount has already been paid, please share the payment details so we can verify and update the ledger. We appreciate your trust and look forward to serving you again.',fontSize:9,color:'#566273',alignment:'center',margin:[0,4,0,0]},
-      {text:'Opp Narmawala Cottage, Fulwadi Bharimata Cozway Road, Surat, Gujarat 395004, India',fontSize:8,color:'#7c8795',alignment:'center',margin:[0,24,0,0]}
-    ]};
+    const b=db.business||{},dark='#101113',gold='#c99a35',soft='#f4f4f2',muted='#686868';
+    const safe=value=>String(value??'').trim()||'—';
+    const logoData=await new Promise(resolve=>{
+      if(window.__primeAutoCareLogoData){resolve(window.__primeAutoCareLogoData);return}
+      const img=new Image();
+      img.onload=()=>{try{const canvas=document.createElement('canvas');canvas.width=img.naturalWidth||320;canvas.height=img.naturalHeight||220;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);const value=canvas.toDataURL('image/jpeg',.93);window.__primeAutoCareLogoData=value;resolve(value)}catch(error){console.warn('Prime Auto Care logo conversion failed:',error);resolve(null)}};
+      img.onerror=()=>resolve(null);img.src='./prime-auto-care-logo.jpg';
+    });
+    const rows=billRows.map(row=>[
+      {stack:[{text:row.invoice,bold:true},{text:row.date,fontSize:7,color:muted}],margin:[2,3,2,3]},
+      {stack:[{text:row.service,bold:true},{text:row.vehicle,fontSize:7,color:muted}],margin:[2,3,2,3]},
+      {text:row.invoiceAmount,alignment:'right',margin:[2,8,2,3]},
+      {text:row.paid,alignment:'right',margin:[2,8,2,3]},
+      {text:row.due,alignment:'right',bold:true,margin:[2,8,2,3]}
+    ]);
+    const address=[b.address,b.city,b.state].filter(Boolean).join(', ')||'Fulwadi, Surat, Gujarat 395004';
+    const callNumber=safe(b.phone||'+91 9712033444');
+    const whatsappNumber='+91 7777970261';
+    const bookingUrl='https://prime-auto-care-sigma.vercel.app/booking/';
+    const paymentRows=lastPayment?[
+      ['Last payment date',String(lastPayment.date||'—')],
+      ['Payment mode / reference',String(lastPayment.mode||'—')+(lastPayment.reference||lastPayment.transactionReference||lastPayment.utr?' / '+String(lastPayment.reference||lastPayment.transactionReference||lastPayment.utr):'')]
+    ]:[['Last payment date','No payment recorded against the listed pending invoices'],['Payment mode / reference','—']];
+    const doc={
+      info:{title:'Prime Auto Care Outstanding Statement '+statementNumber,author:'Prime Auto Care',subject:'Customer outstanding statement'},
+      pageSize:'A4',pageMargins:[30,28,30,34],
+      defaultStyle:{font:'Roboto',fontSize:8.5,color:'#222222',lineHeight:1.15},
+      styles:{
+        brand:{fontSize:19,bold:true,color:'#f0d187',characterSpacing:1},
+        brandSub:{fontSize:9,bold:true,color:'#ffffff',characterSpacing:.5},
+        brandTag:{fontSize:7,italics:true,color:'#e2c274'},
+        brandInfo:{fontSize:6.5,color:'#f2f2f0',lineHeight:1.2},
+        section:{fontSize:8,bold:true,color:'#ffffff',characterSpacing:.4},
+        label:{fontSize:6.8,bold:true,color:'#777777',characterSpacing:.35},
+        value:{fontSize:9,bold:true,color:'#222222'},
+        summaryLabel:{fontSize:7,bold:true,color:'#666666'},
+        summaryValue:{fontSize:15,bold:true,color:'#171717'},
+        tableHead:{fontSize:7,bold:true,color:'#efcf82'},
+        foot:{fontSize:7,color:'#777777',lineHeight:1.25}
+      },
+      background:(page,pageSize)=>({canvas:[{type:'rect',x:13,y:13,w:pageSize.width-26,h:pageSize.height-26,lineWidth:.65,lineColor:gold}]}),
+      header:()=>({text:'',margin:[30,0,30,0]}),
+      footer:(page,pageCount)=>({columns:[{text:'PRIME AUTO CARE  |  CAR WASH & CLEANING  |  '+bookingUrl,fontSize:6,color:'#777777',alignment:'center'},{text:'Page '+page+' of '+pageCount,fontSize:6,color:'#777777',alignment:'right',width:'auto'}],margin:[30,0,30,14]}),
+      content:[
+        {table:{widths:[72,'*',175],body:[[
+          logoData?{image:logoData,fit:[58,54],alignment:'center',margin:[3,0,3,0],border:[false,false,false,false]}:{text:'PRIME\nAUTO CARE',fontSize:10,bold:true,color:'#f0d187',alignment:'center'},
+          {stack:[{text:'PRIME AUTO CARE',style:'brand',alignment:'center'},{text:'CAR WASH & CLEANING',style:'brandSub',alignment:'center'},{text:'Prime Care for a Perfect Shine',style:'brandTag',alignment:'center',margin:[0,3,0,3]},{text:'CAR WASH  |  FOAM WASH  |  INTERIOR CLEANING',style:'brandInfo',alignment:'center'},{text:'ENGINE CLEANING  |  CUTTING / RUBBING POLISH',style:'brandInfo',alignment:'center'}],margin:[2,5,2,4],border:[false,false,false,false]},
+          {stack:[{text:'CALL  '+callNumber,style:'brandInfo',alignment:'right',bold:true},{text:'WHATSAPP  '+whatsappNumber,style:'brandInfo',alignment:'right',bold:true},{text:address,style:'brandInfo',alignment:'right',margin:[0,2,0,0]},{text:'OPEN DAILY  '+safe(b.openingTime||'08:30')+' - '+safe(b.closingTime||'19:30'),style:'brandTag',alignment:'right',margin:[0,3,0,0]}],margin:[2,5,2,4],border:[false,false,false,false]}
+        ]]},layout:{fillColor:()=>dark,hLineWidth:()=>1,vLineWidth:()=>1,hLineColor:()=>gold,vLineColor:()=>gold,paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>6,paddingBottom:()=>6}},
+        {text:'OUTSTANDING STATEMENT',fontSize:18,bold:true,color:dark,margin:[0,13,0,3]},
+        {canvas:[{type:'line',x1:0,y1:0,x2:220,y2:0,lineWidth:2,lineColor:gold}],margin:[0,0,0,9]},
+        {table:{widths:['*','*','*'],body:[[
+          {stack:[{text:'STATEMENT NO.',style:'label'},{text:statementNumber,style:'value'}],margin:[7,7,7,7]},
+          {stack:[{text:'STATEMENT DATE',style:'label'},{text:today(),style:'value'}],margin:[7,7,7,7]},
+          {stack:[{text:'PAYMENT DUE BY',style:'label'},{text:'As agreed with Prime Auto Care',fontSize:8,bold:true}],margin:[7,7,7,7]}
+        ]]},layout:{fillColor:()=>soft,hLineColor:()=>gold,vLineColor:()=>gold,paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2}},
+        {table:{widths:['*'],body:[[{text:'CUSTOMER & VEHICLE DETAILS',style:'section',margin:[8,7,8,7]}]]},layout:{fillColor:()=>gold,hLineWidth:()=>0,vLineWidth:()=>0,paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0},margin:[0,9,0,0]},
+        {table:{widths:['*','*'],body:[[
+          {stack:[{text:'CUSTOMER NAME',style:'label'},{text:safe(c.name),style:'value',margin:[0,2,0,4]},{text:'MOBILE NUMBER',style:'label'},{text:safe(c.phone),style:'value'}],margin:[7,6,7,6]},
+          {stack:[{text:'VEHICLE MODEL / REGISTRATION',style:'label'},{text:vehicles.join('  |  ')||'—',style:'value',margin:[0,2,0,4]},{text:'ACCOUNT PERIOD',style:'label'},{text:accountPeriod,style:'value'}],margin:[7,6,7,6]}
+        ]]},layout:{fillColor:()=>soft,hLineColor:()=>'#deded9',vLineColor:()=>'#deded9',paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2}},
+        {table:{widths:['*','*','*'],body:[[
+          {stack:[{text:'TOTAL INVOICED',style:'summaryLabel'},{text:INR(totalInvoiced),style:'summaryValue'}],margin:[10,8,8,8]},
+          {stack:[{text:'TOTAL PAID',style:'summaryLabel'},{text:INR(totalPaid),style:'summaryValue'}],margin:[10,8,8,8]},
+          {stack:[{text:'OUTSTANDING DUE',fontSize:7,bold:true,color:'#efcf82'},{text:INR(total),fontSize:15,bold:true,color:'#ffffff'}],fillColor:dark,margin:[10,8,8,8]}
+        ]]},layout:{fillColor:(row,col)=>col===2?dark:soft,hLineColor:()=>'#ffffff',vLineColor:()=>'#ffffff',paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2},margin:[0,9,0,9]},
+        {table:{headerRows:1,keepWithHeaderRows:1,widths:['*','*',70,65,70],body:[
+          [{text:'INVOICE / DATE',style:'tableHead'},{text:'SERVICE / VEHICLE',style:'tableHead'},{text:'INVOICE (Rs.)',style:'tableHead',alignment:'right'},{text:'PAID (Rs.)',style:'tableHead',alignment:'right'},{text:'BALANCE (Rs.)',style:'tableHead',alignment:'right'}],
+          ...(rows.length?rows:[[ {text:'No pending invoices found',colSpan:5,alignment:'center',color:muted},'','','','' ]])
+        ]},layout:{fillColor:(row)=>row===0?dark:(row%2===0?soft:'#ffffff'),hLineColor:()=>'#d8d8d2',vLineColor:()=>'#e4e4df',paddingLeft:()=>5,paddingRight:()=>5,paddingTop:()=>5,paddingBottom:()=>5},margin:[0,0,0,9]},
+        {table:{widths:['*','auto'],body:[[
+          {text:'TOTAL OUTSTANDING AMOUNT',bold:true,color:'#ffffff',fontSize:9,margin:[10,12,0,12],fillColor:dark},
+          {text:INR(total),bold:true,color:'#f0d187',fontSize:15,alignment:'right',margin:[0,10,10,10],fillColor:dark}
+        ]]},layout:{fillColor:()=>dark,hLineWidth:()=>0,vLineWidth:()=>0,paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0},margin:[0,0,0,9]},
+        {table:{widths:['*','*','*'],body:[[
+          {stack:[{text:'LAST PAYMENT DATE',style:'label'},{text:paymentRows[0][1],fontSize:8,bold:true}],margin:[7,6,7,6]},
+          {stack:[{text:'PAYMENT MODE / REFERENCE',style:'label'},{text:paymentRows[1][1],fontSize:8,bold:true}],margin:[7,6,7,6]},
+          {stack:[{text:'REMARKS',style:'label'},{text:'Please share your UTR / receipt if already paid.',fontSize:7.5}],margin:[7,6,7,6]}
+        ]]},layout:{fillColor:()=>soft,hLineColor:()=>gold,vLineColor:()=>gold,paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2},margin:[0,0,0,9]},
+        {text:'Please clear the outstanding amount by the agreed date. Contact us if payment has already been made or if any entry needs correction. This statement is based on the payment records available with us.',style:'foot',margin:[0,0,0,16]},
+        {columns:[
+          {stack:[{text:'CUSTOMER ACKNOWLEDGEMENT',style:'label'},{text:' ',margin:[0,21,0,0]},{canvas:[{type:'line',x1:0,y1:0,x2:220,y2:0,lineWidth:.6,lineColor:'#bbbbbb'}]}],width:'*'},
+          {stack:[{text:'PRIME AUTO CARE AUTHORISED SIGNATURE',style:'label'},{text:' ',margin:[0,21,0,0]},{canvas:[{type:'line',x1:0,y1:0,x2:220,y2:0,lineWidth:.6,lineColor:'#bbbbbb'}]}],width:'*'}
+        ],columnGap:25,margin:[0,4,0,0]}
+      ]
+    };
     return await new Promise((resolve,reject)=>{
       try{
         pdfMake.createPdf(doc).getBlob(result=>{
@@ -3637,17 +3725,14 @@ async function loadBookingCenter(force=false){
     });
   }
   function buildNativeOutstandingPayload(data,filename){
-    const vehicles=db.vehicles.filter(v=>String(v.customerId)===String(data.c.id)).map(v=>[v.type||'',v.number||''].filter(Boolean).join(' ')).filter(Boolean);
+    const vehicles=db.vehicles.filter(v=>String(v.customerId)===String(data.c.id)).map(v=>[v.vehicleName||v.make||v.type||'',v.number||''].filter(Boolean).join(' · ')).filter(Boolean);
     return {
-      filename,phone:data.phone,message:data.message,total:INR(data.total),preparedOn:today(),
+      filename,phone:data.phone,message:data.message,total:INR(data.total),totalInvoiced:INR(data.totalInvoiced),totalPaid:INR(data.totalPaid),preparedOn:today(),
+      statementNumber:data.statementNumber,accountPeriod:data.accountPeriod,
+      lastPayment:data.lastPayment?{date:String(data.lastPayment.date||'—'),mode:String(data.lastPayment.mode||'—'),reference:String(data.lastPayment.reference||data.lastPayment.transactionReference||data.lastPayment.utr||'—')}:{date:'—',mode:'—',reference:'—'},
       customer:{name:data.c.name||'Customer',phone:data.c.phone||'',vehicles:vehicles.join(', ')||'—'},
-      business:{name:db.business?.name||'Prime Auto Care',phone:db.business?.phone||'+91 77779 70261',address:[db.business?.address,db.business?.city,db.business?.state].filter(Boolean).join(', ')||'Surat, Gujarat'},
-      rows:data.open.map(i=>{
-        const payments=db.payments.filter(p=>p.invoiceId===i.id);
-        const refs=payments.map(p=>String(p.reference||p.transactionReference||p.utr||'').trim()).filter(Boolean);
-        const vehicle=[i.vehicleName||i.vehicleType||'',i.vehicleNumber||''].filter(Boolean).join(' · ')||'—';
-        return {invoice:String(i.number||'—'),date:String(invoiceDateKey(i.date)||'—'),vehicle,bill:INR(i.grandTotal),paid:INR(paid(i)),reference:refs.join(', ')||'—',due:INR(invoiceDue(i))};
-      })
+      business:{name:db.business?.name||'Prime Auto Care',phone:db.business?.phone||'+91 9712033444',address:[db.business?.address,db.business?.city,db.business?.state].filter(Boolean).join(', ')||'Fulwadi, Surat, Gujarat 395004',openingTime:db.business?.openingTime||'08:30',closingTime:db.business?.closingTime||'19:30',whatsapp:'+91 7777970261'},
+      rows:data.billRows.map(row=>({invoice:row.invoice,date:row.date,service:row.service,vehicle:row.vehicle,bill:row.invoiceAmount,paid:row.paid,reference:row.reference,due:row.due}))
     };
   }
   function buildNativeInvoicePayload(invoice,customer,phone,message,filename){
