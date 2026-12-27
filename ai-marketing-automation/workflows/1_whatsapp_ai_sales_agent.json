@@ -401,13 +401,13 @@
       }
     },
     {
-      "id": "w1-interested",
+      "id": "w1-interest-before-consent",
       "name": "Positive Interest Detected?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3560,
-        0
+        2100,
+        100
       ],
       "parameters": {
         "conditions": {
@@ -418,8 +418,8 @@
           },
           "conditions": [
             {
-              "id": "w1-interested-condition",
-              "leftValue": "={{ $node['Prepare Consent-Gated Send'].json.interested === true }}",
+              "id": "w1-interest-condition",
+              "leftValue": "={{ $node['Parse AI Draft and Consent'].json.interested === true }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -433,12 +433,12 @@
       }
     },
     {
-      "id": "w1-log-interest",
-      "name": "Log LEAD_INTERESTED",
+      "id": "w1-mark-interested",
+      "name": "Mark Lead Interested",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3800,
+        2340,
         0
       ],
       "parameters": {
@@ -458,7 +458,39 @@
         "sendBody": true,
         "contentType": "raw",
         "rawContentType": "application/json",
-        "body": "={{ JSON.stringify({operation:'log_activity',action_type:'LEAD_INTERESTED',lead_id:$node[\"Prepare Consent-Gated Send\"].json.lead_id,description:'Customer message matched the positive-interest classification.'}) }}",
+        "body": "={{ JSON.stringify({operation:'update_lead',lead_id:$node['Parse AI Draft and Consent'].json.lead_id,status:'Interested'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w1-log-interest-early",
+      "name": "Log LEAD_INTERESTED",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2580,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'log_activity',action_type:'LEAD_INTERESTED',lead_id:$node['Parse AI Draft and Consent'].json.lead_id,description:'Customer reply was classified as positive interest.'}) }}",
         "options": {
           "timeout": 60000
         }
@@ -576,7 +608,7 @@
       "main": [
         [
           {
-            "node": "Recorded WhatsApp Opt-In?",
+            "node": "Positive Interest Detected?",
             "type": "main",
             "index": 0
           }
@@ -645,18 +677,7 @@
         ]
       ]
     },
-    "Log AI_EXPLAINED": {
-      "main": [
-        [
-          {
-            "node": "Positive Interest Detected?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Positive Interest Detected?": {
+    "Mark Lead Interested": {
       "main": [
         [
           {
@@ -664,7 +685,22 @@
             "type": "main",
             "index": 0
           }
-        ],
+        ]
+      ]
+    },
+    "Log LEAD_INTERESTED": {
+      "main": [
+        [
+          {
+            "node": "Recorded WhatsApp Opt-In?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log AI_EXPLAINED": {
+      "main": [
         []
       ]
     }
