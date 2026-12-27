@@ -36,3 +36,23 @@ html[data-theme="light"] .btn.primary{background:linear-gradient(135deg,#f0d69b,
 .bill-save-feedback[data-state="pending"]{border-color:rgba(216,182,110,.4);background:rgba(216,182,110,.09)}
 .bill-save-feedback[data-state="error"]{border-color:rgba(221,99,99,.55);background:rgba(190,52,52,.12);color:#ffdddd}
 .bill-save-feedback[data-state="success"]{border-color:rgba(56,172,117,.5);background:rgba(34,145,91,.12);color:#d5ffe9}
+
+
+/* Mobile booking feedback: keep transient alerts above the fixed app dock and Android gesture area. */
+@media(max-width:760px){
+  .toast{
+    left:12px!important;
+    right:12px!important;
+    bottom:calc(78px + env(safe-area-inset-bottom))!important;
+    max-width:none!important;
+    max-height:24vh;
+    overflow:auto;
+    z-index:19!important;
+    border:1px solid rgba(216,182,110,.28);
+  }
+  .toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:8px!important}
+  .toolbar .search{flex:1 1 100%;min-width:0;width:100%}
+  .toolbar .search input{width:100%;min-width:0;min-height:44px}
+  .toolbar>label{flex:1 1 145px;min-width:0}
+  .toolbar>label input,.toolbar>label select{width:100%;min-width:0;max-width:100%}
+}
