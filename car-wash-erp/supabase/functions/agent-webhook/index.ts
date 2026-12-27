@@ -56,21 +56,51 @@ async function createLead(db: any, workspace: string, body: any) {
   const name=cleanText(body.name,120,true);
   const phone=normalisePhone(body.phone);
   const email=cleanText(body.email,254);
-  if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('The email address is invalid.');
+  if(email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('The email address is invalid.');
   const source=cleanText(body.source,40,true);
   if(!allowedSources.has(source)) throw new Error('The enquiry source is not allowed.');
   const optIn=body.whatsapp_opt_in === true;
   const now=new Date().toISOString();
-  const {data,error}=await db.from('marketing_leads').insert({
-    workspace_id:workspace, name, phone, email:email||null, source, status:'New',
-    ai_summary:null, whatsapp_opt_in:optIn,
-    whatsapp_opt_in_at:optIn?now:null,
-    whatsapp_opt_in_source:optIn?cleanText(body.whatsapp_opt_in_source||source,80):null,
-    next_followup_at:null
-  }).select('id,name,phone,email,source,status,created_at,whatsapp_opt_in').single();
-  if(error) throw new Error('The customer lead could not be saved.');
-  await logEvent(db,workspace,'AD_REACHED','New lead received from '+source+'.',data.id);
-  return data;
+  const update:any={name,phone,updated_at:now};
+  if(email)update.email=email;
+  if(optIn){
+    update.whatsapp_opt_in=true;
+    update.whatsapp_opt_in_at=now;
+    update.whatsapp_opt_in_source=cleanText(body.whatsapp_opt_in_source||source,80);
+    update.whatsapp_opt_out_at=null;
+  }
+  const {data:existing,error:lookupError}=await db.from('marketing_leads')
+    .select('id,name,phone,email,source,status,created_at,whatsapp_opt_in,whatsapp_opt_out_at')
+    .eq('workspace_id',workspace).eq('phone',phone).maybeSingle();
+  if(lookupError)throw new Error('The existing customer lead could not be checked safely.');
+  let data:any=null,created=false;
+  if(existing){
+    const result=await db.from('marketing_leads').update(update)
+      .eq('workspace_id',workspace).eq('id',existing.id)
+      .select('id,name,phone,email,source,status,created_at,whatsapp_opt_in').single();
+    if(result.error||!result.data)throw new Error('The existing customer lead could not be updated safely.');
+    data=result.data;
+  }else{
+    const insert=await db.from('marketing_leads').insert({
+      workspace_id:workspace,name,phone,email:email||null,source,status:'New',
+      ai_summary:null,whatsapp_opt_in:optIn,whatsapp_opt_in_at:optIn?now:null,
+      whatsapp_opt_in_source:optIn?cleanText(body.whatsapp_opt_in_source||source,80):null,next_followup_at:null
+    }).select('id,name,phone,email,source,status,created_at,whatsapp_opt_in').single();
+    if(insert.error?.code==='23505'){
+      const {data:raceWinner,error:raceLookupError}=await db.from('marketing_leads')
+        .select('id').eq('workspace_id',workspace).eq('phone',phone).maybeSingle();
+      if(raceLookupError||!raceWinner)throw new Error('The concurrent lead could not be reconciled safely.');
+      const retry=await db.from('marketing_leads').update(update).eq('workspace_id',workspace).eq('id',raceWinner.id)
+        .select('id,name,phone,email,source,status,created_at,whatsapp_opt_in').single();
+      if(retry.error||!retry.data)throw new Error('The concurrent lead update was not saved.');
+      data=retry.data;
+    }else{
+      if(insert.error||!insert.data)throw new Error('The customer lead could not be saved.');
+      data=insert.data;created=true;
+    }
+  }
+  await logEvent(db,workspace,'AD_REACHED',(created?'New':'Repeat')+' lead received from '+source+'.',data.id);
+  return {...data,duplicate:!created};
 }
 async function findLeadByPhone(db: any, workspace: string, phone: string) {
   const {data,error}=await db.from('marketing_leads')
@@ -80,6 +110,16 @@ async function findLeadByPhone(db: any, workspace: string, phone: string) {
   if(error) throw new Error('The matching customer lead could not be loaded.');
   return data;
 }
+
+async function listNewLeads(db: any, workspace: string) {
+  const {data,error}=await db.from('marketing_leads')
+    .select('id,name,phone,email,source,status,ai_summary,whatsapp_opt_in,whatsapp_opt_out_at')
+    .eq('workspace_id',workspace).eq('status','New').is('ai_summary',null)
+    .order('created_at',{ascending:true}).limit(20);
+  if(error)throw new Error('New customer leads could not be loaded.');
+  return data||[];
+}
+
 async function listDueFollowups(db: any, workspace: string) {
   const now=new Date().toISOString();
   const {data,error}=await db.from('marketing_leads')
@@ -113,6 +153,7 @@ async function listCompletedBookings(db: any, workspace: string) {
 async function runOperation(db: any, workspace: string, body: any) {
   const op=cleanText(body.operation,50,true);
   if(op==='create_lead') return {lead:await createLead(db,workspace,body.lead||{})};
+  if(op==='list_new_leads') return {leads:await listNewLeads(db,workspace)};
   if(op==='find_lead_by_phone') {
     const lead=await findLeadByPhone(db,workspace,normalisePhone(body.phone));
     return {lead};
