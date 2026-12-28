@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
-import { retryTransientRpc } from './cloud-sync-retry.js';
+import { retryTransientRpc } from './cloud-sync-retry.mjs';
 
 const CONFIG_KEY = 'prime-auto-care-cloud-config-v2';
 const WORKSPACE_KEY = 'prime-auto-care-workspace-v2';
