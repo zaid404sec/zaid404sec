@@ -18,7 +18,9 @@ const allowedExternalHosts = new Set([
   'share.google',
   'www.google.com',
   'maps.google.com',
-  'maps.app.goo.gl'
+  'maps.app.goo.gl',
+  'challenges.cloudflare.com',
+  'images.unsplash.com'
 ]);
 const visitedPages = new Set();
 const checkedFiles = new Set();
