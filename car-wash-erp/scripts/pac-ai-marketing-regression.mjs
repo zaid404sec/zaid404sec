@@ -112,6 +112,274 @@ assert.match(compose,/atendai\/evolution-api:v2\.1\.1/,'Evolution API is pinned'
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
 assert.match(compose,/redis:7-alpine/,'local Redis service is included');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
+const serviceReleaseGate=serviceMigration.indexOf('do $release_gate
+assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
+assert.ok(serviceMigration.includes('v_service_count < 25 or v_service_count > 32'),'service migration accepts 25 existing services plus seven reserved new entries');
+assert.match(serviceMigration,/v_addition_map_count <> 6/,'service migration verifies six additional service names');
+assert.match(serviceMigration,/v_addition_count <> 6/,'service migration verifies all six additional catalogue entries after insertion');
+assert.match(serviceMigration,/Vehicle Denting Services/,'service migration adds Vehicle Denting Services');
+assert.match(serviceMigration,/Vehicle Painting Services/,'service migration adds Vehicle Painting Services');
+assert.match(serviceMigration,/Vehicle Colour Work/,'service migration adds Vehicle Colour Work');
+assert.match(serviceMigration,/Engine Oil Supply/,'service migration adds Engine Oil Supply');
+assert.match(serviceMigration,/Coolant Supply/,'service migration adds Coolant Supply');
+assert.match(serviceMigration,/Additional Vehicle Products & Services/,'service migration adds Additional Vehicle Products & Services');
+assert.match(serviceMigration,/Floor Mat Supply – Tray Type/,'service migration uses the exact approved en-dash floor mat display name');
+assert.match(serviceMigration,/v_map_count <> 25/,'service migration maps all 25 existing stable service IDs');
+assert.match(serviceMigration,/v_superbike <> 1/,'service migration verifies exactly one inactive quote-required Superbike item');
+const serviceRollbackGate=serviceRollback.indexOf('do $release_gate
+assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
+
+for (const file of [
+  '../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json',
+  '../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json',
+  '../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'
+]) {
+  const workflowData=JSON.parse(await read(file));
+  assert.equal(workflowData.active,false,file+' remains inactive by default');
+  const names=workflowData.nodes.map(n=>n.name);
+  assert.equal(new Set(names).size,names.length,file+' has unique node names');
+  const byName=new Map(workflowData.nodes.map(n=>[n.name,n]));
+  if(file.endsWith('1_whatsapp_ai_sales_agent.json')){
+    const normalizer=workflowData.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
+    assert.ok(normalizer,'WhatsApp workflow has a lead/inbound normalizer');
+    assert.match(normalizer.parameters.jsCode,/const explicitOptIn=!inbound&&/,'an inbound WhatsApp message cannot establish marketing opt-in');
+  }
+  for (const [source,outputs] of Object.entries(workflowData.connections)) {
+    assert.ok(byName.has(source),file+' has an existing source node: '+source);
+    for (const lane of outputs.main||[]) {
+      for (const target of lane) assert.ok(byName.has(target.node),file+' connects to existing node: '+target.node);
+    }
+  }
+  assert.ok(workflowData.nodes.every(n=>!(n.credentials&&JSON.stringify(n.credentials).includes('service_role'))),file+' contains no Supabase service-role credential');
+}
+const salesWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json'));
+assert.ok(salesWorkflow.nodes.some(n=>n.type==='n8n-nodes-base.wait'&&n.parameters.amount==='={{ $json.waitSeconds }}'),'WhatsApp workflow includes variable 30-90 second wait');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recorded WhatsApp Opt-In?'),'WhatsApp sales workflow checks explicit consent before sending');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='WhatsApp Opt-Out Request?'),'inbound STOP command is detected before lead processing');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Record WhatsApp Opt-Out'),'workflow records an opt-out through the authenticated agent endpoint');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Opt-Out Recorded - Do Not Reply'),'opt-out path ends without replying or sending a campaign');
+const stopNode=salesWorkflow.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
+assert.match(stopNode.parameters.jsCode,/const optOut= inbound&&\/\^\(stop\|unsubscribe\|remove me\|do not message\|dont message\|opt out\|opt-out\|optout\)\$\/i/,'clear STOP/UNSUBSCRIBE commands are only recognized on inbound WhatsApp events');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recheck WhatsApp Consent Before Send'),'sales workflow rechecks consent after its wait');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Consent Still Active Immediately Before Send?'),'sales workflow has a final consent gate immediately before send');
+assert.equal(salesWorkflow.connections['Wait 30-90 Seconds'].main[0][0].node,'Recheck WhatsApp Consent Before Send','sales workflow rechecks after waiting');
+assert.equal(salesWorkflow.connections['Consent Still Active Immediately Before Send?'].main[0][0].node,'Send WhatsApp Message (Opt-In Only)','sales send is only on the current-consent branch');
+assert.equal(salesWorkflow.connections['Consent Still Active Immediately Before Send?'].main[1][0].node,'Consent Revoked During Wait - Do Not Send','revoked consent ends in a no-send branch');
+const stopGate=salesWorkflow.connections['WhatsApp Opt-Out Request?'].main;
+assert.equal(stopGate[0][0].node,'Record WhatsApp Opt-Out','positive opt-out branch records opt-out');
+assert.equal(stopGate[1][0].node,'Find Existing Lead','non-opt-out event continues to existing lead lookup');
+const salesNormalize=salesWorkflow.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
+assert.match(salesNormalize.parameters.jsCode,/const explicitOptIn=!inbound&&/,'an inbound WhatsApp message never grants promotional opt-in');
+const dailyWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json'));
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Owner Review Automation Approval?'),'daily review workflow has the Owner approval gate');
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Recheck Follow-up Consent Before Send'),'daily follow-up rechecks consent after its wait');
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Consent Still Active Immediately Before Follow-up?'),'daily follow-up has a final consent gate immediately before send');
+assert.equal(dailyWorkflow.connections['Wait 30-90 Seconds'].main[0][0].node,'Recheck Follow-up Consent Before Send','daily follow-up rechecks consent after waiting');
+assert.equal(dailyWorkflow.connections['Consent Still Active Immediately Before Follow-up?'].main[0][0].node,'Send Approved Follow-up','daily send is only on the current-consent branch');
+assert.equal(dailyWorkflow.connections['Consent Still Active Immediately Before Follow-up?'].main[1][0].node,'Consent Revoked During Wait - Skip Follow-up','revoked consent ends in a no-send branch');
+const dailySend=dailyWorkflow.nodes.find(n=>n.name==='Send Approved Follow-up');
+assert.match(dailySend.parameters.body,/\$node\[\"Parse Follow-up and Delay\"\]\.json\.message/,'daily follow-up retains the drafted message after the consent lookup replaces the current item');
+assert.match(dailySend.parameters.body,/\$node\[\"Parse Follow-up and Delay\"\]\.json\.phone/,'daily follow-up retains the original phone after the consent lookup');
+const instagramWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'));
+assert.ok(instagramWorkflow.nodes.some(n=>n.name.includes('Disabled - Configure and Approve First')&&n.disabled===true),'Instagram Graph message node remains disabled pending Meta setup');
+
+
+assert.match(app,/function paymentIsVoided\(p\)/,'posted receipt voids are represented as historical records');
+assert.match(app,/function paymentEvents\(\)/,'payment audit events are persisted in the shared application payload');
+assert.match(app,/function paid\(i\)\{return sum\(db\.payments\.filter\(p=>p\.invoiceId===i\.id&&!paymentIsVoided\(p\)\)/,'voided receipt values are excluded from invoice paid totals');
+assert.match(app,/function editInvoicePayment\(paymentId\)[\s\S]*?Correction reason \*/,'payment correction requires an explicit reason');
+assert.match(app,/type:'payment-correction'/,'payment correction records before/after values in the audit history');
+assert.match(app,/function deleteInvoicePayment\(paymentId\)[\s\S]*?type:'payment-void'/,'payment Delete action is a reasoned void/reversal rather than physical deletion');
+assert.match(app,/type:'payment-received'/,'new payment receipts are captured in the audit history');
+assert.match(app,/receivedBy,payerSource,remarks,status:'posted'/,'payment records include receiver, payer/source, remarks and status');
+assert.match(app,/id="bill-due-date"/,'New Bill supports an optional promised payment due date');
+assert.match(app,/dueDate:dueDate\|\|null/,'invoice creation persists its due date');
+assert.match(app,/function statusBadge\(due,total,invoice=null\)[\s\S]*?Overdue/,'invoice status shows Overdue from an unpaid balance past its due date');
+assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date change reason');
+assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
+
+console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
+);
+const serviceTempDdl=serviceMigration.indexOf('create temporary table');
+assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
+assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
+assert.match(serviceMigration,/current_setting\('app\.pac_staging_validation_sha256', true\)/,'service migration requires isolated staging evidence');
+assert.match(serviceMigration,/current_setting\('app\.pac_backup_restore_verified', true\)/,'service migration requires a verified restore rehearsal');
+assert.match(serviceMigration,/app\.pac_owner_approved_service_catalogue/,'service migration requires explicit Owner catalogue approval');
+assert.match(serviceMigration,/verified Owner Cloud Backup|SHA-256|SHA256/i,'service migration requires a verified backup');
+assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
+assert.ok(serviceMigration.includes('v_service_count < 25 or v_service_count > 32'),'service migration accepts 25 existing services plus seven reserved new entries');
+assert.match(serviceMigration,/v_addition_map_count <> 6/,'service migration verifies six additional service names');
+assert.match(serviceMigration,/v_addition_count <> 6/,'service migration verifies all six additional catalogue entries after insertion');
+assert.match(serviceMigration,/Vehicle Denting Services/,'service migration adds Vehicle Denting Services');
+assert.match(serviceMigration,/Vehicle Painting Services/,'service migration adds Vehicle Painting Services');
+assert.match(serviceMigration,/Vehicle Colour Work/,'service migration adds Vehicle Colour Work');
+assert.match(serviceMigration,/Engine Oil Supply/,'service migration adds Engine Oil Supply');
+assert.match(serviceMigration,/Coolant Supply/,'service migration adds Coolant Supply');
+assert.match(serviceMigration,/Additional Vehicle Products & Services/,'service migration adds Additional Vehicle Products & Services');
+assert.match(serviceMigration,/Floor Mat Supply – Tray Type/,'service migration uses the exact approved en-dash floor mat display name');
+assert.match(serviceMigration,/v_map_count <> 25/,'service migration maps all 25 existing stable service IDs');
+assert.match(serviceMigration,/v_superbike <> 1/,'service migration verifies exactly one inactive quote-required Superbike item');
+assert.match(serviceRollback,/verified Owner Cloud Backup|SHA-256|SHA256/i,'service rollback requires a verified backup');
+assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
+
+for (const file of [
+  '../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json',
+  '../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json',
+  '../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'
+]) {
+  const workflowData=JSON.parse(await read(file));
+  assert.equal(workflowData.active,false,file+' remains inactive by default');
+  const names=workflowData.nodes.map(n=>n.name);
+  assert.equal(new Set(names).size,names.length,file+' has unique node names');
+  const byName=new Map(workflowData.nodes.map(n=>[n.name,n]));
+  if(file.endsWith('1_whatsapp_ai_sales_agent.json')){
+    const normalizer=workflowData.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
+    assert.ok(normalizer,'WhatsApp workflow has a lead/inbound normalizer');
+    assert.match(normalizer.parameters.jsCode,/const explicitOptIn=!inbound&&/,'an inbound WhatsApp message cannot establish marketing opt-in');
+  }
+  for (const [source,outputs] of Object.entries(workflowData.connections)) {
+    assert.ok(byName.has(source),file+' has an existing source node: '+source);
+    for (const lane of outputs.main||[]) {
+      for (const target of lane) assert.ok(byName.has(target.node),file+' connects to existing node: '+target.node);
+    }
+  }
+  assert.ok(workflowData.nodes.every(n=>!(n.credentials&&JSON.stringify(n.credentials).includes('service_role'))),file+' contains no Supabase service-role credential');
+}
+const salesWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json'));
+assert.ok(salesWorkflow.nodes.some(n=>n.type==='n8n-nodes-base.wait'&&n.parameters.amount==='={{ $json.waitSeconds }}'),'WhatsApp workflow includes variable 30-90 second wait');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recorded WhatsApp Opt-In?'),'WhatsApp sales workflow checks explicit consent before sending');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='WhatsApp Opt-Out Request?'),'inbound STOP command is detected before lead processing');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Record WhatsApp Opt-Out'),'workflow records an opt-out through the authenticated agent endpoint');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Opt-Out Recorded - Do Not Reply'),'opt-out path ends without replying or sending a campaign');
+const stopNode=salesWorkflow.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
+assert.match(stopNode.parameters.jsCode,/const optOut= inbound&&\/\^\(stop\|unsubscribe\|remove me\|do not message\|dont message\|opt out\|opt-out\|optout\)\$\/i/,'clear STOP/UNSUBSCRIBE commands are only recognized on inbound WhatsApp events');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recheck WhatsApp Consent Before Send'),'sales workflow rechecks consent after its wait');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Consent Still Active Immediately Before Send?'),'sales workflow has a final consent gate immediately before send');
+assert.equal(salesWorkflow.connections['Wait 30-90 Seconds'].main[0][0].node,'Recheck WhatsApp Consent Before Send','sales workflow rechecks after waiting');
+assert.equal(salesWorkflow.connections['Consent Still Active Immediately Before Send?'].main[0][0].node,'Send WhatsApp Message (Opt-In Only)','sales send is only on the current-consent branch');
+assert.equal(salesWorkflow.connections['Consent Still Active Immediately Before Send?'].main[1][0].node,'Consent Revoked During Wait - Do Not Send','revoked consent ends in a no-send branch');
+const stopGate=salesWorkflow.connections['WhatsApp Opt-Out Request?'].main;
+assert.equal(stopGate[0][0].node,'Record WhatsApp Opt-Out','positive opt-out branch records opt-out');
+assert.equal(stopGate[1][0].node,'Find Existing Lead','non-opt-out event continues to existing lead lookup');
+const salesNormalize=salesWorkflow.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
+assert.match(salesNormalize.parameters.jsCode,/const explicitOptIn=!inbound&&/,'an inbound WhatsApp message never grants promotional opt-in');
+const dailyWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json'));
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Owner Review Automation Approval?'),'daily review workflow has the Owner approval gate');
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Recheck Follow-up Consent Before Send'),'daily follow-up rechecks consent after its wait');
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Consent Still Active Immediately Before Follow-up?'),'daily follow-up has a final consent gate immediately before send');
+assert.equal(dailyWorkflow.connections['Wait 30-90 Seconds'].main[0][0].node,'Recheck Follow-up Consent Before Send','daily follow-up rechecks consent after waiting');
+assert.equal(dailyWorkflow.connections['Consent Still Active Immediately Before Follow-up?'].main[0][0].node,'Send Approved Follow-up','daily send is only on the current-consent branch');
+assert.equal(dailyWorkflow.connections['Consent Still Active Immediately Before Follow-up?'].main[1][0].node,'Consent Revoked During Wait - Skip Follow-up','revoked consent ends in a no-send branch');
+const dailySend=dailyWorkflow.nodes.find(n=>n.name==='Send Approved Follow-up');
+assert.match(dailySend.parameters.body,/\$node\[\"Parse Follow-up and Delay\"\]\.json\.message/,'daily follow-up retains the drafted message after the consent lookup replaces the current item');
+assert.match(dailySend.parameters.body,/\$node\[\"Parse Follow-up and Delay\"\]\.json\.phone/,'daily follow-up retains the original phone after the consent lookup');
+const instagramWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'));
+assert.ok(instagramWorkflow.nodes.some(n=>n.name.includes('Disabled - Configure and Approve First')&&n.disabled===true),'Instagram Graph message node remains disabled pending Meta setup');
+
+
+assert.match(app,/function paymentIsVoided\(p\)/,'posted receipt voids are represented as historical records');
+assert.match(app,/function paymentEvents\(\)/,'payment audit events are persisted in the shared application payload');
+assert.match(app,/function paid\(i\)\{return sum\(db\.payments\.filter\(p=>p\.invoiceId===i\.id&&!paymentIsVoided\(p\)\)/,'voided receipt values are excluded from invoice paid totals');
+assert.match(app,/function editInvoicePayment\(paymentId\)[\s\S]*?Correction reason \*/,'payment correction requires an explicit reason');
+assert.match(app,/type:'payment-correction'/,'payment correction records before/after values in the audit history');
+assert.match(app,/function deleteInvoicePayment\(paymentId\)[\s\S]*?type:'payment-void'/,'payment Delete action is a reasoned void/reversal rather than physical deletion');
+assert.match(app,/type:'payment-received'/,'new payment receipts are captured in the audit history');
+assert.match(app,/receivedBy,payerSource,remarks,status:'posted'/,'payment records include receiver, payer/source, remarks and status');
+assert.match(app,/id="bill-due-date"/,'New Bill supports an optional promised payment due date');
+assert.match(app,/dueDate:dueDate\|\|null/,'invoice creation persists its due date');
+assert.match(app,/function statusBadge\(due,total,invoice=null\)[\s\S]*?Overdue/,'invoice status shows Overdue from an unpaid balance past its due date');
+assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date change reason');
+assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
+
+console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
+);
+const serviceRollbackTempDdl=serviceRollback.indexOf('create temporary table');
+assert.ok(serviceRollbackGate>=0&&serviceRollbackGate<serviceRollbackTempDdl,'service rollback gate runs before temporary DDL');
+assert.match(serviceRollback,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service rollback requires the verified backup checksum');
+assert.match(serviceRollback,/current_setting\('app\.pac_staging_validation_sha256', true\)/,'service rollback requires isolated staging evidence');
+assert.match(serviceRollback,/current_setting\('app\.pac_backup_restore_verified', true\)/,'service rollback requires a verified restore rehearsal');
+assert.match(serviceRollback,/app\.pac_owner_approved_service_catalogue_rollback/,'service rollback requires separate explicit Owner approval');
+assert.match(serviceRollback,/verified Owner Cloud Backup|SHA-256|SHA256/i,'service rollback requires a verified backup');
+assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
+
+for (const file of [
+  '../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json',
+  '../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json',
+  '../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'
+]) {
+  const workflowData=JSON.parse(await read(file));
+  assert.equal(workflowData.active,false,file+' remains inactive by default');
+  const names=workflowData.nodes.map(n=>n.name);
+  assert.equal(new Set(names).size,names.length,file+' has unique node names');
+  const byName=new Map(workflowData.nodes.map(n=>[n.name,n]));
+  if(file.endsWith('1_whatsapp_ai_sales_agent.json')){
+    const normalizer=workflowData.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
+    assert.ok(normalizer,'WhatsApp workflow has a lead/inbound normalizer');
+    assert.match(normalizer.parameters.jsCode,/const explicitOptIn=!inbound&&/,'an inbound WhatsApp message cannot establish marketing opt-in');
+  }
+  for (const [source,outputs] of Object.entries(workflowData.connections)) {
+    assert.ok(byName.has(source),file+' has an existing source node: '+source);
+    for (const lane of outputs.main||[]) {
+      for (const target of lane) assert.ok(byName.has(target.node),file+' connects to existing node: '+target.node);
+    }
+  }
+  assert.ok(workflowData.nodes.every(n=>!(n.credentials&&JSON.stringify(n.credentials).includes('service_role'))),file+' contains no Supabase service-role credential');
+}
+const salesWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json'));
+assert.ok(salesWorkflow.nodes.some(n=>n.type==='n8n-nodes-base.wait'&&n.parameters.amount==='={{ $json.waitSeconds }}'),'WhatsApp workflow includes variable 30-90 second wait');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recorded WhatsApp Opt-In?'),'WhatsApp sales workflow checks explicit consent before sending');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='WhatsApp Opt-Out Request?'),'inbound STOP command is detected before lead processing');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Record WhatsApp Opt-Out'),'workflow records an opt-out through the authenticated agent endpoint');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Opt-Out Recorded - Do Not Reply'),'opt-out path ends without replying or sending a campaign');
+const stopNode=salesWorkflow.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
+assert.match(stopNode.parameters.jsCode,/const optOut= inbound&&\/\^\(stop\|unsubscribe\|remove me\|do not message\|dont message\|opt out\|opt-out\|optout\)\$\/i/,'clear STOP/UNSUBSCRIBE commands are only recognized on inbound WhatsApp events');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recheck WhatsApp Consent Before Send'),'sales workflow rechecks consent after its wait');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Consent Still Active Immediately Before Send?'),'sales workflow has a final consent gate immediately before send');
+assert.equal(salesWorkflow.connections['Wait 30-90 Seconds'].main[0][0].node,'Recheck WhatsApp Consent Before Send','sales workflow rechecks after waiting');
+assert.equal(salesWorkflow.connections['Consent Still Active Immediately Before Send?'].main[0][0].node,'Send WhatsApp Message (Opt-In Only)','sales send is only on the current-consent branch');
+assert.equal(salesWorkflow.connections['Consent Still Active Immediately Before Send?'].main[1][0].node,'Consent Revoked During Wait - Do Not Send','revoked consent ends in a no-send branch');
+const stopGate=salesWorkflow.connections['WhatsApp Opt-Out Request?'].main;
+assert.equal(stopGate[0][0].node,'Record WhatsApp Opt-Out','positive opt-out branch records opt-out');
+assert.equal(stopGate[1][0].node,'Find Existing Lead','non-opt-out event continues to existing lead lookup');
+const salesNormalize=salesWorkflow.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
+assert.match(salesNormalize.parameters.jsCode,/const explicitOptIn=!inbound&&/,'an inbound WhatsApp message never grants promotional opt-in');
+const dailyWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json'));
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Owner Review Automation Approval?'),'daily review workflow has the Owner approval gate');
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Recheck Follow-up Consent Before Send'),'daily follow-up rechecks consent after its wait');
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Consent Still Active Immediately Before Follow-up?'),'daily follow-up has a final consent gate immediately before send');
+assert.equal(dailyWorkflow.connections['Wait 30-90 Seconds'].main[0][0].node,'Recheck Follow-up Consent Before Send','daily follow-up rechecks consent after waiting');
+assert.equal(dailyWorkflow.connections['Consent Still Active Immediately Before Follow-up?'].main[0][0].node,'Send Approved Follow-up','daily send is only on the current-consent branch');
+assert.equal(dailyWorkflow.connections['Consent Still Active Immediately Before Follow-up?'].main[1][0].node,'Consent Revoked During Wait - Skip Follow-up','revoked consent ends in a no-send branch');
+const dailySend=dailyWorkflow.nodes.find(n=>n.name==='Send Approved Follow-up');
+assert.match(dailySend.parameters.body,/\$node\[\"Parse Follow-up and Delay\"\]\.json\.message/,'daily follow-up retains the drafted message after the consent lookup replaces the current item');
+assert.match(dailySend.parameters.body,/\$node\[\"Parse Follow-up and Delay\"\]\.json\.phone/,'daily follow-up retains the original phone after the consent lookup');
+const instagramWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'));
+assert.ok(instagramWorkflow.nodes.some(n=>n.name.includes('Disabled - Configure and Approve First')&&n.disabled===true),'Instagram Graph message node remains disabled pending Meta setup');
+
+
+assert.match(app,/function paymentIsVoided\(p\)/,'posted receipt voids are represented as historical records');
+assert.match(app,/function paymentEvents\(\)/,'payment audit events are persisted in the shared application payload');
+assert.match(app,/function paid\(i\)\{return sum\(db\.payments\.filter\(p=>p\.invoiceId===i\.id&&!paymentIsVoided\(p\)\)/,'voided receipt values are excluded from invoice paid totals');
+assert.match(app,/function editInvoicePayment\(paymentId\)[\s\S]*?Correction reason \*/,'payment correction requires an explicit reason');
+assert.match(app,/type:'payment-correction'/,'payment correction records before/after values in the audit history');
+assert.match(app,/function deleteInvoicePayment\(paymentId\)[\s\S]*?type:'payment-void'/,'payment Delete action is a reasoned void/reversal rather than physical deletion');
+assert.match(app,/type:'payment-received'/,'new payment receipts are captured in the audit history');
+assert.match(app,/receivedBy,payerSource,remarks,status:'posted'/,'payment records include receiver, payer/source, remarks and status');
+assert.match(app,/id="bill-due-date"/,'New Bill supports an optional promised payment due date');
+assert.match(app,/dueDate:dueDate\|\|null/,'invoice creation persists its due date');
+assert.match(app,/function statusBadge\(due,total,invoice=null\)[\s\S]*?Overdue/,'invoice status shows Overdue from an unpaid balance past its due date');
+assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date change reason');
+assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
+
+console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
+);
+const serviceTempDdl=serviceMigration.indexOf('create temporary table');
+assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
+assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
+assert.match(serviceMigration,/current_setting\('app\.pac_staging_validation_sha256', true\)/,'service migration requires isolated staging evidence');
+assert.match(serviceMigration,/current_setting\('app\.pac_backup_restore_verified', true\)/,'service migration requires a verified restore rehearsal');
+assert.match(serviceMigration,/app\.pac_owner_approved_service_catalogue/,'service migration requires explicit Owner catalogue approval');
 assert.match(serviceMigration,/verified Owner Cloud Backup|SHA-256|SHA256/i,'service migration requires a verified backup');
 assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
 assert.ok(serviceMigration.includes('v_service_count < 25 or v_service_count > 32'),'service migration accepts 25 existing services plus seven reserved new entries');
