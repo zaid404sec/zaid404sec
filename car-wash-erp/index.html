@@ -4588,7 +4588,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       'Cash Received':cashReceived,'UPI Received':upiReceived,'Other Online Received':otherOnlineReceived,
       'Invoice Outstanding':sumMoney(invoices,invoiceDue),Purchases:sumMoney(purchases,p=>Number(p.total)||0),
       'Operating Expenses':operatingExpenses,'Personal Expenses':personalExpenseTotal,
-      'Cash Expenses':cashBusinessExpenses+cashPersonalExpenses,'Online Expenses':onlineExpenses,
+      'Cash Expenses':moneyFromPaise(moneyToPaise(cashBusinessExpenses)+moneyToPaise(cashPersonalExpenses)),'Online Expenses':onlineExpenses,
       'Cash Purchases':cashPurchases,'Online Purchases':onlinePurchases,
       'Cash Staff Advances':cashAdvances,'Online Staff Advances':onlineAdvances,
       'Cash Outflows':cashOutflows,'Online Outflows':onlineOutflows,
@@ -4598,7 +4598,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       'Staff Advances Issued':sumMoney(advanceRows,a=>Number(a.amount)||0),
       'Staff Advances Cash Recovered':cashAdvanceRecoveries,
       'Staff Advances Online Recovered':onlineAdvanceRecoveries,
-      'Staff Advances Recovered':cashAdvanceRecoveries+onlineAdvanceRecoveries,
+      'Staff Advances Recovered':sumMoney([cashAdvanceRecoveries,onlineAdvanceRecoveries],value=>value),
       'Salary Advance Adjustments':sumMoney(dayExpenses.filter(e=>e.category==='Salary'),e=>Number(e.advanceAdjustment)||0)
     };
     return {dateKey,summary,sales,collections,purchases:purchaseRows,expenses,personalExpenses,advances,advanceRecoveries};

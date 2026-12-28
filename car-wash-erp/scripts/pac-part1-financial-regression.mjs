@@ -60,4 +60,6 @@ assert.match(app, /Collections:sumMoney\(payments,p=>Number\(p\.amount\)\|\|0\)/
 assert.match(app, /const cashOutflows=sumMoney\(/, 'date-wise cash outflows are rounded in integer paise');
 assert.match(app, /'Cash Remaining From Today Activity':moneyFromPaise\(moneyToPaise\(/, 'date-wise cash remainder uses decimal-safe arithmetic');
 assert.match(app, /'Net Online Movement':moneyFromPaise\(moneyToPaise\(/, 'date-wise online movement uses decimal-safe arithmetic');
+assert.match(app, /'Cash Expenses':moneyFromPaise\(moneyToPaise\(/, 'date-wise cash expenses use decimal-safe arithmetic');
+assert.match(app, /'Staff Advances Recovered':sumMoney\(\[cashAdvanceRecoveries,onlineAdvanceRecoveries\]/, 'combined staff advance recoveries use paise-safe aggregation');
 console.log('PASS: Part 1 invoice paise calculations, search normalization, customer collection safeguards, PDF parity, preserved jurisdiction and version metadata.');
