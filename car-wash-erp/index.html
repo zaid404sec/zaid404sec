@@ -5033,7 +5033,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const receivedBy=String(f.get('receivedBy')||'').trim().slice(0,100);
       const payerSource=String(f.get('payerSource')||'').trim().slice(0,120);
       const remarks=String(f.get('remarks')||'').trim().slice(0,500);
-      if(!Number.isFinite(amount)||moneyToPaise(amount)<=0||moneyToPaise(amount)>moneyToPaise(due)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||date>today()||!receivedBy){
+      if(!Number.isFinite(amount)||moneyToPaise(amount)<=0||moneyToPaise(amount)>moneyToPaise(due)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today()||!receivedBy){
         notify('Enter a valid positive amount within the balance, receipt date and received-by name.');return;
       }
       form.dataset.submitting='true';if(button){button.disabled=true;button.textContent='Saving receipt…'}

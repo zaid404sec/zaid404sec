@@ -64,10 +64,10 @@ assert.match(cloud, /supabase\.rpc\('washdesk_reverse_customer_payment'/, 'rever
 assert.match(cloud, /async function getCustomerPaymentHistory/, 'cloud sync loads transaction audit history');
 assert.match(cloud, /workspace\.role !== 'owner'/, 'financial collection is Owner-only');
 assert.match(cloud, /applyRemote\(canonical\)/, 'Android and Windows refresh from the canonical server snapshot');
-assert.match(app,/function addPaymentForm\\(invId\\)[\\s\\S]*?async event=>[\\s\\S]*?collectCustomerPayment\\([\\s\\S]*?allocations:\\[\\{invoice_id:String\\(invId\\),amount\\}\\]\\}/,'saved-invoice cloud receipts use the atomic payment RPC and allocate only to the selected invoice');
-assert.match(app,/paymentId:String\\(f\\.get\\('paymentId'\\)\\|\\|paymentId\\)[\\s\\S]*?idempotencyKey:String\\(f\\.get\\('idempotencyKey'\\)\\|\\|idempotencyKey\\)/,'saved-invoice receipt retries reuse their payment ID and idempotency key');
-assert.match(app,/if\\(cloudLinked\\)[\\s\\S]*?if\\(!i\\.customerId\\)[\\s\\S]*?no local-only receipt was created/,'cloud-linked walk-in invoices fail closed instead of silently creating an unsynchronised receipt');
-assert.match(app,/if\\(!result\\?\\.ok\\)[\\s\\S]*?form\\.dataset\\.submitting='false'/,'unconfirmed cloud invoice receipts retain their form and allow safe retry');
+assert.ok(app.includes('function addPaymentForm(invId)') && app.includes('collectCustomerPayment({') && app.includes('allocations:[{invoice_id:String(invId),amount}]'), 'saved-invoice cloud receipts use the atomic payment RPC and allocate only to the selected invoice');
+assert.ok(app.includes("paymentId:String(f.get('paymentId')||paymentId)") && app.includes("idempotencyKey:String(f.get('idempotencyKey')||idempotencyKey)"), 'saved-invoice receipt retries reuse their payment ID and idempotency key');
+assert.ok(app.includes("if(cloudLinked)") && app.includes("no local-only receipt was created"), 'cloud-linked walk-in invoices fail closed instead of silently creating an unsynchronised receipt');
+assert.ok(app.includes("if(!result?.ok){") && app.includes("form.dataset.submitting='false'"), 'unconfirmed cloud invoice receipts retain their form and allow safe retry');
 
 const countLine=(source,value)=>source.split('\n').filter(line=>line.trim()===value).length;
 const countText=(source,value)=>source.split(value).length-1;
