@@ -37,11 +37,15 @@ assert.equal(countMatches(serviceRenameMigration,/^do \$postflight\$/gim),1,'ser
 assert.equal(countMatches(serviceNameMap,/^\('/gm),25,'service rename maps exactly 25 existing service IDs');
 assert.match(app,/SERVICE_DISPLAY_NAME_BY_ID=Object\.freeze/,'approved service labels resolve through stable existing IDs without rewriting history');
 assert.match(app,/serviceDisplayName\(s\)/,'Services and New Bill show approved display labels');
+assert.match(app,/'pac_extra_services_supplies_v1':'Additional Services & Supplies'/,'additional-supply stable ID uses the approved display name');
+assert.match(app,/'tyre rim cleaning':'Tyre & Rim Cleaning'/,'legacy tyre/rim rows use the approved display label');
+assert.match(app,/TYRE &amp; RIM CLEANING  \|  ADDITIONAL SERVICES &amp; SUPPLIES/,'invoice banner includes all seven Owner service groups');
 assert.match(app,/if\(serviceIsInactive\(svc\)\)/,'inactive services are blocked when adding a new invoice line');
 assert.match(app,/name:serviceDisplayName\(svc\)/,'new invoice lines snapshot the approved service display name');
 assert.match(serviceNameMap,/\('2o1hlf25xvru','WATER WASH ONLY','Water-Only Wash'\)/,'first Water Wash Only service retains its own ID');
 assert.match(serviceNameMap,/\('8pp3mti6wr0e','WATER WASH ONLY','Water-Only Wash'\)/,'second Water Wash Only service remains a separate ID');
 assert.equal(countMatches(serviceAdditionMap,/^\('/gm),6,'six additional bodywork/supply catalogue rows have their own IDs');
+assert.match(serviceAdditionMap,/\('pac_extra_services_supplies_v1','Additional Services & Supplies'/,'migration uses the approved additional services/supplies label');
 assert.match(serviceRenameMigration,/pac_sbk_spcl_care_v1/,'Superbike service uses a separate reserved ID');
 assert.match(serviceRenameMigration,/Superbike – Special Care Wash/,'Superbike service uses the approved display name');
 assert.match(serviceRenameMigration,/quoteRequired',true/,'new catalogue entries require owner-approved quotes');
