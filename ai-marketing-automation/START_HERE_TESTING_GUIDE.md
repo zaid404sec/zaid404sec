@@ -11,6 +11,8 @@ This is a LOCAL TEST STACK, not a live production messaging deployment. Keep it 
 5. Keep all imported workflows inactive until the Supabase schema and Edge Functions are approved/deployed and the n8n credentials are configured.
 6. Test opt-out with a synthetic lead that is explicitly opted-in: send the exact inbound text `STOP` through the local Evolution test session. Verify the lead is updated to `whatsapp_opt_in=false`, `whatsapp_opt_out_at` is populated, `next_followup_at` is cleared, a `WHATSAPP_OPT_OUT` log row appears, and the workflow exits without a reply. An ordinary inbound message must never set opt-in.
 7. Test consent revocation during both 30–90 second waits: opt out the synthetic lead during the wait and verify the final post-wait consent lookup selects the no-send branch. The send request must not be issued.
+8. In the Owner CRM screen, use a synthetic opted-in lead to record an opt-out. Verify the UI refreshes to opted-out, `next_followup_at` is cleared, and one `WHATSAPP_OPT_OUT` activity row appears. Repeat as a restricted staff member and verify the RPC denies access.
+9. Use the Owner CRM controls to Mark Booked and Request Review on separate synthetic leads. Confirm the dialog, then verify the lead status and matching `LEAD_BOOKED` / `REVIEW_REQUESTED` audit action. The review action must not send or queue a message.
 
 ## The four local setup commands
 
