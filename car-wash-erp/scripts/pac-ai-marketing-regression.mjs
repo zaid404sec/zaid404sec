@@ -53,6 +53,10 @@ assert.match(crm,/state\.filter==='All'/,'AI CRM supports All Leads filter');
 assert.match(crm,/state\.filter==='Booked'/,'AI CRM supports Booked filter');
 assert.match(crm,/data-pac-ai-status="Booked"/,'AI CRM exposes Mark Booked action');
 assert.match(crm,/data-pac-ai-status="Review_Requested"/,'AI CRM preserves Request Review status');
+assert.match(crm,/washdesk_owner_update_crm_lead_status/,'Owner lead status changes use the atomic status-and-activity RPC');
+assert.match(crm,/window\.confirm\(.*activity history/,'lead status changes require Owner confirmation and explain the audit effect');
+assert.match(crm,/p_workspace_id:ctx\.workspace\.workspace_id/,'lead status RPC is scoped to the active workspace');
+assert.doesNotMatch(crm,/rest\(TABLE_LEADS, query\.toString\(\), \{\s*ctx, method:'PATCH'/,'CRM does not update status without the atomic audit RPC');
 assert.match(crm,/https:\/\/wa\.me\//,'AI CRM creates WhatsApp chat links');
 assert.match(crm,/tel:\+/,'AI CRM creates validated telephone links');
 assert.match(crm,/mailto:/,'AI CRM creates mailto links');
@@ -80,6 +84,11 @@ assert.match(aiMigration, /app\.pac_staging_validation_sha256/, 'AI CRM migratio
 assert.match(aiMigration, /app\.pac_backup_restore_verified/, 'AI CRM migration requires successful restore rehearsal');
 assert.match(aiMigration, /app\.pac_owner_approved_secure_lead_model/, 'AI CRM migration requires Owner approval of the least-privilege access model');
 assert.match(aiMigration,/create or replace function public\.washdesk_owner_opt_out_whatsapp/,'AI CRM migration provides an authenticated Owner opt-out RPC');
+assert.match(aiMigration,/create or replace function public\.washdesk_owner_update_crm_lead_status/,'AI CRM migration provides atomic lead status and audit RPC');
+assert.match(aiMigration,/LEAD_BOOKED/,'AI CRM activity schema records booked lead changes');
+assert.match(aiMigration,/REVIEW_REQUESTED/,'AI CRM activity schema records review requests separately from sent reviews');
+assert.match(aiMigration,/grant execute on function public\.washdesk_owner_update_crm_lead_status\(uuid,uuid,text\) to authenticated/,'authenticated CRM clients can call the Owner status RPC subject to its Owner check');
+
 assert.match(aiMigration,/m\.auth_user_id = v_owner[\s\S]*?m\.role = 'owner'/,'Owner opt-out RPC rechecks the active workspace Owner membership');
 assert.match(aiMigration,/grant execute on function public\.washdesk_owner_opt_out_whatsapp\(uuid,text\) to authenticated/,'Owner opt-out RPC is executable by authenticated app users only');
 assert.match(aiMigration,/revoke all on function public\.washdesk_owner_opt_out_whatsapp\(uuid,text\) from public, anon/,'anonymous users cannot call the Owner opt-out RPC');
