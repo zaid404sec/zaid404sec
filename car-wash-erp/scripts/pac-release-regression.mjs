@@ -45,14 +45,19 @@ assert.match(serviceRenameMigration,/app\.pac_verified_backup_sha256/,'service r
 assert.match(serviceRenameMigration,/app\.pac_staging_validation_sha256/,'service rename requires an isolated staging validation hash');
 assert.match(serviceRenameMigration,/app\.pac_backup_restore_verified/,'service rename requires a verified restore rehearsal');
 assert.match(serviceRenameMigration,/app\.pac_owner_approved_service_catalogue/,'service rename requires explicit Owner business approval');
-assert.doesNotMatch(serviceRenameMigration,/^\s*end\s*$/m,'service rename DO blocks are terminated with PL/pgSQL semicolons');
+assert.match(serviceRenameMigration,/end;\s*\$release_gate\$;/,'service rename release gate closes with END;');
+assert.match(serviceRenameMigration,/end;\s*\$guard\$;/,'service rename preflight guard closes with END;');
+assert.match(serviceRenameMigration,/end;\s*\$postflight\$;/,'service rename postflight closes with END;');
+assert.doesNotMatch(serviceRenameMigration,/\nend\s*\n\$(?:release_gate|guard|postflight)\$;/,'service rename has no unterminated DO-block END');
 assert.doesNotMatch(serviceRenameMigration,/^\s*(?:delete|truncate)\s+(?:from|table)\b/im,'service rename never deletes or truncates catalogue/history rows');
 assert.equal(countMatches(serviceRenameRollback,/^\s*begin;\s*$/gim),1,'service rollback is one atomic transaction');
 assert.equal(countMatches(serviceRenameRollback,/^\s*commit;\s*$/gim),1,'service rollback commits only once');
 assert.equal(countMatches(serviceRenameRollback,/^do \$release_gate\$/gim),1,'service rollback has exactly one release gate');
 assert.equal(countMatches(serviceRenameRollback,/^do \$guard\$/gim),1,'service rollback has exactly one preflight guard');
 assert.match(serviceRenameRollback,/app\.pac_owner_approved_service_catalogue_rollback/,'service rollback requires a separate explicit Owner approval');
-assert.doesNotMatch(serviceRenameRollback,/^\s*end\s*$/m,'service rollback DO blocks are terminated with PL/pgSQL semicolons');
+assert.match(serviceRenameRollback,/end;\s*\$release_gate\$;/,'service rollback release gate closes with END;');
+assert.match(serviceRenameRollback,/end;\s*\$guard\$;/,'service rollback preflight guard closes with END;');
+assert.doesNotMatch(serviceRenameRollback,/\nend\s*\n\$(?:release_gate|guard)\$;/,'service rollback has no unterminated DO-block END');
 assert.doesNotMatch(serviceRenameRollback,/^\s*(?:delete|truncate)\s+(?:from|table)\b/im,'service rollback retains added catalogue records and historical rows');
 
 const roundPaise=value=>Math.round((Number(value)+Number.EPSILON)*100)/100;
