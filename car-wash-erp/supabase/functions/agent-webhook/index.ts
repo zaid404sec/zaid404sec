@@ -36,7 +36,7 @@ function admin() {
 }
 const allowedSources = new Set(['Vercel_Main','Vercel_Booking','Instagram_DM','Local_Scraper','WhatsApp_Inbound']);
 const allowedStatuses = new Set(['New','AI_Explained','Interested','Booked','Review_Requested']);
-const allowedActions = new Set(['AD_REACHED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED']);
+const allowedActions = new Set(['AD_REACHED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED','WHATSAPP_OPT_OUT']);
 
 async function workspaceId(db: any) {
   const {data,error} = await db.from('washdesk_workspaces')
@@ -153,6 +153,21 @@ async function listCompletedBookings(db: any, workspace: string) {
 async function runOperation(db: any, workspace: string, body: any) {
   const op=cleanText(body.operation,50,true);
   if(op==='create_lead') return {lead:await createLead(db,workspace,body.lead||{})};
+  if(op==='opt_out_whatsapp') {
+    const phone=normalisePhone(body.phone);
+    const now=new Date().toISOString();
+    const {data,error}=await db.from('marketing_leads').update({
+      whatsapp_opt_in:false,
+      whatsapp_opt_out_at:now,
+      next_followup_at:null,
+      updated_at:now
+    }).eq('workspace_id',workspace).eq('phone',phone)
+      .select('id').maybeSingle();
+    if(error) throw new Error('The WhatsApp opt-out could not be recorded.');
+    if(!data?.id) return {opted_out:false,lead_found:false};
+    await logEvent(db,workspace,'WHATSAPP_OPT_OUT','Customer requested WhatsApp opt-out.',data.id);
+    return {opted_out:true,lead_found:true,lead_id:data.id};
+  }
   if(op==='list_new_leads') return {leads:await listNewLeads(db,workspace)};
   if(op==='find_lead_by_phone') {
     const lead=await findLeadByPhone(db,workspace,normalisePhone(body.phone));
