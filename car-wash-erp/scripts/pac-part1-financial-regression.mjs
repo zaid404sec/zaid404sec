@@ -46,7 +46,9 @@ assert.equal(mobileFns.formatE164Mobile('+971 50 123 4567'),'+971501234567','int
 assert.match(app,/function editCustomerForm[\s\S]*?phone:formatE164Mobile\(phone\)/,'customer edit stores E.164');
 assert.match(app,/function addCustomerForm[\s\S]*?phone:formatE164Mobile\(phone\)/,'customer creation stores E.164');
 assert.match(app,/function addCustomerProfileNote[\s\S]*?c\.crmNoteHistory=\[\.\.\.previous,\{id:id\(\),text:note,createdAt:Date\.now\(\),actorLabel:/,'profile note creates dated actor history');
-assert.match(app,/function saveCrmCustomer[\s\S]*?history\.push\(\{id:id\(\),text:nextNote,createdAt:Date\.now\(\),actorLabel:/,'CRM note edits append actor history');
+assert.match(app,/function saveCrmCustomer[\s\S]*?history\.push\(\{id:id\(\),text:nextNote\|'CRM note cleared',action:nextNote\?'updated':'cleared',createdAt:stamp/,'CRM note edits and clears append an actor-stamped history event');
+assert.match(app,/if\(previousNote\)history\.push\(\{id:id\(\),text:previousNote,action:'superseded'/,'replaced CRM note text is retained in history');
+assert.match(app,/const legacyNote=!history\.length&&String\(c\.crmNotes\|\|''\)\.trim\(\)\?/,'legacy notes are displayed only when no versioned history exists');
 assert.match(app,/async function loadCustomerBookingHistory[\s\S]*?window\.PrimeAutoCareBookings\.list\(\{from_date:'2000-01-01',to_date:through\.toISOString\(\)\.slice\(0,10\),search\}\)/,'profile booking history uses the protected bookings list');
 assert.match(app,/function showCustomer[\s\S]*?Booking history[\s\S]*?Service history[\s\S]*?Customer notes & follow-up history/,'profile shows booking/service/note sections');
 
@@ -58,8 +60,10 @@ assert.match(app, /allocatedPaise!==amountPaise/, 'manual allocation must equal 
 assert.match(app, /catch\(error\)\{result=\{ok:false,error:String\(error\?\.message/, 'network errors leave collection retry possible');
 assert.match(app, /function calculateEditedInvoice\(lines,discount,registered\)\{const result=calculateInvoiceLinesPaise/, 'invoice edits use shared calculator');
 assert.match(app, /function invoiceTaxLines\(i\)[\s\S]*?calculateInvoiceLinesPaise/, 'invoice PDF uses shared calculator');
-assert.match(app,/PROFESSIONAL CAR WASHING  \\|  PREMIUM FOAM WASH  \\|  INTERIOR CLEANING/,'invoice header uses approved main services');
-assert.match(app,/ENGINE BAY CLEANING  \\|  PREMIUM CUTTING &amp; POLISHING/,'invoice header uses approved specialist services');
+assert.match(app,/PROFESSIONAL CAR WASHING  \\|  PREMIUM FOAM WASH/,'invoice header uses approved main services');
+assert.match(app,/INTERIOR CLEANING  \\|  ENGINE BAY CLEANING  \\|  WAX &amp; SHINE TREATMENT/,'invoice header uses interior, engine and finish service groups');
+assert.match(app,/TYRE &amp; RIM CLEANING  \\|  ADDITIONAL SERVICES &amp; SUPPLIES  \\|  PREMIUM CUTTING &amp; POLISHING/,'invoice header uses all seven approved service groups');
+assert.match(app,/TYRE & RIM CLEANING  \\|  ADDITIONAL SERVICES & SUPPLIES  \\|  PREMIUM CUTTING & POLISHING/,'PDFMake banner uses all seven approved service groups');
 assert.match(app, /Number\(line\.discount\|\|0\)>Number\(line\.qty\)\*Number\(line\.rate\)\+\.009/, 'line discount cannot exceed line amount');
 
 const billingStart = app.indexOf('  function billing(){');
