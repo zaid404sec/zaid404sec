@@ -72,6 +72,7 @@ assert.match(workflow,/deno check car-wash-erp\/supabase\/functions\/lead-captur
 assert.match(sql,/APPROVAL_REQUIRED/,'AI Marketing SQL is gated pending Owner approval');
 assert.match(sql,/marketing_leads/,'AI Marketing SQL creates the requested lead table');
 assert.match(sql,/agent_activity_logs/,'AI Marketing SQL creates the requested agent activity table');
+assert.match(sql,/WHATSAPP_OPT_OUT/,'AI Marketing audit schema records explicit WhatsApp opt-outs');
 assert.match(sql,/whatsapp_opt_in boolean not null default false/,'AI lead table defaults WhatsApp marketing consent to false');
 assert.match(sql,/workspace_id uuid not null/,'AI Marketing tables are isolated by workspace');
 assert.match(sql,/enable row level security/i,'AI Marketing tables enable RLS');
@@ -159,6 +160,11 @@ assert.ok(salesWorkflow.nodes.some(n=>n.name==='Record WhatsApp Opt-Out'),'workf
 assert.ok(salesWorkflow.nodes.some(n=>n.name==='Opt-Out Recorded - Do Not Reply'),'opt-out path ends without replying or sending a campaign');
 const stopNode=salesWorkflow.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
 assert.match(stopNode.parameters.jsCode,/const optOut= inbound&&\/\^\(stop\|unsubscribe\|cancel\|end\|quit\|remove\|do not message\|dont message\)\$\/i/,'STOP/UNSUBSCRIBE tokens are only recognized on inbound WhatsApp events');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recheck WhatsApp Consent Before Send'),'sales workflow rechecks consent after its wait');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Consent Still Active Immediately Before Send?'),'sales workflow has a final consent gate immediately before send');
+assert.equal(salesWorkflow.connections['Wait 30-90 Seconds'].main[0][0].node,'Recheck WhatsApp Consent Before Send','sales workflow rechecks after waiting');
+assert.equal(salesWorkflow.connections['Consent Still Active Immediately Before Send?'].main[0][0].node,'Send WhatsApp Message (Opt-In Only)','sales send is only on the current-consent branch');
+assert.equal(salesWorkflow.connections['Consent Still Active Immediately Before Send?'].main[1][0].node,'Consent Revoked During Wait - Do Not Send','revoked consent ends in a no-send branch');
 const stopGate=salesWorkflow.connections['WhatsApp Opt-Out Request?'].main;
 assert.equal(stopGate[0][0].node,'Record WhatsApp Opt-Out','positive opt-out branch records opt-out');
 assert.equal(stopGate[1][0].node,'Find Existing Lead','non-opt-out event continues to existing lead lookup');
@@ -166,6 +172,11 @@ const salesNormalize=salesWorkflow.nodes.find(n=>n.name==='Normalize Lead or Wha
 assert.match(salesNormalize.parameters.jsCode,/const explicitOptIn=!inbound&&/,'an inbound WhatsApp message never grants promotional opt-in');
 const dailyWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json'));
 assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Owner Review Automation Approval?'),'daily review workflow has the Owner approval gate');
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Recheck Follow-up Consent Before Send'),'daily follow-up rechecks consent after its wait');
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Consent Still Active Immediately Before Follow-up?'),'daily follow-up has a final consent gate immediately before send');
+assert.equal(dailyWorkflow.connections['Wait 30-90 Seconds'].main[0][0].node,'Recheck Follow-up Consent Before Send','daily follow-up rechecks consent after waiting');
+assert.equal(dailyWorkflow.connections['Consent Still Active Immediately Before Follow-up?'].main[0][0].node,'Send Approved Follow-up','daily send is only on the current-consent branch');
+assert.equal(dailyWorkflow.connections['Consent Still Active Immediately Before Follow-up?'].main[1][0].node,'Consent Revoked During Wait - Skip Follow-up','revoked consent ends in a no-send branch');
 const instagramWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'));
 assert.ok(instagramWorkflow.nodes.some(n=>n.name.includes('Disabled - Configure and Approve First')&&n.disabled===true),'Instagram Graph message node remains disabled pending Meta setup');
 
