@@ -135,6 +135,11 @@ for (const file of [
   const names=workflowData.nodes.map(n=>n.name);
   assert.equal(new Set(names).size,names.length,file+' has unique node names');
   const byName=new Map(workflowData.nodes.map(n=>[n.name,n]));
+  if(file.endsWith('1_whatsapp_ai_sales_agent.json')){
+    const normalizer=workflowData.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
+    assert.ok(normalizer,'WhatsApp workflow has a lead/inbound normalizer');
+    assert.match(normalizer.parameters.jsCode,/const explicitOptIn=!inbound&&/,'an inbound WhatsApp message cannot establish marketing opt-in');
+  }
   for (const [source,outputs] of Object.entries(workflowData.connections)) {
     assert.ok(byName.has(source),file+' has an existing source node: '+source);
     for (const lane of outputs.main||[]) {
