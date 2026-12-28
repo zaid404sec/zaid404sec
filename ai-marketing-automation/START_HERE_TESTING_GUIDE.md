@@ -9,6 +9,8 @@ This is a LOCAL TEST STACK, not a live production messaging deployment. Keep it 
 3. Do not scan your live Prime Auto Care WhatsApp QR code or send any bulk messages while testing. Evolution API is a WhatsApp Web gateway, not the official Meta WhatsApp Business Platform. Test with a separate number only after accepting the account and policy risks.
 4. WhatsApp marketing automation checks whatsapp_opt_in=true and whatsapp_opt_out_at is null. An ordinary enquiry or one inbound chat does not automatically grant permission for future promotional messages. This consent requirement follows the WhatsApp Business Messaging Policy: https://whatsappbusiness.com/policy/
 5. Keep all imported workflows inactive until the Supabase schema and Edge Functions are approved/deployed and the n8n credentials are configured.
+6. Test opt-out with a synthetic lead that is explicitly opted-in: send the exact inbound text `STOP` through the local Evolution test session. Verify the lead is updated to `whatsapp_opt_in=false`, `whatsapp_opt_out_at` is populated, `next_followup_at` is cleared, a `WHATSAPP_OPT_OUT` log row appears, and the workflow exits without a reply. An ordinary inbound message must never set opt-in.
+7. Test consent revocation during both 30–90 second waits: opt out the synthetic lead during the wait and verify the final post-wait consent lookup selects the no-send branch. The send request must not be issued.
 
 ## The four local setup commands
 
