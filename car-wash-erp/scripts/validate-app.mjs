@@ -802,7 +802,7 @@ for(const token of ['exportDailyBusinessReport','addSheet(workbook, \'Daily Summ
 }
 console.log('PASS: notification permission/status/test workflow and employee-only workbook are present');
 
-const dateHelpersStart=html.indexOf('const today=');
+const dateHelpersStart=html.indexOf('const businessDateKeyFromTimestamp=');
 const dateHelpersEnd=html.indexOf('const id=',dateHelpersStart);
 if(dateHelpersStart<0||dateHelpersEnd<0)throw new Error('Invoice date helper block was not found.');
 const dateHelpers=html.slice(dateHelpersStart,dateHelpersEnd);
