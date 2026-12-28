@@ -4557,49 +4557,49 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         'Advance Date':a.date||'—',Reason:a.reason||'Staff advance',Mode:x.mode||'Other',
         Reference:x.reference||'', 'Received By':x.receivedBy||x.recordedBy||'',Amount:Number(x.amount)||0})));
 
-    const operatingExpenses=sum(businessRows,e=>Number(e.amount)||0),personalExpenseTotal=sum(personalRows,e=>Number(e.amount)||0);
+    const operatingExpenses=sumMoney(businessRows,e=>Number(e.amount)||0),personalExpenseTotal=sumMoney(personalRows,e=>Number(e.amount)||0);
     const modeIsCash=mode=>/^cash$/i.test(String(mode||'').trim());
     const modeIsUpi=mode=>/upi|gpay|phonepe|paytm|qr/i.test(String(mode||''));
-    const cashReceived=sum(payments.filter(p=>modeIsCash(p.mode)),p=>Number(p.amount)||0);
-    const upiReceived=sum(payments.filter(p=>modeIsUpi(p.mode)),p=>Number(p.amount)||0);
-    const otherOnlineReceived=sum(payments.filter(p=>!modeIsCash(p.mode)&&!modeIsUpi(p.mode)),p=>Number(p.amount)||0);
+    const cashReceived=sumMoney(payments.filter(p=>modeIsCash(p.mode)),p=>Number(p.amount)||0);
+    const upiReceived=sumMoney(payments.filter(p=>modeIsUpi(p.mode)),p=>Number(p.amount)||0);
+    const otherOnlineReceived=sumMoney(payments.filter(p=>!modeIsCash(p.mode)&&!modeIsUpi(p.mode)),p=>Number(p.amount)||0);
     const previousRecoveryPayments=payments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceCreatedDateKey(invoice)<dateKey});
     const newBillPaymentRows=payments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceCreatedDateKey(invoice)===dateKey});
-    const previousOutstandingRecovery=sum(previousRecoveryPayments,p=>Number(p.amount)||0);
-    const previousOutstandingRecoveryCash=sum(previousRecoveryPayments.filter(p=>modeIsCash(p.mode)),p=>Number(p.amount)||0);
-    const previousOutstandingRecoveryOnline=sum(previousRecoveryPayments.filter(p=>!modeIsCash(p.mode)),p=>Number(p.amount)||0);
-    const newBillCollections=sum(newBillPaymentRows,p=>Number(p.amount)||0);
-    const cashBusinessExpenses=sum(businessRows.filter(e=>modeIsCash(e.mode)),e=>Number(e.amount)||0);
-    const cashPersonalExpenses=sum(personalRows.filter(e=>modeIsCash(e.mode)),e=>Number(e.amount)||0);
-    const onlineExpenses=sum([...businessRows,...personalRows].filter(e=>!modeIsCash(e.mode)),e=>Number(e.amount)||0);
-    const cashPurchases=sum(purchases.filter(p=>modeIsCash(p.paymentMode)),p=>Number(p.total)||0);
-    const onlinePurchases=sum(purchases.filter(p=>!modeIsCash(p.paymentMode)),p=>Number(p.total)||0);
-    const cashAdvances=sum(advanceRows.filter(a=>modeIsCash(a.mode)),a=>Number(a.amount)||0);
-    const onlineAdvances=sum(advanceRows.filter(a=>!modeIsCash(a.mode)),a=>Number(a.amount)||0);
-    const cashAdvanceRecoveries=sum(advanceRecoveries.filter(a=>modeIsCash(a.Mode)),a=>a.Amount);
-    const onlineAdvanceRecoveries=sum(advanceRecoveries.filter(a=>!modeIsCash(a.Mode)),a=>a.Amount);
-    const cashOutflows=cashBusinessExpenses+cashPersonalExpenses+cashPurchases+cashAdvances;
-    const onlineOutflows=onlineExpenses+onlinePurchases+onlineAdvances;
+    const previousOutstandingRecovery=sumMoney(previousRecoveryPayments,p=>Number(p.amount)||0);
+    const previousOutstandingRecoveryCash=sumMoney(previousRecoveryPayments.filter(p=>modeIsCash(p.mode)),p=>Number(p.amount)||0);
+    const previousOutstandingRecoveryOnline=sumMoney(previousRecoveryPayments.filter(p=>!modeIsCash(p.mode)),p=>Number(p.amount)||0);
+    const newBillCollections=sumMoney(newBillPaymentRows,p=>Number(p.amount)||0);
+    const cashBusinessExpenses=sumMoney(businessRows.filter(e=>modeIsCash(e.mode)),e=>Number(e.amount)||0);
+    const cashPersonalExpenses=sumMoney(personalRows.filter(e=>modeIsCash(e.mode)),e=>Number(e.amount)||0);
+    const onlineExpenses=sumMoney([...businessRows,...personalRows].filter(e=>!modeIsCash(e.mode)),e=>Number(e.amount)||0);
+    const cashPurchases=sumMoney(purchases.filter(p=>modeIsCash(p.paymentMode)),p=>Number(p.total)||0);
+    const onlinePurchases=sumMoney(purchases.filter(p=>!modeIsCash(p.paymentMode)),p=>Number(p.total)||0);
+    const cashAdvances=sumMoney(advanceRows.filter(a=>modeIsCash(a.mode)),a=>Number(a.amount)||0);
+    const onlineAdvances=sumMoney(advanceRows.filter(a=>!modeIsCash(a.mode)),a=>Number(a.amount)||0);
+    const cashAdvanceRecoveries=sumMoney(advanceRecoveries.filter(a=>modeIsCash(a.Mode)),a=>a.Amount);
+    const onlineAdvanceRecoveries=sumMoney(advanceRecoveries.filter(a=>!modeIsCash(a.Mode)),a=>a.Amount);
+    const cashOutflows=sumMoney([cashBusinessExpenses,cashPersonalExpenses,cashPurchases,cashAdvances],value=>value);
+    const onlineOutflows=sumMoney([onlineExpenses,onlinePurchases,onlineAdvances],value=>value);
     const summary={
       'Report Date':dateKey,'Invoice Count':invoices.length,
-      Sales:sumMoney(invoices,invoiceRevenueAmount),Collections:sum(payments,p=>Number(p.amount)||0),
+      Sales:sumMoney(invoices,invoiceRevenueAmount),Collections:sumMoney(payments,p=>Number(p.amount)||0),
       'New Bill Collections':newBillCollections,'Previous Outstanding Recovery':previousOutstandingRecovery,
       'Previous Outstanding Cash Recovery':previousOutstandingRecoveryCash,'Previous Outstanding Online Recovery':previousOutstandingRecoveryOnline,
       'Cash Received':cashReceived,'UPI Received':upiReceived,'Other Online Received':otherOnlineReceived,
-      'Invoice Outstanding':sumMoney(invoices,invoiceDue),Purchases:sum(purchases,p=>Number(p.total)||0),
+      'Invoice Outstanding':sumMoney(invoices,invoiceDue),Purchases:sumMoney(purchases,p=>Number(p.total)||0),
       'Operating Expenses':operatingExpenses,'Personal Expenses':personalExpenseTotal,
       'Cash Expenses':cashBusinessExpenses+cashPersonalExpenses,'Online Expenses':onlineExpenses,
       'Cash Purchases':cashPurchases,'Online Purchases':onlinePurchases,
       'Cash Staff Advances':cashAdvances,'Online Staff Advances':onlineAdvances,
       'Cash Outflows':cashOutflows,'Online Outflows':onlineOutflows,
-      'Cash Remaining From Today Activity':cashReceived+cashAdvanceRecoveries-cashOutflows,
-      'Net Online Movement':upiReceived+otherOnlineReceived+onlineAdvanceRecoveries-onlineOutflows,
-      'Staff Payments':sum(businessRows.filter(e=>e.category==='Salary'),e=>Number(e.amount)||0),
-      'Staff Advances Issued':sum(advanceRows,a=>Number(a.amount)||0),
+      'Cash Remaining From Today Activity':moneyFromPaise(moneyToPaise(cashReceived)+moneyToPaise(cashAdvanceRecoveries)-moneyToPaise(cashOutflows)),
+      'Net Online Movement':moneyFromPaise(moneyToPaise(upiReceived)+moneyToPaise(otherOnlineReceived)+moneyToPaise(onlineAdvanceRecoveries)-moneyToPaise(onlineOutflows)),
+      'Staff Payments':sumMoney(businessRows.filter(e=>e.category==='Salary'),e=>Number(e.amount)||0),
+      'Staff Advances Issued':sumMoney(advanceRows,a=>Number(a.amount)||0),
       'Staff Advances Cash Recovered':cashAdvanceRecoveries,
       'Staff Advances Online Recovered':onlineAdvanceRecoveries,
       'Staff Advances Recovered':cashAdvanceRecoveries+onlineAdvanceRecoveries,
-      'Salary Advance Adjustments':sum(dayExpenses.filter(e=>e.category==='Salary'),e=>Number(e.advanceAdjustment)||0)
+      'Salary Advance Adjustments':sumMoney(dayExpenses.filter(e=>e.category==='Salary'),e=>Number(e.advanceAdjustment)||0)
     };
     return {dateKey,summary,sales,collections,purchases:purchaseRows,expenses,personalExpenses,advances,advanceRecoveries};
   }

@@ -56,4 +56,8 @@ assert.match(app, /vehicleRegistrationCountry:registrationCountry/, 'saved invoi
 assert.equal(packageJson.version, '2.22.10');
 assert.equal(packageLock.version, packageJson.version);
 assert.equal(packageLock.packages[''].version, packageJson.version);
+assert.match(app, /Collections:sumMoney\(payments,p=>Number\(p\.amount\)\|\|0\)/, 'date-wise collections are aggregated in integer paise');
+assert.match(app, /const cashOutflows=sumMoney\(/, 'date-wise cash outflows are rounded in integer paise');
+assert.match(app, /'Cash Remaining From Today Activity':moneyFromPaise\(moneyToPaise\(/, 'date-wise cash remainder uses decimal-safe arithmetic');
+assert.match(app, /'Net Online Movement':moneyFromPaise\(moneyToPaise\(/, 'date-wise online movement uses decimal-safe arithmetic');
 console.log('PASS: Part 1 invoice paise calculations, search normalization, customer collection safeguards, PDF parity, preserved jurisdiction and version metadata.');
