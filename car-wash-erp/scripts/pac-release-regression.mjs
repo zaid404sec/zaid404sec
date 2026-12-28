@@ -206,7 +206,7 @@ assert.match(app,/function vehicleLoyaltySummary\(vehicleId,customerId,vehicleNu
 assert.match(app,/inv\.customerId===customerId/,'loyalty requires the same customer');
 assert.match(app,/normalizeVehicleNumber\(inv\.vehicleNumber\|\|''\)===reg/,'loyalty requires exact normalized vehicle registration');
 assert.match(app,/availableRewards:Math.max\(0,Math.floor\(paidWashCount\/PAC_LOYALTY_REQUIRED_PAID_WASHES\)-redeemedCount\)/,'five paid washes earn one reward, net of redemptions');
-assert.match(app,/availableRewards:Math\.max\(0,Math\.floor\(paidWashCount\/4\)-redeemedCount\)/,'four paid washes earn one reward, net of redemptions');
+assert.doesNotMatch(app,/availableRewards:Math\.max\(0,Math\.floor\(paidWashCount\/4\)/,'the old 4+1 accrual threshold is not used for new rewards');
 assert.match(app,/db\.settings\?\.loyaltyProgram\?\.enabled!==false/,'Owner loyalty setting can disable the offer');
 assert.match(app,/id="pac-loyalty-settings-form"/,'Owner settings UI for loyalty exists');
 assert.match(app,/\(loyaltySummary\.paidWashCount\+1\)%PAC_LOYALTY_REQUIRED_PAID_WASHES===0/,'the fifth fully paid eligible wash earns the reward');
