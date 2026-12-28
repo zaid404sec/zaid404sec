@@ -3467,7 +3467,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const summary=customerOutstandingSummary(cid),veh=db.vehicles.filter(v=>v.customerId===cid);
     const inv=summary.invoices.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
     openModal(c.name,`<p class="muted" style="font-size:12px">${esc(c.phone||'No phone')} · ${esc(c.city||'')}</p>
-      <div class="actions" style="margin:8px 0"><button class="btn small" data-customer-edit="${cid}">Edit customer details / mobile</button><button class="btn small" data-customer-add-note="${cid}">Add dated note</button><a class="btn small" href="tel="${esc(formatE164Mobile(c.phone))}">Call customer</a></div>
+      <div class="actions" style="margin:8px 0"><button class="btn small" data-customer-edit="${cid}">Edit customer details / mobile</button><button class="btn small" data-customer-add-note="${cid}">Add dated note</button></div>
       <div class="grid stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">
         ${stat('Total originally billed',INR(summary.totalBilled),'₹','All non-cancelled invoices')}
         ${stat('Total amount paid',INR(summary.totalPaid),'✓','Posted payment receipts')}
