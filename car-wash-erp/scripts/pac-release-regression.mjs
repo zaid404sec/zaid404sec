@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { retryTransientRpc, isTransientCloudError } from '../src/cloud-sync-retry.mjs';
 const require=createRequire(import.meta.url);
 const additionalWork=require('../src/additional-work.js');
+const {buildBookingCatalogue}=await import('../supabase/functions/booking-api/catalogue.mjs');
 
 const app=await readFile(new URL('../index.html',import.meta.url),'utf8');
 assert.match(app,/loyaltyRequiredPaidWashes:PAC_LOYALTY_REQUIRED_PAID_WASHES/g,'new invoices snapshot the current loyalty threshold');
@@ -34,6 +35,10 @@ assert.equal(countMatches(serviceRenameMigration,/^do \$release_gate\$/gim),1,'s
 assert.equal(countMatches(serviceRenameMigration,/^do \$guard\$/gim),1,'service rename has exactly one preflight guard');
 assert.equal(countMatches(serviceRenameMigration,/^do \$postflight\$/gim),1,'service rename has exactly one postflight verification');
 assert.equal(countMatches(serviceNameMap,/^\('/gm),25,'service rename maps exactly 25 existing service IDs');
+assert.match(app,/SERVICE_DISPLAY_NAME_BY_ID=Object\.freeze/,'approved service labels resolve through stable existing IDs without rewriting history');
+assert.match(app,/serviceDisplayName\(s\)/,'Services and New Bill show approved display labels');
+assert.match(app,/if\(serviceIsInactive\(svc\)\)/,'inactive services are blocked when adding a new invoice line');
+assert.match(app,/name:serviceDisplayName\(svc\)/,'new invoice lines snapshot the approved service display name');
 assert.match(serviceNameMap,/\('2o1hlf25xvru','WATER WASH ONLY','Water-Only Wash'\)/,'first Water Wash Only service retains its own ID');
 assert.match(serviceNameMap,/\('8pp3mti6wr0e','WATER WASH ONLY','Water-Only Wash'\)/,'second Water Wash Only service remains a separate ID');
 assert.equal(countMatches(serviceAdditionMap,/^\('/gm),6,'six additional bodywork/supply catalogue rows have their own IDs');
@@ -88,7 +93,9 @@ assert.ok(app.includes('function openDashboardDrilldown(key)'), 'dashboard metri
 
 assert.match(app,/newBillPaymentRows=payments\.filter\(p=>\{const invoice=db\.invoices\.find\(i=>i\.id===p\.invoiceId\);return !!invoice&&invoiceCreatedDateKey\(invoice\)===dateKey\}\)/,'daily report splits receipts against invoices created on the selected date');
 assert.match(app,/previousRecoveryPayments=payments\.filter\(p=>\{const invoice=db\.invoices\.find\(i=>i\.id===p\.invoiceId\);return !!invoice&&invoiceCreatedDateKey\(invoice\)<dateKey\}\)/,'daily report splits receipts against earlier invoices');
-assert.match(app,/totalCollectedToday=newBillCash\+previousInvoiceRecovery/,'dashboard daily collection total is the sum of the two non-overlapping receipt groups');
+assert.match(app,/totalCollectedToday=sumMoney\(todayPaymentRows,row=>row\.payment\.amount\)/,'dashboard total is reconciled directly from posted ledger receipts');
+assert.match(app,/newBillCashRows=todayPaymentRows\.filter\(row=>invoiceCreatedDateKey\(row\.invoice\)===t\)/,'dashboard separates receipts on invoices created on the selected date');
+assert.match(app,/previousRecoveryRows=todayPaymentRows\.filter\(row=>invoiceCreatedDateKey\(row\.invoice\)<t\)/,'dashboard separates receipts on invoices created before the selected date');
 assert.match(app,/dashboardStat\('New Bill Cash'/,'dashboard labels new-bill receipts');
 assert.match(app,/dashboardStat\('Previous Invoice Recovery'/,'dashboard labels previous invoice recovery');
 assert.match(app,/dashboardStat\('Total Collected Today'/,'dashboard labels the combined received cash');
@@ -314,7 +321,7 @@ assert.match(app,/function vehicleIsPrivate\(vehicle\)/,'private vehicle classif
 assert.match(app,/const PAC_LOYALTY_REQUIRED_PAID_WASHES=5/,'the confirmed loyalty reward is one free wash after five paid eligible washes');
 assert.equal((app.match(/Number\(i\.loyaltyRequiredPaidWashes\)\|\|PAC_LOYALTY_REQUIRED_PAID_WASHES/g)||[]).length,3,'invoice PDFs, outstanding/communication text and customer receipt use the configured five-paid-wash fallback when legacy snapshot has no threshold');
 assert.doesNotMatch(app,/Number\(i\.loyaltyRequiredPaidWashes\)\|\|4/,'new 5+1 business rule is never displayed as an obsolete 4+1 offer for legacy records without a saved threshold');
-assert.match(app,/const PAC_LOYALTY_WASH_NAMES=new Set\(\['regular wash','foam wash','wax & shine','outside wash'\]\)/,'loyalty applies to wash services only');
+assert.match(app,/PAC_LOYALTY_WASH_NAMES=new Set\(\[[^\]]*'5-seater car – regular wash'[^\]]*'car – exterior wash'[^\]]*\]\)/,'loyalty recognises approved renamed private wash labels while retaining the legacy names');
 assert.match(app,/function vehicleLoyaltySummary\(vehicleId,customerId,vehicleNumber\)/,'customer/vehicle loyalty summary exists');
 assert.match(app,/inv\.customerId===customerId/,'loyalty requires the same customer');
 assert.match(app,/normalizeVehicleNumber\(inv\.vehicleNumber\|\|''\)===reg/,'loyalty requires exact normalized vehicle registration');
@@ -419,6 +426,15 @@ assert.equal([app,site,booking,scene,api,...currentDocs].some(text=>excludedServ
 
 
 assert.match(catalogue,/function buildBookingCatalogue\(serviceRows\)/,'public booking catalogue is built from saved owner service rows');
+const mappedBookingCatalogue=buildBookingCatalogue([
+  {id:'h9kyy31m544e',name:'REGULAR WASH 5 SEATER',price:100,active:true,publicBookingEnabled:true,publicBookingName:'Regular Wash',publicBookingVehicleClass:'Private Car',publicBookingDurationMinutes:30},
+  {id:'ti1zixjnbxhj',name:'REGULAR BIG CAR',price:200,active:true,publicBookingEnabled:true,publicBookingName:'Regular Wash',publicBookingVehicleClass:'Private SUV',publicBookingDurationMinutes:30},
+  {id:'pac_sbk_spcl_care_v1',name:'Superbike – Special Care Wash',price:0,active:false,quoteRequired:true,publicBookingEnabled:false}
+]);
+assert.deepEqual(mappedBookingCatalogue.services.map(row=>row.name).sort(),['5-Seater Car – Regular Wash','SUV / 7-Seater – Regular Wash'].sort(),'public booking displays distinct approved car-class labels');
+assert.equal(mappedBookingCatalogue.price_guide['Private Car']['5-Seater Car – Regular Wash'],100,'private-car price stays attached to its existing service row');
+assert.equal(mappedBookingCatalogue.price_guide['Private SUV']['SUV / 7-Seater – Regular Wash'],200,'SUV price stays attached to its existing service row');
+assert.ok(!mappedBookingCatalogue.services.some(row=>/Superbike/i.test(row.name)),'inactive quote-required Superbike is never publicly bookable');
 assert.match(catalogue,/function priceForBookingVehicle\(row, meta, vehicleType\)/,'public booking prices are resolved from owner-managed service prices');
 assert.match(catalogue,/prices\[key\]/,'booking price resolution reads per-vehicle saved prices');
 assert.match(api,/price_guide: catalogue\.price_guide/,'booking API publishes dynamically configured price guide');

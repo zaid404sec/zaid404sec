@@ -1,13 +1,13 @@
 const vehicleTypes = ['Private Car', 'Private SUV', 'Taxi', 'Commercial Transport / Traveller'];
 
 const legacyPublicBookingRules = [
-  { key: 'regular wash 5 seater', name: 'Regular Wash', vehicleClass: 'Private Car', durationMinutes: 30 },
-  { key: 'regular big car', name: 'Regular Wash', vehicleClass: 'Private SUV', durationMinutes: 30 },
-  { key: 'foam wash small car', name: 'Foam Wash', vehicleClass: 'Private Car', durationMinutes: 30 },
-  { key: 'foam wash big car', name: 'Foam Wash', vehicleClass: 'Private SUV', durationMinutes: 30 },
-  { key: 'wax and shine small car', name: 'Wax & Shine', vehicleClass: 'Private Car', durationMinutes: 60 },
-  { key: 'wax and shine big car', name: 'Wax & Shine', vehicleClass: 'Private SUV', durationMinutes: 60 },
-  { key: 'outer washing car', name: 'Outside Wash', vehicleClass: 'All', durationMinutes: 30 }
+  { id: 'h9kyy31m544e', key: 'regular wash 5 seater', name: '5-Seater Car – Regular Wash', legacyPublicName: 'Regular Wash', vehicleClass: 'Private Car', durationMinutes: 30 },
+  { id: 'ti1zixjnbxhj', key: 'regular big car', name: 'SUV / 7-Seater – Regular Wash', legacyPublicName: 'Regular Wash', vehicleClass: 'Private SUV', durationMinutes: 30 },
+  { id: 'bbt54u7bnamq', key: 'foam wash small car', name: '5-Seater Car – Foam Wash', legacyPublicName: 'Foam Wash', vehicleClass: 'Private Car', durationMinutes: 30 },
+  { id: 'svcdd1b23bc7', key: 'foam wash big car', name: 'SUV / 7-Seater – Foam Wash', legacyPublicName: 'Foam Wash', vehicleClass: 'Private SUV', durationMinutes: 30 },
+  { id: 'yw5gpf71pn9q', key: 'wax and shine small car', name: '5-Seater Car – Wax & Shine', legacyPublicName: 'Wax & Shine', vehicleClass: 'Private Car', durationMinutes: 60 },
+  { id: 'svccbc1cffff', key: 'wax and shine big car', name: 'SUV / 7-Seater – Wax & Shine', legacyPublicName: 'Wax & Shine', vehicleClass: 'Private SUV', durationMinutes: 60 },
+  { id: 'qm32g7riy0mt', key: 'outer washing car', name: 'Car – Exterior Wash', legacyPublicName: 'Outside Wash', vehicleClass: 'All', durationMinutes: 30 }
 ];
 
 function normalizeServiceKey(value) {
@@ -23,7 +23,11 @@ function bookingMetaForService(row) {
   if (!row || row.active === false || row.quoteRequired === true || row.publicBookingEnabled === false) return null;
 
   if (row.publicBookingEnabled === true) {
-    const name = String(row.publicBookingName || row.name || '').trim();
+    const legacy = legacyPublicBookingRules.find(rule => rule.id === String(row.id || '') || rule.key === normalizeServiceKey(row.name));
+    const configuredName = String(row.publicBookingName || '').trim();
+    const name = legacy && (!configuredName || configuredName === legacy.legacyPublicName)
+      ? legacy.name
+      : (configuredName || legacy?.name || String(row.name || '').trim());
     const vehicleClass = String(row.publicBookingVehicleClass || 'All');
     const durationMinutes = Number(row.publicBookingDurationMinutes || 30);
 
@@ -36,7 +40,7 @@ function bookingMetaForService(row) {
   }
 
   const key = normalizeServiceKey(row.name);
-  const legacy = legacyPublicBookingRules.find(rule => rule.key === key);
+  const legacy = legacyPublicBookingRules.find(rule => rule.id === String(row.id || '') || rule.key === key);
   return legacy ? { name: legacy.name, vehicleClass: legacy.vehicleClass, durationMinutes: legacy.durationMinutes } : null;
 }
 

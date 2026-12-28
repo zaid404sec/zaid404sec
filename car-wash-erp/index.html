@@ -746,6 +746,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   });
   function serviceDisplayName(service){return SERVICE_DISPLAY_NAME_BY_ID[String(service?.id||'')]||String(service?.name||'')}
   function serviceCanBeSold(service){return !!service&&!service.archivedAt&&service.active!==false&&!service.quoteRequired}
+  function serviceIsInactive(service){return !!service&&(!!service.archivedAt||service.active===false)}
   function isoWeekStart(weekValue){
     const match=String(weekValue||'').match(/^(\d{4})-W(\d{2})$/);
     if(!match)return isoWeekStart(isoWeekKey(today()));
@@ -919,7 +920,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   function vehicleIsTaxi(vehicle){return /taxi|commercial|fleet|transport|traveller|auto[\s-]*rickshaw/i.test(String(vehicle?.type||vehicle?.vehicleType||''));}
   function vehicleIsPrivate(vehicle){return /private|\bsuv\b/i.test(String(vehicle?.type||vehicle?.vehicleType||''));}
   const PAC_LOYALTY_REQUIRED_PAID_WASHES=5;
-  const PAC_LOYALTY_WASH_NAMES=new Set(['regular wash','foam wash','wax & shine','outside wash']);
+  const PAC_LOYALTY_WASH_NAMES=new Set(['regular wash','foam wash','wax & shine','outside wash','5-seater car – regular wash','suv / 7-seater – regular wash','5-seater car – foam wash','suv / 7-seater – foam wash','5-seater car – wax & shine','suv / 7-seater – wax & shine','car – exterior wash']);
   function pacIsEligibleWashInvoice(invoice){
     return window.PrimeAutoCareAdditionalWork.isWashEligible(invoice?.lines,PAC_LOYALTY_WASH_NAMES);
   }
@@ -1233,7 +1234,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   }
   function billing(){
     const customerOptions=db.customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.phone||'No phone')}</option>`).join('');
-    const serviceOptions=db.services.map(s=>`<option value="${esc(s.id)}">${esc(s.name)} · ${s.quoteRequired?'Quote required':INR(s.price)}</option>`).join('');
+    const serviceOptions=db.services.map(s=>`<option value="${esc(s.id)}" ${serviceIsInactive(s)?'disabled':''}>${esc(serviceDisplayName(s))} · ${serviceIsInactive(s)?'Inactive':s.quoteRequired?'Quote required':INR(s.price)}</option>`).join('');
     const vehicleOptions=db.vehicles.map(v=>`<option value="${esc(v.id)}">${esc(v.number)} · ${esc(v.type)}</option>`).join('');
     return `${pageHead('Create a new bill','Search for an existing customer or add a new customer before selecting the vehicle.','<button class="btn" data-nav="services">Manage services</button>')}
     <div class="invoice-layout"><div class="card">
@@ -1457,7 +1458,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       }).join('')+'</tbody></table></div>';
     return '<div class="customer-mobile-list">'+mobile+'</div>'+desktop;
   }
-  function services(){return `${pageHead('Services & packages','Configure rates for private cars, taxis and commercial vehicles.','<button class="btn primary" data-action="add-service">＋ Add service</button>')}<div class="card"><div class="table-wrap">${db.services.length?`<table><thead><tr><th>Service</th><th>Category</th><th>Vehicle class</th><th>SAC</th><th>GST</th><th class="right">Rate</th><th>Action</th></tr></thead><tbody>${db.services.map(s=>`<tr><td><b>${esc(s.name)}</b><div class="help">${esc(s.description||'')}</div></td><td>${esc(/cutter\s*polish/i.test(String(s.name||''))?'Cutter Polish':(/engine/i.test(String(s.name||''))||s.category==='Engine'?'Engine Cleaning':(s.category||'Wash')))}</td><td>${esc(s.vehicleClass||'All')}</td><td>${esc(s.sac||'—')}</td><td>${Number(s.taxRate)||0}%</td><td class="right strong">${s.quoteRequired?'Quote required':INR(s.price)}<div class="help">${s.prices?.private!=null?'Private '+INR(s.prices.private)+' · ':''}${s.prices?.taxi!=null?'Taxi '+INR(s.prices.taxi)+' · ':''}${s.prices?.commercial!=null?'Commercial '+INR(s.prices.commercial):''}</div></td><td><button class="btn small" data-edit-service="${s.id}">Edit</button> <button class="btn small danger" data-delete-service="${s.id}">Delete</button></td></tr>`).join('')}</tbody></table>`:empty('No services configured','Add your standard wash services and prices. Use your actual rates and tax details.',{action:'add-service',label:'Add first service'})}</div></div><div class="notice" style="margin-top:14px">Package/AMC note: prepaid wash-pass sale and redemption tracking are planned for the next module. Do not record prepaid passes as ordinary completed washes in this starter version.</div>`}
+  function services(){return `${pageHead('Services & packages','Configure rates for private cars, taxis and commercial vehicles.','<button class="btn primary" data-action="add-service">＋ Add service</button>')}<div class="card"><div class="table-wrap">${db.services.length?`<table><thead><tr><th>Service</th><th>Category</th><th>Vehicle class</th><th>SAC</th><th>GST</th><th class="right">Rate</th><th>Action</th></tr></thead><tbody>${db.services.map(s=>`<tr><td><b>${esc(serviceDisplayName(s))}</b><div class="help">${esc(s.description||'')} · ${serviceIsInactive(s)?'Inactive':s.quoteRequired?'Quote required':'Active'}</div></td><td>${esc(/cutter\s*polish/i.test(String(s.name||''))?'Cutter Polish':(/engine/i.test(String(s.name||''))||s.category==='Engine'?'Engine Cleaning':(s.category||'Wash')))}</td><td>${esc(s.vehicleClass||'All')}</td><td>${esc(s.sac||'—')}</td><td>${Number(s.taxRate)||0}%</td><td class="right strong">${serviceIsInactive(s)?'Inactive':s.quoteRequired?'Quote required':INR(s.price)}<div class="help">${s.prices?.private!=null?'Private '+INR(s.prices.private)+' · ':''}${s.prices?.taxi!=null?'Taxi '+INR(s.prices.taxi)+' · ':''}${s.prices?.commercial!=null?'Commercial '+INR(s.prices.commercial):''}</div></td><td><button class="btn small" data-edit-service="${s.id}">Edit</button> <button class="btn small danger" data-delete-service="${s.id}">Delete</button></td></tr>`).join('')}</tbody></table>`:empty('No services configured','Add your standard wash services and prices. Use your actual rates and tax details.',{action:'add-service',label:'Add first service'})}</div></div><div class="notice" style="margin-top:14px">Package/AMC note: prepaid wash-pass sale and redemption tracking are planned for the next module. Do not record prepaid passes as ordinary completed washes in this starter version.</div>`}
   function inventory(){
     const rows=db.products.filter(p=>inventoryShowArchived?Boolean(p.archivedAt):!p.archivedAt);
     const activeCount=db.products.filter(p=>!p.archivedAt).length,archivedCount=db.products.filter(p=>p.archivedAt).length;
@@ -2614,7 +2615,8 @@ async function loadBookingCenter(force=false){
     if(existing){notify('An invoice already exists for this booking. Updating its booking status without creating a duplicate bill.');void updateBookingRecord(booking.id,'completed');return}
     const customer=db.customers.find(c=>normalizeMobile(c.phone)===normalizeMobile(booking.customer_phone||''));
     const vehicle=db.vehicles.find(v=>normalizeVehicleNumber(v.number)===normalizeVehicleNumber(booking.vehicle_number||'')&&(!customer||v.customerId===customer.id));
-    const service=db.services.find(x=>String(x.name||'').trim().toLowerCase()===String(booking.service_type||'').trim().toLowerCase());
+    const bookingServiceKey=String(booking.service_type||'').trim().toLowerCase();
+    const service=db.services.find(x=>[x.name,serviceDisplayName(x),x.publicBookingName].some(value=>String(value||'').trim().toLowerCase()===bookingServiceKey));
     openModal('Complete booking · '+esc(booking.booking_code||''),`<p class="success-note">This saves the customer and vehicle in your records, creates a normal invoice linked to this booking, and records payment method, paid amount and assigned staff. It will not create a duplicate invoice if you retry after a network interruption.</p><form id="booking-completion-form"><div class="field-grid"><div class="field"><label>Customer name</label><input name="customerName" required value="${esc(booking.customer_name||customer?.name||'')}" /></div><div class="field"><label>Mobile number</label><input name="phone" required value="${esc(booking.customer_phone||customer?.phone||'')}" /></div><div class="field"><label>Vehicle registration</label><input name="vehicleNumber" required value="${esc(booking.vehicle_number||vehicle?.number||'')}" /><div class="actions" style="margin-top:6px"><button type="button" class="btn small" data-action="scan-vehicle-number">📷 Scan plate</button></div></div><div class="field"><label>Vehicle name / model</label><input name="vehicleName" value="${esc(vehicle?.vehicleName||vehicle?.make||'')}" placeholder="Vehicle model" /></div><div class="field"><label>Vehicle category</label><input name="vehicleType" value="${esc(booking.vehicle_type||vehicle?.type||'')}" /></div><div class="field"><label>Service</label><input name="serviceName" required value="${esc(booking.service_type||service?.name||'')}" /></div><div class="field"><label>Bill amount (₹)</label><input name="total" type="number" min="0" step=".01" required value="${Number(service?.price)||0}" /></div><div class="field"><label>Amount received (₹)</label><input name="paid" type="number" min="0" step=".01" value="0" /></div><div class="field"><label>Payment mode</label><select name="paymentMode">${['Cash','UPI','Card','Bank Transfer','Other','Credit'].map(x=>`<option>${x}</option>`).join('')}</select></div></div><div class="field full" style="margin-top:12px"><label>Staff who completed the work (select all)</label>${staffChecklistHtml([], 'booking-completion-staff')}</div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button class="btn primary">Save invoice & complete booking</button></div></form>`);
     document.getElementById('booking-completion-form').addEventListener('submit',e=>void completeBookingToInvoice(e,booking));
   }
@@ -2632,10 +2634,10 @@ async function loadBookingCenter(force=false){
       if(!vehicle){vehicle={id:id(),customerId:customer.id,number:vehicleNumber,type:String(f.get('vehicleType')||'Other'),make:vehicleName,vehicleName,freeServiceEnabled:true,createdAt:Date.now(),updatedAt:Date.now()};db.vehicles.push(vehicle)}
       else{vehicle.type=String(f.get('vehicleType')||vehicle.type);vehicle.vehicleName=vehicleName||vehicle.vehicleName||vehicle.make||'';vehicle.make=vehicle.vehicleName;vehicle.updatedAt=Date.now()}
       const service=db.services.find(x=>String(x.name||'').trim().toLowerCase()===serviceName.toLowerCase());
-      const line={id:id(),kind:'service',refId:service?.id||null,name:service?.name||serviceName,qty:1,rate:total,discount:0,taxRate:Number(service?.taxRate)||0,sac:service?.sac||'9987',unit:'service',...(service?.consumption?{consumption:JSON.parse(JSON.stringify(service.consumption))}:{})};
+      const line={id:id(),kind:'service',refId:service?.id||null,name:service?serviceDisplayName(service):serviceName,qty:1,rate:total,discount:0,taxRate:Number(service?.taxRate)||0,sac:service?.sac||'9987',unit:'service',...(service?.consumption?{consumption:JSON.parse(JSON.stringify(service.consumption))}:{})};
       const lineCalc=calcLines([line],0),assignedStaffIds=[...form.querySelectorAll('[data-staff-assignment="booking-completion-staff"]:checked')].map(x=>x.value),assignedStaffNames=assignedStaffIds.map(staffId=>db.staff.find(st=>st.id===staffId)?.name||'').filter(Boolean);
       const loyaltySummary=vehicleLoyaltySummary(vehicle.id,customer.id,vehicle.number);
-      const loyaltyWashEligible=PAC_LOYALTY_WASH_NAMES.has(String(serviceName||'').trim().toLowerCase());
+      const loyaltyWashEligible=PAC_LOYALTY_WASH_NAMES.has(String(service?serviceDisplayName(service):serviceName||'').trim().toLowerCase());
       const visitCount=loyaltySummary.totalEligibleVisits,loyaltyFree=vehicleEligibleForLoyalty(vehicle)&&loyaltyWashEligible&&loyaltySummary.availableRewards>0,complimentary=loyaltyFree;
       const invoiceCalc=complimentary?{...lineCalc,overall:Math.max(0,lineCalc.gross-lineCalc.lineDisc),taxable:0,tax:0,grand:0}:lineCalc;
       if(complimentary&&amountPaid>0)throw new Error('This wash is the earned complimentary reward. Amount received must be zero.');
@@ -2737,13 +2739,14 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       l={kind:'product',refId:p.id,name:p.name,qty,rate:Number(p.sellPrice??0),taxRate:db.business.registered?Number(p.taxRate??0):0,sac:p.hsn||'',discount:disc,unit:p.unit||'unit',cost:Number(p.cost||0)};
     }else{
       const svc=db.services.find(x=>x.id===val);if(!svc)return;
+      if(serviceIsInactive(svc)){notify('This service is inactive and cannot be added to a new bill.');return}
       const vtype=document.getElementById('bill-type')?.value||'Private Car';
       const key=({'Private Car':'private','Taxi':'taxi','Commercial Vehicle':'commercial','SUV':'suv'})[vtype]||'private';
       const custom=svc.prices?.[key];
       const quoteRate=Number(document.getElementById('line-quote-rate')?.value||0);
       if(svc.quoteRequired&&(!Number.isFinite(quoteRate)||quoteRate<=0)){notify('This service requires an owner-approved quote. Enter the final agreed amount before adding it to the bill.');return}
       const rate=svc.quoteRequired?quoteRate:(custom!==undefined&&custom!==null&&custom!==''?Number(custom):Number(svc.price??0));
-      l={kind:'service',refId:svc.id,name:svc.name,qty,rate,quoteRequired:!!svc.quoteRequired,quoteAmount:svc.quoteRequired?rate:null,taxRate:db.business.registered?Number(svc.taxRate??0):0,sac:svc.sac||'',discount:disc,unit:'service',consumption:svc.consumption||[]};
+      l={kind:'service',refId:svc.id,name:serviceDisplayName(svc),qty,rate,quoteRequired:!!svc.quoteRequired,quoteAmount:svc.quoteRequired?rate:null,taxRate:db.business.registered?Number(svc.taxRate??0):0,sac:svc.sac||'',discount:disc,unit:'service',consumption:svc.consumption||[]};
     }
     if(!Number.isFinite(l.rate)||l.rate<0||!Number.isFinite(l.taxRate)||l.taxRate<0||l.taxRate>100||!Number.isFinite(qty*l.rate)||disc>qty*l.rate+0.009){notify('The selected item has an invalid rate, GST percentage, quantity or discount. Correct it before adding.');return}
     l.rate=roundMoney(l.rate);l.discount=roundMoney(disc);l.amount=roundMoney(Math.max(0,l.qty*l.rate-l.discount));
@@ -3849,18 +3852,29 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     });
   }
   function defaultPublicBookingSettings(service){
+    const byId={
+      'h9kyy31m544e':['5-Seater Car – Regular Wash','Private Car',30],
+      'ti1zixjnbxhj':['SUV / 7-Seater – Regular Wash','Private SUV',30],
+      'bbt54u7bnamq':['5-Seater Car – Foam Wash','Private Car',30],
+      'svcdd1b23bc7':['SUV / 7-Seater – Foam Wash','Private SUV',30],
+      'yw5gpf71pn9q':['5-Seater Car – Wax & Shine','Private Car',60],
+      'svccbc1cffff':['SUV / 7-Seater – Wax & Shine','Private SUV',60],
+      'qm32g7riy0mt':['Car – Exterior Wash','All',30]
+    };
+    const saved=byId[String(service?.id||'')];
+    if(saved)return {enabled:true,name:saved[0],vehicleClass:saved[1],durationMinutes:saved[2]};
     const key=String(service?.name||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
     const rules=[
-      [/^regular wash 5 seater$/,'Regular Wash','Private Car',30],
-      [/^regular big car$/,'Regular Wash','Private SUV',30],
-      [/^foam wash small car$/,'Foam Wash','Private Car',30],
-      [/^foam wash big car$/,'Foam Wash','Private SUV',30],
-      [/^wax and shine small car$/,'Wax & Shine','Private Car',60],
-      [/^wax and shine big car$/,'Wax & Shine','Private SUV',60],
-      [/^outer washing car$/,'Outside Wash','All',30]
+      [/^regular wash 5 seater$|^5 seater car regular wash$/,'5-Seater Car – Regular Wash','Private Car',30],
+      [/^regular big car$|^suv 7 seater regular wash$/,'SUV / 7-Seater – Regular Wash','Private SUV',30],
+      [/^foam wash small car$|^5 seater car foam wash$/,'5-Seater Car – Foam Wash','Private Car',30],
+      [/^foam wash big car$|^suv 7 seater foam wash$/,'SUV / 7-Seater – Foam Wash','Private SUV',30],
+      [/^wax and shine small car$|^5 seater car wax shine$/,'5-Seater Car – Wax & Shine','Private Car',60],
+      [/^wax and shine big car$|^suv 7 seater wax shine$/,'SUV / 7-Seater – Wax & Shine','Private SUV',60],
+      [/^outer washing car$|^car exterior wash$/,'Car – Exterior Wash','All',30]
     ];
     for(const [pattern,name,vehicleClass,durationMinutes] of rules)if(pattern.test(key))return {enabled:true,name,vehicleClass,durationMinutes};
-    return {enabled:false,name:service?.name||'',vehicleClass:'All',durationMinutes:30};
+    return {enabled:false,name:serviceDisplayName(service)||service?.name||'',vehicleClass:'All',durationMinutes:30};
   }
   function serviceConsumptionRowHtml(value={}){
     const selectedProduct=db.products.find(p=>p.id===value.productId),baseUnit=String(selectedProduct?.unit||'Unit');
@@ -3870,7 +3884,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     return '<div class="field-grid service-consumption-row" data-service-consumption-row style="margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:12px"><div class="field"><label>Consumable</label><select data-consumption-product><option value="">Choose inventory item</option>'+db.products.filter(p=>!p.archivedAt).map(p=>'<option value="'+esc(p.id)+'" '+(value.productId===p.id?'selected':'')+'>'+esc(p.name)+' · '+esc(p.unit||'Unit')+'</option>').join('')+'</select></div><div class="field"><label>Quantity per service</label><input data-consumption-qty type="number" min="0" step=".001" value="'+(Number(value.qtyPerService)||'')+'" placeholder="e.g. 500"></div><div class="field"><label>Usage unit</label><select data-consumption-unit>'+unitOptions.map(u=>'<option value="'+u+'" '+(selectedUsageUnit===u?'selected':'')+'>'+u+'</option>').join('')+'</select><small class="help">mL converts to Litre; g converts to Kg.</small></div><div class="field" style="align-self:end"><button type="button" class="btn" data-remove-consumption>Remove</button></div></div>';
   }
   function addServiceForm(s){
-    const bookingDefaults=defaultPublicBookingSettings(s),publicBookingEnabled=s?.publicBookingEnabled==null?bookingDefaults.enabled:s.publicBookingEnabled===true,publicBookingName=s?.publicBookingName??bookingDefaults.name,publicBookingVehicleClass=s?.publicBookingVehicleClass??bookingDefaults.vehicleClass,publicBookingDuration=s?.publicBookingDurationMinutes??bookingDefaults.durationMinutes;
+    const bookingDefaults=defaultPublicBookingSettings(s),publicBookingEnabled=s?.publicBookingEnabled==null?bookingDefaults.enabled:s.publicBookingEnabled===true,savedPublicBookingName=String(s?.publicBookingName||'').trim(),legacyBookingNames=['Regular Wash','Foam Wash','Wax & Shine','Outside Wash'],publicBookingName=bookingDefaults.enabled&&legacyBookingNames.includes(savedPublicBookingName)?bookingDefaults.name:(s?.publicBookingName??bookingDefaults.name),publicBookingVehicleClass=s?.publicBookingVehicleClass??bookingDefaults.vehicleClass,publicBookingDuration=s?.publicBookingDurationMinutes??bookingDefaults.durationMinutes;
     const edit=!!s,consumption=Array.isArray(s?.consumption)&&s.consumption.length?s.consumption:[{}];
     openModal(edit?'Edit service':'Add service',`<form id="service-form"><div class="field-grid">
       <div class="field"><label>Service name *</label><input name="name" required value="${esc(s?.name||'')}" /></div>
@@ -3918,7 +3932,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         if((unit==='mL'&&String(product.unit).toLowerCase()!=='litre')||(unit==='g'&&String(product.unit).toLowerCase()!=='kg')||(!['mL','g'].includes(unit)&&unit!==product.unit)){notify('Usage unit must match the inventory unit. Use mL for Litre stock or g for Kg stock.');return}
         consumptionRows.push({productId,qtyPerService:qty,unit});
       }
-      const sObj={id:s?.id||id(),name:f.get('name').trim(),category:f.get('category'),vehicleClass:f.get('vehicleClass'),price:Number(f.get('price')),prices:{private:f.get('pricePrivate')===''?null:Number(f.get('pricePrivate')),taxi:f.get('priceTaxi')===''?null:Number(f.get('priceTaxi')),commercial:f.get('priceCommercial')===''?null:Number(f.get('priceCommercial')),suv:f.get('priceSuv')===''?null:Number(f.get('priceSuv'))},taxRate:Number(f.get('taxRate')||0),sac:f.get('sac').trim(),description:f.get('description').trim(),quoteRequired:f.get('quoteRequired')==='on',publicBookingEnabled:f.get('publicBookingEnabled')==='on',publicBookingName:String(f.get('publicBookingName')||'').trim(),publicBookingVehicleClass:String(f.get('publicBookingVehicleClass')||'All'),publicBookingDurationMinutes:Number(f.get('publicBookingDurationMinutes')||30),consumption:consumptionRows};
+      const sObj={...(s||{}),id:s?.id||id(),name:f.get('name').trim(),category:f.get('category'),vehicleClass:f.get('vehicleClass'),price:Number(f.get('price')),prices:{private:f.get('pricePrivate')===''?null:Number(f.get('pricePrivate')),taxi:f.get('priceTaxi')===''?null:Number(f.get('priceTaxi')),commercial:f.get('priceCommercial')===''?null:Number(f.get('priceCommercial')),suv:f.get('priceSuv')===''?null:Number(f.get('priceSuv'))},taxRate:Number(f.get('taxRate')||0),sac:f.get('sac').trim(),description:f.get('description').trim(),quoteRequired:f.get('quoteRequired')==='on',publicBookingEnabled:f.get('publicBookingEnabled')==='on',publicBookingName:String(f.get('publicBookingName')||'').trim(),publicBookingVehicleClass:String(f.get('publicBookingVehicleClass')||'All'),publicBookingDurationMinutes:Number(f.get('publicBookingDurationMinutes')||30),consumption:consumptionRows};
       if(s)db.services=db.services.map(x=>x.id===s.id?sObj:x);else db.services.push(sObj);
       if(!save())return;closeModal();render();notify('Service saved.');
     });
