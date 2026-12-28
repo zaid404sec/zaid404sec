@@ -710,6 +710,42 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   };
   const monthKey=d=>{const key=invoiceDateKey(d||today());return key?key.slice(0,7):''};
   const invoiceCreatedDateKey=invoice=>{const createdAt=Number(invoice?.createdAt);return Number.isFinite(createdAt)&&createdAt>0?invoiceDateKey(new Date(createdAt)):invoiceDateKey(invoice?.date)};
+  const SERVICE_DISPLAY_NAME_BY_ID=Object.freeze({
+    'd2zccg4gzuke':'Auto Rickshaw – Standard Wash',
+    'emqsu6ogagr3':'Auto Rickshaw – Exterior Half Wash',
+    'ojqfowdfk8ko':'Auto Rickshaw – Seat & Cover Cleaning',
+    'p367d9ry7wi1':'Open-Body Auto Rickshaw Wash',
+    'h9kyy31m544e':'5-Seater Car – Regular Wash',
+    'ti1zixjnbxhj':'SUV / 7-Seater – Regular Wash',
+    'bbt54u7bnamq':'5-Seater Car – Foam Wash',
+    'svcdd1b23bc7':'SUV / 7-Seater – Foam Wash',
+    'yw5gpf71pn9q':'5-Seater Car – Wax & Shine',
+    'svccbc1cffff':'SUV / 7-Seater – Wax & Shine',
+    'qm32g7riy0mt':'Car – Exterior Wash',
+    '5ehtnrz80tp6':'SUV / 7-Seater – Wash & Shine',
+    '6tjr2pa0vuaz':'Complete Car Wash',
+    '2o1hlf25xvru':'Water-Only Wash',
+    '8pp3mti6wr0e':'Water-Only Wash',
+    'kt8vnwfou50l':'Standard Motorcycle – Regular Wash',
+    'drwmo2ijdwg1':'Royal Enfield – Special Care Wash',
+    '62rrds2n0s1c':'3-Wheeler Tempo – Regular Wash',
+    'b9jdyzyg1txe':'4-Wheeler Tempo – Regular Wash',
+    'a5oup2ksrq6g':'Interior Cleaning',
+    'vbidg89itv5s':'Engine Bay Cleaning',
+    'axjyek5y85k8':'Premium Cutting & Polishing',
+    'v06apihl13d2':'Car Cover – Water Wash',
+    'vy3r4ldx839t':'Diesel Pre-Treatment & Regular Wash',
+    'mh96zox228d8':'Floor Mat Supply – Tray Type',
+    'pac_bodywork_denting_v1':'Vehicle Denting Services',
+    'pac_bodywork_painting_v1':'Vehicle Painting Services',
+    'pac_bodywork_colour_v1':'Vehicle Colour Work',
+    'pac_oil_supply_v1':'Engine Oil Supply',
+    'pac_coolant_supply_v1':'Coolant Supply',
+    'pac_extra_services_supplies_v1':'Additional Vehicle Products & Services',
+    'pac_sbk_spcl_care_v1':'Superbike – Special Care Wash'
+  });
+  function serviceDisplayName(service){return SERVICE_DISPLAY_NAME_BY_ID[String(service?.id||'')]||String(service?.name||'')}
+  function serviceCanBeSold(service){return !!service&&!service.archivedAt&&service.active!==false&&!service.quoteRequired}
   function isoWeekStart(weekValue){
     const match=String(weekValue||'').match(/^(\d{4})-W(\d{2})$/);
     if(!match)return isoWeekStart(isoWeekKey(today()));
