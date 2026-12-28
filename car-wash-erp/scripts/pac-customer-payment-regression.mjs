@@ -65,6 +65,16 @@ assert.match(cloud, /async function getCustomerPaymentHistory/, 'cloud sync load
 assert.match(cloud, /workspace\.role !== 'owner'/, 'financial collection is Owner-only');
 assert.match(cloud, /applyRemote\(canonical\)/, 'Android and Windows refresh from the canonical server snapshot');
 
+const countLine=(source,value)=>source.split('\n').filter(line=>line.trim()===value).length;
+const countText=(source,value)=>source.split(value).length-1;
+assert.equal(countLine(sql,'begin;'),1,'customer collection migration has exactly one outer transaction BEGIN');
+assert.equal(countLine(sql,'commit;'),1,'customer collection migration has exactly one outer transaction COMMIT');
+assert.equal(countText(sql,'create table if not exists public.washdesk_customer_payment_transactions'),1,'customer collection migration defines exactly one transaction table');
+assert.equal(countText(sql,'create policy washdesk_customer_payment_owner_read'),1,'customer collection migration defines exactly one Owner read policy');
+assert.equal(countText(sql,'create or replace function public.washdesk_collect_customer_payment'),1,'customer collection migration defines one collect RPC');
+assert.equal(countText(sql,'create or replace function public.washdesk_reverse_customer_payment'),1,'customer collection migration defines one reversal RPC');
+assert.match(sql,/end\n\$release_gate\$;/,'the fail-closed release gate block is syntactically closed');
+assert.ok(sql.indexOf('do $release_gate$')<sql.indexOf('create table if not exists public.washdesk_customer_payment_transactions'),'release gate runs before all business table DDL');
 const releaseGateStart = sql.indexOf('do $release_gate$');
 const firstTableDdl = sql.indexOf('create table if not exists public.washdesk_customer_payment_transactions');
 assert.ok(releaseGateStart >= 0 && releaseGateStart < firstTableDdl, 'migration blocks before DDL until release evidence is supplied');
