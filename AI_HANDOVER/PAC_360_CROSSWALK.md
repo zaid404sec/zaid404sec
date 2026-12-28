@@ -2,7 +2,7 @@
 
 Source: Owner-uploaded PRIME_AUTO_CARE_MASTER_COMPLETION_MANDATE.md, Annex B, recovered 28 December 2026.
 Project: zaid404sec/zaid404sec; PR #129; branch work/pac-complete-implementation-20261227.
-PAC master baseline: 555 rows, 68 YES, 487 NO. Existing owner acceptance list: 365 rows, 4 YES, 361 NO.
+PAC master baseline: 558 rows, 68 YES, 490 NO. Existing owner acceptance list: 365 rows, 4 YES, 361 NO.
 
 ## Source recovery correction
 All 360 legacy numbered rows are preserved in Annex B as LEG-001 through LEG-360. The earlier statement that the checklist was missing is withdrawn. Annex B also contains unnumbered overall release decisions after LEG-360; those are not silently counted as additional LEG items and map to PAC-536..PAC-555.
@@ -13,8 +13,8 @@ Each legacy row below retains its original text. PAC candidates are selected wit
 YES is assigned only if all selected PAC rows are YES and the lexical mapping is HIGH confidence. Otherwise the legacy row remains NO.
 
 Recovered legacy rows: 360/360.
-Legacy YES under conservative rule: 7. Legacy NO: 353.
-Low-confidence mappings requiring review: 41. Direct unmatched rows requiring explicit new PAC mapping: 7 (LEG-139, LEG-152, LEG-286, LEG-300, LEG-341, LEG-344, LEG-346).
+Legacy YES under conservative rule: 9. Legacy NO: 351.
+Low-confidence mappings requiring review: 41. Direct unmatched rows requiring explicit new PAC mapping: 0; the seven prior unmatched rows were manually mapped to existing PAC IDs or new PAC-556..558.
 
 | Legacy ID | Original requirement (Annex B) | PAC ID(s) | Owner 365 ID(s) | Target(s) | Current YES/NO | Evidence / current gap | Notes/confidence |
 |---|---|---|---|---|---|---|---|
@@ -378,3 +378,12 @@ Low-confidence mappings requiring review: 41. Direct unmatched rows requiring ex
 | LEG-358 | Provide the final APK build file. | PAC-499, PAC-011, PAC-512 | 365-321..365-365 | Android APK; Windows EXE; Database; Security; Release | NO | Mapped PAC status: PAC-499=NO, PAC-011=NO, PAC-512=NO. | Annex B section 22: DATA SAFETY & RELEASE TESTING. Confidence HIGH (0.40). Owner-365 reference is section-scoped, not a word-for-word equivalence. |
 | LEG-359 | Provide the final EXE build file. | PAC-011, PAC-512, PAC-479 | 365-321..365-365 | Android APK; Windows EXE; Database; Security; Release | NO | Mapped PAC status: PAC-011=NO, PAC-512=NO, PAC-479=YES. | Annex B section 22: DATA SAFETY & RELEASE TESTING. Confidence MEDIUM (0.38). Owner-365 reference is section-scoped, not a word-for-word equivalence. |
 | LEG-360 | Provide source code and repeatable build workflows. | PAC-499, PAC-500, PAC-008 | 365-321..365-365 | Android APK; Windows EXE; Database; Security; Release | NO | Mapped PAC status: PAC-499=NO, PAC-500=NO, PAC-008=YES. | Annex B section 22: DATA SAFETY & RELEASE TESTING. Confidence MEDIUM (0.33). Owner-365 reference is section-scoped, not a word-for-word equivalence. |
+
+## Manual reconciliation notes
+- LEG-139 (Enable and verify RLS) maps to PAC-456, PAC-460 and PAC-482; all remain NO until the applicable Owner/Staff/anonymous RLS matrix and staged policy migration pass.
+- LEG-152 (Explain PRIME AUTO CARE services correctly and accurately) maps to new PAC-558. A live Owner service-catalogue fetch and conservative policy context have been implemented in source; the regression and local Ollama staging tests still need to pass.
+- LEG-286 (Support window resizing) maps to PAC-035; Windows resize and laptop viewport runtime acceptance remains NO.
+- LEG-300 (Remove broken links) maps to new PAC-557; a deterministic internal-route/local-asset/anchor crawler has been added to CI, but the first successful run and external destination verification remain NO.
+- LEG-341 (Review both supplied videos) maps to new PAC-556; no video assets or source URLs have yet been recovered from the accessible Library/repository search.
+- LEG-344 (Preserve existing invoices) and LEG-346 (Preserve existing bookings) map to PAC-478. Production data remained read-only in this continuation; those preservation conditions are YES for the no-reset/no-drop acceptance scope.
+- New PAC-556, PAC-557 and PAC-558 were appended without renumbering PAC-001..PAC-555. The previous 555 requirement status is preserved and the three newly discovered unique legacy requirements are now included in the master total.
