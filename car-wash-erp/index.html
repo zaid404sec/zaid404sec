@@ -694,9 +694,10 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   const INR=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(Number(n)||0);
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   try{document.documentElement.dataset.theme=localStorage.getItem('prime-auto-care-theme')==='light'?'light':'dark'}catch{document.documentElement.dataset.theme='dark'}
-  const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+  const businessDateKeyFromTimestamp=value=>{const numeric=Number(value),date=Number.isFinite(numeric)&&numeric>0?new Date(numeric):new Date(value);return Number.isNaN(date.getTime())?'':new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(date)};
+  const today=()=>businessDateKeyFromTimestamp(Date.now());
   const invoiceDateKey=value=>{
-    if(value instanceof Date&&!Number.isNaN(value.getTime()))return value.getFullYear()+'-'+String(value.getMonth()+1).padStart(2,'0')+'-'+String(value.getDate()).padStart(2,'0');
+    if(value instanceof Date&&!Number.isNaN(value.getTime()))return businessDateKeyFromTimestamp(value.getTime());
     const raw=String(value??'').trim();
     if(/^\d{4}-\d{2}-\d{2}/.test(raw))return raw.slice(0,10);
     if(/^\d{4}-\d{2}$/.test(raw))return raw+'-01';
@@ -818,11 +819,18 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     }
   }
   function sum(a,fn){return a.reduce((s,x)=>s+(Number(fn?fn(x):x)||0),0)}
+  const moneyToPaise=value=>{const amount=Number(value??0);if(!Number.isFinite(amount))return 0;return Math.round((amount+(amount>=0?Number.EPSILON:-Number.EPSILON))*100)};
+  const moneyFromPaise=value=>Math.round(Number(value)||0)/100;
+  const sumMoney=(rows,fn)=>moneyFromPaise((rows||[]).reduce((total,row)=>total+moneyToPaise(fn?fn(row):row),0));
   function paymentIsVoided(p){return !!(p?.voidedAt||p?.status==='voided')}
+  function paymentIsVoidedAsOf(p,dateKey){if(!p)return true;const raw=p.voidedAt||p.voided_at;if(!raw)return p.status==='voided';const key=businessDateKeyFromTimestamp(raw);return !key||key<=dateKey}
+  function invoiceCancelledAsOf(invoice,dateKey){if(!invoice?.cancelled)return false;const raw=invoice.cancelledAt||invoice.cancelled_at||invoice.voidedAt;if(!raw)return true;const key=businessDateKeyFromTimestamp(raw);return !key||key<=dateKey}
+  function paidAsOf(invoice,dateKey){return sumMoney(db.payments.filter(p=>p.invoiceId===invoice.id&&invoiceDateKey(p.date)<=dateKey&&!paymentIsVoidedAsOf(p,dateKey)),p=>p.amount)}
+  function invoiceDueAsOf(invoice,dateKey){if(!invoice||invoice.complimentary||invoiceCancelledAsOf(invoice,dateKey)||invoiceDateKey(invoice.date)>dateKey)return 0;return moneyFromPaise(Math.max(0,moneyToPaise(invoice.grandTotal)-moneyToPaise(paidAsOf(invoice,dateKey))))}
   function paymentEvents(){db.paymentEvents=Array.isArray(db.paymentEvents)?db.paymentEvents:[];return db.paymentEvents}
   function paymentActor(){const ws=window.WashDeskCloud?.getWorkspace?.()||{};return String(ws.owner_auth_user_id||ws.user_id||ws.role||'Authorised user')}
-  function paid(i){return sum(db.payments.filter(p=>p.invoiceId===i.id&&!paymentIsVoided(p)),p=>p.amount)}
-  function invoiceDue(i){return i?.cancelled||i?.complimentary?0:Math.max(0,Number(i?.grandTotal||0)-paid(i))}
+  function paid(i){return sumMoney(db.payments.filter(p=>p.invoiceId===i.id&&!paymentIsVoided(p)),p=>p.amount)}
+  function invoiceDue(i){return i?.cancelled||i?.complimentary?0:moneyFromPaise(Math.max(0,moneyToPaise(i?.grandTotal)-moneyToPaise(paid(i))))}
   function invoiceRevenueAmount(i){return i?.cancelled||i?.complimentary?0:Math.max(0,Number(i?.grandTotal||0))}
   function invoicePaymentModeLabel(i){
     if(i?.complimentary)return 'Complimentary';
