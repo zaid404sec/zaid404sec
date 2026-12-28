@@ -53,7 +53,7 @@ const billingEnd = app.indexOf('  function billLineTable(){', billingStart);
 assert.ok(billingStart >= 0 && billingEnd > billingStart);
 assert.doesNotMatch(app.slice(billingStart, billingEnd), /Registration country\s*\/\s*region|registrationCountry/, 'Registration Country is removed from New Bill UI');
 assert.match(app, /vehicleRegistrationCountry:registrationCountry/, 'saved invoice retains vehicle jurisdiction');
-assert.equal(packageJson.version, '2.22.10');
+assert.equal(packageJson.version, '2.22.11');
 assert.equal(packageLock.version, packageJson.version);
 assert.equal(packageLock.packages[''].version, packageJson.version);
 assert.match(app, /Collections:sumMoney\(payments,p=>Number\(p\.amount\)\|\|0\)/, 'date-wise collections are aggregated in integer paise');
