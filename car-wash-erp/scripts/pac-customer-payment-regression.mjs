@@ -65,6 +65,15 @@ assert.match(cloud, /async function getCustomerPaymentHistory/, 'cloud sync load
 assert.match(cloud, /workspace\.role !== 'owner'/, 'financial collection is Owner-only');
 assert.match(cloud, /applyRemote\(canonical\)/, 'Android and Windows refresh from the canonical server snapshot');
 
+const releaseGateStart = sql.indexOf('do $release_gate$');
+const firstTableDdl = sql.indexOf('create table if not exists public.washdesk_customer_payment_transactions');
+assert.ok(releaseGateStart >= 0 && releaseGateStart < firstTableDdl, 'migration blocks before DDL until release evidence is supplied');
+assert.match(sql, /current_setting\('app\.pac_verified_backup_sha256', true\)/, 'migration requires the verified backup SHA-256 in the execution session');
+assert.match(sql, /current_setting\('app\.pac_staging_validation_sha256', true\)/, 'migration requires isolated staging evidence in the execution session');
+assert.match(sql, /current_setting\('app\.pac_backup_restore_verified', true\)/, 'migration requires an explicit successful restore-rehearsal flag');
+assert.match(sql, /current_setting\('app\.pac_owner_approval_reference', true\)/, 'migration requires a recorded Owner approval reference');
+assert.match(sql, /PAC_RELEASE_GATE_BLOCKED/, 'migration fails closed when any release prerequisite is missing');
+
 assert.match(sql, /unique \(owner_user_id,idempotency_key\)/i, 'duplicate submission is protected by a database unique key');
 assert.match(sql, /pg_advisory_xact_lock\(hashtextextended\(v_owner_user::text,0\)\)/, 'concurrent owner financial operations are serialized');
 assert.match(sql, /for update;/i, 'canonical shared snapshot is row-locked');
