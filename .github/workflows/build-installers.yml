@@ -389,34 +389,109 @@ jobs:
 
           cp "$apk" release-package/Android/Prime-Auto-Care-${VERSION}.apk
           cp "$exe" release-package/Windows/Prime-Auto-Care-Setup-${VERSION}-x64.exe
-          cp car-wash-erp/docs/Prime-Auto-Care-2.22.3-SETUP-AND-STATUS.txt release-package/Prime-Auto-Care-${VERSION}-SETUP-AND-STATUS.txt
-          cp car-wash-erp/docs/Prime-Auto-Care-2.22.3-RELEASE-STATUS.md release-package/Prime-Auto-Care-${VERSION}-RELEASE-STATUS.md
-          cp car-wash-erp/docs/Prime-Auto-Care-2.22.3-OWNER-TEST-CHECKLIST.md release-package/Prime-Auto-Care-${VERSION}-OWNER-TEST-CHECKLIST.md
-          cp car-wash-erp/docs/PRIME-AUTO-CARE-2.22.3-AI-HANDOVER.txt release-package/PRIME-AUTO-CARE-${VERSION}-AI-HANDOVER.txt
+          cp IMPLEMENTATION_STATUS.md release-package/IMPLEMENTATION_STATUS.md
+          cp AI_HANDOVER/RELEASE_HANDOVER_2.22.8.md release-package/RELEASE_HANDOVER_2.22.8.md
+          cp AI_HANDOVER/PAC_IMPLEMENTATION_AUDIT_2026-12-28.md release-package/PAC_IMPLEMENTATION_AUDIT_2026-12-28.md
+          cp AI_HANDOVER/PAC_365_CROSSWALK_2026-12-28.md release-package/PAC_365_CROSSWALK_2026-12-28.md
+          cp AI_HANDOVER/LEGACY_360_CROSSWALK_BLOCKER.md release-package/LEGACY_360_CROSSWALK_BLOCKER.md
+          cp AI_HANDOVER/OWNER_UAT_PLAN_2026-12-28.md release-package/OWNER_UAT_PLAN_2026-12-28.md
+          cp car-wash-erp/docs/Prime-Auto-Care-2.22.8-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST.md release-package/Prime-Auto-Care-2.22.8-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST.md
+          cp AI_HANDOVER/ORIGINAL_AI_MARKETING_DIRECTIVE.md release-package/ORIGINAL_AI_MARKETING_DIRECTIVE.md
+          # Capture the exact PR head/base separately from GITHUB_SHA, which may be a synthetic PR merge commit.
+          readarray -t pr_meta < <(python - <<'PY'
+          import json, os
+          p=os.environ.get('GITHUB_EVENT_PATH','')
+          event=json.load(open(p)) if p and os.path.isfile(p) else {}
+          pr=event.get('pull_request') or {}
+          head=pr.get('head') or {}
+          base=pr.get('base') or {}
+          print(pr.get('number') or event.get('number') or '')
+          print(head.get('ref') or '')
+          print(head.get('sha') or '')
+          print(base.get('ref') or '')
+          print(base.get('sha') or '')
+          PY
+          )
+          PR_NUMBER="${pr_meta[0]:-}"
+          PR_HEAD_REF="${pr_meta[1]:-}"
+          PR_HEAD_SHA="${pr_meta[2]:-}"
+          PR_BASE_REF="${pr_meta[3]:-}"
+          PR_BASE_SHA="${pr_meta[4]:-}"
+          CHECKOUT_SHA="$(git rev-parse HEAD)"
+          ANDROID_SIGNING_VARIANT="${{ needs.android.outputs.signing_variant }}"
+          export VERSION APP_ID PR_NUMBER PR_HEAD_REF PR_HEAD_SHA PR_BASE_REF PR_BASE_SHA CHECKOUT_SHA ANDROID_SIGNING_VARIANT
+
           cat > release-package/START-HERE.txt <<EOF
           PRIME AUTO CARE / WASHDESK — VERSION ${VERSION}
-          Android: Android/Prime-Auto-Care-${VERSION}.apk
-          Windows: Windows/Prime-Auto-Care-Setup-${VERSION}-x64.exe
-          Website preview: https://prime-auto-care-lxhbpwch7-mz03200786-2785s-projects.vercel.app/
-          Booking preview: https://prime-auto-care-lxhbpwch7-mz03200786-2785s-projects.vercel.app/booking/
-          Notification setup status: NOTIFICATION-STABILITY-CONFIRMATION.txt
-          Setup/acceptance notes: Prime-Auto-Care-${VERSION}-SETUP-AND-STATUS.txt
-          Full AI handover: PRIME-AUTO-CARE-${VERSION}-AI-HANDOVER.txt
-          Release gates: Prime-Auto-Care-${VERSION}-RELEASE-STATUS.md
-          Owner testing: Prime-Auto-Care-${VERSION}-OWNER-TEST-CHECKLIST.md
-          Android signing variant: ${{ needs.android.outputs.signing_variant }}
-          Android package ID: com.washdesk.carwash.v53
-          GitHub commit: $GITHUB_SHA
+          Android candidate: Android/Prime-Auto-Care-${VERSION}.apk
+          Windows candidate: Windows/Prime-Auto-Care-Setup-${VERSION}-x64.exe
+          Android package ID: ${APP_ID}
+          Android signing variant: ${ANDROID_SIGNING_VARIANT}
+          PR number: ${PR_NUMBER}
+          PR head branch: ${PR_HEAD_REF}
+          PR head SHA: ${PR_HEAD_SHA}
+          PR base branch: ${PR_BASE_REF}
+          PR base SHA: ${PR_BASE_SHA}
+          CI checkout SHA (may be a synthetic pull-request merge commit): ${CHECKOUT_SHA}
           Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
-          NOTIFICATION SAFETY: FCM registration is disabled unless this Android build has a validated google-services.json for com.washdesk.carwash.v53. FCM is no longer auto-registered at startup. Without Firebase setup, local booking notifications and foreground polling remain available; background/closed-app push is not active.
-          IMPORTANT: Version ${VERSION} uses Android package ID com.washdesk.carwash.v53 and installs side-by-side with the existing production baseline recorded as 2.20.13 / package v52. Keep the currently installed app in place while testing v53. Sign in to the existing Owner account in v53; verify cloud-synced business data and create/confirm a fresh backup before retiring the older app. v53 uses a separate local storage sandbox, so unsynced offline-only records from the older app do not migrate automatically. Do not create a new workspace, reset the Owner password or reset Supabase. The CI APK is debug-signed when original release-keystore secrets are absent; do not assume signature compatibility with the installed app. Never commit the keystore or its passwords.
-          WhatsApp Business sender: +91 77779 70261
-          Business email: primeautoconsult@gmail.com
-          ANDROID SIGNING: Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD as encrypted GitHub Actions secrets to build a release-signed APK. The certificate must match the already-installed app. When the secrets are absent, the pipeline deliberately produces a debug APK; do not install it over an existing app without independently verifying the signing certificate.
-          Payroll: effective-dated monthly salary / daily wage terms; previous payroll months remain unchanged.
-          The release includes a service reminder CRM flow, invoice TXT export, customer outstanding PDF and interactive public website/booking flow.
-          This package excludes passwords, API tokens, OAuth secrets, private SSH keys and workspace pairing codes.
+
+          Current production URLs (not this PR preview):
+          Main: https://prime-auto-care-sigma.vercel.app/
+          Booking: https://prime-auto-care-sigma.vercel.app/booking/
+          IMPORTANT: the production aliases currently serve the older branch work/pac-uiux-full-redesign-20261219. PR #129 has not been deployed to a Vercel preview or promoted to production by this workflow.
+
+          Acceptance / handover:
+          IMPLEMENTATION_STATUS.md
+          RELEASE_HANDOVER_2.22.8.md
+          PAC_IMPLEMENTATION_AUDIT_2026-12-28.md
+          PAC_365_CROSSWALK_2026-12-28.md
+          LEGACY_360_CROSSWALK_BLOCKER.md
+          OWNER_UAT_PLAN_2026-12-28.md
+          Prime-Auto-Care-2.22.8-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST.md
+
+          NOT A PRODUCTION APPROVAL:
+          CI proves automated checks and packaging only. Physical Android/Windows acceptance, original Android signing-key compatibility, Windows publisher signing, backup/restore, staging migrations, PDF sample comparison, CRM/FCM/provider credentials and Vercel preview/production approval remain separate gates.
+          The APK may be debug-signed if original signing secrets are not configured. Do not install over an existing app until the certificate fingerprint is matched. Never ask the owner to uninstall the production app.
+          The Windows installer may be unsigned. Record publisher signature state before installation.
+          FCM background/closed-app delivery requires a validated google-services.json for ${APP_ID} and Firebase server credential. Without both, closed-app push is not active.
+          WhatsApp/Instagram delivery must not be claimed from a prepared caption, open composer, queued job or local notification. No customer campaign is sent by this workflow.
+          Do not apply production migrations or change production aliases as part of this release workflow.
           EOF
+
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root=Path('release-package')
+          files=[]
+          for p in sorted(x for x in root.rglob('*') if x.is_file() and x.name not in {'RELEASE-MANIFEST.json','SHA256SUMS.txt'}):
+              files.append({
+                  'path': p.relative_to(root).as_posix(),
+                  'size_bytes': p.stat().st_size,
+                  'sha256': hashlib.sha256(p.read_bytes()).hexdigest()
+              })
+          manifest={
+              'schema_version': 1,
+              'application': 'Prime Auto Care / WashDesk',
+              'app_version': os.environ['VERSION'],
+              'android_application_id': os.environ['APP_ID'],
+              'pull_request_number': os.environ.get('PR_NUMBER') or None,
+              'pull_request_head_branch': os.environ.get('PR_HEAD_REF') or None,
+              'pull_request_head_sha': os.environ.get('PR_HEAD_SHA') or None,
+              'pull_request_base_branch': os.environ.get('PR_BASE_REF') or None,
+              'pull_request_base_sha': os.environ.get('PR_BASE_SHA') or None,
+              'github_checkout_sha': os.environ.get('CHECKOUT_SHA'),
+              'github_event_sha': os.environ.get('GITHUB_SHA'),
+              'workflow_run_id': os.environ.get('GITHUB_RUN_ID'),
+              'workflow_run_url': os.environ.get('GITHUB_SERVER_URL','')+'/'+os.environ.get('GITHUB_REPOSITORY','')+'/actions/runs/'+os.environ.get('GITHUB_RUN_ID',''),
+              'android_signing_variant': os.environ.get('ANDROID_SIGNING_VARIANT'),
+              'production_deployment_approved': False,
+              'owner_acceptance_complete': False,
+              'files': files
+          }
+          (root/'RELEASE-MANIFEST.json').write_text(json.dumps(manifest,indent=2)+'\\n')
+          PY
+          (cd release-package && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+          sha256sum release-package/SHA256SUMS.txt
           test -f "release-package/Prime-Auto-Care-${VERSION}-SETUP-AND-STATUS.txt"
           test -f "release-package/Prime-Auto-Care-${VERSION}-RELEASE-STATUS.md"
           test -f "release-package/Prime-Auto-Care-${VERSION}-OWNER-TEST-CHECKLIST.md"
