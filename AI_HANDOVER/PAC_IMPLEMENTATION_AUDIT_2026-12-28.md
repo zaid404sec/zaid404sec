@@ -29,13 +29,13 @@ PAC-011, PAC-012, PAC-014, PAC-015, PAC-018, PAC-019, PAC-021, PAC-022, PAC-023,
 
 | Target | YES | NO | Total | Complete |
 |---|---:|---:|---:|---:|
-| Android APK | 54 | 392 | 446 | 12.1% |
-| Windows EXE | 54 | 392 | 446 | 12.1% |
-| Main Website | 44 | 141 | 185 | 23.8% |
-| Booking Website | 42 | 165 | 207 | 20.3% |
+| Android APK | 56 | 390 | 446 | 12.6% |
+| Windows EXE | 56 | 390 | 446 | 12.6% |
+| Main Website | 46 | 139 | 185 | 24.9% |
+| Booking Website | 44 | 163 | 207 | 21.3% |
 | Backend/Database | 45 | 433 | 478 | 9.4% |
-| CRM/Automation | 50 | 116 | 166 | 30.1% |
-| Integrations | 57 | 233 | 290 | 19.7% |
+| CRM/Automation | 52 | 114 | 166 | 31.3% |
+| Integrations | 59 | 231 | 290 | 20.3% |
 | Shared cross-platform | 12 | 23 | 35 | 34.3% |
 
 ## Status by requirement (all 555 IDs)
