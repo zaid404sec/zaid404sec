@@ -177,6 +177,9 @@ assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Consent Still Active Immediately
 assert.equal(dailyWorkflow.connections['Wait 30-90 Seconds'].main[0][0].node,'Recheck Follow-up Consent Before Send','daily follow-up rechecks consent after waiting');
 assert.equal(dailyWorkflow.connections['Consent Still Active Immediately Before Follow-up?'].main[0][0].node,'Send Approved Follow-up','daily send is only on the current-consent branch');
 assert.equal(dailyWorkflow.connections['Consent Still Active Immediately Before Follow-up?'].main[1][0].node,'Consent Revoked During Wait - Skip Follow-up','revoked consent ends in a no-send branch');
+const dailySend=dailyWorkflow.nodes.find(n=>n.name==='Send Approved Follow-up');
+assert.match(dailySend.parameters.body,/\$node\[\"Parse Follow-up and Delay\"\]\.json\.message/,'daily follow-up retains the drafted message after the consent lookup replaces the current item');
+assert.match(dailySend.parameters.body,/\$node\[\"Parse Follow-up and Delay\"\]\.json\.phone/,'daily follow-up retains the original phone after the consent lookup');
 const instagramWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'));
 assert.ok(instagramWorkflow.nodes.some(n=>n.name.includes('Disabled - Configure and Approve First')&&n.disabled===true),'Instagram Graph message node remains disabled pending Meta setup');
 
