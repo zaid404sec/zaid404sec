@@ -99,6 +99,9 @@ assert.match(monthlyReportSource,/upiCollected=sum\(monthlyPayments\.filter\(p=>
 assert.doesNotMatch(monthlyReportSource,/collected=sum\(inv,i=>paid\(i\)\)/,'monthly Payments Received KPI no longer sums payments attached to invoices created in the selected month');
 assert.match(monthlyReportSource,/Previous Outstanding Recovery/,'monthly UI exposes previous-outstanding receipts separately');
 assert.match(monthlyReportSource,/New Bill Collections/,'monthly UI exposes new-invoice receipts separately');
+assert.match(app,/if\(invoice&&invoiceCreatedDateKey\(invoice\)<d\)\{dailyMap\[d\]\['Previous Outstanding Recovery'\]/,'Excel daily collection rows classify older-invoice recovery using invoice creation date');
+assert.match(app,/dailyMap\[d\]\['New Bill Collections'\]\+=amount/,'Excel daily collection rows retain new-bill receipts separately');
+assert.match(app,/date:today\(\),amount:amountPaid,mode:paymentMode,createdAt:Date\.now\(\)/,'booking-created invoice payment is posted on actual receipt date');
 assert.doesNotMatch(app,/Tomorrow’s WhatsApp message/,'the Tomorrow WhatsApp dashboard card has been removed');
 assert.doesNotMatch(app,/function tomorrowMessageCardHtml/,'the dashboard-only Tomorrow WhatsApp card renderer has been removed');
 const dashboardStart=app.indexOf('function dashboard()');
