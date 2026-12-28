@@ -177,7 +177,7 @@
         "sendBody": true,
         "contentType": "raw",
         "rawContentType": "application/json",
-        "body": "={{ JSON.stringify({number:$json.phone.replace(/\\D/g,''),text:$json.message,delay:1200}) }}",
+        "body": "={{ JSON.stringify({number:$node[\"Parse Follow-up and Delay\"].json.phone.replace(/\\D/g,\"\"),text:$node[\"Parse Follow-up and Delay\"].json.message,delay:1200}) }}",
         "options": {
           "timeout": 60000
         }
