@@ -59,7 +59,7 @@ create table if not exists public.agent_activity_logs (
   -- Tenant scope prevents one workspace from reading another workspace's logs.
   workspace_id uuid not null references public.washdesk_workspaces(id) on delete restrict,
   action_type text not null
-    check (action_type in ('AD_REACHED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED','WHATSAPP_OPT_OUT')),
+    check (action_type in ('AD_REACHED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED','WHATSAPP_OPT_OUT','LEAD_BOOKED','REVIEW_REQUESTED')),
   lead_id uuid references public.marketing_leads(id) on delete set null,
   description text not null,
   created_at timestamptz not null default now()
@@ -227,6 +227,66 @@ $opt_out$;
 
 revoke all on function public.washdesk_owner_opt_out_whatsapp(uuid,text) from public, anon;
 grant execute on function public.washdesk_owner_opt_out_whatsapp(uuid,text) to authenticated;
+
+-- Owner-only lead status change + activity audit in one transaction.
+-- Request Review records the request state; it does not send a message.
+create or replace function public.washdesk_owner_update_crm_lead_status(
+  p_workspace_id uuid,
+  p_lead_id uuid,
+  p_status text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $lead_status$
+declare
+  v_owner uuid := auth.uid();
+  v_action text;
+  v_now timestamptz := now();
+  v_lead_id uuid;
+begin
+  if v_owner is null or not exists (
+    select 1 from public.washdesk_workspace_members m
+    where m.workspace_id=p_workspace_id
+      and m.auth_user_id=v_owner
+      and m.role='owner'
+  ) then
+    raise exception 'OWNER_ACCESS_REQUIRED';
+  end if;
+  if p_status not in ('Booked','Review_Requested') then
+    raise exception 'INVALID_CRM_LEAD_STATUS';
+  end if;
+  v_action := case p_status
+    when 'Booked' then 'LEAD_BOOKED'
+    when 'Review_Requested' then 'REVIEW_REQUESTED'
+  end;
+
+  update public.marketing_leads l
+  set status=p_status, updated_at=v_now
+  where l.id=p_lead_id and l.workspace_id=p_workspace_id
+  returning l.id into v_lead_id;
+
+  if v_lead_id is null then
+    return jsonb_build_object('updated',false,'lead_found',false);
+  end if;
+
+  insert into public.agent_activity_logs(workspace_id,action_type,lead_id,description)
+  values (
+    p_workspace_id,
+    v_action,
+    v_lead_id,
+    case p_status
+      when 'Booked' then 'Owner marked this CRM lead as Booked (actor '||v_owner::text||').'
+      else 'Owner marked a review request for this CRM lead; no customer message was sent (actor '||v_owner::text||').'
+    end
+  );
+
+  return jsonb_build_object('updated',true,'lead_found',true,'lead_id',v_lead_id,'status',p_status,'action_type',v_action);
+end
+$lead_status$;
+
+revoke all on function public.washdesk_owner_update_crm_lead_status(uuid,uuid,text) from public, anon;
+grant execute on function public.washdesk_owner_update_crm_lead_status(uuid,uuid,text) to authenticated;
 
 do $realtime$
 begin
