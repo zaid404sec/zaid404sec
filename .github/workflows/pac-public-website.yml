@@ -5,6 +5,7 @@ on:
     paths:
       - 'car-wash-erp/website/**'
       - 'car-wash-erp/scripts/pac-public-website-regression.mjs'
+      - 'car-wash-erp/scripts/pac-website-link-regression.mjs'
       - 'car-wash-erp/scripts/pac-public-booking-smoke.mjs'
       - '.github/workflows/pac-public-website.yml'
   push:
@@ -29,5 +30,7 @@ jobs:
           node-version: 22
       - name: Check the 3D home and booking experiences
         run: node car-wash-erp/scripts/pac-public-website-regression.mjs
+      - name: Audit main and booking website links and assets
+        run: node car-wash-erp/scripts/pac-website-link-regression.mjs
       - name: Smoke-test live booking configuration and availability (read-only)
         run: node car-wash-erp/scripts/pac-public-booking-smoke.mjs
