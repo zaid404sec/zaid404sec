@@ -1405,9 +1405,9 @@ console.log('PASS: legacy email OTP login removed; secure app-bound PKCE passwor
 
 
 // Invoice totals are computed from item quantities, rates, line discounts and tax rates.
-const billCalcStart = html.indexOf('function calcLines(');
+const billCalcStart = html.indexOf('function roundMoney(value){');
 const billCalcEnd = html.indexOf('function billSummary()', billCalcStart);
-if (billCalcStart < 0 || billCalcEnd < 0) throw new Error('Bill calculation function is missing.');
+if (billCalcStart < 0 || billCalcEnd < 0) throw new Error('Bill money rounding/calculation function is missing.');
 const billCalcSource = html.slice(billCalcStart, billCalcEnd);
 const billCalc = vm.runInNewContext(billCalcSource + String.fromCharCode(10) +
   "calcLines([{qty:2,rate:100,discount:10,taxRate:18},{qty:1,rate:50,discount:0,taxRate:0}],5)", {
@@ -1415,10 +1415,10 @@ const billCalc = vm.runInNewContext(billCalcSource + String.fromCharCode(10) +
     sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
   });
 if (billCalc.gross !== 250 || billCalc.lineDisc !== 10 || billCalc.taxable !== 235 ||
-    Math.abs(billCalc.tax - 33.4875) > 0.001 || Math.abs(billCalc.grand - 268.4875) > 0.001) {
+    billCalc.tax !== 33.49 || billCalc.grand !== 268.49) {
   throw new Error('Invoice total calculation test failed: ' + JSON.stringify(billCalc));
 }
-console.log('PASS: invoice PDF source totals reconcile from subtotal through GST to grand total');
+console.log('PASS: invoice totals round subtotal, tax and grand total to paise');
 
 // Verify the rendered invoice markup includes all money fields that were being
 // clipped from the right edge of customer PDFs.
