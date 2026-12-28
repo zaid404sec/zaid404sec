@@ -1,7 +1,7 @@
 # Legacy-365 to current PAC crosswalk — 28 December 2026
 
 **Current project:** [PR #129](https://github.com/zaid404sec/zaid404sec/pull/129) · `work/pac-complete-implementation-20261227`  
-**Current audit:** [555-item PAC implementation audit](PAC_IMPLEMENTATION_AUDIT_2026-12-28.md)
+**Current audit:** [558-item PAC implementation audit](PAC_IMPLEMENTATION_AUDIT_2026-12-28.md)
 
 ## Scope and numbering
 
@@ -402,3 +402,18 @@ The work order also refers to a separate **360-item “Complete Final Release Ve
 | Legacy-365 PAC-363 | Final release evidence | Supabase Edge Function type check and read-only booking smoke test | PAC-499, PAC-500, PAC-501, PAC-502, PAC-503, PAC-504, PAC-505, PAC-506, PAC-507, PAC-508, PAC-509, PAC-510, PAC-511, PAC-512, PAC-513, PAC-514, PAC-515, PAC-516, PAC-536, PAC-537, PAC-538, PAC-539, PAC-540, PAC-541, PAC-542, PAC-543, PAC-544, PAC-545, PAC-546, PAC-547, PAC-548, PAC-549, PAC-550, PAC-551, PAC-552, PAC-553, PAC-554, PAC-555, PAC-016, PAC-017, PAC-020 | NO | Domain-level mapping; current row-specific proof remains in the 555 PAC audit. |
 | Legacy-365 PAC-364 | Final release evidence | Production database and Vercel aliases remain unchanged | PAC-499, PAC-500, PAC-501, PAC-502, PAC-503, PAC-504, PAC-505, PAC-506, PAC-507, PAC-508, PAC-509, PAC-510, PAC-511, PAC-512, PAC-513, PAC-514, PAC-515, PAC-516, PAC-536, PAC-537, PAC-538, PAC-539, PAC-540, PAC-541, PAC-542, PAC-543, PAC-544, PAC-545, PAC-546, PAC-547, PAC-548, PAC-549, PAC-550, PAC-551, PAC-552, PAC-553, PAC-554, PAC-555, PAC-016, PAC-017, PAC-020 | NO | Domain-level mapping; current row-specific proof remains in the 555 PAC audit. |
 | Legacy-365 PAC-365 | Final release evidence | Current complete installer validation and signed artifacts | PAC-499, PAC-500, PAC-501, PAC-502, PAC-503, PAC-504, PAC-505, PAC-506, PAC-507, PAC-508, PAC-509, PAC-510, PAC-511, PAC-512, PAC-513, PAC-514, PAC-515, PAC-516, PAC-536, PAC-537, PAC-538, PAC-539, PAC-540, PAC-541, PAC-542, PAC-543, PAC-544, PAC-545, PAC-546, PAC-547, PAC-548, PAC-549, PAC-550, PAC-551, PAC-552, PAC-553, PAC-554, PAC-555, PAC-016, PAC-017, PAC-020 | NO | Domain-level mapping; current row-specific proof remains in the 555 PAC audit. |
+
+
+## Recovered 360-item legacy relation and new requirements
+
+The complete historical 360-item list (LEG-001..LEG-360) is present in Annex B of the uploaded Master Completion Mandate. See [PAC_360_CROSSWALK.md](PAC_360_CROSSWALK.md) for the full verbatim row-by-row mapping and confidence notes. No further upload of the 360 list is needed.
+
+The manual crosswalk resolved the prior seven unmatched rows:
+- LEG-139 → PAC-456, PAC-460 and PAC-482 (RLS/security; NO).
+- LEG-152 → **PAC-558** (AI service explanations must use the current approved catalogue and never invent prices; NO pending regression and local-model staging test).
+- LEG-286 → PAC-035 (Windows resize acceptance; NO).
+- LEG-300 → **PAC-557** (both websites' broken-link audit; crawler added to CI, fresh pass pending; NO).
+- LEG-341 → **PAC-556** (review both Owner-supplied videos; original files/URLs not recovered; NO).
+- LEG-344 and LEG-346 → PAC-478 (preserve production invoices and bookings; YES for the no-reset/no-drop scope because production remained read-only).
+
+The three new PAC rows are appended after PAC-555 and do not renumber earlier IDs. The master baseline is now **558 total, 68 YES, 490 NO**. The existing 365-row Owner checklist remains a separate 4 YES / 361 NO acceptance list; no counts are combined.
