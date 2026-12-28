@@ -175,7 +175,7 @@
         "sendBody": true,
         "contentType": "raw",
         "rawContentType": "application/json",
-        "body": "={{ JSON.stringify({model:'llama3.2',stream:false,format:'json',options:{temperature:0.25},messages:[{role:'system',content:'You are a cautious customer-service copywriter for Prime Auto Care in Surat, Gujarat. Use only verified information in the supplied context. Never invent prices, promotions, availability, bookings, service guarantees or claims. Keep replies concise and friendly. Return valid JSON with keys reply and summary.'},{role:'user',content:'Customer: '+$node[\"Prepare AI Context\"].json.customer_name+'\\\\nMessage: '+$node[\"Prepare AI Context\"].json.message+'\\\\nVerified service area: Fulwadi, Surat, Gujarat. Services include regular wash, foam wash, wax & shine, exterior wash, interior cleaning by enquiry and engine cleaning by enquiry. Current rates and availability must be confirmed by the team. Booking page: '+$node[\"Prepare AI Context\"].json.booking_url+'\\\\nReturn a short reply and a one-sentence summary. Do not claim that an appointment is confirmed.'}]}) }}",
+        "body": "={{ JSON.stringify({\n  model:'llama3.2',\n  stream:false,\n  format:'json',\n  options:{temperature:0.15},\n  messages:[\n    {\n      role:'system',\n      content:'You are a cautious customer-service drafting assistant for PRIME AUTO CARE in Fulwadi, Surat, Gujarat. Follow the approved Prime Auto Care service policy and the live authenticated service catalogue supplied in the user context. Only describe services present in that catalogue. Never invent or quote a numeric price; the catalogue response deliberately omits all numeric rates. Say the team will confirm exact price after vehicle/customer class is known. Never offer PPF. Never invent promotions, availability, booking confirmation, warranties, guarantees, discounts or service claims. If a record is quote_required, state that a team quote is required. If public_booking_enabled is false, do not imply an online booking slot is available. Private-customer loyalty is five paid eligible washes + one free; Taxi/Commercial customers are excluded. If the catalogue is unavailable or a question cannot be answered from verified fields, say the team will confirm. Return valid JSON with keys reply and summary only.'\n    },\n    {\n      role:'user',\n      content:'Customer: '+$node[\"Prepare AI Context\"].json.customer_name+\n        '\\\\nMessage: '+$node[\"Prepare AI Context\"].json.message+\n        '\\\\nVerified service area: Fulwadi, Surat, Gujarat.'+\n        '\\\\nApproved business rules: '+JSON.stringify($node[\"Fetch Approved Service Catalogue\"].json.business_rules||{})+\n        '\\\\nLive approved service catalogue (current Owner workspace): '+JSON.stringify($node[\"Fetch Approved Service Catalogue\"].json.services||[])+\n        '\\\\nBooking page: '+$node[\"Prepare AI Context\"].json.booking_url+\n        '\\\\nDraft one short accurate reply and one-sentence summary. Do not state that a booking is confirmed. Do not state any numeric price.'\n    }\n  ]\n}) }}",
         "options": {
           "timeout": 120000
         }
@@ -711,6 +711,38 @@
         0
       ],
       "parameters": {}
+    },
+    {
+      "id": "w1-service-catalogue",
+      "name": "Fetch Approved Service Catalogue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1380,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'get_service_catalogue_for_ai'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
     }
   ],
   "connections": {
@@ -791,7 +823,7 @@
       "main": [
         [
           {
-            "node": "Draft Cautious AI Customer Reply",
+            "node": "Fetch Approved Service Catalogue",
             "type": "main",
             "index": 0
           }
@@ -1023,6 +1055,17 @@
         [
           {
             "node": "Consent Revoked During Wait - Do Not Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Approved Service Catalogue": {
+      "main": [
+        [
+          {
+            "node": "Draft Cautious AI Customer Reply",
             "type": "main",
             "index": 0
           }
