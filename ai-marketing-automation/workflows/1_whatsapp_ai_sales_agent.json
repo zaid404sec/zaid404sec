@@ -46,7 +46,7 @@
       ],
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const wrap=$json||{};\nconst body=wrap.body&&typeof wrap.body==='object'?wrap.body:wrap;\nconst record=body.record||body.new||body.lead||{};\nconst data=body.data||body;\nconst key=data.key||body.key||{};\nconst remoteJid=String(key.remoteJid||data.remoteJid||'');\nconst inbound=!!(remoteJid||data.message||body.messages);\nconst rawPhone=record.phone||body.phone||remoteJid.replace(/@s\\.whatsapp\\.net|@c\\.us/g,'');\nlet digits=String(rawPhone||'').replace(/\\D/g,'');\nif(digits.startsWith('00'))digits=digits.slice(2);\nif(digits.length===10&&/^[6-9]/.test(digits))digits='91'+digits;\nelse if(digits.length===11&&digits.startsWith('0'))digits='91'+digits.slice(1);\nif(digits.length<8||digits.length>15)throw new Error('A valid customer phone number is required.');\nconst message=String(data.message?.conversation||data.message?.extendedTextMessage?.text||data.message?.imageMessage?.caption||body.text||body.message||'').slice(0,3000);\nconst source=String(record.source||body.source||(inbound?'WhatsApp_Inbound':'Vercel_Main'));\nconst leadName=String(record.name||record.customer_name||data.pushName||body.name||'Prime Auto Care customer').slice(0,120);\nconst email=String(record.email||body.email||'').slice(0,254);\n// An inbound WhatsApp message is not proof of marketing consent. Only a separate trusted lead capture event may carry a recorded opt-in.\nconst explicitOptIn=!inbound&&(record.whatsapp_opt_in===true||body.whatsapp_opt_in===true);\nconst interested=/\\b(interested|please book|book it|i want|yes,? i|confirm a booking|need a wash|let'?s do it)\\b/i.test(message);\nreturn [{json:{name:leadName,phone:'+'+digits,email,source,message,whatsapp_opt_in:explicitOptIn,event_kind:inbound?'whatsapp_inbound':'new_lead',interested,booking_url:'https://prime-auto-care-sigma.vercel.app/booking/'}}];"
+        "jsCode": "const wrap=$json||{};\nconst body=wrap.body&&typeof wrap.body==='object'?wrap.body:wrap;\nconst record=body.record||body.new||body.lead||{};\nconst data=body.data||body;\nconst key=data.key||body.key||{};\nconst remoteJid=String(key.remoteJid||data.remoteJid||'');\nconst inbound=!!(remoteJid||data.message||body.messages);\nconst rawPhone=record.phone||body.phone||remoteJid.replace(/@s\\.whatsapp\\.net|@c\\.us/g,'');\nlet digits=String(rawPhone||'').replace(/\\D/g,'');\nif(digits.startsWith('00'))digits=digits.slice(2);\nif(digits.length===10&&/^[6-9]/.test(digits))digits='91'+digits;\nelse if(digits.length===11&&digits.startsWith('0'))digits='91'+digits.slice(1);\nif(digits.length<8||digits.length>15)throw new Error('A valid customer phone number is required.');\nconst message=String(data.message?.conversation||data.message?.extendedTextMessage?.text||data.message?.imageMessage?.caption||body.text||body.message||'').slice(0,3000);\nconst optOut= inbound&&/^(stop|unsubscribe|cancel|end|quit|remove|do not message|dont message)$/i.test(message.trim());\nconst source=String(record.source||body.source||(inbound?'WhatsApp_Inbound':'Vercel_Main'));\nconst leadName=String(record.name||record.customer_name||data.pushName||body.name||'Prime Auto Care customer').slice(0,120);\nconst email=String(record.email||body.email||'').slice(0,254);\n// An inbound WhatsApp message is not proof of marketing consent. Only a separate trusted lead capture event may carry a recorded opt-in.\nconst explicitOptIn=!inbound&&(record.whatsapp_opt_in===true||body.whatsapp_opt_in===true);\nconst interested=/\\b(interested|please book|book it|i want|yes,? i|confirm a booking|need a wash|let'?s do it)\\b/i.test(message);\nreturn [{json:{name:leadName,phone:'+'+digits,email,source,message,whatsapp_opt_in:explicitOptIn,opt_out_request:optOut,event_kind:inbound?'whatsapp_inbound':'new_lead',interested,booking_url:'https://prime-auto-care-sigma.vercel.app/booking/'}}];"
       }
     },
     {
@@ -561,6 +561,81 @@
         4180,
         700
       ]
+    },
+    {
+      "id": "w1-optout-gate",
+      "name": "WhatsApp Opt-Out Request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        -120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "w1-optout-condition",
+              "leftValue": "={{ $json.opt_out_request === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "w1-optout-record",
+      "name": "Record WhatsApp Opt-Out",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        -240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'opt_out_whatsapp',phone:$node[\"Normalize Lead or WhatsApp Event\"].json.phone}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w1-optout-no-reply",
+      "name": "Opt-Out Recorded - Do Not Reply",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        940,
+        -240
+      ],
+      "parameters": {}
     }
   ],
   "connections": {
@@ -590,7 +665,7 @@
       "main": [
         [
           {
-            "node": "Find Existing Lead",
+            "node": "WhatsApp Opt-Out Request?",
             "type": "main",
             "index": 0
           }
@@ -815,6 +890,35 @@
         [
           {
             "node": "Normalize Lead or WhatsApp Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Opt-Out Request?": {
+      "main": [
+        [
+          {
+            "node": "Record WhatsApp Opt-Out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find Existing Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record WhatsApp Opt-Out": {
+      "main": [
+        [
+          {
+            "node": "Opt-Out Recorded - Do Not Reply",
             "type": "main",
             "index": 0
           }
