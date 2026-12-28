@@ -3,25 +3,25 @@
 **Updated:** 28 December 2026 (Asia/Kolkata)  
 **PR:** https://github.com/zaid404sec/zaid404sec/pull/129 (Open / Draft / Unmerged)  
 **Branch:** `work/pac-complete-implementation-20261227`  
-**Part 1 source SHA:** `3b2b09af4d16175d06b6cd1020b38b0f46eb600f`  
+**Latest corrective source SHA:** `53d9d30ccd2164375f98b647eb0eef651150eeb8`  
 **Candidate:** 2.22.12 · Android versionCode 22212 · package `com.washdesk.carwash.v53`  
-**Build:** workflow #52314963714 — Android APK, Windows installer, Edge Function type-check and source/handover/full release package all PASS.
+**Build:** [workflow #52325700291](https://github.com/zaid404sec/zaid404sec/actions/runs/52325700291) queued; last full successful build #52317646856 was on predecessor head 1637a264a00b3aa02ae5feac51cbf866bf0bab02.
 
-## Result: SOURCE DELIVERED / ACCEPTANCE PARTIAL
+## Result: SOURCE CORRECTIVE BATCH CHECKPOINTED / ACCEPTANCE PARTIAL
 
 - Part 1 PAC: 176 assigned; 4 retained YES / 172 NO.
 - Part 1 LEG-360: 106 mapped; 2 retained YES / 104 NO.
 - Owner-365 separate inventory: 4 YES / 361 NO; Part 1 mapped portion 120 rows, 2 retained YES / 118 NO.
-- Delivered source changes: paise-safe invoice create/edit/PDF calculation; atomic customer-linked collection with retry IDs; dashboard payment-type/previous-balance grouping; stable-ID service mappings and seven approved invoice/public service groups; E.164 customer create/edit; profile booking/service history; actor/timestamp note history preserving replaced/cleared notes.
-- Current 2.22.12 APK/EXE built and checksum-verified. The binaries are development candidates: APK debug signing and unsigned Windows setup remain limitations.
+- Corrective source: forward/rollback map parity is regression-tested for all 25 stable IDs; exact en-dash mismatch in Floor Mat Supply rollback fixed; client + server duplicate-mobile guard is regression-tested.
+- No requirement status was promoted by source-only tests or CI.
 
 ## Remaining NO acceptance classes
 
-Dashboard synthetic financial reconciliation; service catalogue staging backup/apply/rollback and all surface parity; payment split/later/concurrency/reversal/overpayment and PDF/Excel ledger parity; CRM role/RLS/persistence and cross-device sync; missing original outstanding-statement PDF sample; PDF render/device and actual WhatsApp attachment/status/fallback checks. No NO requirement was promoted.
+Dashboard financial reconciliation and cross-device parity; service catalogue backup/restore and migration apply/rollback in restored isolated staging; invoice/payment split/later/concurrency/reversal/overpayment acceptance; customer role/RLS/persistence and cross-device acceptance; missing original outstanding statement; PDF ledger/render/actual-file share tests. Owner UAT remains pending and has not been requested or performed.
 
 ## Production boundary
 
-No Supabase production write/migration, no Vercel production promotion, no outbound customer message, no physical device check, no Owner UAT and no PR merge. Staging Supabase project `yhoontzxjndajxxyljxa` is inactive. The Part 5 prompt files remain byte-identical; AI chatbot and WhatsApp automation stay in Part 5.
+No Supabase staging or production migration/write, no Vercel production promotion, no outbound customer message, no physical device test, no Owner UAT and no PR merge. Staging project `yhoontzxjndajxxyljxa` remains INACTIVE. The Part 5 prompt files remain byte-identical.
 
 ---
 

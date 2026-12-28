@@ -71,3 +71,12 @@ Production Supabase data and Vercel production aliases remained read-only/unmodi
 - Windows artifact 18058308320; EXE SHA-256 ea4da045db94a69ddee9858a357a2c34c6d30512523c8c3b617e763f7856037b; unsigned Authenticode; 32-bit PE setup bootstrap.
 - Full release artifact 18057832705; nested release ZIP SHA-256 05dbf11416abdcfba468634bc72bc1ea2e6a9303fe181239612e8ba5d5330799; internal SHA256SUMS verified and extracted APK/EXE matched standalone binaries.
 - No acceptance status was promoted; no production data/migrations, Vercel production promotion, outbound customer message, manual Owner UAT or PR merge.
+
+
+## 28 December 2026 — Part 1 corrective source checkpoint 53d9d30ccd2164375f98b647eb0eef651150eeb8
+
+- Corrected the service display-name rollback mapping for `mh96zox228d8` from the hyphen variant to the exact forward migration name `Floor Mat Supply – Tray Type` (en dash).
+- Added `car-wash-erp/scripts/pac-part1-guards-regression.mjs` and wired it into `npm run validate`. It asserts exact equality for all 25 service IDs/names across forward and rollback maps and preserves the distinct Water-Only IDs; it tests E.164 domestic/international normalization, self-exclusion on customer edit and add/edit duplicate guard wiring; it verifies the canonical server merge executes `washdesk_assert_unique_customer_keys`.
+- Focused local regressions: Part 1 core, guard regression, release regression, customer payment, backup, staff advance, CRM hardening, original AI prompt verifier, website-link crawl, public website checks and AI CRM suite passed. UI UX source regression requires the generated `additional-work.bundle.js` (created by package preparation); full `validate-app.mjs` could not start because npm dependency installation timed out before esbuild became available.
+- Installer workflow #52325700291 is queued for this commit. No PAC/LEG/Owner-365 NO status was changed.
+- Supabase staging remains inactive; no staging or production SQL/data write or migration occurred. No Vercel production promotion, outbound customer message, physical Owner testing or PR merge occurred.

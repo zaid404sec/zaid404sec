@@ -4,8 +4,8 @@
 **Pull request:** #129 (draft, open, not merged)  
 **Branch:** `work/pac-complete-implementation-20261227`  
 **Originally generated at commit:** `dbd422a4b2a49df0870ccf3111506523fa022297`  
-**Latest evidence snapshot:** PR head `bf8239f4c16595e913a18f847b8bab076b53af6d` (documentation-only after application-source checkpoint `b52f82a8acbc00deb9edb51515a75eee4bd1debb`)  
-**Application version:** 2.22.8  
+**Latest evidence snapshot:** PR head `53d9d30ccd2164375f98b647eb0eef651150eeb8` (source corrective checkpoint; installer workflow #52325700291 queued; last complete build #52317646856 passed on its predecessor)  
+**Application version:** 2.22.12
 **Android package:** `com.washdesk.carwash.v53`  
 **Status date:** 28 December 2026
 
@@ -19,7 +19,9 @@
 
 ## Latest verification snapshot
 
-- **Current Part 1 candidate:** source SHA `e12b24321da455c7488546d0da9e24f6a5d3b39d`; version 2.22.9; package `com.washdesk.carwash.v53`; versionCode 22209.
+- **Latest source correction:** 53d9d30ccd2164375f98b647eb0eef651150eeb8. Build #52325700291 is queued. All 365 Owner acceptance statuses remain 4 YES / 361 NO; Part 1 mapped scope remains 2 YES / 118 NO. No manual Owner UAT was performed.
+
+- **Current Part 1 source checkpoint:** `53d9d30ccd2164375f98b647eb0eef651150eeb8`; version 2.22.12; package `com.washdesk.carwash.v53`; versionCode 22212. New regression confirms 25 service map/rollback labels remain identical and customer duplicate-mobile guards are wired. This source evidence does not change any Owner acceptance row.
 - **Installer build:** [workflow #1325](https://github.com/zaid404sec/zaid404sec/actions/runs/52288844651), built from the exact source SHA above. Android APK, Windows EXE, Edge Function type-check and source/handover/release package all passed.
 - **APK:** artifact 18047341802; 57,832,619 bytes; SHA-256 `fc1a0ff6e560d8524b09610f35897b8a34c64867e17eebbdab5f971c4efe71f6`; Android Debug certificate SHA-256 `3e06b79eb49df4aa0f3911a00b3596d2455893eeee68695181d19980272c0a1c`.
 - **Windows EXE:** artifact 18045904878; 94,346,493 bytes; SHA-256 `0f17ed48be4a5ce3c4759fad5f27c9e60458bbe60e22973416ac5160abd3bef5`; publisher signature not verified.

@@ -423,3 +423,7 @@ The three new PAC rows are appended after PAC-555 and do not renumber earlier ID
 The 365-item Owner acceptance list is distinct from the 360-item legacy list. The complete LEG-001..LEG-360 source is in Annex B of the uploaded mandate and is preserved row-by-row in [PAC_360_CROSSWALK.md](PAC_360_CROSSWALK.md). The PAC master status is 558 total / 68 YES / 490 NO; the 365 acceptance list remains 4 YES / 361 NO and is not added to the PAC count.
 
 The newly mapped legacy requirements are LEG-152 → PAC-558 (safe catalogue-grounded AI service explanations), LEG-300 → PAC-557 (public site broken-link audit), LEG-341 → PAC-556 (review both supplied reference videos). Manual mappings also resolve LEG-139 → PAC-456/PAC-460/PAC-482, LEG-286 → PAC-035, LEG-344/LEG-346 → PAC-478.
+
+## Part 1 corrective source checkpoint — 53d9d30ccd2164375f98b647eb0eef651150eeb8
+
+The Part 1 source regression now checks exact service forward/rollback mapping parity for all 25 existing service IDs (including duplicate-looking Water-Only IDs) and verifies the en-dash Floor Mat Supply label. It also verifies client/server duplicate-mobile guards. Owner-365 acceptance statuses remain unchanged: total 4 YES / 361 NO; Part 1 mapped scope 120 rows / 2 retained YES / 118 NO. No manual Owner test was performed, and no NO row was promoted by source-only evidence or CI.

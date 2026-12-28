@@ -3,10 +3,10 @@
 **Repository:** https://github.com/zaid404sec/zaid404sec  
 **PR:** [#129](https://github.com/zaid404sec/zaid404sec/pull/129) — Open / Draft / Unmerged  
 **Branch:** `work/pac-complete-implementation-20261227`  
-**Part 1 source SHA:** `3b2b09af4d16175d06b6cd1020b38b0f46eb600f`  
-**Evidence checkpoint:** `52ade5cf69d7dccc8b77d01c79e4df065266b6c5` (then-current inventories; updated in this commit)  
+**Part 1 corrective source SHA:** `53d9d30ccd2164375f98b647eb0eef651150eeb8`  
+**Previous durable register checkpoint:** `52ade5cf69d7dccc8b77d01c79e4df065266b6c5`; inventory refresh follows current build
 **Candidate:** 2.22.12 · Android versionCode 22212 · package `com.washdesk.carwash.v53`  
-**Build:** [workflow #52314963714](https://github.com/zaid404sec/zaid404sec/actions/runs/52314963714) — Android APK, Windows installer, Edge Function type-check and source/handover/full release package all PASS.
+**Latest fully verified build:** [workflow #52317646856](https://github.com/zaid404sec/zaid404sec/actions/runs/52317646856) on predecessor source head 1637a264a00b3aa02ae5feac51cbf866bf0bab02 — all four jobs PASS. **Corrective commit build:** [workflow #52325700291](https://github.com/zaid404sec/zaid404sec/actions/runs/52325700291) queued.
 
 ## Verified Part 1 deliverables
 
@@ -30,6 +30,9 @@ No NO was promoted. PAC/LEG/Owner acceptance statuses remain distinct from sourc
 
 ## Part 1 source work delivered
 
+- Corrected the Floor Mat Supply service rollback expected-name punctuation and added exact all-25 forward/rollback name parity regression.
+- Added Part 1 E.164/customer duplicate source regression for domestic and international number normalization; customer edit self-exclusion; add/edit UI duplicate blocking; and canonical server-side merge uniqueness guard.
+
 Integer-paise invoice create/edit/PDF calculations; customer-linked atomic collection RPC with stable retry/idempotency keys; dashboard receipt method and new-vs-old outstanding source; stable-ID service display and public booking mapping; inactive/quote-required service guards; seven approved service groups in invoice HTML/PDFMake and public service enquiry labels; +E.164 persistence on new/edited customer contacts; customer profile booking and saved-invoice service history; timestamped actor-attributed CRM note history including replaced and cleared note values.
 
 ## Part 1 NO classifications / remaining acceptance
@@ -51,4 +54,4 @@ The Supabase staging project `yhoontzxjndajxxyljxa` remains INACTIVE. Customer-c
 
 ## Next milestone
 
-Proceed to Part 2 on this same PR/branch only after Part 1 source/build checkpoint. Focus on Owner plus four staff devices (server-side max must be four staff devices), public booking, slot capacity/validation, 3D preview, device notifications and the public website. External Turnstile/FCM credentials and production deployment remain gated.
+Part 1 implementation-source work is checkpointed; financial/staging/data/PDF/Owner acceptance remains partial and all NO statuses remain NO. Part 2 work is already present in subsequent source commits on this same branch (Owner + four staff device model); continue reconciling and implementing the remaining Part 2 requirements in the existing branch after verifying fresh Part 1 build artifacts. Do not restart or revert to the requested historical 051ff checkpoint.

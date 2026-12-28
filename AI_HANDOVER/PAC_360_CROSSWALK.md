@@ -3,7 +3,7 @@
 Source: Owner-uploaded PRIME_AUTO_CARE_MASTER_COMPLETION_MANDATE.md, Annex B, recovered 28 December 2026.
 Project: zaid404sec/zaid404sec; PR #129; branch work/pac-complete-implementation-20261227.
 PAC master baseline: 558 rows, 68 YES, 490 NO. Owner acceptance list: 365 rows, 4 YES, 361 NO.
-Part 1 source e12b24321da455c7488546d0da9e24f6a5d3b39d; workflow #1325 passed all four jobs. Part 1 includes LEG-001..091 and LEG-248..262 (106 rows; 2 retained YES / 104 NO).
+Latest Part 1 corrective source checkpoint 53d9d30ccd2164375f98b647eb0eef651150eeb8; installer workflow #52325700291 is queued. The immediately preceding complete build #52317646856 passed all four jobs on head 1637a264a00b3aa02ae5feac51cbf866bf0bab02. Part 1 includes LEG-001..091 and LEG-248..262 (106 rows; 2 retained YES / 104 NO).
 
 ## Source recovery correction
 All 360 legacy numbered rows are preserved in Annex B as LEG-001 through LEG-360. The earlier statement that the checklist was missing is withdrawn. Annex B also contains unnumbered overall release decisions after LEG-360; those are not silently counted as additional LEG items and map to PAC-536..PAC-555.
@@ -388,3 +388,9 @@ Low-confidence mappings requiring review: 41. Direct unmatched rows requiring ex
 - LEG-341 (Review both supplied videos) maps to new PAC-556; no video assets or source URLs have yet been recovered from the accessible Library/repository search.
 - LEG-344 (Preserve existing invoices) and LEG-346 (Preserve existing bookings) map to PAC-478. Production data remained read-only in this continuation; those preservation conditions are YES for the no-reset/no-drop acceptance scope.
 - New PAC-556, PAC-557 and PAC-558 were appended without renumbering PAC-001..PAC-555. The previous 555 requirement status is preserved and the three newly discovered unique legacy requirements are now included in the master total.
+
+## Part 1 corrective source checkpoint — 53d9d30ccd2164375f98b647eb0eef651150eeb8
+
+- Service-catalogue rollback source now uses the exact approved `Floor Mat Supply – Tray Type` display string (en dash) matching the forward migration. The new `pac-part1-guards-regression.mjs` compares every one of the 25 forward stable-ID display names with the rollback map byte-for-byte; it also asserts the two distinct Water-Only IDs remain separate.
+- The same regression verifies client-side Indian/international E.164 duplicate handling and confirms the canonical `washdesk_merge_sync` merge invokes `washdesk_assert_unique_customer_keys` against the merged payload. This is source/regression evidence, not a substitute for cross-device staging tests.
+- Installer workflow #52325700291 is queued on this source commit. No LEG status was promoted; Part 1 remains 2 YES / 104 NO in its 106-row assigned subset. Service backup/restore, staging forward+rollback, price/category/history comparison and cross-platform acceptance remain pending.
