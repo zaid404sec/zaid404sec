@@ -87,6 +87,9 @@ assert.match(agent,/SUPABASE_SERVICE_ROLE_KEY/,'service role is read only inside
 assert.match(agent,/list_due_followups/,'agent webhook can return due follow-ups');
 assert.match(agent,/list_completed_bookings/,'agent webhook reads real completed booking records');
 assert.match(agent,/whatsapp_opt_in',true/,'due follow-ups require explicit recorded WhatsApp opt-in');
+assert.match(agent,/op==='opt_out_whatsapp'/,'agent webhook exposes a secret-authenticated opt-out operation');
+assert.match(agent,/whatsapp_opt_in:false[\s\S]*?whatsapp_opt_out_at:now[\s\S]*?next_followup_at:null/,'opt-out clears consent and pending follow-up dates');
+assert.match(agent,/WHATSAPP_OPT_OUT/,'opt-out is written to the activity audit log');
 assert.match(agent,/review_automation_approved:false/,'review automation stays disabled until owner approval');
 assert.match(leadCapture,/TURNSTILE_SECRET_KEY/,'public lead capture requires server-side Turnstile verification');
 assert.match(leadCapture,/cf-connecting-ip/,'public lead capture uses request IP for rate limiting');
@@ -151,6 +154,14 @@ for (const file of [
 const salesWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json'));
 assert.ok(salesWorkflow.nodes.some(n=>n.type==='n8n-nodes-base.wait'&&n.parameters.amount==='={{ $json.waitSeconds }}'),'WhatsApp workflow includes variable 30-90 second wait');
 assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recorded WhatsApp Opt-In?'),'WhatsApp sales workflow checks explicit consent before sending');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='WhatsApp Opt-Out Request?'),'inbound STOP command is detected before lead processing');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Record WhatsApp Opt-Out'),'workflow records an opt-out through the authenticated agent endpoint');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Opt-Out Recorded - Do Not Reply'),'opt-out path ends without replying or sending a campaign');
+const stopNode=salesWorkflow.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
+assert.match(stopNode.parameters.jsCode,/const optOut= inbound&&\/\^\(stop\|unsubscribe\|cancel\|end\|quit\|remove\|do not message\|dont message\)\$\/i/,'STOP/UNSUBSCRIBE tokens are only recognized on inbound WhatsApp events');
+const stopGate=salesWorkflow.connections['WhatsApp Opt-Out Request?'].main;
+assert.equal(stopGate[0][0].node,'Record WhatsApp Opt-Out','positive opt-out branch records opt-out');
+assert.equal(stopGate[1][0].node,'Find Existing Lead','non-opt-out event continues to existing lead lookup');
 const salesNormalize=salesWorkflow.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
 assert.match(salesNormalize.parameters.jsCode,/const explicitOptIn=!inbound&&/,'an inbound WhatsApp message never grants promotional opt-in');
 const dailyWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json'));
