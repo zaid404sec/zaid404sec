@@ -2901,6 +2901,38 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   }
   function openDashboardDrilldown(key){
     const parts=String(key||'').split('|'),kind=parts[0],date=parts[1]||today();
+    if(['new-bill-cash','previous-recovery','total-collected','cash','upi','bank-online','other-payments'].includes(kind)){
+      const rows=db.payments.filter(payment=>{
+        if(paymentIsVoidedAsOf(payment,date)||invoiceDateKey(payment.date)!==date||moneyToPaise(payment.amount)<=0)return false;
+        const invoice=db.invoices.find(item=>item.id===payment.invoiceId);
+        if(!invoice||invoiceCancelledAsOf(invoice,date))return false;
+        const created=invoiceCreatedDateKey(invoice),mode=String(payment.mode||'').trim().toLowerCase().replace(/[_-]+/g,' ');
+        if(kind==='new-bill-cash')return created===date;
+        if(kind==='previous-recovery')return created<date;
+        if(kind==='cash')return /^cash$/.test(mode);
+        if(kind==='upi')return /upi|gpay|google pay|phonepe|paytm|qr/.test(mode);
+        if(kind==='bank-online')return /bank|neft|imps|rtgs|net banking|card|online/.test(mode)&&!/upi|gpay|google pay|phonepe|paytm|qr/.test(mode);
+        if(kind==='other-payments')return !/^cash$/.test(mode)&&!/upi|gpay|google pay|phonepe|paytm|qr|bank|neft|imps|rtgs|net banking|card|online/.test(mode);
+        return true;
+      }).map(payment=>({payment,invoice:db.invoices.find(item=>item.id===payment.invoiceId)}));
+      const total=sumMoney(rows,row=>row.payment.amount);
+      const title=kind==='new-bill-cash'?'New Bill Collections':kind==='previous-recovery'?'Previous Outstanding Recovery':kind==='cash'?'Cash receipts':kind==='upi'?'UPI / QR receipts':kind==='bank-online'?'Bank / card online receipts':kind==='other-payments'?'Other payment receipts':'Total posted collections';
+      const body=rows.length?'<div class="dashboard-drill-summary"><span>'+rows.length+' posted payment(s) · received '+esc(date)+'</span><b>'+INR(total)+'</b></div><div class="table-wrap"><table><thead><tr><th>Payment date</th><th>Invoice</th><th>Customer</th><th>Method</th><th>Reference</th><th class="right">Received</th><th></th></tr></thead><tbody>'+rows.map(row=>'<tr><td>'+esc(row.payment.date||'—')+'</td><td>'+esc(row.invoice.number||'—')+'</td><td>'+esc(invoiceCustomerName(row.invoice))+'</td><td>'+esc(row.payment.mode||'—')+'</td><td>'+esc(row.payment.reference||row.payment.transactionReference||row.payment.utr||'—')+'</td><td class="right">'+INR(row.payment.amount)+'</td><td><button class="btn small" data-invoice="'+esc(row.invoice.id)+'">Open invoice</button></td></tr>').join('')+'</tbody></table></div>':empty('No payments recorded','No posted payments match this category on the selected date.');
+      openModal(title+' · '+date,body);return;
+    }
+    if(kind==='bookings'||kind==='bookings-awaiting'||kind==='bookings-confirmed'){
+      if(!bookingState.loaded){notify('Live booking records are still loading. Refresh the dashboard and retry.');return;}
+      const rows=bookingState.bookings.filter(booking=>{
+        const bookingKey=invoiceDateKey(booking.booking_date||booking.bookingDate||booking.service_date||booking.date||booking.scheduled_at||booking.created_at);
+        const status=String(booking.status||'').trim().toLowerCase().replace(/[ -]+/g,'_');
+        if(bookingKey!==date||['cancelled','rejected'].includes(status))return false;
+        if(kind==='bookings-awaiting')return ['pending','pending_confirmation','awaiting_confirmation','requested','new'].includes(status);
+        if(kind==='bookings-confirmed')return ['confirmed','accepted','approved'].includes(status);
+        return true;
+      }).sort((a,b)=>String(a.booking_date||a.bookingDate||a.date||'').localeCompare(String(b.booking_date||b.bookingDate||b.date||'')));
+      const body=rows.length?'<div class="table-wrap"><table><thead><tr><th>Booking</th><th>Customer</th><th>Vehicle</th><th>Service</th><th>Date / time</th><th>Status</th></tr></thead><tbody>'+rows.map(row=>'<tr><td>'+esc(row.booking_code||row.id||'—')+'</td><td>'+esc(row.customer_name||row.customerName||'—')+'<div class="help">'+esc(row.customer_phone||row.phone||'')+'</div></td><td>'+esc(row.vehicle_number||row.vehicleNumber||'—')+'</td><td>'+esc(row.service_name||row.serviceName||row.service_id||'—')+'</td><td>'+esc(row.booking_date||row.bookingDate||row.date||'—')+' '+esc(row.booking_time||row.time||'')+'</td><td>'+esc(row.status||'—')+'</td></tr>').join('')+'</tbody></table></div>':empty('No bookings','No active bookings match this date and status.');
+      openModal((kind==='bookings-awaiting'?'Awaiting confirmation':kind==='bookings-confirmed'?'Confirmed appointments':'Appointments')+' · '+date,body);return;
+    }
     if(kind==='sales'){
       const rows=db.invoices.filter(i=>!i.cancelled&&invoiceDateKey(i.date)===date);
       openDashboardInvoiceDrilldown('Sales invoices · '+date,rows,'Invoice totals for the selected business date. Open any bill to see its full details.');
@@ -2914,19 +2946,19 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       return;
     }
     if(kind==='unpaid'){
-      const rows=db.invoices.filter(i=>!i.cancelled&&!i.complimentary&&invoiceDateKey(i.date)===date&&invoiceDue(i)>.009);
-      const dueTotal=sum(rows,invoiceDue);
+      const rows=db.invoices.filter(i=>!invoiceCancelledAsOf(i,date)&&!i.complimentary&&invoiceDateKey(i.date)<=date&&invoiceDueAsOf(i,date)>.009);
+      const dueTotal=sumMoney(rows,i=>invoiceDueAsOf(i,date));
       openModal('Unpaid invoices · '+date,`<div class="dashboard-drill-summary"><span>${rows.length} invoice(s) · outstanding balance</span><b>${INR(dueTotal)}</b></div>${invoiceTable(rows)}`);
       return;
     }
     if(kind==='outstanding'){
-      const openInvoices=db.invoices.filter(i=>!i.cancelled&&!i.complimentary&&invoiceDue(i)>.009);
+      const openInvoices=db.invoices.filter(i=>!invoiceCancelledAsOf(i,date)&&!i.complimentary&&invoiceDateKey(i.date)<=date&&invoiceDueAsOf(i,date)>.009);
       const groups=new Map();
       for(const invoice of openInvoices){
         const customer=db.customers.find(c=>c.id===invoice.customerId);
         const groupKey=invoice.customerId||('walkin:'+invoiceCustomerName(invoice));
         if(!groups.has(groupKey))groups.set(groupKey,{id:invoice.customerId||'',name:customer?.name||invoiceCustomerName(invoice),phone:customer?.phone||'',rows:[],due:0});
-        const group=groups.get(groupKey);group.rows.push(invoice);group.due+=invoiceDue(invoice);
+        const group=groups.get(groupKey);group.rows.push(invoice);group.due=moneyFromPaise(moneyToPaise(group.due)+moneyToPaise(invoiceDueAsOf(invoice,date)));
       }
       const rows=[...groups.values()].sort((a,b)=>b.due-a.due);
       const total=sum(rows,x=>x.due);
@@ -2938,15 +2970,16 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     if(kind==='customers'){setPage('customers');return}
     if(kind==='bookings'){setPage('bookings');return}
     if(kind==='month-sales'){
-      const rows=db.invoices.filter(i=>!i.cancelled&&monthKey(i.date)===monthKey(today()));
-      openDashboardInvoiceDrilldown('Sales invoices · '+monthKey(today()),rows,'Current month invoice register.');
+      const selectedMonth=monthKey(date);
+      const rows=db.invoices.filter(i=>!invoiceCancelledAsOf(i,date)&&invoiceDateKey(i.date)<=date&&monthKey(i.date)===selectedMonth);
+      openDashboardInvoiceDrilldown('Sales invoices · '+selectedMonth,rows,'Invoices issued in the selected month up to '+date+'.');
       return;
     }
     if(kind==='expenses'){
-      const rows=db.expenses.filter(e=>monthKey(e.date)===monthKey(today())&&e.category!=='Staff Advance'&&e.expenseType!=='personal'&&!String(e.category||'').startsWith('Personal / Household · ')).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+      const rows=db.expenses.filter(e=>invoiceDateKey(e.date)<=date&&monthKey(e.date)===monthKey(date)&&e.category!=='Staff Advance'&&e.category!=='Salary'&&e.expenseType!=='personal'&&!String(e.category||'').startsWith('Personal / Household · ')).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
       const total=sum(rows,e=>e.amount);
       const body=rows.length?'<div class="dashboard-drill-summary"><span>'+rows.length+' expense entry(ies)</span><b>'+INR(total)+'</b></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid to</th><th class="right">Amount</th></tr></thead><tbody>'+rows.map(e=>'<tr><td>'+esc(e.date||'—')+'</td><td>'+esc(e.category||'—')+'</td><td>'+esc(e.note||'—')+'</td><td>'+esc(e.paidTo||'—')+'</td><td class="right">'+INR(e.amount)+'</td></tr>').join('')+'</tbody></table></div>':empty('No operating expenses','No operating expense records exist for this month.');
-      openModal('Operating expenses · '+monthKey(today()),body);
+      openModal('Operating expenses · '+monthKey(date),body);
       return;
     }
     if(kind==='salary'||kind==='advances'){setPage('staff');return}
