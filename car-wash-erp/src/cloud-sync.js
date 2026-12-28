@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
+import { retryTransientRpc } from './cloud-sync-retry.js';
 
 const CONFIG_KEY = 'prime-auto-care-cloud-config-v2';
 const WORKSPACE_KEY = 'prime-auto-care-workspace-v2';
@@ -497,7 +498,14 @@ async function publishPayloadNow(payload) {
   const body = clone(payload);
   setStatus(navigator.onLine ? 'Syncing changes…' : 'Offline · saved on this device');
   try {
-    const { data, error } = await supabase.rpc('washdesk_merge_sync', { p_payload: body });
+    // Full-workspace snapshots can exceed the database's default statement timeout.
+    // The merge function deduplicates by stable record ID, so retries submit the
+    // exact same snapshot and never invent a second invoice/payment/stock movement.
+    const response = await retryTransientRpc(
+      () => supabase.rpc('washdesk_merge_sync', { p_payload: body }),
+      { attempts: 3, baseDelayMs: 700 }
+    );
+    const { data, error } = response || {};
     if (error) throw error;
     const canonical = data && typeof data === 'object' ? data : body;
     if (Number(canonical?.meta?.serverStockLedgerVersion) !== 1) {
@@ -785,16 +793,12 @@ async function syncInvoicePayload(payload, invoiceMeta = {}) {
       syncing = true;
       setStatus('Committing invoice and payment atomically…');
       const args = { p_payload: clone(payload), p_invoice_id: invoiceId, p_invoice_date: invoiceDate, p_prefix: String(invoiceMeta.prefix || 'CW'), p_min_next_value: Math.max(1, Number(invoiceMeta.minNextValue) || 1) };
-      let response;
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        response = await supabase.rpc('washdesk_commit_invoice', args);
-        if (!response.error) break;
-        const code = String(response.error.code || '');
-        const message = String(response.error.message || response.error || '');
-        const transient = ['57014','55P03','40P01','40001','08000','08003','08006'].includes(code) || /statement timeout|lock timeout|deadlock|connection reset|network error|fetch failed/i.test(message);
-        if (!transient || attempt === 1) throw response.error;
-        await new Promise(resolve => setTimeout(resolve, 650));
-      }
+      // The stable invoice ID is reused by the RPC's idempotency ledger on retry.
+      const response = await retryTransientRpc(
+        () => supabase.rpc('washdesk_commit_invoice', args),
+        { attempts: 3, baseDelayMs: 650 }
+      );
+      if (response?.error) throw response.error;
       const result = response && response.data;
       if (!result || result.ok !== true || result.invoice_id !== invoiceId || !result.payload || typeof result.invoice_number !== 'string') throw new Error('Supabase did not return a confirmed atomic invoice commit.');
       const canonical = result.payload;
