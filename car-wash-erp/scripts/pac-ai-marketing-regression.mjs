@@ -117,9 +117,14 @@ assert.match(compose,/atendai\/evolution-api:v2\.1\.1/,'Evolution API is pinned'
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
 assert.match(compose,/redis:7-alpine/,'local Redis service is included');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
-const serviceReleaseGate=serviceMigration.indexOf('do $release_gate
-assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
-assert.ok(serviceMigration.includes('v_service_count < 25 or v_service_count > 32'),'service migration accepts 25 existing services plus seven reserved new entries');
+const serviceReleaseGate=serviceMigration.indexOf('do $release_gate$');
+const serviceTempDdl=serviceMigration.indexOf('create temporary table');
+assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service forward migration gate runs before temporary DDL');
+assert.match(serviceMigration,/app\.pac_verified_backup_sha256/,'service migration requires verified backup evidence');
+assert.match(serviceMigration,/app\.pac_staging_validation_sha256/,'service migration requires isolated staging evidence');
+assert.match(serviceMigration,/app\.pac_backup_restore_verified/,'service migration requires a verified restore rehearsal');
+assert.match(serviceMigration,/app\.pac_owner_approved_service_catalogue/,'service migration requires explicit Owner catalogue approval');
+assert.ok(serviceMigration.includes('v_service_count < 25 or v_service_count > 32'),'service migration accepts 25 existing services plus six separately identified new catalogue entries');
 assert.match(serviceMigration,/v_addition_map_count <> 6/,'service migration verifies six additional service names');
 assert.match(serviceMigration,/v_addition_count <> 6/,'service migration verifies all six additional catalogue entries after insertion');
 assert.match(serviceMigration,/Vehicle Denting Services/,'service migration adds Vehicle Denting Services');
@@ -131,7 +136,13 @@ assert.match(serviceMigration,/Additional Vehicle Products & Services/,'service 
 assert.match(serviceMigration,/Floor Mat Supply – Tray Type/,'service migration uses the exact approved en-dash floor mat display name');
 assert.match(serviceMigration,/v_map_count <> 25/,'service migration maps all 25 existing stable service IDs');
 assert.match(serviceMigration,/v_superbike <> 1/,'service migration verifies exactly one inactive quote-required Superbike item');
-const serviceRollbackGate=serviceRollback.indexOf('do $release_gate
+const serviceRollbackGate=serviceRollback.indexOf('do $release_gate$');
+const serviceRollbackTempDdl=serviceRollback.indexOf('create temporary table');
+assert.ok(serviceRollbackGate>=0&&serviceRollbackGate<serviceRollbackTempDdl,'service rollback gate runs before temporary DDL');
+assert.match(serviceRollback,/app\.pac_verified_backup_sha256/,'service rollback requires verified backup evidence');
+assert.match(serviceRollback,/app\.pac_staging_validation_sha256/,'service rollback requires isolated staging evidence');
+assert.match(serviceRollback,/app\.pac_backup_restore_verified/,'service rollback requires a verified restore rehearsal');
+assert.match(serviceRollback,/app\.pac_owner_approved_service_catalogue_rollback/,'service rollback requires separate Owner approval');
 assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
 
 for (const file of [
