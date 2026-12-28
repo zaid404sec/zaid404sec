@@ -50,6 +50,17 @@ assert.match(app,/totalCollectedToday=newBillCash\+previousInvoiceRecovery/,'das
 assert.match(app,/dashboardStat\('New Bill Cash'/,'dashboard labels new-bill receipts');
 assert.match(app,/dashboardStat\('Previous Invoice Recovery'/,'dashboard labels previous invoice recovery');
 assert.match(app,/dashboardStat\('Total Collected Today'/,'dashboard labels the combined received cash');
+const monthlyReportStart=app.indexOf('function reports(){');
+const monthlyReportEnd=app.indexOf('function toggleWhatsAppConsent',monthlyReportStart);
+const monthlyReportSource=app.slice(monthlyReportStart,monthlyReportEnd);
+assert.match(monthlyReportSource,/monthlyPayments=\(db\.payments\|\|\[\]\)\.filter\(p=>!paymentIsVoided\(p\)&&monthKey\(p\.date\)===m\)/,'monthly report selects posted receipts by actual payment date');
+assert.match(monthlyReportSource,/previousRecoveryPayments=monthlyPayments\.filter\(p=>\{const invoice=db\.invoices\.find\(i=>i\.id===p\.invoiceId\);return !!invoice&&invoiceDateKey\(invoice\.date\)<invoiceDateKey\(p\.date\)\}\)/,'monthly report separates receipts allocated to older invoices from receipts on invoice day');
+assert.match(monthlyReportSource,/newBillPayments=monthlyPayments\.filter\(p=>\{const invoice=db\.invoices\.find\(i=>i\.id===p\.invoiceId\);return !!invoice&&invoiceDateKey\(invoice\.date\)===invoiceDateKey\(p\.date\)\}\)/,'monthly report separates new-bill collections');
+assert.match(monthlyReportSource,/cashCollected=sum\(monthlyPayments\.filter\(p=>\/\^cash\$\/i\.test\(String\(p\.mode\|\|''\)\)\)/,'monthly report breaks out cash receipts by receipt date');
+assert.match(monthlyReportSource,/upiCollected=sum\(monthlyPayments\.filter\(p=>\/upi\|gpay\|phonepe\|paytm\|qr\/i\.test\(String\(p\.mode\|\|''\)\)\)/,'monthly report breaks out UPI/QR receipts by receipt date');
+assert.doesNotMatch(monthlyReportSource,/collected=sum\(inv,i=>paid\(i\)\)/,'monthly Payments Received KPI no longer sums payments attached to invoices created in the selected month');
+assert.match(monthlyReportSource,/Previous Outstanding Recovery/,'monthly UI exposes previous-outstanding receipts separately');
+assert.match(monthlyReportSource,/New Bill Collections/,'monthly UI exposes new-invoice receipts separately');
 assert.doesNotMatch(app,/Tomorrow’s WhatsApp message/,'the Tomorrow WhatsApp dashboard card has been removed');
 assert.doesNotMatch(app,/function tomorrowMessageCardHtml/,'the dashboard-only Tomorrow WhatsApp card renderer has been removed');
 const dashboardStart=app.indexOf('function dashboard()');
