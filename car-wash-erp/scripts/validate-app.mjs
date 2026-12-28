@@ -455,9 +455,9 @@ if (!html.includes('id="invoice-status-filter"') || !html.includes('Today · Pai
     !html.includes('Today · Pending') || !html.includes("status==='partial'")) {
   throw new Error('Invoice payment-status filters and today Paid/Pending totals are missing.');
 }
-if (!html.includes('4+1 offer:') || !html.includes('freeServiceEnabled') ||
+if (!html.includes('5+1 offer:') || !html.includes('freeServiceEnabled') ||
     !html.includes('loyaltyFreeService') || !html.includes('loyaltyVisitNumber')) {
-  throw new Error('Per-vehicle 4+1 loyalty tracking and switch are missing.');
+  throw new Error('Per-vehicle 5+1 loyalty tracking and switch are missing.');
 }
 if (!html.includes('function completeBookingToInvoice') || !html.includes('bookingId:booking.id') ||
     !html.includes('function saveBookingDecisionPdf') || !html.includes('function openBookingWhatsApp')) {
