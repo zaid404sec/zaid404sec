@@ -37,6 +37,18 @@ assert.equal(digits('(0261) 246-8100'), '02612468100');
 assert.doesNotMatch(app, /replace\(\/\\\\D\/g/, 'escaped digit-regex bug is absent');
 assert.match(app, /qDigits=invoiceSearchDigits\(q\)/, 'invoice query uses normalized digits');
 assert.match(app, /phoneDigits=invoiceSearchDigits\(phone\)/, 'stored customer phones use normalized digits');
+const mobileStart=app.indexOf('  function normalizeMobile(value){');
+const mobileEnd=app.indexOf('  function normalizeVehicleNumber(value){',mobileStart);
+assert.ok(mobileStart>=0&&mobileEnd>mobileStart,'mobile normalization is shared');
+const mobileFns=new Function(app.slice(mobileStart,mobileEnd)+'; return {normalizeMobile,formatE164Mobile};')();
+assert.equal(mobileFns.formatE164Mobile('09824823200'),'+919824823200','Indian number becomes E.164');
+assert.equal(mobileFns.formatE164Mobile('+971 50 123 4567'),'+971501234567','international country code is retained');
+assert.match(app,/function editCustomerForm[\s\S]*?phone:formatE164Mobile\(phone\)/,'customer edit stores E.164');
+assert.match(app,/function addCustomerForm[\s\S]*?phone:formatE164Mobile\(phone\)/,'customer creation stores E.164');
+assert.match(app,/function addCustomerProfileNote[\s\S]*?c\.crmNoteHistory=\[\.\.\.previous,\{id:id\(\),text:note,createdAt:Date\.now\(\),actorLabel:/,'profile note creates dated actor history');
+assert.match(app,/function saveCrmCustomer[\s\S]*?history\.push\(\{id:id\(\),text:nextNote,createdAt:Date\.now\(\),actorLabel:/,'CRM note edits append actor history');
+assert.match(app,/async function loadCustomerBookingHistory[\s\S]*?api\.list\(\{from_date:'2000-01-01',to_date:through\.toISOString\(\)\.slice\(0,10\),search\}\)/,'profile booking history uses the protected bookings list');
+assert.match(app,/function showCustomer[\s\S]*?Booking history[\s\S]*?Service history[\s\S]*?Customer notes & follow-up history/,'profile shows booking/service/note sections');
 
 assert.match(app, /function customerOutstandingSummary[\s\S]*?totalBilled:sumMoney\(invoices,invoiceRevenueAmount\)/, 'customer profile totals aggregate money in paise');
 assert.match(app, /const total=sumMoney\(open,invoiceDue\),totalInvoiced=sumMoney\(accountInvoices/, 'outstanding statements use paise-safe totals');
@@ -46,6 +58,8 @@ assert.match(app, /allocatedPaise!==amountPaise/, 'manual allocation must equal 
 assert.match(app, /catch\(error\)\{result=\{ok:false,error:String\(error\?\.message/, 'network errors leave collection retry possible');
 assert.match(app, /function calculateEditedInvoice\(lines,discount,registered\)\{const result=calculateInvoiceLinesPaise/, 'invoice edits use shared calculator');
 assert.match(app, /function invoiceTaxLines\(i\)[\s\S]*?calculateInvoiceLinesPaise/, 'invoice PDF uses shared calculator');
+assert.match(app,/PROFESSIONAL CAR WASHING  \\|  PREMIUM FOAM WASH  \\|  INTERIOR CLEANING/,'invoice header uses approved main services');
+assert.match(app,/ENGINE BAY CLEANING  \\|  PREMIUM CUTTING &amp; POLISHING/,'invoice header uses approved specialist services');
 assert.match(app, /Number\(line\.discount\|\|0\)>Number\(line\.qty\)\*Number\(line\.rate\)\+\.009/, 'line discount cannot exceed line amount');
 
 const billingStart = app.indexOf('  function billing(){');
@@ -53,7 +67,7 @@ const billingEnd = app.indexOf('  function billLineTable(){', billingStart);
 assert.ok(billingStart >= 0 && billingEnd > billingStart);
 assert.doesNotMatch(app.slice(billingStart, billingEnd), /Registration country\s*\/\s*region|registrationCountry/, 'Registration Country is removed from New Bill UI');
 assert.match(app, /vehicleRegistrationCountry:registrationCountry/, 'saved invoice retains vehicle jurisdiction');
-assert.equal(packageJson.version, '2.22.11');
+assert.equal(packageJson.version, '2.22.12');
 assert.equal(packageLock.version, packageJson.version);
 assert.equal(packageLock.packages[''].version, packageJson.version);
 assert.match(app, /Collections:sumMoney\(payments,p=>Number\(p\.amount\)\|\|0\)/, 'date-wise collections are aggregated in integer paise');
@@ -62,4 +76,4 @@ assert.match(app, /'Cash Remaining From Today Activity':moneyFromPaise\(moneyToP
 assert.match(app, /'Net Online Movement':moneyFromPaise\(moneyToPaise\(/, 'date-wise online movement uses decimal-safe arithmetic');
 assert.match(app, /'Cash Expenses':moneyFromPaise\(moneyToPaise\(/, 'date-wise cash expenses use decimal-safe arithmetic');
 assert.match(app, /'Staff Advances Recovered':sumMoney\(\[cashAdvanceRecoveries,onlineAdvanceRecoveries\]/, 'combined staff advance recoveries use paise-safe aggregation');
-console.log('PASS: Part 1 invoice paise calculations, search normalization, customer collection safeguards, PDF parity, preserved jurisdiction and version metadata.');
+console.log('PASS: Part 1 billing, E.164 customer storage, dated notes, booking/service history, customer collections and approved invoice labels.');
