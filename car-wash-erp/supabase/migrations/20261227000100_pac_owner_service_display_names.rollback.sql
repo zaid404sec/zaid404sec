@@ -64,7 +64,7 @@ insert into pac_service_display_name_rollback(service_id,old_name,new_name) valu
 ('axjyek5y85k8','CUTTER POLISH PREMIUM SERVICE','Premium Cutting & Polishing'),
 ('v06apihl13d2','Cover washing','Car Cover – Water Wash'),
 ('vy3r4ldx839t','DIESEL WASH PLUS REGULAR WASHING','Diesel Pre-Treatment & Regular Wash'),
-('mh96zox228d8','FLOOR MATE TRAY TYPE','Floor Mat Supply - Tray Type');
+('mh96zox228d8','FLOOR MATE TRAY TYPE','Floor Mat Supply – Tray Type');
 
 do $guard$
 declare
