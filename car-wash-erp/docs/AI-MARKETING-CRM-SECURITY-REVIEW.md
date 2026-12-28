@@ -33,7 +33,7 @@ The original task asks for automated follow-ups and review requests. The workflo
 - https://whatsappbusiness.com/policy/
 - https://www.secure.facebook.com/business/learn/lessons/whatsapp-business-policy-compliance
 
-The proposed lead schema defaults whatsapp_opt_in to false. Drafting a response is separate from sending. A human-approved message or an explicitly consented and policy-compliant template is required before any business-initiated WhatsApp message is sent.
+The proposed lead schema defaults whatsapp_opt_in to false. Drafting a response is separate from sending. A human-approved message or an explicitly consented and policy-compliant template is required before any business-initiated WhatsApp message is sent.\n\n**Opt-out implementation:** inbound exact STOP / UNSUBSCRIBE / REMOVE ME / OPT OUT commands are recorded through the secret-authenticated `agent-webhook`, set `whatsapp_opt_in=false`, stamp `whatsapp_opt_out_at`, clear `next_followup_at` and append a `WHATSAPP_OPT_OUT` activity event. The opt-out workflow exits without replying or sending a campaign. Inbound WhatsApp messages never create opt-in. Both the sales and daily follow-up workflows re-fetch the current lead and re-check opt-out immediately after the timed wait and directly before their send node. The workflows remain inactive until the owner-approved schema and credentials exist.
 
 ## 4. Evolution API compatibility and risk
 
