@@ -73,7 +73,12 @@ assert.equal(countText(sql,'create table if not exists public.washdesk_customer_
 assert.equal(countText(sql,'create policy washdesk_customer_payment_owner_read'),1,'customer collection migration defines exactly one Owner read policy');
 assert.equal(countText(sql,'create or replace function public.washdesk_collect_customer_payment'),1,'customer collection migration defines one collect RPC');
 assert.equal(countText(sql,'create or replace function public.washdesk_reverse_customer_payment'),1,'customer collection migration defines one reversal RPC');
-assert.match(sql,/end\n\$release_gate\$;/,'the fail-closed release gate block is syntactically closed');
+assert.match(sql,/end;\s*\$release_gate\$;/,'the fail-closed release gate block is terminated with END;');
+assert.doesNotMatch(sql,/\nend\s*\n\$release_gate\$;/,'the release gate has no unterminated PL/pgSQL END');
+assert.equal(countText(sql,'create or replace function public.washdesk_collect_customer_payment'),1,'collection RPC is defined exactly once');
+assert.equal(countText(sql,'create or replace function public.washdesk_reverse_customer_payment'),1,'reversal RPC is defined exactly once');
+assert.equal(countText(sql,'create policy washdesk_customer_payment_owner_read'),1,'Owner read policy is defined exactly once');
+assert.match(sql,/One-time migration: the Supabase migration ledger is authoritative/,'migration explicitly documents one-time application semantics');
 assert.ok(sql.indexOf('do $release_gate$')<sql.indexOf('create table if not exists public.washdesk_customer_payment_transactions'),'release gate runs before all business table DDL');
 const releaseGateStart = sql.indexOf('do $release_gate$');
 const firstTableDdl = sql.indexOf('create table if not exists public.washdesk_customer_payment_transactions');
