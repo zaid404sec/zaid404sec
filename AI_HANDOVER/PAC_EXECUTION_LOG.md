@@ -51,3 +51,13 @@ Production Supabase data and Vercel production aliases remained read-only/unmodi
 - EXE 94,346,493 bytes, SHA 0f17ed48be4a5ce3c4759fad5f27c9e60458bbe60e22973416ac5160abd3bef5; publisher signature not verified.
 - Part 1 PAC: 176 rows (4 retained YES / 172 NO); LEG: 106 rows (2 retained YES / 104 NO); Owner-365 separate (4 YES / 361 NO). No NO acceptance rows promoted.
 - Customer/service migrations remain unapplied; no production SQL/data writes, Vercel promotion, PR merge, customer message or manual Owner test. Owner UAT and physical-device tests remain pending.
+
+
+## 28 December 2026 — Part 1 source reconciliation continuation
+
+- Recovered the attached five-part work-order package, Master Completion Mandate, implementation index and new-chat handover. The protected original AI Marketing/CRM prompt remains unchanged.
+- Continued existing PR #129 only. Added customer E.164 create/edit storage, customer booking/service history, timestamped actor note history (including replaced/cleared CRM note values), and seven approved invoice service-group labels.
+- Aligned the Additional Services & Supplies migration/display name. Tyre & Rim Cleaning is an enquiry/display label only in this checkpoint; no new stable billable service ID or price was invented.
+- Reconciled Part 1 NO rows into dashboard, service catalogue, billing/collections, CRM, missing sample and PDF/share classes. PAC/LEG/Owner-365 status counts remain unchanged; no NO became YES.
+- Current candidate metadata: 2.22.12, Android versionCode 22212, package com.washdesk.carwash.v53. The current-head full installer workflow must pass before binary delivery; older 2.22.9 artifacts are not current.
+- Supabase staging remains inactive; no staging or production migration/write occurred. No Owner UAT, customer message, Vercel production promotion or PR merge occurred.

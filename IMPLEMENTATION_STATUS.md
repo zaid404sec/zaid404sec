@@ -3,29 +3,25 @@
 **Updated:** 28 December 2026 (Asia/Kolkata)  
 **PR:** https://github.com/zaid404sec/zaid404sec/pull/129 (Open / Draft / Unmerged)  
 **Branch:** `work/pac-complete-implementation-20261227`  
-**Application source SHA:** `e12b24321da455c7488546d0da9e24f6a5d3b39d`  
-**Candidate:** 2.22.9 · Android versionCode 22209 · package `com.washdesk.carwash.v53`  
-**Build:** [workflow #1325 — all four jobs passed](https://github.com/zaid404sec/zaid404sec/actions/runs/52288844651).
+**Latest source/document parent SHA:** `f808646b00cbddc51071e7995ff6dd31bfbc21c4`  
+**Candidate:** 2.22.12 · Android versionCode 22212 · package `com.washdesk.carwash.v53`
 
-This current Part 1 checkpoint supersedes older version/run/inventory summaries below; older audit snapshots are retained for history.
+## Result: PARTIAL — source work continued, acceptance remains gated
 
-## Result: PARTIAL
+- Part 1 PAC: 176 assigned; 4 retained YES / 172 NO.
+- Part 1 LEG-360: 106 mapped; 2 retained YES / 104 NO.
+- Owner-365 is independent: 365 total; 4 YES / 361 NO; Part 1 mapped segment 120 rows with 2 retained YES / 118 NO.
+- Source additions: paise-safe billing and atomic customer-linked collection path; stable-ID service labels; seven approved invoice service-group labels; E.164 customer create/edit storage; profile booking/service timeline; append-only timestamped actor note history including replaced/cleared note values.
+- No NO row was promoted because source implementation and CI are not a substitute for staging financial validation, RLS/role tests, PDF/share device checks or Owner acceptance.
+- Exact-current-head 2.22.12 APK/EXE build and SHA verification remain pending. The earlier 2.22.9 APK/EXE are not current.
 
-- Part 1 PAC: 176 assigned; 4 pre-existing YES / 172 NO. No NO row was promoted.
-- Part 1 LEG: 106 mapped; 2 retained YES / 104 NO.
-- Owner-365: separate 365-row acceptance list; 4 YES / 361 NO.
-- Source work: stable-ID service display labels and inactive guard; booking catalogue label mapping; New Bill helper/version corrections; customer-linked saved-invoice payment path using atomic collection RPC and retry IDs; dashboard receipt categories; invoice/outstanding PDF corrections.
-- Remaining: isolated financial staging and reconciliation, migration apply/rollback, multi-device/concurrency acceptance, PDF/share device checks, Owner UAT and outstanding statement sample.
+## Remaining implementation/acceptance gates
 
-## Build evidence
-
-- APK artifact 18047341802; 57,832,619 bytes; SHA-256 `fc1a0ff6e560d8524b09610f35897b8a34c64867e17eebbdab5f971c4efe71f6`; Debug certificate SHA-256 `3e06b79eb49df4aa0f3911a00b3596d2455893eeee68695181d19980272c0a1c`.
-- EXE artifact 18045904878; `Prime-Auto-Care-Setup-2.22.9-x64.exe`, 94,346,493 bytes; SHA-256 `0f17ed48be4a5ce3c4759fad5f27c9e60458bbe60e22973416ac5160abd3bef5`; publisher signature not verified.
-- APK manifest/package/version decoded; ZIP integrity passed. EXE PE/NSIS installer format and ZIP integrity checked. Both are development candidates; no Owner/physical-device UAT is claimed.
+Dashboard synthetic-ledger reconciliation; service catalogue backup/apply/rollback in restored staging; payment split/later/duplicate/concurrency/reversal and overpayment tests; customer CRM duplicate/role/RLS/persistence and cross-device checks; bill-wise PDF reconciliation, physical rendering and actual WhatsApp file attachment. Original invoice sample was recovered; separate outstanding-statement sample is missing.
 
 ## Production boundary
 
-No Supabase production migration or write, Vercel alias promotion, customer message, PR merge or manual Owner test occurred. Production changes remain behind explicit Owner approval.
+No Supabase production write or migration, no Vercel production promotion, no outbound customer message, no manual Owner UAT and no PR merge occurred. Staging project `yhoontzxjndajxxyljxa` is inactive. Production Android signing keystore is unavailable; Windows publisher signature remains unverified. Part 2–5 implementation has not yet been checkpointed after this Part 1 source continuation; continue with the attached work orders and retain the original Part 5 prompt byte-for-byte.
 
 ---
 
