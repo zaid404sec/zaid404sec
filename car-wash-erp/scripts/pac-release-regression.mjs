@@ -454,6 +454,9 @@ assert.match(app,/name="publicBookingDurationMinutes"/,'owner can set the public
 assert.match(app,/publicBookingDurationMinutes:Number\(f\.get\('publicBookingDurationMinutes'\)\|\|30\)/,'owner booking service settings are saved to the shared service catalogue');
 assert.match(api,/settings\.opening_time \|\| '08:30'/,'booking slot opening default');
 assert.match(api,/settings\.closing_time \|\| '19:30'/,'booking slot closing default');
+assert.match(api,/if \(\(activeCount \|\| 0\) >= 4\)/,'booking API enforces a maximum of four authorised staff devices');
+assert.doesNotMatch(api,/activeCount \|\| 0\) >= 5/,'booking API must reject a fifth staff device rather than allowing five');
+assert.match(api,/max_notification_devices: 4/,'booking API communicates the four staff-device limit');
 assert.match(api,/digits\.length > 15/,'international mobile number maximum');
 assert.match(api,/digits\.startsWith\('00'\)/,'international 00 prefix normalisation');
 
