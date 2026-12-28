@@ -208,7 +208,10 @@
         '<button type="button" class="btn small primary" data-pac-ai-status="Booked" data-pac-ai-id="' + id + '" ' + (booked || state.busy.has(lead.id) ? 'disabled' : '') + '>Mark Booked</button>' +
         '<button type="button" class="btn small" data-pac-ai-status="Review_Requested" data-pac-ai-id="' + id + '" ' + (reviewRequested || state.busy.has(lead.id) ? 'disabled' : '') + '>Request Review</button>' +
         '</div>' +
-        (optOut ? '<div class="help pac-ai-consent-note">No WhatsApp marketing opt-in is recorded. Opening chat is manual; automated marketing messages must stay disabled.</div>' : '') +
+        (lead.whatsapp_opt_in === true && !lead.whatsapp_opt_out_at
+          ? '<button type="button" class="btn small danger" data-pac-ai-opt-out="' + id + '" ' + (state.busy.has(lead.id) ? 'disabled' : '') + '>Record WhatsApp Opt-Out</button>'
+          : '<span class="help pac-ai-consent-note">WhatsApp marketing opt-out / no opt-in is recorded.</span>') +
+        (optOut ? '<div class="help pac-ai-consent-note">Opening chat is manual; automated marketing messages must stay disabled.</div>' : '') +
         '</article>';
     }).join('');
   }
@@ -261,6 +264,35 @@
       render();
     }
   }
+  async function optOutWhatsApp(id) {
+    if (state.busy.has(id)) return;
+    const lead = state.leads.find(item => String(item.id) === String(id));
+    if (!lead || lead.whatsapp_opt_in !== true || lead.whatsapp_opt_out_at) return;
+    state.busy.add(id);
+    state.error = '';
+    render();
+    try {
+      const ctx = await context();
+      const result = await rest('rpc/washdesk_owner_opt_out_whatsapp', '', {
+        ctx,
+        method:'POST',
+        body:{ p_workspace_id:ctx.workspace.workspace_id, p_phone:lead.phone }
+      });
+      const data = Array.isArray(result.data) ? result.data[0] : result.data;
+      if (!data?.opted_out) {
+        throw new Error(data?.lead_found === false
+          ? 'The lead could not be found in this workspace. Refresh the CRM and retry.'
+          : 'WhatsApp opt-out could not be recorded.');
+      }
+      await loadData();
+    } catch (error) {
+      state.error = String(error?.message || error || 'WhatsApp opt-out could not be recorded.');
+      render();
+    } finally {
+      state.busy.delete(id);
+      render();
+    }
+  }
   async function openExternal(value) {
     const url = String(value || '');
     const helper = window.PrimeAutoCareLinks?.openExternalUrl;
@@ -286,6 +318,11 @@
         state.error = error?.message || 'The selected contact app could not be opened.';
         render();
       });
+      return;
+    }
+    const optOut = event.target.closest('[data-pac-ai-opt-out]');
+    if (optOut) {
+      void optOutWhatsApp(String(optOut.dataset.pacAiOptOut || ''));
       return;
     }
     const status = event.target.closest('[data-pac-ai-status]');
