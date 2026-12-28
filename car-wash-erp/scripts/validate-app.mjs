@@ -1416,7 +1416,8 @@ const billCalcStart = html.indexOf('function roundMoney(value){');
 const billCalcEnd = html.indexOf('function billSummary()', billCalcStart);
 if (billCalcStart < 0 || billCalcEnd < 0) throw new Error('Bill money rounding/calculation function is missing.');
 const billCalcSource = html.slice(billCalcStart, billCalcEnd);
-const billCalc = vm.runInNewContext(billCalcSource + String.fromCharCode(10) +
+const billCalcMoneyHelpers="const moneyToPaise=value=>{const amount=Number(value??0);if(!Number.isFinite(amount))return 0;return Math.round((amount+(amount>=0?Number.EPSILON:-Number.EPSILON))*100)};const moneyFromPaise=value=>Math.round(Number(value)||0)/100;";
+const billCalc = vm.runInNewContext(billCalcMoneyHelpers + billCalcSource + String.fromCharCode(10) +
   "calcLines([{qty:2,rate:100,discount:10,taxRate:18},{qty:1,rate:50,discount:0,taxRate:0}],5)", {
     db: { business: { registered: true } },
     sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
