@@ -308,6 +308,8 @@ assert.match(app,/openingTime:'08:30',closingTime:'19:30'/,'new workspaces use c
 assert.match(app,/function vehicleIsTaxi\(vehicle\)\{return \/taxi\|commercial\|fleet\|transport\|traveller/,'commercial/fleet categories are excluded from taxi classification');
 assert.match(app,/function vehicleIsPrivate\(vehicle\)/,'private vehicle classification exists');
 assert.match(app,/const PAC_LOYALTY_REQUIRED_PAID_WASHES=5/,'the confirmed loyalty reward is one free wash after five paid eligible washes');
+assert.equal((app.match(/Number\(i\.loyaltyRequiredPaidWashes\)\|\|PAC_LOYALTY_REQUIRED_PAID_WASHES/g)||[]).length,3,'invoice PDFs, outstanding/communication text and customer receipt use the configured five-paid-wash fallback when legacy snapshot has no threshold');
+assert.doesNotMatch(app,/Number\(i\.loyaltyRequiredPaidWashes\)\|\|4/,'new 5+1 business rule is never displayed as an obsolete 4+1 offer for legacy records without a saved threshold');
 assert.match(app,/const PAC_LOYALTY_WASH_NAMES=new Set\(\['regular wash','foam wash','wax & shine','outside wash'\]\)/,'loyalty applies to wash services only');
 assert.match(app,/function vehicleLoyaltySummary\(vehicleId,customerId,vehicleNumber\)/,'customer/vehicle loyalty summary exists');
 assert.match(app,/inv\.customerId===customerId/,'loyalty requires the same customer');
