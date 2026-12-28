@@ -1,8 +1,10 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
 
 const allowedOrigins=new Set([
-  'https://prime-auto-care-sigma.vercel.app',
-  'https://prime-auto-care-mz03200786-2785s-projects.vercel.app'
+  // The only currently verified public production origin. Do not allow arbitrary
+  // Vercel preview hosts; add a preview origin only after a specific deployment
+  // has been reviewed and approved.
+  'https://prime-auto-care-sigma.vercel.app'
 ]);
 function env(name:string){return Deno.env.get(name)?.trim()||''}
 function headers(req:Request){
@@ -43,10 +45,23 @@ async function verifyTurnstile(token:string,ip:string){
 const allowedSources=new Set(['Vercel_Main','Vercel_Booking']);
 // Instagram_DM and Local_Scraper are accepted only through the secret-authenticated
 // agent-webhook; never let an untrusted browser spoof an integration source.
+// This per-isolate bucket is a best-effort burst guard, not a distributed rate limiter;
+// Turnstile remains mandatory and upstream edge/WAF limits are still recommended.
 const burst=new Map<string,{count:number,until:number}>();
+const MAX_RATE_LIMIT_BUCKETS=5000;
+let lastBucketPrune=0;
 function rateLimit(ip:string){
-  const now=Date.now(),old=burst.get(ip);
-  if(!old||old.until<now){burst.set(ip,{count:1,until:now+60000});return}
+  const now=Date.now();
+  if(now-lastBucketPrune>30000||burst.size>=MAX_RATE_LIMIT_BUCKETS-100){
+    for(const [key,bucket] of burst.entries()) if(bucket.until<=now) burst.delete(key);
+    lastBucketPrune=now;
+  }
+  const key=ip||'unknown',old=burst.get(key);
+  if(!old||old.until<=now){
+    if(burst.size>=MAX_RATE_LIMIT_BUCKETS) throw new Error('Website enquiries are temporarily busy. Please try again shortly.');
+    burst.set(key,{count:1,until:now+60000});
+    return;
+  }
   old.count++;
   if(old.count>12)throw new Error('Too many enquiries from this connection. Please try again shortly.');
 }
