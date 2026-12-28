@@ -1,31 +1,10 @@
-# Current candidate signing status — 28 December 2026
+# Android signing and release status — 2.22.12
 
-## Part 1 development candidate 2.22.9
-- Android package `com.washdesk.carwash.v53`, versionName `2.22.9`, versionCode `22209`.
-- APK artifact 18047341802; SHA-256 `fc1a0ff6e560d8524b09610f35897b8a34c64867e17eebbdab5f971c4efe71f6`.
-- APK certificate subject/issuer `CN=Android Debug, O=Android, C=US`; certificate SHA-256 `3e06b79eb49df4aa0f3911a00b3596d2455893eeee68695181d19980272c0a1c`. This is not the original production signer; no in-place production update compatibility is claimed.
-- Windows installer `Prime-Auto-Care-Setup-2.22.9-x64.exe`, SHA-256 `0f17ed48be4a5ce3c4759fad5f27c9e60458bbe60e22973416ac5160abd3bef5`; publisher Authenticode signature not verified in the available environment.
-- Production signing is blocked pending the original key or an Owner-approved application identity/data migration decision.
+**Build:** workflow #52314963714 · **Source SHA:** 3b2b09af4d16175d06b6cd1020b38b0f46eb600f  
+**Application ID:** com.washdesk.carwash.v53 · **versionName:** 2.22.12 · **versionCode:** 22212
 
----
-
-# Android signing status — 20 November 2026
-
-## Verified APK certificate comparison
-- Existing 2.11.0 APK certificate SHA-256: `dcc0d72b55241ae6ef20de36ddcff3c95b7a44c0ff0b17a61acb0da15d2704ce`.
-- Final 2.13.1 APK from run #445972 certificate SHA-256: `aabb892f62856c530540c950524f6176769b4da6228862862b7a0779c0504a8c`.
-- These do not match. The 2.13.1 build is debug-signed on a fresh GitHub runner; each runner may generate a different certificate, so there is no stable release identity.
-- Android will reject the tested 2.13.1 APK as an in-place update over the existing 2.11.0/v24 installation, despite the same package ID `com.washdesk.carwash.v24` and a higher version code.
-
-## Signing-key availability
-- No original Android `.jks` / `.keystore` or signing password was found in the current conversation files or Library search.
-- The CI currently builds `assembleDebug` on a fresh GitHub runner, which generates/uses that runner's debug key. It is a test APK, not a production-signed upgrade.
-- The private signing key cannot be recovered from the APK certificate. Do not claim the new APK is installable as an update.
-
-## Safe release procedure
-1. If the original signing keystore still exists, configure it as GitHub Actions secrets (for example, base64 keystore, keystore password, key alias and key password). Never commit the keystore or paste its passwords into chat.
-2. Configure the Android release signing block in Gradle and build `assembleRelease` using that original key.
-3. Compare the release APK certificate fingerprint against the installed app's original fingerprint before distributing it.
-4. If the original key is permanently lost, a new key requires an explicit migration decision: export/backup app data, plan a clean uninstall/reinstall or a new application ID, and re-pair devices. Do not silently replace the installed app.
-
-The current 2.13.1 APK is suitable for testing on a spare device. Do not install it over the current v24 app.
+- Artifact: Android APK (artifact 18056694281).
+- Inner APK SHA-256: 76be0ce346d997e96e04324f2ba05c5cd4f8cec922d797510d82658d43f8da7e.
+- Signing variant: debug. The production Owner keystore and its required signing credentials were not available, so this is not a production-key-signed in-place update. Do not advise replacing the existing production install with this development APK.
+- Windows artifact 18058308320: EXE SHA-256 ea4da045db94a69ddee9858a357a2c34c6d30512523c8c3b617e763f7856037b. The PE setup bootstrap is PE32/i386, workflow Electron build target x64. No Authenticode certificate table exists, so the setup is unsigned.
+- No production signing configuration, credential, or release key was changed.
