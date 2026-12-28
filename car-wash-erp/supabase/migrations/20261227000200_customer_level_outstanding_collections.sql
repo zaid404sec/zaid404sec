@@ -8,6 +8,9 @@
 -- appended as a normal existing payment row with customerPaymentId.
 --
 -- Apply only after a verified Owner Cloud Backup and staging validation.
+-- One-time migration: the Supabase migration ledger is authoritative. Do not manually
+-- re-run an applied migration; a failed transaction rolls back its DDL atomically.
+-- Any post-apply correction must be a separately reviewed forward-fix migration.
 
 begin;
 
