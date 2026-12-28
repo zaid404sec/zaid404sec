@@ -231,7 +231,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -325,7 +324,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceRollbackTempDdl=serviceRollback.indexOf('create temporary table');
 assert.ok(serviceRollbackGate>=0&&serviceRollbackGate<serviceRollbackTempDdl,'service rollback gate runs before temporary DDL');
 assert.match(serviceRollback,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service rollback requires the verified backup checksum');
@@ -405,7 +403,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -499,7 +496,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-)>=0&&aiMigration.indexOf('do $release_gate
 assert.match(sql,/marketing_leads/,'AI Marketing SQL creates the requested lead table');
 assert.match(sql,/agent_activity_logs/,'AI Marketing SQL creates the requested agent activity table');
 assert.match(sql,/WHATSAPP_OPT_OUT/,'AI Marketing audit schema records explicit WhatsApp opt-outs');
@@ -542,7 +538,6 @@ assert.match(compose,/atendai\/evolution-api:v2\.1\.1/,'Evolution API is pinned'
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
 assert.match(compose,/redis:7-alpine/,'local Redis service is included');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
-const serviceReleaseGate=serviceMigration.indexOf('do $release_gate
 assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
 assert.ok(serviceMigration.includes('v_service_count < 25 or v_service_count > 32'),'service migration accepts 25 existing services plus seven reserved new entries');
 assert.match(serviceMigration,/v_addition_map_count <> 6/,'service migration verifies six additional service names');
@@ -556,7 +551,6 @@ assert.match(serviceMigration,/Additional Vehicle Products & Services/,'service 
 assert.match(serviceMigration,/Floor Mat Supply – Tray Type/,'service migration uses the exact approved en-dash floor mat display name');
 assert.match(serviceMigration,/v_map_count <> 25/,'service migration maps all 25 existing stable service IDs');
 assert.match(serviceMigration,/v_superbike <> 1/,'service migration verifies exactly one inactive quote-required Superbike item');
-const serviceRollbackGate=serviceRollback.indexOf('do $release_gate
 assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
 
 for (const file of [
@@ -629,7 +623,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -723,7 +716,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceRollbackTempDdl=serviceRollback.indexOf('create temporary table');
 assert.ok(serviceRollbackGate>=0&&serviceRollbackGate<serviceRollbackTempDdl,'service rollback gate runs before temporary DDL');
 assert.match(serviceRollback,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service rollback requires the verified backup checksum');
@@ -803,7 +795,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -952,7 +943,6 @@ assert.match(compose,/atendai\/evolution-api:v2\.1\.1/,'Evolution API is pinned'
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
 assert.match(compose,/redis:7-alpine/,'local Redis service is included');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
-const serviceReleaseGate=serviceMigration.indexOf('do $release_gate
 assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
 assert.ok(serviceMigration.includes('v_service_count < 25 or v_service_count > 32'),'service migration accepts 25 existing services plus seven reserved new entries');
 assert.match(serviceMigration,/v_addition_map_count <> 6/,'service migration verifies six additional service names');
@@ -966,7 +956,6 @@ assert.match(serviceMigration,/Additional Vehicle Products & Services/,'service 
 assert.match(serviceMigration,/Floor Mat Supply – Tray Type/,'service migration uses the exact approved en-dash floor mat display name');
 assert.match(serviceMigration,/v_map_count <> 25/,'service migration maps all 25 existing stable service IDs');
 assert.match(serviceMigration,/v_superbike <> 1/,'service migration verifies exactly one inactive quote-required Superbike item');
-const serviceRollbackGate=serviceRollback.indexOf('do $release_gate
 assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
 
 for (const file of [
@@ -1039,7 +1028,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -1133,7 +1121,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceRollbackTempDdl=serviceRollback.indexOf('create temporary table');
 assert.ok(serviceRollbackGate>=0&&serviceRollbackGate<serviceRollbackTempDdl,'service rollback gate runs before temporary DDL');
 assert.match(serviceRollback,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service rollback requires the verified backup checksum');
@@ -1213,7 +1200,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -1307,7 +1293,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-)>=0&&aiMigration.indexOf('do $release_gateassert.match(sql,/marketing_leads/,'AI Marketing SQL creates the requested lead table');
 assert.match(sql,/agent_activity_logs/,'AI Marketing SQL creates the requested agent activity table');
 assert.match(sql,/WHATSAPP_OPT_OUT/,'AI Marketing audit schema records explicit WhatsApp opt-outs');
 assert.match(sql,/whatsapp_opt_in boolean not null default false/,'AI lead table defaults WhatsApp marketing consent to false');
@@ -1349,7 +1334,6 @@ assert.match(compose,/atendai\/evolution-api:v2\.1\.1/,'Evolution API is pinned'
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
 assert.match(compose,/redis:7-alpine/,'local Redis service is included');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
-const serviceReleaseGate=serviceMigration.indexOf('do $release_gate
 assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
 assert.ok(serviceMigration.includes('v_service_count < 25 or v_service_count > 32'),'service migration accepts 25 existing services plus seven reserved new entries');
 assert.match(serviceMigration,/v_addition_map_count <> 6/,'service migration verifies six additional service names');
@@ -1363,7 +1347,6 @@ assert.match(serviceMigration,/Additional Vehicle Products & Services/,'service 
 assert.match(serviceMigration,/Floor Mat Supply – Tray Type/,'service migration uses the exact approved en-dash floor mat display name');
 assert.match(serviceMigration,/v_map_count <> 25/,'service migration maps all 25 existing stable service IDs');
 assert.match(serviceMigration,/v_superbike <> 1/,'service migration verifies exactly one inactive quote-required Superbike item');
-const serviceRollbackGate=serviceRollback.indexOf('do $release_gate
 assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
 
 for (const file of [
@@ -1436,7 +1419,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -1530,7 +1512,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceRollbackTempDdl=serviceRollback.indexOf('create temporary table');
 assert.ok(serviceRollbackGate>=0&&serviceRollbackGate<serviceRollbackTempDdl,'service rollback gate runs before temporary DDL');
 assert.match(serviceRollback,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service rollback requires the verified backup checksum');
@@ -1610,7 +1591,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -1704,7 +1684,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-)>=0&&aiMigration.indexOf('do $release_gate
 assert.match(sql,/marketing_leads/,'AI Marketing SQL creates the requested lead table');
 assert.match(sql,/agent_activity_logs/,'AI Marketing SQL creates the requested agent activity table');
 assert.match(sql,/WHATSAPP_OPT_OUT/,'AI Marketing audit schema records explicit WhatsApp opt-outs');
@@ -1747,7 +1726,6 @@ assert.match(compose,/atendai\/evolution-api:v2\.1\.1/,'Evolution API is pinned'
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
 assert.match(compose,/redis:7-alpine/,'local Redis service is included');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
-const serviceReleaseGate=serviceMigration.indexOf('do $release_gate
 assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
 assert.ok(serviceMigration.includes('v_service_count < 25 or v_service_count > 32'),'service migration accepts 25 existing services plus seven reserved new entries');
 assert.match(serviceMigration,/v_addition_map_count <> 6/,'service migration verifies six additional service names');
@@ -1761,7 +1739,6 @@ assert.match(serviceMigration,/Additional Vehicle Products & Services/,'service 
 assert.match(serviceMigration,/Floor Mat Supply – Tray Type/,'service migration uses the exact approved en-dash floor mat display name');
 assert.match(serviceMigration,/v_map_count <> 25/,'service migration maps all 25 existing stable service IDs');
 assert.match(serviceMigration,/v_superbike <> 1/,'service migration verifies exactly one inactive quote-required Superbike item');
-const serviceRollbackGate=serviceRollback.indexOf('do $release_gate
 assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
 
 for (const file of [
@@ -1834,7 +1811,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -1928,7 +1904,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceRollbackTempDdl=serviceRollback.indexOf('create temporary table');
 assert.ok(serviceRollbackGate>=0&&serviceRollbackGate<serviceRollbackTempDdl,'service rollback gate runs before temporary DDL');
 assert.match(serviceRollback,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service rollback requires the verified backup checksum');
@@ -2008,7 +1983,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -2157,7 +2131,6 @@ assert.match(compose,/atendai\/evolution-api:v2\.1\.1/,'Evolution API is pinned'
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
 assert.match(compose,/redis:7-alpine/,'local Redis service is included');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
-const serviceReleaseGate=serviceMigration.indexOf('do $release_gate
 assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
 assert.ok(serviceMigration.includes('v_service_count < 25 or v_service_count > 32'),'service migration accepts 25 existing services plus seven reserved new entries');
 assert.match(serviceMigration,/v_addition_map_count <> 6/,'service migration verifies six additional service names');
@@ -2171,7 +2144,6 @@ assert.match(serviceMigration,/Additional Vehicle Products & Services/,'service 
 assert.match(serviceMigration,/Floor Mat Supply – Tray Type/,'service migration uses the exact approved en-dash floor mat display name');
 assert.match(serviceMigration,/v_map_count <> 25/,'service migration maps all 25 existing stable service IDs');
 assert.match(serviceMigration,/v_superbike <> 1/,'service migration verifies exactly one inactive quote-required Superbike item');
-const serviceRollbackGate=serviceRollback.indexOf('do $release_gate
 assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
 
 for (const file of [
@@ -2244,7 +2216,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -2338,7 +2309,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceRollbackTempDdl=serviceRollback.indexOf('create temporary table');
 assert.ok(serviceRollbackGate>=0&&serviceRollbackGate<serviceRollbackTempDdl,'service rollback gate runs before temporary DDL');
 assert.match(serviceRollback,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service rollback requires the verified backup checksum');
@@ -2418,7 +2388,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -2559,7 +2528,6 @@ assert.match(compose,/atendai\/evolution-api:v2\.1\.1/,'Evolution API is pinned'
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
 assert.match(compose,/redis:7-alpine/,'local Redis service is included');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
-const serviceReleaseGate=serviceMigration.indexOf('do $release_gate
 assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
 assert.ok(serviceMigration.includes('v_service_count < 25 or v_service_count > 32'),'service migration accepts 25 existing services plus seven reserved new entries');
 assert.match(serviceMigration,/v_addition_map_count <> 6/,'service migration verifies six additional service names');
@@ -2573,7 +2541,6 @@ assert.match(serviceMigration,/Additional Vehicle Products & Services/,'service 
 assert.match(serviceMigration,/Floor Mat Supply – Tray Type/,'service migration uses the exact approved en-dash floor mat display name');
 assert.match(serviceMigration,/v_map_count <> 25/,'service migration maps all 25 existing stable service IDs');
 assert.match(serviceMigration,/v_superbike <> 1/,'service migration verifies exactly one inactive quote-required Superbike item');
-const serviceRollbackGate=serviceRollback.indexOf('do $release_gate
 assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
 
 for (const file of [
@@ -2646,7 +2613,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -2740,7 +2706,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceRollbackTempDdl=serviceRollback.indexOf('create temporary table');
 assert.ok(serviceRollbackGate>=0&&serviceRollbackGate<serviceRollbackTempDdl,'service rollback gate runs before temporary DDL');
 assert.match(serviceRollback,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service rollback requires the verified backup checksum');
@@ -2820,7 +2785,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -2914,7 +2878,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-)>=0&&aiMigration.indexOf('do $release_gate
 assert.match(sql,/marketing_leads/,'AI Marketing SQL creates the requested lead table');
 assert.match(sql,/agent_activity_logs/,'AI Marketing SQL creates the requested agent activity table');
 assert.match(sql,/WHATSAPP_OPT_OUT/,'AI Marketing audit schema records explicit WhatsApp opt-outs');
@@ -2957,7 +2920,6 @@ assert.match(compose,/atendai\/evolution-api:v2\.1\.1/,'Evolution API is pinned'
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
 assert.match(compose,/redis:7-alpine/,'local Redis service is included');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
-const serviceReleaseGate=serviceMigration.indexOf('do $release_gate
 assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
 assert.ok(serviceMigration.includes('v_service_count < 25 or v_service_count > 32'),'service migration accepts 25 existing services plus seven reserved new entries');
 assert.match(serviceMigration,/v_addition_map_count <> 6/,'service migration verifies six additional service names');
@@ -2971,7 +2933,6 @@ assert.match(serviceMigration,/Additional Vehicle Products & Services/,'service 
 assert.match(serviceMigration,/Floor Mat Supply – Tray Type/,'service migration uses the exact approved en-dash floor mat display name');
 assert.match(serviceMigration,/v_map_count <> 25/,'service migration maps all 25 existing stable service IDs');
 assert.match(serviceMigration,/v_superbike <> 1/,'service migration verifies exactly one inactive quote-required Superbike item');
-const serviceRollbackGate=serviceRollback.indexOf('do $release_gate
 assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
 
 for (const file of [
@@ -3044,7 +3005,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -3138,7 +3098,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceRollbackTempDdl=serviceRollback.indexOf('create temporary table');
 assert.ok(serviceRollbackGate>=0&&serviceRollbackGate<serviceRollbackTempDdl,'service rollback gate runs before temporary DDL');
 assert.match(serviceRollback,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service rollback requires the verified backup checksum');
@@ -3218,7 +3177,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -3367,7 +3325,6 @@ assert.match(compose,/atendai\/evolution-api:v2\.1\.1/,'Evolution API is pinned'
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
 assert.match(compose,/redis:7-alpine/,'local Redis service is included');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
-const serviceReleaseGate=serviceMigration.indexOf('do $release_gate
 assert.match(serviceMigration,/REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256/,'service migration is stopped until backup checksum is supplied');
 assert.ok(serviceMigration.includes('v_service_count < 25 or v_service_count > 32'),'service migration accepts 25 existing services plus seven reserved new entries');
 assert.match(serviceMigration,/v_addition_map_count <> 6/,'service migration verifies six additional service names');
@@ -3381,7 +3338,6 @@ assert.match(serviceMigration,/Additional Vehicle Products & Services/,'service 
 assert.match(serviceMigration,/Floor Mat Supply – Tray Type/,'service migration uses the exact approved en-dash floor mat display name');
 assert.match(serviceMigration,/v_map_count <> 25/,'service migration maps all 25 existing stable service IDs');
 assert.match(serviceMigration,/v_superbike <> 1/,'service migration verifies exactly one inactive quote-required Superbike item');
-const serviceRollbackGate=serviceRollback.indexOf('do $release_gate
 assert.match(serviceRollback,/v_count <> 25/,'service rollback verifies all 25 mapped IDs');
 
 for (const file of [
@@ -3454,7 +3410,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
@@ -3548,7 +3503,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceRollbackTempDdl=serviceRollback.indexOf('create temporary table');
 assert.ok(serviceRollbackGate>=0&&serviceRollbackGate<serviceRollbackTempDdl,'service rollback gate runs before temporary DDL');
 assert.match(serviceRollback,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service rollback requires the verified backup checksum');
@@ -3628,7 +3582,6 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-);
 const serviceTempDdl=serviceMigration.indexOf('create temporary table');
 assert.ok(serviceReleaseGate>=0&&serviceReleaseGate<serviceTempDdl,'service migration release gate runs before temporary DDL');
 assert.match(serviceMigration,/current_setting\('app\.pac_verified_backup_sha256', true\)/,'service migration requires the verified backup checksum');
