@@ -51,6 +51,8 @@ assert.match(site, /data-pac-finish="regular"/, 'Professional Car Washing previe
 assert.match(site, /Professional Car Washing/, 'home service list shows approved main service');
 assert.match(site, /Premium Foam Wash/, 'home service list shows approved foam service');
 assert.match(site, /Wax &amp; Shine Treatment/, 'home service list shows approved shine service');
+assert.match(site, /Tyre &amp; Rim Cleaning/, 'home page lists the approved tyre and rim enquiry label');
+assert.match(site, /Additional Services &amp; Supplies/, 'home page lists the approved additional service and supplies label');
 assert.match(site, /value="Regular Wash"/, 'homepage form preserves original booking API service key');
 assert.match(site, /data-pac-finish="foam"/, 'Premium Foam Wash preview control is present');
 assert.match(site, /data-pac-finish="wax"/, 'Wax & Shine Treatment preview control is present');
@@ -66,6 +68,9 @@ for (const endpoint of ['public-config','availability','create-public']) {
 }
 assert.match(booking, /formSubmitting/, 'booking duplicate-submit guard remains present');
 assert.match(booking, /PENDING until Prime Auto Care confirms/i, 'booking pending-confirmation message remains present');
+assert.match(booking, /Tyre &amp; Rim Cleaning/, 'booking page names the tyre and rim enquiry without inventing a slot or rate');
+assert.match(booking, /Additional Services &amp; Supplies/, 'booking page names additional supplies as enquiry-only');
+assert.doesNotMatch(booking, /value="(Tyre & Rim Cleaning|Additional Services &amp; Supplies)"/, 'quote/enquiry-only service groups are not added as standard booking options');
 assert.match(site, /wash-enquiry-form/, 'WhatsApp enquiry form remains present');
 assert.match(site, /public-reviews/, 'Google review integration remains present');
 assert.match(site, /quick-book-link/, 'quick wash planner remains present');
