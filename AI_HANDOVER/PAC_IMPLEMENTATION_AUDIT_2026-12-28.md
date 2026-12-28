@@ -3,13 +3,13 @@
 **Repository:** [zaid404sec/zaid404sec](https://github.com/zaid404sec/zaid404sec)  
 **PR:** [#129 — Draft / Open / Unmerged](https://github.com/zaid404sec/zaid404sec/pull/129)  
 **Branch:** `work/pac-complete-implementation-20261227`  
-**Audited PR head at the time of this report:** `b52f82a8acbc00deb9edb51515a75eee4bd1debb`  
-**Source-change baseline:** `3f2843abdfbc6168e2c1fe4a0bfde674ad25fc52` plus the new 5+1 and migration-gate fixes listed in the status report.  
+**Reconciled PR head:** `b40c265d714aa8071a8918850efe0b670673706a`  
+**Source-change baseline:** current PR head `b40c265d714aa8071a8918850efe0b670673706a`; invoice money validation and transient retry hardening are included and the exact-head installer CI passed.  
 **App:** 2.22.8 · Android package `com.washdesk.carwash.v53`
 
 ## Executive answer
 
-Out of the **558 unique requirements in this work order**, this evidence-based audit records **68 YES** and **487 NO** (12.2% complete). The 5+1 loyalty fix and customer-collection migration safety gate have been committed, but the latest Android CI run exposed a stale 4+1 regression assertion; the assertion has been corrected and must pass a fresh build before any new APK/EXE artifact is considered current. The live Vercel site is still on the older branch; production Supabase migrations remain unapplied.
+Out of the **558 unique requirements in this work order**, the reconciled row-level audit records **68 YES** and **490 NO** (12.19% complete). All 558 PAC IDs are present exactly once; the 490 NO rows are mirrored in the canonical detailed NO register. B1 invoice hardening is committed at b40c265d714aa8071a8918850efe0b670673706a and exact-head installer/website CI passed. The live Vercel production alias remains on the older branch; production Supabase migrations remain unapplied.
 
 **Important counting rule:** YES means direct current evidence from source, targeted regression, live read-only inspection or verified workflow behavior. A YES does not mean the whole product is production-ready. Physical device tests, provider delivery, production migration, owner sample matching and production deployment are separate explicit NO requirements below.
 
@@ -1096,7 +1096,7 @@ PAC-011, PAC-012, PAC-014, PAC-015, PAC-018, PAC-019, PAC-021, PAC-022, PAC-023,
 - **PAC-558 — Ensure AI service explanations and automated replies use the current approved service catalogue and business rules only, exclude PPF, distinguish private from taxi/commercial eligibility, keep Superbike quote-required and never invent a price.** — Current state: Secret-authenticated `agent-webhook` now exposes a read-only `get_service_catalogue_for_ai` operation that reads the Owner's current `washdesk_sync.payload.services`, excludes inactive/PPF entries, returns service metadata and quote/bookability flags but not numeric rates; the Ollama sales workflow fetches this context before drafting, and an approved policy file records private 5+1/taxi exclusion/Superbike quote-only/price safety. Missing: Fresh CI regression pass and live authenticated staging execution proving the Owner service catalogue is returned as expected; a real local Ollama response matrix has not yet been executed. Next action: Pass `pac-crm-hardening-regression.mjs`, verify the n8n webhook node and service metadata in an isolated configured stack, then run adversarial local-model tests for PPF, unknown rates, Superbike and taxi/commercial loyalty. Target: CRM/Automation, Backend/Database. **NOT VERIFIED**
 ## Audit method and limitations
 
-- The 555 PAC IDs are continuous and unique from PAC-001 through PAC-555. The supplied work order itself had every status initially set to NO; statuses above were independently assigned from live repository, workflow, Vercel, Supabase, source and regression evidence.
+- The 558 PAC IDs are continuous and unique from PAC-001 through PAC-558. The supplied work order itself had every status initially set to NO; statuses above were independently assigned from live repository, workflow, Vercel, Supabase, source and regression evidence.
 - Workflow evidence is automated test/build evidence, not owner acceptance or real-device acceptance.
 - Latest refreshed production Supabase project: `jkjudmkqaebrgllemris`, Postgres 17.11. Read-only SQL confirms `washdesk_invoice_idempotency` exists while `washdesk_customer_payment_transactions`, `marketing_leads` and `agent_activity_logs` are absent. Latest production migration remains `20261219124654`.
 - Active production Edge Functions were inspected; `lead-capture` and `agent-webhook` are not deployed in production.

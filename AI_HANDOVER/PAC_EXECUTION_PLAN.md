@@ -5,7 +5,7 @@
 ## Current verified checkpoint
 - PR #129 remains Open / Draft / Unmerged.
 - The expanded scope is now **558** PAC requirements: **68 YES / 490 NO**. The 360-item legacy list is recovered from the uploaded mandate's Annex B and fully row-mapped in `PAC_360_CROSSWALK.md`; the previous 365-item Owner checklist remains a distinct 365-row list with 4 YES / 361 NO.
-- Latest previously verified full Android/Windows package run was [52228543180](https://github.com/zaid404sec/zaid404sec/actions/runs/52228543180); public checks [52228543199](https://github.com/zaid404sec/zaid404sec/actions/runs/52228543199). Its APK was debug-signed and its Windows installer unsigned; not approved production upgrades.
+- Development APK/EXE delivered from run [52252316083](https://github.com/zaid404sec/zaid404sec/actions/runs/52252316083), source head f587057a17fe48ca19b81e79e73f11fef9ce9233; inner manifest checksums matched. APK debug-signed; Windows EXE unsigned. B1 source head b40c265d714aa8071a8918850efe0b670673706a passed installer CI [52263042241](https://github.com/zaid404sec/zaid404sec/actions/runs/52263042241) and website CI [52263042140](https://github.com/zaid404sec/zaid404sec/actions/runs/52263042140).
 - Customer-collection migration has been reconstructed as a single transaction with a fail-closed gate before DDL and new regression structural assertions. No Supabase migration has been applied to production.
 - New PAC-556/557/558 were added for the two Owner videos, full site-link verification and catalogue-grounded AI explanations.
 - New website link crawler is wired to `npm run validate` and public website CI. AI service answer now fetches the current Owner service catalogue server-side, with no numeric rates exposed to Ollama.
@@ -26,7 +26,7 @@
 | 9 — Release, signing and UAT | P3 | PAC-499..555; LEG-342..360 and unnumbered approval gates | Current-head APK/EXE/source/handover, signer, Windows certificate, Vercel preview, Owner UAT. | Manifest and inner/outer checksums match one exact build SHA; package assets/runtime verified; Android original certificate matched or isolated QA ID; Authenticode verified; preview visually tested; only then Owner hardware UAT and separate production approvals. |
 
 ## Active implementation batch
-**Batch 1 — customer outstanding migration safety / structural tests.**
+**Batch B1 — Invoice Save / billing integrity.** Source changes add bounded transient retries with stable IDs, finite monetary input validation, paise rounding and actual receipt-date capture. Focused source regressions and exact-head CI pass; isolated invoice save/reconciliation remains NO. Customer collections migration requires backup, staging/restore and Owner approval; not applied to production.
 1. Preserve clean single-table/single-policy/single-collect/single-reverse migration.
 2. Keep fail-closed backup SHA, staging SHA, restore flag and Owner approval check ahead of first DDL.
 3. Assert one BEGIN, one COMMIT, one transaction table, one RLS policy, one collect RPC and one reverse RPC.
