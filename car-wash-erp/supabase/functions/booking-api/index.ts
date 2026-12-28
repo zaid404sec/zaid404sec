@@ -611,7 +611,7 @@ async function handle(req: Request, body: any) {
         .eq('workspace_id', ctx.workspace.id)
         .eq('status', 'active');
       if (countError) throw new Error('The authorised device count could not be checked.');
-      if ((activeCount || 0) >= 5) throw new Error('The five authorised-device limit has been reached. Revoke an old device first.');
+      if ((activeCount || 0) >= 4) throw new Error('The four authorised staff-device limit has been reached. Revoke an old staff device first.');
       if (canDecide) {
         if (requested.device_kind !== 'desktop') throw new Error('Accept/Reject permission can only be granted to the Manager Laptop.');
         const { count: decisionCount, error: decisionError } = await ctx.admin.from('pac_booking_devices')
