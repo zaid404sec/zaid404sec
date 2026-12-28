@@ -1876,8 +1876,8 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     // This deliberately includes receipts against older invoices, not only invoices issued this month.
     const monthlyPayments=(db.payments||[]).filter(p=>!paymentIsVoided(p)&&monthKey(p.date)===m);
     const collected=sum(monthlyPayments,p=>Number(p.amount)||0);
-    const previousRecoveryPayments=monthlyPayments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceCreatedDateKey(invoice)<invoiceDateKey(p.date)});
-    const newBillPayments=monthlyPayments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceCreatedDateKey(invoice)===invoiceDateKey(p.date)});
+    const previousRecoveryPayments=monthlyPayments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&monthKey(invoiceCreatedDateKey(invoice))!==m});
+    const newBillPayments=monthlyPayments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&monthKey(invoiceCreatedDateKey(invoice))===m});
     const previousOutstandingRecovery=sum(previousRecoveryPayments,p=>Number(p.amount)||0),newBillCollections=sum(newBillPayments,p=>Number(p.amount)||0);
     const cashCollected=sum(monthlyPayments.filter(p=>/^cash$/i.test(String(p.mode||''))),p=>Number(p.amount)||0);
     const upiCollected=sum(monthlyPayments.filter(p=>/upi|gpay|phonepe|paytm|qr/i.test(String(p.mode||''))),p=>Number(p.amount)||0);
