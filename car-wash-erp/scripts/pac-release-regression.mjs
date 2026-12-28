@@ -96,9 +96,9 @@ assert.match(app,/previousRecoveryPayments=payments\.filter\(p=>\{const invoice=
 assert.match(app,/totalCollectedToday=sumMoney\(todayPaymentRows,row=>row\.payment\.amount\)/,'dashboard total is reconciled directly from posted ledger receipts');
 assert.match(app,/newBillCashRows=todayPaymentRows\.filter\(row=>invoiceCreatedDateKey\(row\.invoice\)===t\)/,'dashboard separates receipts on invoices created on the selected date');
 assert.match(app,/previousRecoveryRows=todayPaymentRows\.filter\(row=>invoiceCreatedDateKey\(row\.invoice\)<t\)/,'dashboard separates receipts on invoices created before the selected date');
-assert.match(app,/dashboardStat\('New Bill Cash'/,'dashboard labels new-bill receipts');
-assert.match(app,/dashboardStat\('Previous Invoice Recovery'/,'dashboard labels previous invoice recovery');
-assert.match(app,/dashboardStat\('Total Collected Today'/,'dashboard labels the combined received cash');
+assert.match(app,/dashboardStat\('New Bill Collections'/,'dashboard labels new-invoice receipts');
+assert.match(app,/dashboardStat\('Previous Outstanding Recovery'/,'dashboard labels old-outstanding recovery');
+assert.match(app,/dashboardStat\('Total Collected'/,'dashboard labels the combined posted receipt total');
 const monthlyReportStart=app.indexOf('function reports(){');
 const monthlyReportEnd=app.indexOf('function toggleWhatsAppConsent',monthlyReportStart);
 const monthlyReportSource=app.slice(monthlyReportStart,monthlyReportEnd);
