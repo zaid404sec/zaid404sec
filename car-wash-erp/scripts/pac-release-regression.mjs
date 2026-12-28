@@ -17,6 +17,7 @@ const nativeWhatsApp=await readFile(new URL('../android-native/WhatsAppBusinessP
 const androidSetup=await readFile(new URL('./configure-android-whatsapp.mjs',import.meta.url),'utf8');
 const currentDocs=await Promise.all(['../docs/PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt','../docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md','../docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt','../docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
 const api=await readFile(new URL('../supabase/functions/booking-api/index.ts',import.meta.url),'utf8');
+const leadCapture=await readFile(new URL('../supabase/functions/lead-capture/index.ts',import.meta.url),'utf8');
 const catalogue=await readFile(new URL('../supabase/functions/booking-api/catalogue.mjs',import.meta.url),'utf8');
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const excludedServiceTerms=[/\bPPF\b/i,/\bpaint\s+protection\s+film\b/i];
@@ -27,6 +28,12 @@ const standardWash={kind:'service',name:'Regular Wash',qty:1,rate:100,discount:0
 assert.equal(standardWash.rate+extraLine.rate,150,'₹100 standard service + ₹50 additional work = ₹150 before applicable tax');
 assert.equal(extraLine.kind,'additional-work','additional work is a separate non-stock invoice line');
 assert.equal(additionalWork.isWashEligible([standardWash,extraLine],new Set(['regular wash'])),true,'additional work does not invalidate the qualifying wash visit');
+
+assert.match(leadCapture,/https:\/\/prime-auto-care-sigma\.vercel\.app/,'lead capture allows the verified production Vercel origin');
+assert.doesNotMatch(leadCapture,/prime-auto-care-mz03200786-2785s-projects\.vercel\.app/,'stale/unverified Vercel deployment origin is not allowed for lead capture');
+assert.match(leadCapture,/MAX_RATE_LIMIT_BUCKETS=5000/,'per-isolate lead rate-limit map has a bounded size');
+assert.match(leadCapture,/bucket\.until<=now\) burst\.delete\(key\)/,'expired rate-limit buckets are pruned');
+assert.match(leadCapture,/await verifyTurnstile\(/,'public lead capture requires Turnstile verification');
 
 assert.ok(app.includes('function dashboardStat(label,value,icon,note,key)'), 'dashboard KPI cards are implemented as interactive controls');
 assert.match(app,/data-dashboard-stat=/,'dashboard KPI controls expose delegated click targets');
