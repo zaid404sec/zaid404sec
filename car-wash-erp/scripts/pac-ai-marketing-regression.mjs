@@ -154,7 +154,7 @@ assert.ok(instagramWorkflow.nodes.some(n=>n.name.includes('Disabled - Configure 
 
 assert.match(app,/function paymentIsVoided\(p\)/,'posted receipt voids are represented as historical records');
 assert.match(app,/function paymentEvents\(\)/,'payment audit events are persisted in the shared application payload');
-assert.match(app,/function paid\(i\)\{return sum\(db\.payments\.filter\(p=>p\.invoiceId===i\.id&&!paymentIsVoided\(p\)\)/,'voided receipt values are excluded from invoice paid totals');
+assert.match(app,/function paid\(i\)\{return sumMoney\(db\.payments\.filter\(p=>p\.invoiceId===i\.id&&!paymentIsVoided\(p\)\),p=>p\.amount\)\}/,'voided receipt values are excluded from invoice paid totals using paise-safe summation');
 assert.match(app,/function editInvoicePayment\(paymentId\)[\s\S]*?Correction reason \*/,'payment correction requires an explicit reason');
 assert.match(app,/type:'payment-correction'/,'payment correction records before/after values in the audit history');
 assert.match(app,/function deleteInvoicePayment\(paymentId\)[\s\S]*?type:'payment-void'/,'payment Delete action is a reasoned void/reversal rather than physical deletion');

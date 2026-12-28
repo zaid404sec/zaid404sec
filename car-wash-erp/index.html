@@ -5007,43 +5007,78 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   function addPaymentForm(invId){
     const i=db.invoices.find(x=>x.id===invId);
     if(!i||i.cancelled){notify('Payments cannot be added to a cancelled invoice.');return}
-    const due=invoiceDue(i),defaultReceiver=paymentActor();
+    const due=invoiceDue(i),defaultReceiver=paymentActor(),workspace=window.WashDeskCloud?.getWorkspace?.()||null,cloudLinked=!!workspace?.workspace_id;
+    const uuid=()=>globalThis.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,ch=>{const r=Math.random()*16|0;return(ch==='x'?r:(r&3|8)).toString(16)});
+    const paymentId=uuid(),idempotencyKey=uuid();
     const html='<p class="muted" style="font-size:12px">Invoice '+esc(i.number)+' · Balance due '+INR(due)+'</p>'+
-      '<form id="payment-form"><div class="field-grid">'+
+      (cloudLinked?'<p class="help">This receipt will be committed to the shared Owner ledger. The same payment ID is retained for a safe retry.</p>':'<p class="help">This device is not connected to the shared Owner ledger. The receipt will be saved locally only.</p>')+
+      '<form id="payment-form"><input type="hidden" name="paymentId" value="'+esc(paymentId)+'"><input type="hidden" name="idempotencyKey" value="'+esc(idempotencyKey)+'"><div class="field-grid">'+
       '<div class="field"><label>Amount received (₹)</label><input name="amount" type="number" min="0.01" max="'+due+'" step="0.01" required /></div>'+
-      '<div class="field"><label>Payment mode</label><select name="mode"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option><option>Mixed</option><option>Other</option></select></div>'+
-      '<div class="field"><label>Date received</label><input name="date" type="date" value="'+today()+'" required /></div>'+
+      '<div class="field"><label>Payment method</label><select name="mode"><option>Cash</option><option>Online / UPI</option><option>Bank Transfer</option><option>Other</option></select></div>'+
+      '<div class="field"><label>Date received</label><input name="date" type="date" value="'+today()+'" max="'+today()+'" required /></div>'+
       '<div class="field"><label>Received by</label><input name="receivedBy" maxlength="100" value="'+esc(defaultReceiver)+'" required /></div>'+
       '<div class="field"><label>Payer / source (optional)</label><input name="payerSource" maxlength="120" placeholder="Customer / company / driver" /></div>'+
-      '<div class="field full"><label>Payment reference / UTR (optional)</label><input name="reference" maxlength="100" placeholder="UPI UTR, bank reference or transaction ID" /></div>'+
+      '<div class="field full"><label>Payment reference / UTR (optional)</label><input name="reference" maxlength="120" placeholder="UPI UTR, bank reference or transaction ID" /></div>'+
       '<div class="field full"><label>Remarks (optional)</label><textarea name="remarks" maxlength="500" placeholder="Payment notes"></textarea></div>'+
       '</div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button class="btn primary">Save payment receipt</button></div></form>';
     openModal('Record payment',html);
-    document.getElementById('payment-form')?.addEventListener('submit',event=>{
+    document.getElementById('payment-form')?.addEventListener('submit',async event=>{
       event.preventDefault();
       const form=event.currentTarget;
       if(form.dataset.submitting==='true')return;
       const f=new FormData(form),button=form.querySelector('button[type="submit"],button:not([type])');
       const amount=moneyFromPaise(moneyToPaise(f.get('amount')));
       const date=String(f.get('date')||''),mode=String(f.get('mode')||'Other');
-      const reference=String(f.get('reference')||'').trim().slice(0,100);
+      const reference=String(f.get('reference')||'').trim().slice(0,120);
       const receivedBy=String(f.get('receivedBy')||'').trim().slice(0,100);
       const payerSource=String(f.get('payerSource')||'').trim().slice(0,120);
       const remarks=String(f.get('remarks')||'').trim().slice(0,500);
-      if(!Number.isFinite(amount)||moneyToPaise(amount)<=0||moneyToPaise(amount)>moneyToPaise(due)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today()||!receivedBy){
+      if(!Number.isFinite(amount)||moneyToPaise(amount)<=0||moneyToPaise(amount)>moneyToPaise(due)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||date>today()||!receivedBy){
         notify('Enter a valid positive amount within the balance, receipt date and received-by name.');return;
       }
       form.dataset.submitting='true';if(button){button.disabled=true;button.textContent='Saving receipt…'}
-      const before=snapshotDatabase(),at=Date.now(),paymentId=id();
-      db.payments.push({id:paymentId,invoiceId:invId,date,amount,mode,reference,receivedBy,payerSource,remarks,status:'posted',createdAt:at});
-      paymentEvents().push({id:id(),type:'payment-received',paymentId,invoiceId:invId,actor:paymentActor(),at,reason:remarks||'Payment receipt recorded',before:null,after:{amount,date,mode,reference,receivedBy,payerSource,remarks,status:'posted'}});
+      if(cloudLinked){
+        if(!i.customerId){
+          form.dataset.submitting='false';if(button){button.disabled=false;button.textContent='Save payment receipt'}
+          notify('This walk-in invoice has no customer account. Link it to a customer before recording a shared cloud payment; no local-only receipt was created.');
+          return;
+        }
+        if(typeof window.WashDeskCloud?.collectCustomerPayment!=='function'){
+          form.dataset.submitting='false';if(button){button.disabled=false;button.textContent='Save payment receipt'}
+          notify('The shared atomic payment service is unavailable in this app build. No receipt was created.');
+          return;
+        }
+        const result=await window.WashDeskCloud.collectCustomerPayment({
+          paymentId:String(f.get('paymentId')||paymentId),
+          customerId:String(i.customerId),
+          amount,
+          paymentMethod:mode,
+          paymentDate:date,
+          reference,
+          notes:[payerSource?'Source: '+payerSource:'',remarks].filter(Boolean).join(' · ').slice(0,500),
+          recordedBy:receivedBy,
+          idempotencyKey:String(f.get('idempotencyKey')||idempotencyKey),
+          allocations:[{invoice_id:String(invId),amount}]
+        });
+        if(!result?.ok){
+          form.dataset.submitting='false';if(button){button.disabled=false;button.textContent='Save payment receipt'}
+          notify('Shared receipt was not confirmed: '+String(result?.error||'Retry this same form; the payment ID and idempotency key are retained.'));
+          return;
+        }
+        closeModal();openInvoice(invId);openPaymentConfirmationWhatsApp(invId,amount,mode,date);
+        notify((result.duplicate?'Existing receipt confirmed; duplicate submission was prevented. ':'Payment receipt committed to the shared Owner ledger. ')+'Invoice balance recalculated.');
+        return;
+      }
+      const before=snapshotDatabase(),at=Date.now(),localPaymentId=String(f.get('paymentId')||paymentId);
+      db.payments.push({id:localPaymentId,invoiceId:invId,date,amount,mode,reference,receivedBy,payerSource,remarks,status:'posted',createdAt:at});
+      paymentEvents().push({id:id(),type:'payment-received',paymentId:localPaymentId,invoiceId:invId,actor:paymentActor(),at,reason:remarks||'Payment receipt recorded',before:null,after:{amount,date,mode,reference,receivedBy,payerSource,remarks,status:'posted'}});
       if(!save()){
         restoreDatabase(before);form.dataset.submitting='false';
         if(button){button.disabled=false;button.textContent='Save payment receipt'}
         notify('Payment receipt could not be saved. The original invoice and balance were restored.');return;
       }
       closeModal();openInvoice(invId);openPaymentConfirmationWhatsApp(invId,amount,mode,date);
-      notify('Payment receipt recorded with receiver and reference details. Outstanding balance recalculated.');
+      notify('Payment receipt recorded locally with receiver and reference details. Outstanding balance recalculated.');
     });
   }
   window.addEventListener('focus',()=>{if(page==='crm')render(false)});
