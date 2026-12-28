@@ -71,7 +71,11 @@ assert.match(workflow,/deno check car-wash-erp\/supabase\/functions\/agent-webho
 assert.match(workflow,/deno check car-wash-erp\/supabase\/functions\/lead-capture\/index\.ts/,'CI type-checks the public lead-capture Edge Function');
 
 assert.match(aiMigration,/PAC_RELEASE_GATE_BLOCKED/,'versioned AI CRM migration is fail-closed');
-assert.ok(aiMigration.indexOf('do $release_gateassert.match(sql,/marketing_leads/,'AI Marketing SQL creates the requested lead table');
+assert.ok(aiMigration.indexOf('do $release_gate$') >= 0 && aiMigration.indexOf('do $release_gate$') < aiMigration.indexOf('create table if not exists public.marketing_leads'), 'AI CRM release gate runs before the first table DDL');
+assert.match(aiMigration, /app\.pac_verified_backup_sha256/, 'AI CRM migration requires verified backup evidence');
+assert.match(aiMigration, /app\.pac_staging_validation_sha256/, 'AI CRM migration requires isolated staging evidence');
+assert.match(aiMigration, /app\.pac_backup_restore_verified/, 'AI CRM migration requires successful restore rehearsal');
+assert.match(aiMigration, /app\.pac_owner_approved_secure_lead_model/, 'AI CRM migration requires Owner approval of the least-privilege access model');
 assert.match(sql,/agent_activity_logs/,'AI Marketing SQL creates the requested agent activity table');
 assert.match(sql,/WHATSAPP_OPT_OUT/,'AI Marketing audit schema records explicit WhatsApp opt-outs');
 assert.match(sql,/whatsapp_opt_in boolean not null default false/,'AI lead table defaults WhatsApp marketing consent to false');
