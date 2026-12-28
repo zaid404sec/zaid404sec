@@ -164,6 +164,129 @@ with check (
 alter table public.marketing_leads replica identity full;
 alter table public.agent_activity_logs replica identity full;
 
+-- Owner-only CRM opt-out action exposed to the authenticated app.
+-- This is not a service-role client operation. The function re-checks the Owner
+-- membership in its own transaction and writes the opt-out audit row atomically.
+create or replace function public.washdesk_owner_opt_out_whatsapp(
+  p_workspace_id uuid,
+  p_phone text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $opt_out$
+declare
+  v_owner uuid := auth.uid();
+  v_phone text := regexp_replace(coalesce(p_phone,''), '[^0-9]', '', 'g');
+  v_lead_id uuid;
+  v_now timestamptz := now();
+begin
+  if v_owner is null then
+    raise exception 'OWNER_ACCESS_REQUIRED';
+  end if;
+  if not exists (
+    select 1 from public.washdesk_workspace_members m
+    where m.workspace_id = p_workspace_id
+      and m.auth_user_id = v_owner
+      and m.role = 'owner'
+  ) then
+    raise exception 'OWNER_ACCESS_REQUIRED';
+  end if;
+  if left(v_phone,2)='00' then
+    v_phone := substr(v_phone,3);
+  end if;
+  if length(v_phone)=10 and left(v_phone,1) between '6' and '9' then
+    v_phone := '91'||v_phone;
+  elsif length(v_phone)=11 and left(v_phone,1)='0' then
+    v_phone := '91'||substr(v_phone,2);
+  end if;
+  if length(v_phone)<8 or length(v_phone)>15 then
+    raise exception 'INVALID_PHONE';
+  end if;
+
+  update public.marketing_leads l
+  set whatsapp_opt_in=false,
+      whatsapp_opt_out_at=coalesce(l.whatsapp_opt_out_at,v_now),
+      next_followup_at=null,
+      updated_at=v_now
+  where l.workspace_id=p_workspace_id
+    and regexp_replace(coalesce(l.phone,''), '[^0-9]', '', 'g')=v_phone
+  returning l.id into v_lead_id;
+
+  if v_lead_id is null then
+    return jsonb_build_object('opted_out',false,'lead_found',false);
+  end if;
+
+  insert into public.agent_activity_logs(workspace_id,action_type,lead_id,description)
+  values(p_workspace_id,'WHATSAPP_OPT_OUT',v_lead_id,'Owner recorded WhatsApp marketing opt-out for this lead (actor '||v_owner::text||').');
+
+  return jsonb_build_object('opted_out',true,'lead_found',true,'lead_id',v_lead_id);
+end
+$opt_out$;
+
+revoke all on function public.washdesk_owner_opt_out_whatsapp(uuid,text) from public, anon;
+grant execute on function public.washdesk_owner_opt_out_whatsapp(uuid,text) to authenticated;
+
+-- Owner-only lead status change + activity audit in one transaction.
+-- Request Review records the request state; it does not send a message.
+create or replace function public.washdesk_owner_update_crm_lead_status(
+  p_workspace_id uuid,
+  p_lead_id uuid,
+  p_status text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $lead_status$
+declare
+  v_owner uuid := auth.uid();
+  v_action text;
+  v_now timestamptz := now();
+  v_lead_id uuid;
+begin
+  if v_owner is null or not exists (
+    select 1 from public.washdesk_workspace_members m
+    where m.workspace_id=p_workspace_id
+      and m.auth_user_id=v_owner
+      and m.role='owner'
+  ) then
+    raise exception 'OWNER_ACCESS_REQUIRED';
+  end if;
+  if p_status not in ('Booked','Review_Requested') then
+    raise exception 'INVALID_CRM_LEAD_STATUS';
+  end if;
+  v_action := case p_status
+    when 'Booked' then 'LEAD_BOOKED'
+    when 'Review_Requested' then 'REVIEW_REQUESTED'
+  end;
+
+  update public.marketing_leads l
+  set status=p_status, updated_at=v_now
+  where l.id=p_lead_id and l.workspace_id=p_workspace_id
+  returning l.id into v_lead_id;
+
+  if v_lead_id is null then
+    return jsonb_build_object('updated',false,'lead_found',false);
+  end if;
+
+  insert into public.agent_activity_logs(workspace_id,action_type,lead_id,description)
+  values (
+    p_workspace_id,
+    v_action,
+    v_lead_id,
+    case p_status
+      when 'Booked' then 'Owner marked this CRM lead as Booked (actor '||v_owner::text||').'
+      else 'Owner marked a review request for this CRM lead; no customer message was sent (actor '||v_owner::text||').'
+    end
+  );
+
+  return jsonb_build_object('updated',true,'lead_found',true,'lead_id',v_lead_id,'status',p_status,'action_type',v_action);
+end
+$lead_status$;
+
+revoke all on function public.washdesk_owner_update_crm_lead_status(uuid,uuid,text) from public, anon;
+grant execute on function public.washdesk_owner_update_crm_lead_status(uuid,uuid,text) to authenticated;
+
 do $realtime$
 begin
   if not exists (
