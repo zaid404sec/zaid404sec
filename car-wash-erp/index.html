@@ -741,10 +741,21 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     'pac_bodywork_colour_v1':'Vehicle Colour Work',
     'pac_oil_supply_v1':'Engine Oil Supply',
     'pac_coolant_supply_v1':'Coolant Supply',
-    'pac_extra_services_supplies_v1':'Additional Vehicle Products & Services',
+    'pac_extra_services_supplies_v1':'Additional Services & Supplies',
     'pac_sbk_spcl_care_v1':'Superbike – Special Care Wash'
   });
-  function serviceDisplayName(service){return SERVICE_DISPLAY_NAME_BY_ID[String(service?.id||'')]||String(service?.name||'')}
+  function serviceDisplayName(service){
+    const byId=SERVICE_DISPLAY_NAME_BY_ID[String(service?.id||'')];
+    if(byId)return byId;
+    const legacyKey=String(service?.name||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    const approvedLegacyNames={
+      'tyre rim cleaning':'Tyre & Rim Cleaning',
+      'tyre and rim cleaning':'Tyre & Rim Cleaning',
+      'additional vehicle products services':'Additional Services & Supplies',
+      'additional services supplies':'Additional Services & Supplies'
+    };
+    return approvedLegacyNames[legacyKey]||String(service?.name||'');
+  }
   function serviceCanBeSold(service){return !!service&&!service.archivedAt&&service.active!==false&&!service.quoteRequired}
   function serviceIsInactive(service){return !!service&&(!!service.archivedAt||service.active===false)}
   function isoWeekStart(weekValue){
@@ -3141,7 +3152,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     return '<div class="invoice-preview invoice-sample-template" id="invoice-paper" style="--invoice-dark:'+theme.dark+';--invoice-gold:'+theme.gold+';--invoice-soft:'+theme.soft+';--invoice-paper:'+theme.paper+';--invoice-muted:'+theme.muted+';--invoice-accent:'+theme.accent+';--invoice-border:'+theme.border+';--invoice-text:'+theme.text+'">'+
       '<header class="premium-invoice-header">'+
         '<div class="premium-logo-panel"><img src="./prime-auto-care-logo.jpg" alt="Prime Auto Care original logo" /></div>'+
-        '<div class="premium-brand-center"><h2>PRIME AUTO CARE</h2><div class="premium-brand-subtitle">CAR WASH &amp; CLEANING</div><div class="premium-brand-tagline">Prime Care for a Perfect Shine</div><div class="premium-business-details">PROFESSIONAL CAR WASHING  |  PREMIUM FOAM WASH  |  INTERIOR CLEANING<br>ENGINE BAY CLEANING  |  PREMIUM CUTTING &amp; POLISHING</div></div>'+
+        '<div class="premium-brand-center"><h2>PRIME AUTO CARE</h2><div class="premium-brand-subtitle">CAR WASH &amp; CLEANING</div><div class="premium-brand-tagline">Prime Care for a Perfect Shine</div><div class="premium-business-details">PROFESSIONAL CAR WASHING  |  PREMIUM FOAM WASH<br>INTERIOR CLEANING  |  ENGINE BAY CLEANING  |  WAX &amp; SHINE TREATMENT<br>TYRE &amp; RIM CLEANING  |  ADDITIONAL SERVICES &amp; SUPPLIES  |  PREMIUM CUTTING &amp; POLISHING</div></div>'+
         '<div class="premium-contact-panel"><b>CALL '+esc(b.phone||'+91 9712033444')+'</b><b>WHATSAPP '+esc(whatsappNumber)+'</b><span>'+esc(address)+'</span><span>OPEN DAILY '+esc(b.openingTime||'08:30')+' - '+esc(b.closingTime||'19:30')+'</span></div>'+
       '</header>'+
       '<div class="invoice-title-strip"><strong>'+(registered?'TAX / SERVICE INVOICE':'SERVICE INVOICE')+'</strong></div>'+
@@ -3262,7 +3273,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       content:[
         {table:{widths:[72,'*',175],body:[[
           logoData?{image:logoData,fit:[58,54],alignment:'center',margin:[3,0,3,0],border:[false,false,false,false]}:{text:'PRIME\nAUTO CARE',fontSize:10,bold:true,color:theme.accent,alignment:'center'},
-          {stack:[{text:'PRIME AUTO CARE',style:'brand',alignment:'center'},{text:'CAR WASH & CLEANING',style:'brandSub',alignment:'center'},{text:'Prime Care for a Perfect Shine',style:'brandTag',alignment:'center',margin:[0,3,0,3]},{text:'PROFESSIONAL CAR WASHING  |  PREMIUM FOAM WASH  |  INTERIOR CLEANING',style:'brandInfo',alignment:'center'},{text:'ENGINE BAY CLEANING  |  PREMIUM CUTTING & POLISHING',style:'brandInfo',alignment:'center'}],margin:[2,5,2,4],border:[false,false,false,false]},
+          {stack:[{text:'PRIME AUTO CARE',style:'brand',alignment:'center'},{text:'CAR WASH & CLEANING',style:'brandSub',alignment:'center'},{text:'Prime Care for a Perfect Shine',style:'brandTag',alignment:'center',margin:[0,3,0,3]},{text:'PROFESSIONAL CAR WASHING  |  PREMIUM FOAM WASH',style:'brandInfo',alignment:'center'},{text:'INTERIOR CLEANING  |  ENGINE BAY CLEANING  |  WAX & SHINE TREATMENT',style:'brandInfo',alignment:'center'},{text:'TYRE & RIM CLEANING  |  ADDITIONAL SERVICES & SUPPLIES  |  PREMIUM CUTTING & POLISHING',style:'brandInfo',alignment:'center'}],margin:[2,5,2,4],border:[false,false,false,false]},
           {stack:[{text:'CALL  '+callNumber,style:'contact',alignment:'right',bold:true},{text:'WHATSAPP  '+whatsappNumber,style:'contact',alignment:'right',bold:true},{text:address,style:'contact',alignment:'right',margin:[0,2,0,0]},...(b.email?[{text:'EMAIL  '+b.email,style:'contact',alignment:'right'}]:[]),...(registered&&b.gstin?[{text:'GSTIN  '+b.gstin,style:'contact',alignment:'right'}]:[]),{text:'OPEN DAILY  '+safe(b.openingTime||'08:30')+' - '+safe(b.closingTime||'19:30'),style:'contact',alignment:'right',margin:[0,3,0,0]}],margin:[2,5,2,4],border:[false,false,false,false]}
         ]]},layout:{fillColor:()=>theme.dark,hLineWidth:()=>1,vLineWidth:()=>1,hLineColor:()=>theme.gold,vLineColor:()=>theme.gold,paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>6,paddingBottom:()=>6}},
         {text:registered?'TAX / SERVICE INVOICE':'SERVICE INVOICE',style:'title',margin:[0,13,0,5]},
@@ -3728,7 +3739,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       content:[
         {table:{widths:[72,'*',175],body:[[
           logoData?{image:logoData,fit:[58,54],alignment:'center',margin:[3,0,3,0],border:[false,false,false,false]}:{text:'PRIME\nAUTO CARE',fontSize:10,bold:true,color:'#f0d187',alignment:'center'},
-          {stack:[{text:'PRIME AUTO CARE',style:'brand',alignment:'center'},{text:'CAR WASH & CLEANING',style:'brandSub',alignment:'center'},{text:'Prime Care for a Perfect Shine',style:'brandTag',alignment:'center',margin:[0,3,0,3]},{text:'PROFESSIONAL CAR WASHING  |  PREMIUM FOAM WASH  |  INTERIOR CLEANING',style:'brandInfo',alignment:'center'},{text:'ENGINE BAY CLEANING  |  PREMIUM CUTTING & POLISHING',style:'brandInfo',alignment:'center'}],margin:[2,5,2,4],border:[false,false,false,false]},
+          {stack:[{text:'PRIME AUTO CARE',style:'brand',alignment:'center'},{text:'CAR WASH & CLEANING',style:'brandSub',alignment:'center'},{text:'Prime Care for a Perfect Shine',style:'brandTag',alignment:'center',margin:[0,3,0,3]},{text:'PROFESSIONAL CAR WASHING  |  PREMIUM FOAM WASH',style:'brandInfo',alignment:'center'},{text:'INTERIOR CLEANING  |  ENGINE BAY CLEANING  |  WAX & SHINE TREATMENT',style:'brandInfo',alignment:'center'},{text:'TYRE & RIM CLEANING  |  ADDITIONAL SERVICES & SUPPLIES  |  PREMIUM CUTTING & POLISHING',style:'brandInfo',alignment:'center'}],margin:[2,5,2,4],border:[false,false,false,false]},
           {stack:[{text:'CALL  '+callNumber,style:'brandInfo',alignment:'right',bold:true},{text:'WHATSAPP  '+whatsappNumber,style:'brandInfo',alignment:'right',bold:true},{text:address,style:'brandInfo',alignment:'right',margin:[0,2,0,0]},{text:'OPEN DAILY  '+safe(b.openingTime||'08:30')+' - '+safe(b.closingTime||'19:30'),style:'brandTag',alignment:'right',margin:[0,3,0,0]}],margin:[2,5,2,4],border:[false,false,false,false]}
         ]]},layout:{fillColor:()=>dark,hLineWidth:()=>1,vLineWidth:()=>1,hLineColor:()=>gold,vLineColor:()=>gold,paddingLeft:()=>7,paddingRight:()=>7,paddingTop:()=>6,paddingBottom:()=>6}},
         {text:'OUTSTANDING STATEMENT',fontSize:18,bold:true,color:dark,margin:[0,13,0,3]},
