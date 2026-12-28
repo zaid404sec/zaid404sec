@@ -1,9 +1,10 @@
-# PAC-558 progress checkpoint — Part 1 continued
+# PAC-558 progress checkpoint — Part 1 build 2.22.12
 
 **Updated:** 28 December 2026 (Asia/Kolkata)  
 **PR:** #129 Open/Draft/Unmerged · **Branch:** `work/pac-complete-implementation-20261227`  
+**Source SHA:** `3b2b09af4d16175d06b6cd1020b38b0f46eb600f`  
 **Candidate:** 2.22.12 · Android versionCode 22212 · package `com.washdesk.carwash.v53`  
-**Current documentation checkpoint parent:** `f808646b00cbddc51071e7995ff6dd31bfbc21c4`
+**Build:** workflow #52314963714 — all four jobs PASS.
 
 | Inventory | Total | YES | NO |
 |---|---:|---:|---:|
@@ -12,22 +13,18 @@
 | LEG-360 | 360 | 9 | 351 |
 | Part 1 LEG assigned | 106 | 2 retained | 104 |
 | Owner-365 (separate) | 365 | 4 | 361 |
-| Owner-365 Part 1 mapped scope | 120 | 2 retained | 118 |
+| Owner-365 Part 1 mapped | 120 | 2 retained | 118 |
 
-PAC-558, LEG-360 and Owner-365 remain separate inventories. All 172 Part 1 PAC NO and 104 Part 1 LEG NO stay NO. The two Part 1 Owner-365 YES rows are retained; 118 mapped Owner rows remain NO. No source or CI result is promoted to acceptance.
+No NO acceptance row was promoted. CI/build verifies package creation only and is not financial, security, production or Owner acceptance.
 
-## Part 1 source changes
-- Integer-paise invoice calculation path used for new/edited invoices and PDF tax values; saved customer-linked receipts use the atomic collection RPC and reusable payment/idempotency identifiers; receipt method and new-vs-old outstanding recovery groups are separate.
-- Stable-ID service display mapping preserves original service IDs and prices; six new bodywork/supply rows remain quote-required/inactive; Superbike remains quote-required; seven approved brand/service group labels are used in the invoice header and website enquiry copy.
-- Customer create/edit persists new/edited numbers in +E.164; customer profile shows booking and saved invoice service history; CRM note changes/clears append actor/timestamp history.
-- Source files and tests are committed on the existing PR branch. Exact-head 2.22.12 Android/Windows build and final artifact checksums remain pending; do not use 2.22.9 binaries as current.
+## Binary evidence
 
-## Part 1 remaining acceptance
-1. Dashboard: isolated synthetic invoice/payment/reversal/expense reconciliation, date boundaries, drill-downs and cross-device totals.
-2. Services: restored-staging backup, apply, complete row/rate/history comparison, public/desktop/mobile parity and rollback.
-3. Billing: split/later/duplicate/concurrent/reversal/overpayment test cases and cross-device ledger/PDF/Excel parity.
-4. CRM: normalized duplicate cases, role/RLS matrix, persisted note history, cross-device sync and large-history result paging.
-5. PDF/share: statement sample, synthetic bill-wise reconciliation, Android/Windows output inspection, actual WhatsApp PDF attachment/caption/status/fallback.
+- APK artifact 18056694281 · SHA-256 `76be0ce346d997e96e04324f2ba05c5cd4f8cec922d797510d82658d43f8da7e`.
+- Windows installer artifact 18058308320 · EXE SHA-256 `ea4da045db94a69ddee9858a357a2c34c6d30512523c8c3b617e763f7856037b`.
+- Full release artifact 18057832705 · release ZIP SHA-256 `05dbf11416abdcfba468634bc72bc1ea2e6a9303fe181239612e8ba5d5330799`.
+- APK manifest verified: application ID `com.washdesk.carwash.v53`, versionName 2.22.12, versionCode 22212. Android debug signing only; production keystore unavailable.
+- Windows NSIS installer bootstrap is PE32 and unsigned (no Authenticode certificate table). Workflow target is x64.
 
-## Owner/external gates
-Staging project `yhoontzxjndajxxyljxa` is inactive. Service and customer-collection migrations remain unapplied. Original invoice sample recovered; separate outstanding-statement sample unavailable. Production writes/migrations, Vercel promotion, manual Owner UAT and merge are not performed. Android release keystore is still unavailable and Windows publisher signature is not verified.
+## Part 1 NO remaining
+
+Dashboard synthetic-ledger and date-boundary reconciliation; service migration staging backup/apply/rollback and parity; invoice/collection split/later/duplicate/concurrency/reversal/overpayment ledger tests; CRM role/RLS/persistence/cross-device tests; separate outstanding-statement sample and PDF/device/WhatsApp actual-file share acceptance. These rows remain NO. Staging is inactive; no production migration or Owner UAT performed.
