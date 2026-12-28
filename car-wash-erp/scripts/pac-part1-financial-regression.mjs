@@ -47,7 +47,7 @@ assert.match(app,/function editCustomerForm[\s\S]*?phone:formatE164Mobile\(phone
 assert.match(app,/function addCustomerForm[\s\S]*?phone:formatE164Mobile\(phone\)/,'customer creation stores E.164');
 assert.match(app,/function addCustomerProfileNote[\s\S]*?c\.crmNoteHistory=\[\.\.\.previous,\{id:id\(\),text:note,createdAt:Date\.now\(\),actorLabel:/,'profile note creates dated actor history');
 assert.match(app,/function saveCrmCustomer[\s\S]*?history\.push\(\{id:id\(\),text:nextNote,createdAt:Date\.now\(\),actorLabel:/,'CRM note edits append actor history');
-assert.match(app,/async function loadCustomerBookingHistory[\s\S]*?api\.list\(\{from_date:'2000-01-01',to_date:through\.toISOString\(\)\.slice\(0,10\),search\}\)/,'profile booking history uses the protected bookings list');
+assert.match(app,/async function loadCustomerBookingHistory[\s\S]*?window\.PrimeAutoCareBookings\.list\(\{from_date:'2000-01-01',to_date:through\.toISOString\(\)\.slice\(0,10\),search\}\)/,'profile booking history uses the protected bookings list');
 assert.match(app,/function showCustomer[\s\S]*?Booking history[\s\S]*?Service history[\s\S]*?Customer notes & follow-up history/,'profile shows booking/service/note sections');
 
 assert.match(app, /function customerOutstandingSummary[\s\S]*?totalBilled:sumMoney\(invoices,invoiceRevenueAmount\)/, 'customer profile totals aggregate money in paise');
