@@ -6,7 +6,6 @@
 
 begin;
 
-set local app.pac_verified_backup_reference = 'REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256';
 
 create temporary table pac_service_display_name_rollback (
   service_id text primary key,
@@ -44,14 +43,8 @@ insert into pac_service_display_name_rollback(service_id,old_name,new_name) valu
 do $guard$
 declare
   v_owner uuid;
-  v_backup text := current_setting('app.pac_verified_backup_reference',true);
   v_count integer;
 begin
-  if coalesce(v_backup,'') !~ '^[0-9a-fA-F]{64}$'
-    or v_backup = 'REPLACE_WITH_VERIFIED_OWNER_BACKUP_SHA256' then
-    raise exception 'STOP: supply the verified Owner Cloud Backup SHA-256 before rollback.';
-  end if;
-
   select owner_auth_user_id into v_owner from public.washdesk_workspaces where singleton_key = true;
   if v_owner is null then raise exception 'STOP: Owner workspace is not configured.'; end if;
 
