@@ -1,4 +1,3 @@
-assert.match(app,/loyaltyRequiredPaidWashes:PAC_LOYALTY_REQUIRED_PAID_WASHES/g,'new invoices snapshot the current loyalty threshold');
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -6,6 +5,7 @@ const require=createRequire(import.meta.url);
 const additionalWork=require('../src/additional-work.js');
 
 const app=await readFile(new URL('../index.html',import.meta.url),'utf8');
+assert.match(app,/loyaltyRequiredPaidWashes:PAC_LOYALTY_REQUIRED_PAID_WASHES/g,'new invoices snapshot the current loyalty threshold');
 const cloud=await readFile(new URL('../src/cloud-sync.js',import.meta.url),'utf8');
 const cloudSql=await readFile(new URL('../cloud-sync-setup.sql',import.meta.url),'utf8');
 const site=await readFile(new URL('../website/index.html',import.meta.url),'utf8');
