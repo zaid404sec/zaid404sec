@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
-const siteRoot = path.resolve(process.cwd(), 'website');
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const siteRoot = path.resolve(scriptDir, '../website');
 const entryPages = [
   path.join(siteRoot, 'index.html'),
   path.join(siteRoot, 'booking', 'index.html')
