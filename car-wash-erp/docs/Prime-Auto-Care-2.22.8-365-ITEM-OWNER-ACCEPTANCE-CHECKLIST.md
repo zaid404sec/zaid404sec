@@ -4,7 +4,7 @@
 **Pull request:** #129 (draft, open, not merged)  
 **Branch:** `work/pac-complete-implementation-20261227`  
 **Originally generated at commit:** `dbd422a4b2a49df0870ccf3111506523fa022297`  
-**Latest evidence snapshot:** verified PR head `d8296ce5cb979d08d2e8284b21b66a5d8a043cc5`  
+**Latest evidence snapshot:** PR head `bf8239f4c16595e913a18f847b8bab076b53af6d` (documentation-only after application-source checkpoint `b52f82a8acbc00deb9edb51515a75eee4bd1debb`)  
 **Application version:** 2.22.8  
 **Android package:** `com.washdesk.carwash.v53`  
 **Status date:** 28 December 2026
@@ -19,18 +19,20 @@
 
 ## Latest verification snapshot
 
-- **Latest verified PR head:** `d8296ce5cb979d08d2e8284b21b66a5d8a043cc5`. The latest application-source commit remains `3f2843abdfbc6168e2c1fe4a0bfde674ad25fc52`; the intervening commits were documentation/evidence updates.
-- **Installer / Android / Windows / backend / release-packaging CI:** [successful run 52154346205](https://github.com/zaid404sec/zaid404sec/actions/runs/52154346205) completed on the exact latest PR head. Windows installer packaging, Android validation and APK build, backend type checks/read-only booking smoke, source/handover packaging and full release-package assembly all passed.
-- **Public website checks:** [successful run 52154346212](https://github.com/zaid404sec/zaid404sec/actions/runs/52154346212) completed on the same latest PR head. The 3D website source regression and read-only public booking configuration/availability smoke test passed.
-- **GitHub artifact SHA-256 digests (artifact ZIPs) from the latest verified head:**
-  - Android APK artifact: `51f378950a597ace2346a9c707a4bc8cd440f8a9a98029de334679842d49c960`.
-  - Windows installer artifact: `4f9543edfdf9cdf4e7eb5b8a2a6e54d229d935ebac1050d70a459d2afd28b9ac`.
-  - Windows EXE part 1: `991eb5692e459d23be8c433dffe4378624ccfbef8554d45bfad37fe20ed45eca`; part 2: `0e1f69609418783a683f3eb51382a82bdc42b4075fda81355bfe6d3487fca13a`.
-  - Project source: `c63925364bb8df50f25657f46385966b1f87a4e4bc16adae2639aff1e12c08c4`; complete handover: `8bc052d8cd19dd75303c760c96b154a3800132bbd2073a6f4b37bd5ee664483d`; full release package: `60841d1b416e91708c5126597a9c03b766c0318cfa58a4e51574c30c90cc0d70`.
-- The current-head APK and Windows installer ZIPs were downloaded and their ZIP integrity tests passed; the archive SHA-256 values match GitHub. Extracted APK SHA-256: `c60f600dae7c0cd1d4e9db2a0dce030aec9c42e36561561305d624092ecc465c`. Extracted Windows EXE SHA-256: `19c84aeaf11a6abe1d3f2417d50b60e2bb7ccd76712ee50775bbc5fce5b819c3`.
-- The APK manifest is package `com.washdesk.carwash.v53`, versionCode `22208`, versionName `2.22.8`. Its current build is debug-signed; certificate SHA-256 fingerprint: `E8:37:7B:15:39:62:69:44:18:1C:9D:C1:8B:E8:07:2C:46:5B:D2:44:9C:77:83:41:A6:1F:13:A2:1F:15:45:CC`. The Windows installer has no Authenticode signature.
-- **Acceptance status remains 4 YES / 361 NO.** CI success does not substitute for install/update, physical-device, financial end-to-end, PDF-template, closed-app FCM, backup/restore, production migration or Owner acceptance evidence. Do not change checklist rows to YES without the exact evidence required by the status rules above.
-- **Website deployment status:** the existing `prime-auto-care-sigma.vercel.app` production alias still points to the older `work/pac-uiux-full-redesign-20261219` branch (commit `d3de566a568340fb58600e4a92dfc635e0efaefa`). No deployment from PR #129 has been verified.
+- **Live PR:** #129 is open, Draft and unmerged. Current PR branch head `bf8239f4c16595e913a18f847b8bab076b53af6d`; latest application-source/test-code checkpoint is `b52f82a8acbc00deb9edb51515a75eee4bd1debb`. Later commits added the full audit, 365 crosswalk, legacy-source blocker and owner UAT plan only.
+- **Public website checks:** [run 52224303879](https://github.com/zaid404sec/zaid404sec/actions/runs/52224303879) passed on tested checkpoint `57f33df49983e98492491e2696106168568b75d3`; 3D website source regression and read-only live public booking configuration/availability smoke passed.
+- **Installer build:** run [52224303941](https://github.com/zaid404sec/zaid404sec/actions/runs/52224303941) was still in progress at the latest status read. Backend type-check/read-only booking smoke job passed; Android and Windows build jobs had not yet completed. No artifact from this run is recorded as complete.
+- **Prior failure and correction:** installer run `52223903977` failed because `pac-release-regression.mjs` retained an obsolete assertion for the 4+1 loyalty threshold. The source rule and Owner settings were changed to 5+1, historical invoice text uses the saved rule snapshot, the regression was corrected in commit `b52f82a8acbc00deb9edb51515a75eee4bd1debb`. This corrected branch must pass the new installer run before its artifacts can be accepted.
+- **Loyalty change:** the new private-customer reward threshold is five paid eligible washes plus one free wash. New invoices snapshot the threshold; old invoice documents without that field retain the historical four-wash wording. Taxi/commercial exclusions remain.
+- **Customer collection migration safety:** versioned collection migration now has a pre-DDL fail-closed gate requiring verified backup hash, isolated staging evidence hash, restore-rehearsal flag and Owner approval reference. Neither the collection nor service catalogue migration is applied to production.
+- **Current production checks:** live Supabase migration history remains at `20261219124654`; existing `washdesk_invoice_idempotency` exists, while `washdesk_customer_payment_transactions`, `marketing_leads` and `agent_activity_logs` remain absent. Live Vercel production alias still points to older branch `work/pac-uiux-full-redesign-20261219`, commit `d3de566a568340fb58600e4a92dfc635e0efaefa`; no PR #129 preview or alias promotion was performed.
+- **Re-audited total for this 365-row acceptance list:** 4 YES / 361 NO. The four YES rows below were rechecked against current evidence; this count was recomputed, not carried forward by assumption. The separate 555-item PAC audit has its own count/status and NO register.
+
+New full-scope records:
+- [555-item PAC implementation audit](../../AI_HANDOVER/PAC_IMPLEMENTATION_AUDIT_2026-12-28.md)
+- [Legacy-365 to PAC crosswalk (all 365 rows)](../../AI_HANDOVER/PAC_365_CROSSWALK_2026-12-28.md)
+- [Missing original 360 checklist / first ERP PDF blocker](../../AI_HANDOVER/LEGACY_360_CROSSWALK_BLOCKER.md)
+- [Owner UAT plan for the later test window](../../AI_HANDOVER/OWNER_UAT_PLAN_2026-12-28.md)
 
 ## Checklist (365 items)
 
@@ -397,10 +399,10 @@
 | PAC-359 | AI CRM, n8n, Evolution and Instagram | Repeat the check on mobile and desktop viewport sizes, including keyboard and accessibility behaviour. Scope: secure lead capture, consent, source validation, lead dedupe, KPI feed, agent polling, random wait, follow-up, review gate and Instagram draft. | NO | NOT RUN — requires test evidence on the candidate build or isolated staging; source code alone is not acceptance. |
 | PAC-360 | AI CRM, n8n, Evolution and Instagram | Complete the end-to-end Owner acceptance walkthrough and attach screenshots, exported files and exact build hashes. Scope: secure lead capture, consent, source validation, lead dedupe, KPI feed, agent polling, random wait, follow-up, review gate and Instagram draft. | NO | NOT RUN — requires test evidence on the candidate build or isolated staging; source code alone is not acceptance. |
 | PAC-361 | Final release evidence | Original AI Marketing & CRM directive unchanged | YES | Preserved as a separate repository file from the resume point; original SHA-256 recorded previously as a865f85e75f75f5189cac6d66ed3eb2f098496e4de8fa61be244f78806732c40. |
-| PAC-362 | Final release evidence | Public website source regression | YES | GitHub Actions public website check #221 succeeded on commit c0fae45664481c80c409ae9cddac53292; check #222 is queued on the newer validator commit. |
-| PAC-363 | Final release evidence | Supabase Edge Function type check and read-only booking smoke test | YES | Backend job in installer run #1167 completed successfully on commit c0fae45664481c80c409ae9cddac53292; overall installer run failed in an app validation VM fixture. |
-| PAC-364 | Final release evidence | Production database and Vercel aliases remain unchanged | YES | No production migration, reset, financial write, Edge Function deployment, or Vercel production alias promotion was performed during this continuation. |
-| PAC-365 | Final release evidence | Current complete installer validation and signed artifacts | NO | NOT PASSED — run #1167 failed in the app validator fixture. Run #1168 is queued on current head dbd422a4b2a49df0870ccf3111506523fa022297; signing credentials and device acceptance remain separate gates. |
+| PAC-362 | Final release evidence | Public website source regression | YES | GitHub Actions public website check 52224303879 succeeded on tested checkpoint 57f33df49983e98492491e2696106168568b75d3. |
+| PAC-363 | Final release evidence | Supabase Edge Function type check and read-only booking smoke test | YES | Backend job in installer run 52224303941 completed successfully; it ran deno checks and a read-only live booking config/availability smoke test. |
+| PAC-364 | Final release evidence | Production database and Vercel aliases remain unchanged | YES | Read-only Supabase/Vercel refresh confirms no production schema/row/Edge Function or alias writes were performed; production still serves the older branch. |
+| PAC-365 | Final release evidence | Current complete installer validation and signed artifacts | NO | NOT PASSED — latest run 52224303941 was still in progress at audit time; earlier head failed an obsolete loyalty regression assertion now corrected in b52f82a8. Original Android release signer and Windows publisher certificate are also not configured, so signed production artefacts are not available. |
 
 ## Outstanding production/release blockers
 
