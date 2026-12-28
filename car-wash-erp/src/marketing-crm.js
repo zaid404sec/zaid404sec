@@ -242,18 +242,23 @@
   async function updateStatus(id, status) {
     if (!['Booked','Review_Requested'].includes(status)) throw new Error('Unsupported lead status.');
     if (state.busy.has(id)) return;
+    const actionLabel = status === 'Booked' ? 'mark this lead as booked' : 'record a review request without sending a message';
+    if (typeof window.confirm === 'function' && !window.confirm('Confirm that you want to ' + actionLabel + '? This action will be recorded in CRM activity history.')) return;
     state.busy.add(id);
     render();
     try {
       const ctx = await context();
-      const query = new URLSearchParams({ id:'eq.' + id, workspace_id:'eq.' + ctx.workspace.workspace_id });
-      const updated = await rest(TABLE_LEADS, query.toString(), {
-        ctx, method:'PATCH',
-        body:{ status, updated_at:new Date().toISOString() },
-        prefer:'return=representation'
+      const updated = await rest('rpc/washdesk_owner_update_crm_lead_status', '', {
+        ctx, method:'POST',
+        body:{
+          p_workspace_id:ctx.workspace.workspace_id,
+          p_lead_id:id,
+          p_status:status
+        }
       });
-      if (!Array.isArray(updated.data) || updated.data.length !== 1) {
-        throw new Error('The lead status was not updated. Check Owner access and refresh the list.');
+      const data = Array.isArray(updated.data) ? updated.data[0] : updated.data;
+      if (!data?.updated || data.lead_found !== true || data.status !== status) {
+        throw new Error('The lead status was not updated. Refresh the CRM and retry.');
       }
       await loadData();
     } catch (error) {
