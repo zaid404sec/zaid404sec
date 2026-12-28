@@ -1441,6 +1441,7 @@ const invoiceMarkup = vm.runInNewContext(
   invoiceHtmlSource + String.fromCharCode(10) + 'invoiceHTML(sampleInvoice)',
   {
     sampleInvoice,
+    PAC_LOYALTY_REQUIRED_PAID_WASHES:5,
     db:{business:sampleInvoice.businessSnapshot,staff:[],customers:[],payments:[]},
     getInvoiceTheme:()=>({dark:'#101113',gold:'#c99a35',soft:'#f4f4f2',paper:'#fbf7ee',muted:'#686868',accent:'#e7c36a',border:'#d8d8d2',text:'#171717'}),
     paymentIsVoided:p=>p?.status==='voided'||!!p?.voidedAt,
@@ -1466,6 +1467,7 @@ const complimentaryMarkup = vm.runInNewContext(
   invoiceHtmlSource + String.fromCharCode(10) + 'invoiceHTML({...sampleInvoice,complimentary:true})',
   {
     sampleInvoice,
+    PAC_LOYALTY_REQUIRED_PAID_WASHES:5,
     db:{business:sampleInvoice.businessSnapshot,staff:[],customers:[],payments:[]},
     getInvoiceTheme:()=>({dark:'#101113',gold:'#c99a35',soft:'#f4f4f2',paper:'#fbf7ee',muted:'#686868',accent:'#e7c36a',border:'#d8d8d2',text:'#171717'}),
     paymentIsVoided:p=>p?.status==='voided'||!!p?.voidedAt,
