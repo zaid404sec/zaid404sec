@@ -58,7 +58,7 @@ create table if not exists public.agent_activity_logs (
   -- Tenant scope prevents one workspace from reading another workspace's logs.
   workspace_id uuid not null references public.washdesk_workspaces(id) on delete restrict,
   action_type text not null
-    check (action_type in ('AD_REACHED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED','WHATSAPP_OPT_OUT')),
+    check (action_type in ('AD_REACHED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED','WHATSAPP_OPT_OUT','LEAD_BOOKED','REVIEW_REQUESTED')),
   lead_id uuid references public.marketing_leads(id) on delete set null,
   description text not null,
   created_at timestamptz not null default now()
