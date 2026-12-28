@@ -1,15 +1,15 @@
-# Legacy-365 to current PAC crosswalk — 28 December 2026
+# Owner-365 to current PAC crosswalk — 28 December 2026
 
 **Current project:** [PR #129](https://github.com/zaid404sec/zaid404sec/pull/129) · `work/pac-complete-implementation-20261227`  
 **Current audit:** [558-item PAC implementation audit](PAC_IMPLEMENTATION_AUDIT_2026-12-28.md)
 
 ## Scope and numbering
 
-The repository contains a 365-item Owner Acceptance Checklist whose legacy identifiers are `PAC-001` through `PAC-365`. The new work order also uses `PAC-001` through `PAC-555`, so the identifiers are not interchangeable. This crosswalk prefixes the prior list with **Legacy-365** and maps each of its 365 text rows to current PAC requirement coverage.
+The repository contains a 365-item Owner Acceptance Checklist whose identifiers are PAC-001 through PAC-365. The expanded PAC master now contains 558 IDs, PAC-001 through PAC-558. These are separate lists, so this file prefixes the older checklist rows with **Legacy-365** and maps each of its 365 acceptance texts to current PAC requirements.
 
 The mapping is deliberately domain-based: one legacy test can touch several current requirements. The complete requirement text is preserved below. It does not replace or silently merge the new PAC rows.
 
-The work order also refers to a separate **360-item “Complete Final Release Verification & Tracking Checklist.”** That exact file was not found in the accessible Library/current-conversation files or the inspected repository search. It is not the same artifact as this 365-item checklist. Consequently, the 360-item crosswalk cannot be responsibly fabricated; see `LEGACY_360_CROSSWALK_BLOCKER.md`. Unique legacy 360 items, if not already covered, may increase the PAC total after the exact source is uploaded and reconciled.
+The complete 360-item historical release checklist was recovered from Annex B of the Owner-uploaded Master Implementation Completion Mandate and is mapped separately in `PAC_360_CROSSWALK.md`. The current PAC total is 558 because LEG-152, LEG-300 and LEG-341 exposed three new distinct requirements appended as PAC-556..PAC-558. No existing PAC identifier was renumbered.
 
 ## Domain coverage map
 
@@ -417,3 +417,9 @@ The manual crosswalk resolved the prior seven unmatched rows:
 - LEG-344 and LEG-346 → PAC-478 (preserve production invoices and bookings; YES for the no-reset/no-drop scope because production remained read-only).
 
 The three new PAC rows are appended after PAC-555 and do not renumber earlier IDs. The master baseline is now **558 total, 68 YES, 490 NO**. The existing 365-row Owner checklist remains a separate 4 YES / 361 NO acceptance list; no counts are combined.
+
+
+## 360-item legacy relation
+The 365-item Owner acceptance list is distinct from the 360-item legacy list. The complete LEG-001..LEG-360 source is in Annex B of the uploaded mandate and is preserved row-by-row in [PAC_360_CROSSWALK.md](PAC_360_CROSSWALK.md). The PAC master status is 558 total / 68 YES / 490 NO; the 365 acceptance list remains 4 YES / 361 NO and is not added to the PAC count.
+
+The newly mapped legacy requirements are LEG-152 → PAC-558 (safe catalogue-grounded AI service explanations), LEG-300 → PAC-557 (public site broken-link audit), LEG-341 → PAC-556 (review both supplied reference videos). Manual mappings also resolve LEG-139 → PAC-456/PAC-460/PAC-482, LEG-286 → PAC-035, LEG-344/LEG-346 → PAC-478.
