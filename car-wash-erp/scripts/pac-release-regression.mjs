@@ -82,8 +82,8 @@ assert.ok(app.includes('function dashboardStat(label,value,icon,note,key)'), 'da
 assert.match(app,/data-dashboard-stat=/,'dashboard KPI controls expose delegated click targets');
 assert.ok(app.includes('function openDashboardDrilldown(key)'), 'dashboard metrics open database-backed detail views');
 
-assert.match(app,/newBillCashRows=todayPaymentRows\.filter\(x=>invoiceCreatedDateKey\(x\.invoice\)===t\)/,'dashboard splits receipts against invoices created on the selected date');
-assert.match(app,/previousRecoveryRows=todayPaymentRows\.filter\(x=>invoiceCreatedDateKey\(x\.invoice\)<t\)/,'dashboard splits receipts against earlier invoices');
+assert.match(app,/newBillPaymentRows=payments\.filter\(p=>\{const invoice=db\.invoices\.find\(i=>i\.id===p\.invoiceId\);return !!invoice&&invoiceCreatedDateKey\(invoice\)===dateKey\}\)/,'daily report splits receipts against invoices created on the selected date');
+assert.match(app,/previousRecoveryPayments=payments\.filter\(p=>\{const invoice=db\.invoices\.find\(i=>i\.id===p\.invoiceId\);return !!invoice&&invoiceCreatedDateKey\(invoice\)<dateKey\}\)/,'daily report splits receipts against earlier invoices');
 assert.match(app,/totalCollectedToday=newBillCash\+previousInvoiceRecovery/,'dashboard daily collection total is the sum of the two non-overlapping receipt groups');
 assert.match(app,/dashboardStat\('New Bill Cash'/,'dashboard labels new-bill receipts');
 assert.match(app,/dashboardStat\('Previous Invoice Recovery'/,'dashboard labels previous invoice recovery');
