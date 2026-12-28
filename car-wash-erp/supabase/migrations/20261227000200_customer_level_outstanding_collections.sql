@@ -34,7 +34,7 @@ begin
      or upper(btrim(v_owner_approval)) in ('REQUIRED', 'PENDING', 'NOT APPROVED') then
     raise exception 'PAC_RELEASE_GATE_BLOCKED: explicit Owner approval reference is missing.';
   end if;
-end
+end;
 $release_gate$;
 
 
