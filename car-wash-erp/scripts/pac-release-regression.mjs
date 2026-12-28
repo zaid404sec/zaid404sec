@@ -19,6 +19,7 @@ const nativeWhatsApp=await readFile(new URL('../android-native/WhatsAppBusinessP
 const androidSetup=await readFile(new URL('./configure-android-whatsapp.mjs',import.meta.url),'utf8');
 const currentDocs=await Promise.all(['../docs/PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt','../docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md','../docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt','../docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
 const api=await readFile(new URL('../supabase/functions/booking-api/index.ts',import.meta.url),'utf8');
+const bookingDeviceReviewMigration=await readFile(new URL('../supabase/migrations/20261228000100_pac_atomic_booking_device_review_and_push_token_rotation.sql',import.meta.url),'utf8');
 const leadCapture=await readFile(new URL('../supabase/functions/lead-capture/index.ts',import.meta.url),'utf8');
 const catalogue=await readFile(new URL('../supabase/functions/booking-api/catalogue.mjs',import.meta.url),'utf8');
 const serviceRenameMigration=await readFile(new URL('../supabase/migrations/20261227000100_pac_owner_service_display_names.sql',import.meta.url),'utf8');
@@ -454,7 +455,8 @@ assert.match(app,/name="publicBookingDurationMinutes"/,'owner can set the public
 assert.match(app,/publicBookingDurationMinutes:Number\(f\.get\('publicBookingDurationMinutes'\)\|\|30\)/,'owner booking service settings are saved to the shared service catalogue');
 assert.match(api,/settings\.opening_time \|\| '08:30'/,'booking slot opening default');
 assert.match(api,/settings\.closing_time \|\| '19:30'/,'booking slot closing default');
-assert.match(api,/if \(\(activeCount \|\| 0\) >= 4\)/,'booking API enforces a maximum of four authorised staff devices');
+assert.match(api,/ctx\.admin\.rpc\('pac_owner_review_booking_device_access'/,'Owner device review uses the atomic backend transaction');
+assert.match(bookingDeviceReviewMigration,/v_active_staff >= 4/,'database Owner review enforces a maximum of four authorised staff devices');
 assert.doesNotMatch(api,/activeCount \|\| 0\) >= 5/,'booking API must reject a fifth staff device rather than allowing five');
 assert.match(api,/max_notification_devices: 4/,'booking API communicates the four staff-device limit');
 assert.match(api,/digits\.length > 15/,'international mobile number maximum');

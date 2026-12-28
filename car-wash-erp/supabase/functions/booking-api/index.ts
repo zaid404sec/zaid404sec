@@ -596,49 +596,16 @@ async function handle(req: Request, body: any) {
     const approved = body.approved === true;
     const canDecide = body.can_decide_bookings === true;
     if (!/^[0-9a-f-]{36}$/i.test(target) || target === ctx.user.id) throw new Error('Select a valid non-owner device request.');
-    const { data: requested, error: requestError } = await ctx.admin.from('pac_booking_devices')
-      .select('auth_user_id,device_kind,status,device_label')
-      .eq('workspace_id', ctx.workspace.id)
-      .eq('auth_user_id', target)
-      .eq('status', 'pending')
-      .maybeSingle();
-    const { data: requestedMember, error: requestedMemberError } = await ctx.admin.from('washdesk_workspace_members')
-      .select('role').eq('workspace_id',ctx.workspace.id).eq('auth_user_id',target).maybeSingle();
-    if (requestError || !requested || requestedMemberError || requestedMember?.role !== 'member') throw new Error('This device request is no longer valid. Owner accounts cannot be reviewed as staff devices.');
-    if (approved) {
-      const { count: activeCount, error: countError } = await ctx.admin.from('pac_booking_devices')
-        .select('auth_user_id', { count: 'exact', head: true })
-        .eq('workspace_id', ctx.workspace.id)
-        .eq('status', 'active');
-      if (countError) throw new Error('The authorised device count could not be checked.');
-      if ((activeCount || 0) >= 4) throw new Error('The four authorised staff-device limit has been reached. Revoke an old staff device first.');
-      if (canDecide) {
-        if (requested.device_kind !== 'desktop') throw new Error('Accept/Reject permission can only be granted to the Manager Laptop.');
-        const { count: decisionCount, error: decisionError } = await ctx.admin.from('pac_booking_devices')
-          .select('auth_user_id', { count: 'exact', head: true })
-          .eq('workspace_id', ctx.workspace.id)
-          .eq('status', 'active')
-          .eq('can_decide_bookings', true)
-          .neq('auth_user_id', ctx.user.id);
-        if (decisionError) throw new Error('Existing booking decision permissions could not be checked.');
-        if ((decisionCount || 0) >= 1) throw new Error('Only one additional Manager Laptop can receive Accept/Reject permission.');
-      }
-      const { error } = await ctx.admin.from('pac_booking_devices').update({
-        status: 'active',
-        can_decide_bookings: canDecide,
-        approved_at: new Date().toISOString(),
-        approved_by: ctx.user.id,
-        revoked_at: null
-      }).eq('workspace_id', ctx.workspace.id).eq('auth_user_id', target).eq('status', 'pending');
-      if (error) throw new Error('This device could not be approved.');
-      return { ok: true, status: 'active', can_decide_bookings: canDecide };
-    }
-    const { error } = await ctx.admin.from('pac_booking_devices').update({
-      status: 'rejected', can_decide_bookings: false, approved_by: ctx.user.id,
-      approved_at: new Date().toISOString()
-    }).eq('workspace_id', ctx.workspace.id).eq('auth_user_id', target).eq('status', 'pending');
-    if (error) throw new Error('This device request could not be rejected.');
-    return { ok: true, status: 'rejected' };
+    const { data, error } = await ctx.admin.rpc('pac_owner_review_booking_device_access', {
+      p_workspace_id: ctx.workspace.id,
+      p_owner_auth_user_id: ctx.user.id,
+      p_auth_user_id: target,
+      p_approved: approved,
+      p_can_decide_bookings: canDecide
+    });
+    if (error) throw new Error('Device access could not be reviewed safely: ' + error.message);
+    if (!data?.ok) throw new Error(String(data?.message || 'This device request could not be reviewed.'));
+    return data;
   }
   if (action === 'revoke-booking-device-access') {
     if (!ctx.isOwner) throw new Error('Only the Prime Auto Care Owner can revoke a device.');
@@ -678,12 +645,15 @@ async function handle(req: Request, body: any) {
     const platform = String(body.platform || 'android');
     if (token.length < 40 || token.length > 4096) throw new Error('A valid FCM registration token is required.');
     if (platform !== 'android') throw new Error('This release registers Android push devices only.');
-    const { error } = await ctx.admin.from('pac_booking_push_tokens').upsert({
-      workspace_id: ctx.workspace.id, auth_user_id: ctx.user.id, token, platform,
-      last_seen_at: new Date().toISOString(), revoked_at: null
-    }, { onConflict: 'token' });
-    if (error) throw new Error('This device could not be enrolled for background booking push.');
-    return { ok: true, registered: true, platform };
+    const { data, error } = await ctx.admin.rpc('pac_register_booking_push_token', {
+      p_workspace_id: ctx.workspace.id,
+      p_auth_user_id: ctx.user.id,
+      p_token: token,
+      p_platform: platform
+    });
+    if (error) throw new Error('This device could not be enrolled for background booking push: ' + error.message);
+    if (!data?.ok) throw new Error(String(data?.message || 'This device is not authorised for background booking push.'));
+    return data;
   }
   if (action === 'revoke-push-token') {
     const token = String(body.token || '').trim();

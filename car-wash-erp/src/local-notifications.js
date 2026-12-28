@@ -96,7 +96,8 @@ async function requestNativePushRegistration() {
   }
 
   try {
-    const permission = await PushNotifications.checkPermissions();
+    let permission = await PushNotifications.checkPermissions();
+    if (permission.receive === 'prompt') permission = await PushNotifications.requestPermissions();
     if (permission.receive !== 'granted') return { pushPermissionDenied: true, pushSetupRequired: false };
     await registerPushListeners();
     await PushNotifications.register();
