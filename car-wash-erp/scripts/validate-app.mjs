@@ -937,7 +937,12 @@ const calcStart = html.indexOf('function calculateEditedInvoice(');
 const calcEnd = html.indexOf('  function saveInvoiceEdits', calcStart);
 if (calcStart < 0 || calcEnd < 0) throw new Error('Invoice total calculation function not found.');
 const calcFunction = html.slice(calcStart, calcEnd);
-const calc = vm.runInNewContext(calcFunction + String.fromCharCode(10) + "calculateEditedInvoice([{qty:2,rate:100,discount:10,taxRate:18},{qty:1,rate:50,discount:0,taxRate:0}],5,true)", {
+const calcMoneyHelpers="const moneyToPaise=value=>{const amount=Number(value??0);if(!Number.isFinite(amount))return 0;return Math.round((amount+(amount>=0?Number.EPSILON:-Number.EPSILON))*100)};const moneyFromPaise=value=>Math.round(Number(value)||0)/100;";
+const calcCoreStart=html.indexOf('function calculateInvoiceLinesPaise(');
+const calcCoreEnd=html.indexOf('function calcLines(',calcCoreStart);
+if(calcCoreStart<0||calcCoreEnd<0)throw new Error('Paise invoice core calculation helper not found.');
+const calcCoreFunction=html.slice(calcCoreStart,calcCoreEnd);
+const calc = vm.runInNewContext(calcMoneyHelpers + calcCoreFunction + calcFunction + String.fromCharCode(10) + "calculateEditedInvoice([{qty:2,rate:100,discount:10,taxRate:18},{qty:1,rate:50,discount:0,taxRate:0}],5,true)", {
   sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
 });
 if (Math.abs(calc.gross-250) > .001 || Math.abs(calc.lineDisc-10) > .001 || Math.abs(calc.taxable-235) > .001 || Math.abs(calc.grand-268.4875) > .02) {
