@@ -2686,6 +2686,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     if(quoteInput)quoteInput.value='';if(quoteWrap)quoteWrap.hidden=true;
     updateBillSummary();
   }
+  function addAdditionalWorkLine(){
     const description=String(document.getElementById('additional-work-description')?.value||'').trim();
     const amount=document.getElementById('additional-work-amount')?.value;
     const gstRate=document.getElementById('additional-work-gst')?.value||'0';
