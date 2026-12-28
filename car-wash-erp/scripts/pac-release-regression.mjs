@@ -22,6 +22,10 @@ const leadCapture=await readFile(new URL('../supabase/functions/lead-capture/ind
 const catalogue=await readFile(new URL('../supabase/functions/booking-api/catalogue.mjs',import.meta.url),'utf8');
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const excludedServiceTerms=[/\bPPF\b/i,/\bpaint\s+protection\s+film\b/i];
+const roundPaise=value=>Math.round((Number(value)+Number.EPSILON)*100)/100;
+assert.equal(roundPaise(0.1+0.2),0.3,'paise rounding normalizes binary floating-point addition');
+assert.equal(roundPaise(10.005),10.01,'paise rounding handles half-paise decimal input consistently');
+assert.equal(roundPaise(149.999),150,'paise rounding carries correctly into whole rupees');
 
 assert.equal(pkg.version,'2.22.8','package version');
 const extraLine=additionalWork.createLine({description:'Extra interior vacuuming',amount:50,gstRate:0,approvalNote:'Customer approved the additional vacuuming',registered:false});
@@ -166,6 +170,16 @@ const saveBillStart=app.indexOf('async function saveBill()');
 const saveBillEnd=app.indexOf('\n  function applyConsumption(',saveBillStart);
 assert.ok(saveBillStart>=0&&saveBillEnd>saveBillStart,'invoice Save handler is present');
 const saveBillSource=app.slice(saveBillStart,saveBillEnd);
+assert.match(app,/function roundMoney\(value\)/,'invoice calculations use one explicit INR paise-rounding helper');
+assert.match(app,/const gross=roundMoney\(sum\(lines,l=>Number\(l\.qty\)\*Number\(l\.rate\)\)\)/,'invoice gross is rounded once to paise');
+assert.match(app,/tax=roundMoney\(tax\)/,'aggregate GST is rounded to paise before the grand total');
+assert.match(app,/!Number\.isFinite\(qty\)/,'New Bill rejects NaN and infinite quantities');
+assert.match(app,/!Number\.isFinite\(disc\)/,'New Bill rejects NaN and infinite line discounts');
+assert.match(app,/!Number\.isFinite\(l\.rate\)/,'New Bill rejects invalid item rates before adding a line');
+assert.match(app,/!Number\.isFinite\(discountInput\)\|\|!Number\.isFinite\(paidInput\)/,'Save Invoice rejects invalid overall discounts and payment inputs');
+assert.match(app,/const amountPaid=complimentary\?0:roundMoney\(paidInput\)/,'initial invoice payment is stored in paise precision');
+assert.match(saveBillSource,/paymentDate=today\(\)/,'initial receipt date records the actual receipt day independently of a backdated invoice date');
+assert.match(saveBillSource,/date:paymentDate,amount:amountPaid/,'initial payment ledger row uses the actual payment date and rounded amount');
 const cloudAckIndex=saveBillSource.indexOf('await window.WashDeskCloud.syncInvoicePayload(db,{invoiceId,invoiceDate');
 const successIndex=saveBillSource.indexOf('Invoice Saved Successfully');
 assert.ok(cloudAckIndex>=0&&successIndex>cloudAckIndex,'success confirmation is gated on an awaited cloud persistence result');
