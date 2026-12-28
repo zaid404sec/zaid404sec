@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
-const original = await readFile(new URL('../AI_HANDOVER/ORIGINAL_AI_MARKETING_DIRECTIVE.md', import.meta.url));
-const verbatim = await readFile(new URL('../AI_HANDOVER/ORIGINAL_AI_MARKETING_CRM_PROMPT_VERBATIM.md', import.meta.url));
+const original = await readFile(new URL('../../AI_HANDOVER/ORIGINAL_AI_MARKETING_DIRECTIVE.md', import.meta.url));
+const verbatim = await readFile(new URL('../../AI_HANDOVER/ORIGINAL_AI_MARKETING_CRM_PROMPT_VERBATIM.md', import.meta.url));
 assert.deepEqual(verbatim, original, 'the protected verbatim copy must remain byte-identical to the canonical owner prompt');
 const sha256 = createHash('sha256').update(original).digest('hex');
 assert.equal(original.length, 7598, 'protected prompt UTF-8 byte length changed');
