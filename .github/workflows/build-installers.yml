@@ -488,18 +488,23 @@ jobs:
               'owner_acceptance_complete': False,
               'files': files
           }
-          (root/'RELEASE-MANIFEST.json').write_text(json.dumps(manifest,indent=2)+'\\n')
+          (root/'RELEASE-MANIFEST.json').write_text(json.dumps(manifest,indent=2) + chr(10))
           PY
           (cd release-package && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
           sha256sum release-package/SHA256SUMS.txt
-          test -f "release-package/Prime-Auto-Care-${VERSION}-SETUP-AND-STATUS.txt"
-          test -f "release-package/Prime-Auto-Care-${VERSION}-RELEASE-STATUS.md"
-          test -f "release-package/Prime-Auto-Care-${VERSION}-OWNER-TEST-CHECKLIST.md"
-          test -f "release-package/PRIME-AUTO-CARE-${VERSION}-AI-HANDOVER.txt"
+          test -f release-package/IMPLEMENTATION_STATUS.md
+          test -f release-package/RELEASE_HANDOVER_2.22.8.md
+          test -f release-package/PAC_IMPLEMENTATION_AUDIT_2026-12-28.md
+          test -f release-package/PAC_365_CROSSWALK_2026-12-28.md
+          test -f release-package/LEGACY_360_CROSSWALK_BLOCKER.md
+          test -f release-package/OWNER_UAT_PLAN_2026-12-28.md
+          test -f release-package/Prime-Auto-Care-2.22.8-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST.md
+          test -f release-package/RELEASE-MANIFEST.json
+          python -c "import json; d=json.load(open('release-package/RELEASE-MANIFEST.json')); assert d['app_version']=='$VERSION' and d['android_application_id']=='$APP_ID' and d['github_checkout_sha']"
           grep -F "VERSION $VERSION" release-package/START-HERE.txt
           grep -F "Android package ID: $APP_ID" release-package/START-HERE.txt
+          grep -F "PR head SHA:" release-package/START-HERE.txt
           grep -F "Android/Prime-Auto-Care-$VERSION.apk" release-package/START-HERE.txt
-          (cd release-package && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
           zip -r "WashDesk-Prime-Auto-Care-${VERSION}-Full-Release-Package.zip" release-package
           sha256sum "WashDesk-Prime-Auto-Care-${VERSION}-Full-Release-Package.zip"
       - uses: actions/upload-artifact@v4
