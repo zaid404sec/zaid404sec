@@ -10,6 +10,19 @@
 **Android package:** `com.washdesk.carwash.v53`  
 **Release decision:** **NOT READY — candidate source only; latest Android/Windows run not yet complete.**
 
+## Latest source-only CRM hardening update
+
+**PR head before this documentation refresh:** `b18d3d3587b17a217567a240497f780b105437be`  
+**Latest source areas changed since the previous status snapshot:**
+- Dedicated `pac-crm-hardening-regression.mjs` created and wired into `npm run validate`; the original AI marketing regression suite was restored from its clean application-source baseline to eliminate duplicate declarations.
+- Public lead capture now allows only the verified production site origin, requires Turnstile, prunes expired per-isolate rate-limit buckets and caps that map at 5,000 entries.
+- Inbound WhatsApp never establishes opt-in. Exact STOP/UNSUBSCRIBE/REMOVE ME/OPT OUT commands are recorded as opt-out; the flow exits without an automated reply. Both timed workflows fetch current consent immediately before the send node, with an explicit no-send branch if consent was revoked during the wait. All n8n workflows remain inactive.
+- A secure Owner CRM opt-out RPC sets `whatsapp_opt_in=false`, stamps `whatsapp_opt_out_at`, clears `next_followup_at` and appends `WHATSAPP_OPT_OUT` activity. The UI exposes a manual Owner opt-out control.
+- A secure Owner lead-status RPC updates `Booked` / `Review_Requested` and appends `LEAD_BOOKED` / `REVIEW_REQUESTED` activity atomically. The UI confirms these actions. Request Review records state only; it does not send a message.
+- The versioned AI CRM migration and the standalone schema now include these Owner RPCs. Forward/rollback service migrations and the customer-collection and AI CRM migrations retain pre-DDL backup/restore/staging/Owner-approval gates.
+- **These CRM source changes are not production-deployed.** The AI CRM migrations remain unapplied; no outbound message, FCM event or real customer campaign has been sent.
+- The first automated run after these test changes exposed duplicated regression declarations. The AI test suite was restored from its clean baseline and the new test suite separated. A fresh installer CI result on the resulting PR head is required before any candidate binary is treated as current.
+
 ## 1. Exact audit totals
 
 The supplied 555-row work order has 555 unique continuous PAC IDs, PAC-001 through PAC-555.
