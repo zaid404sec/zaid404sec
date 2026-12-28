@@ -4,8 +4,8 @@
 **Canonical repository:** https://github.com/zaid404sec/zaid404sec  
 **Implementation PR:** https://github.com/zaid404sec/zaid404sec/pull/129  
 **Working branch:** `work/pac-complete-implementation-20261227`  
-**Latest PR head at writing:** `0f6017afeb5661e4795e9d6dabfde2ec37186ec2`  
-**Latest code/test fix commit:** `b52f82a8acbc00deb9edb51515a75eee4bd1debb`  
+**Latest verified PR head at writing:** `060df03e37d9a30c17fdf36c4e4fdef0cb5dea2a`  
+**Latest verified build commit:** `060df03e37d9a30c17fdf36c4e4fdef0cb5dea2a`  
 **Application:** 2.22.8  
 **Android package:** `com.washdesk.carwash.v53`
 
@@ -13,19 +13,19 @@
 
 Continue the existing PR #129 branch. Do not restart the project, create another repository, replace newer source with old archives, reset production Supabase, force-push or discard commits. The project architecture remains HTML/CSS/modular JavaScript, Capacitor Android and Electron Windows. This is not a React/TSX app.
 
-The existing 365-row acceptance list and the new 555-row PAC work order use overlapping identifier strings but are distinct lists. Always prefix the old list with `Legacy-365`; do not conflate them.
+The existing 365-row Owner acceptance list, recovered 360-row legacy checklist and 558-row PAC master are three separate lists. Do not conflate their IDs or counts.
 
 ## 2. Exact project status
 
-- Latest PR head at writing: `0f6017afeb5661e4795e9d6dabfde2ec37186ec2`.
+- Latest verified PR head at writing: `060df03e37d9a30c17fdf36c4e4fdef0cb5dea2a`.
 - PR remains **Open / Draft / Unmerged**.
-- New 555-item PAC audit: **66 YES / 489 NO (11.9%)**.
+- New 558-item PAC audit: **68 YES / 490 NO (12.2%)**.
 - Existing 365-item acceptance list: **4 YES / 361 NO** after checking the four specific evidence rows again; other test rows remain NO.
-- The 360-item “Complete Final Release Verification & Tracking Checklist” and original first ERP requirements PDF were not found in the accessible Library/current conversation or inspected repository search. PAC-018 remains NO. Keep the 360-item crosswalk blocked until the exact source file is received.
+- The 360-item legacy checklist was recovered from Annex B of the Owner-uploaded Master Implementation Completion Mandate and is fully cross-walked in `PAC_360_CROSSWALK.md`. PAC-018 remains NO because the separate original first ERP requirements PDF has not been recovered.
 - The owner-supplied invoice and outstanding statement PDF samples have not been located; exact visual template matching stays NO.
-- [555 PAC implementation audit](PAC_IMPLEMENTATION_AUDIT_2026-12-28.md)
-- [Legacy-365 crosswalk](PAC_365_CROSSWALK_2026-12-28.md)
-- [Missing legacy-source blocker](LEGACY_360_CROSSWALK_BLOCKER.md)
+- [558 PAC implementation audit](PAC_IMPLEMENTATION_AUDIT_2026-12-28.md)
+- [365-item Owner acceptance crosswalk](PAC_365_CROSSWALK_2026-12-28.md)
+- [Recovered 360-item legacy crosswalk](PAC_360_CROSSWALK.md)
 - [Owner UAT plan for a later test window](OWNER_UAT_PLAN_2026-12-28.md)
 - [Implementation status](../IMPLEMENTATION_STATUS.md)
 
