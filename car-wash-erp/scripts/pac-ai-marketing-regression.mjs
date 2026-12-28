@@ -118,7 +118,7 @@ assert.match(serviceMigration,/Vehicle Painting Services/,'service migration add
 assert.match(serviceMigration,/Vehicle Colour Work/,'service migration adds Vehicle Colour Work');
 assert.match(serviceMigration,/Engine Oil Supply/,'service migration adds Engine Oil Supply');
 assert.match(serviceMigration,/Coolant Supply/,'service migration adds Coolant Supply');
-assert.match(serviceMigration,/Additional Vehicle Products & Services/,'service migration adds Additional Vehicle Products & Services');
+assert.match(serviceMigration,/Additional Services & Supplies/,'service migration adds Additional Services & Supplies');
 assert.match(serviceMigration,/Floor Mat Supply – Tray Type/,'service migration uses the exact approved en-dash floor mat display name');
 assert.match(serviceMigration,/v_map_count <> 25/,'service migration maps all 25 existing stable service IDs');
 assert.match(serviceMigration,/v_superbike <> 1/,'service migration verifies exactly one inactive quote-required Superbike item');
