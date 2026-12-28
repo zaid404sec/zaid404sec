@@ -45,7 +45,7 @@ begin
      or upper(btrim(v_owner_approval)) in ('REQUIRED', 'PENDING', 'NOT APPROVED') then
     raise exception 'PAC_RELEASE_GATE_BLOCKED: explicit Owner approval reference is missing.';
   end if;
-end
+end;
 $release_gate$;
 
 create temporary table pac_service_display_name_map (
@@ -208,7 +208,7 @@ begin
   end if;
 
   raise notice 'Preflight passed. Owner row only; 25 stable service IDs; verified backup SHA-256: %',v_backup;
-end
+end;
 $guard$;
 
 update public.washdesk_sync ws
@@ -340,7 +340,7 @@ begin
     raise exception 'STOP: expected exactly six separately identified bodywork/supply services; found %.',v_addition_count;
   end if;
   raise notice 'PASS: 25 stable service names, one distinct Superbike and six distinct bodywork/supply services. Existing owner-configured rates and activation settings were preserved.';
-end
+end;
 $postflight$;
 
 commit;
