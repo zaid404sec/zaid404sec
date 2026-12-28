@@ -10,28 +10,28 @@
   const visualLabel = panel.querySelector('#pac-wash-visual-label');
   const choices = {
     regular: {
-      name: 'Regular Wash',
+      name: 'Professional Car Washing',
       description: 'A practical refresh for everyday dust and road grime, leaving the exterior looking clean and cared for.',
       details: ['Exterior wash and rinse', 'Everyday dirt and surface dust removed', 'A clean, fresh finish for regular upkeep'],
       note: 'Best for routine maintenance between deeper cleans.',
       service: 'Regular Wash',
-      visual: 'EVERYDAY CLEAN'
+      visual: 'PROFESSIONAL CAR WASHING'
     },
     foam: {
-      name: 'Foam Wash',
+      name: 'Premium Foam Wash',
       description: 'A rich foam wash that covers the vehicle before rinsing, helping lift everyday grime from the exterior.',
       details: ['Rich foam coverage', 'Gentle wash and thorough rinse', 'A refreshed exterior finish'],
       note: 'A good choice when the vehicle needs more than a quick everyday wash.',
       service: 'Foam Wash',
-      visual: 'RICH FOAM WASH'
+      visual: 'PREMIUM FOAM WASH'
     },
     wax: {
-      name: 'Wax & Shine',
+      name: 'Wax & Shine Treatment',
       description: 'Add a gloss-focused finishing step for a richer-looking shine after the vehicle has been cleaned.',
       details: ['Vehicle cleaning followed by a finishing step', 'Gloss-focused appearance', 'A brighter, polished-looking finish'],
       note: 'Ask the team to confirm suitability and the current rate for your vehicle.',
       service: 'Wax & Shine',
-      visual: 'GLOSS FINISH'
+      visual: 'WAX & SHINE TREATMENT'
     }
   };
   const buttons = Array.from(panel.querySelectorAll('[data-pac-finish]'));
