@@ -3,25 +3,25 @@
 **Updated:** 28 December 2026 (Asia/Kolkata)  
 **PR:** https://github.com/zaid404sec/zaid404sec/pull/129 (Open / Draft / Unmerged)  
 **Branch:** `work/pac-complete-implementation-20261227`  
-**Latest source/document parent SHA:** `f808646b00cbddc51071e7995ff6dd31bfbc21c4`  
-**Candidate:** 2.22.12 · Android versionCode 22212 · package `com.washdesk.carwash.v53`
+**Part 1 source SHA:** `3b2b09af4d16175d06b6cd1020b38b0f46eb600f`  
+**Candidate:** 2.22.12 · Android versionCode 22212 · package `com.washdesk.carwash.v53`  
+**Build:** workflow #52314963714 — Android APK, Windows installer, Edge Function type-check and source/handover/full release package all PASS.
 
-## Result: PARTIAL — source work continued, acceptance remains gated
+## Result: SOURCE DELIVERED / ACCEPTANCE PARTIAL
 
 - Part 1 PAC: 176 assigned; 4 retained YES / 172 NO.
 - Part 1 LEG-360: 106 mapped; 2 retained YES / 104 NO.
-- Owner-365 is independent: 365 total; 4 YES / 361 NO; Part 1 mapped segment 120 rows with 2 retained YES / 118 NO.
-- Source additions: paise-safe billing and atomic customer-linked collection path; stable-ID service labels; seven approved invoice service-group labels; E.164 customer create/edit storage; profile booking/service timeline; append-only timestamped actor note history including replaced/cleared note values.
-- No NO row was promoted because source implementation and CI are not a substitute for staging financial validation, RLS/role tests, PDF/share device checks or Owner acceptance.
-- Exact-current-head 2.22.12 APK/EXE build and SHA verification remain pending. The earlier 2.22.9 APK/EXE are not current.
+- Owner-365 separate inventory: 4 YES / 361 NO; Part 1 mapped portion 120 rows, 2 retained YES / 118 NO.
+- Delivered source changes: paise-safe invoice create/edit/PDF calculation; atomic customer-linked collection with retry IDs; dashboard payment-type/previous-balance grouping; stable-ID service mappings and seven approved invoice/public service groups; E.164 customer create/edit; profile booking/service history; actor/timestamp note history preserving replaced/cleared notes.
+- Current 2.22.12 APK/EXE built and checksum-verified. The binaries are development candidates: APK debug signing and unsigned Windows setup remain limitations.
 
-## Remaining implementation/acceptance gates
+## Remaining NO acceptance classes
 
-Dashboard synthetic-ledger reconciliation; service catalogue backup/apply/rollback in restored staging; payment split/later/duplicate/concurrency/reversal and overpayment tests; customer CRM duplicate/role/RLS/persistence and cross-device checks; bill-wise PDF reconciliation, physical rendering and actual WhatsApp file attachment. Original invoice sample was recovered; separate outstanding-statement sample is missing.
+Dashboard synthetic financial reconciliation; service catalogue staging backup/apply/rollback and all surface parity; payment split/later/concurrency/reversal/overpayment and PDF/Excel ledger parity; CRM role/RLS/persistence and cross-device sync; missing original outstanding-statement PDF sample; PDF render/device and actual WhatsApp attachment/status/fallback checks. No NO requirement was promoted.
 
 ## Production boundary
 
-No Supabase production write or migration, no Vercel production promotion, no outbound customer message, no manual Owner UAT and no PR merge occurred. Staging project `yhoontzxjndajxxyljxa` is inactive. Production Android signing keystore is unavailable; Windows publisher signature remains unverified. Part 2–5 implementation has not yet been checkpointed after this Part 1 source continuation; continue with the attached work orders and retain the original Part 5 prompt byte-for-byte.
+No Supabase production write/migration, no Vercel production promotion, no outbound customer message, no physical device check, no Owner UAT and no PR merge. Staging Supabase project `yhoontzxjndajxxyljxa` is inactive. The Part 5 prompt files remain byte-identical; AI chatbot and WhatsApp automation stay in Part 5.
 
 ---
 
