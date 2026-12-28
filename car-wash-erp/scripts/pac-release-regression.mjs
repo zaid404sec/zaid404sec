@@ -387,7 +387,7 @@ assert.match(booking,/function updatePriceEstimate\(\)/,'booking has rate estima
 assert.match(booking,/updateSummary\(\);updatePriceEstimate\(\);if\(\$\('service_type'\)\.value\)void refreshSlots\(\)/,'booking prefill updates price estimate');
 assert.match(booking,/Additional service enquiries/,'quote-only services use a separate enquiry');
 assert.equal([app,site,booking].some(text=>excludedServiceTerms.some(term=>term.test(text))),false,'customer-facing screens contain only the approved service catalogue');
-assert.match(booking,/Engine Bay Cleaning is handled as a separate enquiry/,'engine cleaning uses a separate enquiry flow');
+assert.match(booking,/Engine Bay Cleaning, Tyre &amp; Rim Cleaning and Additional Services &amp; Supplies are handled as enquiries/,'engine, tyre/rim and additional services remain enquiry-only');
 assert.doesNotMatch(booking,/rubbing polish/i,'obsolete rubbing-polish wording is absent from booking');
 
 assert.match(scene,/THREE_VERSION = '0\.186\.1'/,'3D engine version pinned');
