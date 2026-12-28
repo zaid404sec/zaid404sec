@@ -737,7 +737,8 @@ const staffAdvanceHelperStart=html.indexOf('function staffAdvanceAdjustmentBreak
 const staffAdvanceHelperEnd=html.indexOf('function deleteStaffAdvance(',staffAdvanceHelperStart);
 if(staffAdvanceHelperStart<0||staffAdvanceHelperEnd<0)throw new Error('Date-aware staff advance helper was not found.');
 const staffAdvanceHelper=html.slice(staffAdvanceHelperStart,staffAdvanceHelperEnd);
-const dailyReport=vm.runInNewContext(staffAdvanceHelper+String.fromCharCode(10)+dailyReportFn+String.fromCharCode(10)+"buildDateWiseBusinessReport('2026-11-16')",{
+const dailyMoneyHelpers="const moneyToPaise=value=>Math.round((Number(value)||0)*100); const moneyFromPaise=value=>Math.round(Number(value)||0)/100; const sumMoney=(rows,fn)=>moneyFromPaise((rows||[]).reduce((total,row)=>total+moneyToPaise(fn?fn(row):row),0));";
+const dailyReport=vm.runInNewContext(dailyMoneyHelpers+staffAdvanceHelper+String.fromCharCode(10)+dailyReportFn+String.fromCharCode(10)+"buildDateWiseBusinessReport('2026-11-16')",{
   db:{
     invoices:[
       {id:'inv-day',date:'2026-11-16',number:'PAC-TEST-01',customerId:'c1',vehicleNumber:'GJ05AB1234',staffId:'s1',grandTotal:500,paidAmount:200,paymentMode:'Cash',notes:'Same-day invoice'},
