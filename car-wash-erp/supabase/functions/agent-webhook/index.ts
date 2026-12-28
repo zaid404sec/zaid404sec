@@ -111,6 +111,49 @@ async function findLeadByPhone(db: any, workspace: string, phone: string) {
   return data;
 }
 
+async function listAiServiceCatalogue(db: any, workspace: string) {
+  const {data:owner,error:ownerError}=await db.from('washdesk_workspaces')
+    .select('owner_auth_user_id').eq('id',workspace).single();
+  if(ownerError||!owner?.owner_auth_user_id) throw new Error('The approved service catalogue is not available.');
+  const {data:sync,error:syncError}=await db.from('washdesk_sync')
+    .select('payload').eq('user_id',owner.owner_auth_user_id).maybeSingle();
+  if(syncError||!sync?.payload||!Array.isArray(sync.payload.services)) {
+    throw new Error('The approved service catalogue could not be read safely.');
+  }
+  const services=sync.payload.services
+    .filter((service:any)=>{
+      if(!service||typeof service!=='object') return false;
+      if(service.active===false||service.isActive===false||service.enabled===false||service.status==='inactive') return false;
+      const name=String(service.name||'').trim();
+      const description=String(service.description||'');
+      return !!name&&!/\\bPPF\\b/i.test(name)&&!/\\bPPF\\b/i.test(description);
+    })
+    .map((service:any)=>({
+      id:cleanText(service.id,80),
+      name:cleanText(service.publicBookingName||service.name,140,true),
+      category:cleanText(service.category,80),
+      description:cleanText(service.description,300),
+      vehicle_class:cleanText(service.vehicleClass||'All',60),
+      quote_required:service.quoteRequired===true,
+      public_booking_enabled:service.publicBookingEnabled===true
+    }));
+  return {
+    services,
+    business_rules:{
+      business_name:'Prime Auto Care',
+      service_area:'Fulwadi, Surat, Gujarat',
+      business_hours:'08:30 AM–07:30 PM (Asia/Kolkata)',
+      brand_line:'Prime Care for a Perfect Shine',
+      ppf_offered:false,
+      private_customer_loyalty:'5 paid eligible washes + 1 free wash',
+      taxi_commercial_loyalty_eligible:false,
+      superbike_special_care:'Quote required; never provide an estimated or invented price',
+      price_policy:'Do not quote a numeric price in AI replies. Vehicle/customer class and the exact currently approved rate must be confirmed by the Owner/team.',
+      booking_url:'https://prime-auto-care-sigma.vercel.app/booking/'
+    }
+  };
+}
+
 async function listNewLeads(db: any, workspace: string) {
   const {data,error}=await db.from('marketing_leads')
     .select('id,name,phone,email,source,status,ai_summary,whatsapp_opt_in,whatsapp_opt_out_at')
@@ -168,6 +211,7 @@ async function runOperation(db: any, workspace: string, body: any) {
     await logEvent(db,workspace,'WHATSAPP_OPT_OUT','Customer requested WhatsApp opt-out.',data.id);
     return {opted_out:true,lead_found:true,lead_id:data.id};
   }
+  if(op==='get_service_catalogue_for_ai') return await listAiServiceCatalogue(db,workspace);
   if(op==='list_new_leads') return {leads:await listNewLeads(db,workspace)};
   if(op==='find_lead_by_phone') {
     const lead=await findLeadByPhone(db,workspace,normalisePhone(body.phone));
