@@ -47,9 +47,13 @@ assert.match(site, /id="pac-site-3d"/, 'home page keeps its interactive 3D hero 
 assert.match(booking, /id="pac-booking-3d"/, 'booking page keeps its 3D hero stage');
 assert.match(site, /id="experience"/, 'home page keeps a dedicated wash experience section');
 assert.match(site, /data-pac-wash-preview/, 'wash experience panel is present');
-assert.match(site, /data-pac-finish="regular"/, 'Regular Wash preview control is present');
-assert.match(site, /data-pac-finish="foam"/, 'Foam Wash preview control is present');
-assert.match(site, /data-pac-finish="wax"/, 'Wax & Shine preview control is present');
+assert.match(site, /data-pac-finish="regular"/, 'Professional Car Washing preview control is present');
+assert.match(site, /Professional Car Washing/, 'home service list shows approved main service');
+assert.match(site, /Premium Foam Wash/, 'home service list shows approved foam service');
+assert.match(site, /Wax &amp; Shine Treatment/, 'home service list shows approved shine service');
+assert.match(site, /value="Regular Wash"/, 'homepage form preserves original booking API service key');
+assert.match(site, /data-pac-finish="foam"/, 'Premium Foam Wash preview control is present');
+assert.match(site, /data-pac-finish="wax"/, 'Wax & Shine Treatment preview control is present');
 assert.match(site, /pac-wash-preview\.js/, 'interactive wash preview controller is loaded');
 assert.match(preview, /aria-pressed/, 'wash options expose accessible selected state');
 assert.match(preview, /encodeURIComponent\(item\.service\)/, 'selected service is carried into the booking URL');
