@@ -62,6 +62,9 @@ assert.match(cloud,/workspace\.role !== 'owner'/,'Realtime marketing subscriptio
 assert.match(crm,/ctx\.workspace\.role !== 'owner'/,'AI CRM data requests require Owner role');
 assert.match(crm,/Asia\/Kolkata/,'AI CRM KPI day boundaries use Asia/Kolkata');
 assert.match(crm,/whatsapp_opt_in !== true/,'AI CRM does not treat missing WhatsApp opt-in as consent');
+assert.match(crm,/data-pac-ai-opt-out/,'Owner CRM exposes a manual opt-out action for opted-in leads');
+assert.match(crm,/washdesk_owner_opt_out_whatsapp/,'Owner CRM persists WhatsApp opt-out through the secure database RPC');
+assert.match(crm,/p_workspace_id:ctx\.workspace\.workspace_id/,'Owner opt-out RPC is scoped to the active workspace');
 assert.doesNotMatch(crm,/SUPABASE_SERVICE_ROLE_KEY|service_role/i,'APK/EXE CRM has no service-role secret');
 
 assert.match(prepare,/marketing-crm\.bundle\.js/,'release asset preparation bundles the CRM module');
@@ -76,6 +79,10 @@ assert.match(aiMigration, /app\.pac_verified_backup_sha256/, 'AI CRM migration r
 assert.match(aiMigration, /app\.pac_staging_validation_sha256/, 'AI CRM migration requires isolated staging evidence');
 assert.match(aiMigration, /app\.pac_backup_restore_verified/, 'AI CRM migration requires successful restore rehearsal');
 assert.match(aiMigration, /app\.pac_owner_approved_secure_lead_model/, 'AI CRM migration requires Owner approval of the least-privilege access model');
+assert.match(aiMigration,/create or replace function public\.washdesk_owner_opt_out_whatsapp/,'AI CRM migration provides an authenticated Owner opt-out RPC');
+assert.match(aiMigration,/m\.auth_user_id = v_owner[\s\S]*?m\.role = 'owner'/,'Owner opt-out RPC rechecks the active workspace Owner membership');
+assert.match(aiMigration,/grant execute on function public\.washdesk_owner_opt_out_whatsapp\(uuid,text\) to authenticated/,'Owner opt-out RPC is executable by authenticated app users only');
+assert.match(aiMigration,/revoke all on function public\.washdesk_owner_opt_out_whatsapp\(uuid,text\) from public, anon/,'anonymous users cannot call the Owner opt-out RPC');
 assert.match(sql,/agent_activity_logs/,'AI Marketing SQL creates the requested agent activity table');
 assert.match(sql,/WHATSAPP_OPT_OUT/,'AI Marketing audit schema records explicit WhatsApp opt-outs');
 assert.match(sql,/whatsapp_opt_in boolean not null default false/,'AI lead table defaults WhatsApp marketing consent to false');
