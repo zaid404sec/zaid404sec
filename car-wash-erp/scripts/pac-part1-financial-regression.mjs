@@ -46,7 +46,7 @@ assert.equal(mobileFns.formatE164Mobile('+971 50 123 4567'),'+971501234567','int
 assert.match(app,/function editCustomerForm[\s\S]*?phone:formatE164Mobile\(phone\)/,'customer edit stores E.164');
 assert.match(app,/function addCustomerForm[\s\S]*?phone:formatE164Mobile\(phone\)/,'customer creation stores E.164');
 assert.match(app,/function addCustomerProfileNote[\s\S]*?c\.crmNoteHistory=\[\.\.\.previous,\{id:id\(\),text:note,createdAt:Date\.now\(\),actorLabel:/,'profile note creates dated actor history');
-assert.match(app,/function saveCrmCustomer[\s\S]*?history\.push\(\{id:id\(\),text:nextNote\|'CRM note cleared',action:nextNote\?'updated':'cleared',createdAt:stamp/,'CRM note edits and clears append an actor-stamped history event');
+assert.match(app,/function saveCrmCustomer[\s\S]*?history\.push\(\{id:id\(\),text:nextNote\|\|'CRM note cleared',action:nextNote\?'updated':'cleared',createdAt:stamp/,'CRM note edits and clears append an actor-stamped history event');
 assert.match(app,/if\(previousNote\)history\.push\(\{id:id\(\),text:previousNote,action:'superseded'/,'replaced CRM note text is retained in history');
 assert.match(app,/const legacyNote=!history\.length&&String\(c\.crmNotes\|\|''\)\.trim\(\)\?/,'legacy notes are displayed only when no versioned history exists');
 assert.match(app,/async function loadCustomerBookingHistory[\s\S]*?window\.PrimeAutoCareBookings\.list\(\{from_date:'2000-01-01',to_date:through\.toISOString\(\)\.slice\(0,10\),search\}\)/,'profile booking history uses the protected bookings list');
