@@ -13,7 +13,7 @@
 - Existing booking API, live availability and pending-confirmation flow are preserved.
 - Confirmed hours: 08:30 AM–07:30 PM, Asia/Kolkata.
 - Confirmed private-car and taxi/commercial rate guide is documented in the AI handover.
-- Four fully paid eligible washes earn one free wash for the same customer and normalized vehicle registration; taxi/commercial/fleet is excluded.
+- Five fully paid eligible washes earn one free wash for the same customer and normalized vehicle registration; taxi/commercial/fleet is excluded.
 
 ## Current website preview
 - Home: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/
@@ -29,7 +29,7 @@ These are preview URLs. The existing production domain remains unchanged until o
 
 ## Release blockers — read before installing or promoting
 - Android CI defaults to debug signing while encrypted original-keystore secrets are absent. Do not overwrite an installed app until the certificate is confirmed compatible.
-- Four paid + one free reward is calculated from synchronized invoices; it is not yet an atomic server-side ledger. Concurrent redemptions on multiple devices can race.
+- Five paid + one free reward is calculated from synchronized invoices; it is not yet an atomic server-side ledger. Concurrent redemptions on multiple devices can race.
 - Physical Android/Windows install, existing Owner login, four-phone/laptop sync, PDF and WhatsApp acceptance remain outstanding.
 - Invoice reference PDF shows a mostly blank second page; PDF pagination still needs correction and verification.
 - Address variations remain unresolved; do not silently change invoice/site address.
