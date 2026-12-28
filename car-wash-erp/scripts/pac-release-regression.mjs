@@ -1,3 +1,4 @@
+assert.match(app,/loyaltyRequiredPaidWashes:PAC_LOYALTY_REQUIRED_PAID_WASHES/g,'new invoices snapshot the current loyalty threshold');
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -199,15 +200,18 @@ assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:0,g
 assert.match(app,/openingTime:'08:30',closingTime:'19:30'/,'new workspaces use confirmed hours');
 assert.match(app,/function vehicleIsTaxi\(vehicle\)\{return \/taxi\|commercial\|fleet\|transport\|traveller/,'commercial/fleet categories are excluded from taxi classification');
 assert.match(app,/function vehicleIsPrivate\(vehicle\)/,'private vehicle classification exists');
+assert.match(app,/const PAC_LOYALTY_REQUIRED_PAID_WASHES=5/,'the confirmed loyalty reward is one free wash after five paid eligible washes');
 assert.match(app,/const PAC_LOYALTY_WASH_NAMES=new Set\(\['regular wash','foam wash','wax & shine','outside wash'\]\)/,'loyalty applies to wash services only');
 assert.match(app,/function vehicleLoyaltySummary\(vehicleId,customerId,vehicleNumber\)/,'customer/vehicle loyalty summary exists');
 assert.match(app,/inv\.customerId===customerId/,'loyalty requires the same customer');
 assert.match(app,/normalizeVehicleNumber\(inv\.vehicleNumber\|\|''\)===reg/,'loyalty requires exact normalized vehicle registration');
-assert.match(app,/paid\(inv\)>=Number\(inv\.grandTotal\|\|0\)-0\.009/,'only completely paid invoices count');
+assert.match(app,/availableRewards:Math.max\(0,Math.floor\(paidWashCount\/PAC_LOYALTY_REQUIRED_PAID_WASHES\)-redeemedCount\)/,'five paid washes earn one reward, net of redemptions');
 assert.match(app,/availableRewards:Math\.max\(0,Math\.floor\(paidWashCount\/4\)-redeemedCount\)/,'four paid washes earn one reward, net of redemptions');
 assert.match(app,/db\.settings\?\.loyaltyProgram\?\.enabled!==false/,'Owner loyalty setting can disable the offer');
 assert.match(app,/id="pac-loyalty-settings-form"/,'Owner settings UI for loyalty exists');
-assert.match(app,/loyaltyRewardEarned/,'earned reward stored on qualifying invoices');
+assert.match(app,/\(loyaltySummary\.paidWashCount\+1\)%PAC_LOYALTY_REQUIRED_PAID_WASHES===0/,'the fifth fully paid eligible wash earns the reward');
+assert.match(app,/Five fully paid eligible wash invoices earn one free wash/,'Owner settings explain the 5+1 loyalty offer');
+assert.doesNotMatch(app,/availableRewards:Math\.max\(0,Math\.floor\(paidWashCount\/4\)/,'the old 4+1 accrual threshold is not used for new rewards');
 assert.doesNotMatch(app,/visitsBefore%5===4|visitCount%5===4/,'obsolete 5th-visit counting formula removed');
 
 assert.match(site,/id="pac-site-3d"/,'public site includes 3D stage');
