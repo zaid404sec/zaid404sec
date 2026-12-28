@@ -8,7 +8,7 @@
     "desktop": "npm run prepare:assets && electron .",
     "dist:win": "npm run prepare:assets && npm run validate && electron-builder --win nsis --x64",
     "prepare:assets": "node scripts/prepare-assets.mjs",
-    "validate": "node scripts/validate-app.mjs && node scripts/pac-release-regression.mjs && node scripts/pac-backup-regression.mjs && node scripts/pac-uiux-regression.mjs && node scripts/pac-ai-marketing-regression.mjs && node scripts/pac-customer-payment-regression.mjs && node scripts/pac-staff-advance-recovery-regression.mjs && node scripts/pac-crm-hardening-regression.mjs && node scripts/verify-original-ai-marketing-prompt.mjs",
+    "validate": "node scripts/validate-app.mjs && node scripts/pac-release-regression.mjs && node scripts/pac-backup-regression.mjs && node scripts/pac-uiux-regression.mjs && node scripts/pac-ai-marketing-regression.mjs && node scripts/pac-customer-payment-regression.mjs && node scripts/pac-staff-advance-recovery-regression.mjs && node scripts/pac-crm-hardening-regression.mjs && node scripts/verify-original-ai-marketing-prompt.mjs && node scripts/pac-website-link-regression.mjs",
     "prepare:branding": "python scripts/generate-brand-assets.py"
   },
   "devDependencies": {
