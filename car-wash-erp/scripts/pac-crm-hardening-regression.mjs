@@ -13,7 +13,8 @@ const [
   collectionMigration,
   salesText,
   followupText,
-  marketingSql
+  marketingSql,
+  servicePolicy
 ] = await Promise.all([
   read('../src/marketing-crm.js'),
   read('../supabase/functions/lead-capture/index.ts'),
@@ -25,7 +26,8 @@ const [
   read('../supabase/migrations/20261227000200_customer_level_outstanding_collections.sql'),
   read('../../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json'),
   read('../../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json'),
-  read('../../supabase/ai_marketing_setup.sql')
+  read('../../supabase/ai_marketing_setup.sql'),
+  read('../../ai-marketing-automation/knowledge/prime-auto-care-service-policy.md')
 ]);
 
 const sales = JSON.parse(salesText);
@@ -63,6 +65,29 @@ assert.match(normalizer.parameters.jsCode, /const optOut= inbound&&/);
 assert.equal(sales.connections['WhatsApp Opt-Out Request?'].main[0][0].node, 'Record WhatsApp Opt-Out');
 assert.equal(sales.connections['WhatsApp Opt-Out Request?'].main[1][0].node, 'Find Existing Lead');
 assert.ok(sales.nodes.some(n => n.name === 'Opt-Out Recorded - Do Not Reply'));
+
+// AI service answers must be grounded in the current Owner service catalogue.
+// Never expose rates to the language model or synthesize a price from memory.
+assert.match(agent, /op==='get_service_catalogue_for_ai'/);
+assert.match(agent, /washdesk_sync/);
+assert.match(agent, /payload\.services/);
+assert.match(agent, /quote_required:service\.quoteRequired===true/);
+assert.match(agent, /public_booking_enabled:service\.publicBookingEnabled===true/);
+assert.match(agent, /!\/\\\\bPPF\\\\b\/i\.test\(name\)/);
+assert.doesNotMatch(agent, /price:service\.price|prices:service\.prices/);
+assert.match(servicePolicy, /PPF is not offered/);
+assert.match(servicePolicy, /five fully paid eligible washes plus one free wash/);
+assert.match(servicePolicy, /Taxi\/Commercial customers are not eligible/);
+assert.match(servicePolicy, /Do not quote a numeric price/);
+const serviceNode = sales.nodes.find(n => n.name === 'Fetch Approved Service Catalogue');
+assert.ok(serviceNode, 'sales workflow fetches the live Owner service catalogue before Ollama');
+assert.match(serviceNode.parameters.body, /get_service_catalogue_for_ai/);
+assert.equal(sales.connections['Prepare AI Context'].main[0][0].node, 'Fetch Approved Service Catalogue');
+assert.equal(sales.connections['Fetch Approved Service Catalogue'].main[0][0].node, 'Draft Cautious AI Customer Reply');
+const ollama = sales.nodes.find(n => n.name === 'Draft Cautious AI Customer Reply');
+assert.match(ollama.parameters.body, /Fetch Approved Service Catalogue/);
+assert.match(ollama.parameters.body, /never offer PPF/i);
+assert.match(ollama.parameters.body, /Do not state any numeric price/i);
 
 // Consent must be re-fetched immediately after both timed waits.
 assert.equal(sales.connections['Wait 30-90 Seconds'].main[0][0].node, 'Recheck WhatsApp Consent Before Send');
