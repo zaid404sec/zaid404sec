@@ -1,26 +1,36 @@
 # PRIME AUTO CARE — RESUME STATE
 
-Project: Prime Auto Care / WashDesk
-PR: #129 (Open / Draft / Unmerged)
-Branch: work/pac-complete-implementation-20261227
-Last verified HEAD: b40c265d714aa8071a8918850efe0b670673706a
-Working tree: clean on remote branch; all edits committed. No local Git worktree is connected. The extracted source ZIP under /mnt/data is a test copy only.
-Latest Android/Windows CI: run 52263042241 on b40c265d714aa8071a8918850efe0b670673706a; Android job 161621357913 PASS, Windows job 161621357553 PASS, Edge Function job 161621357962 PASS, source/handover/release job 161623495441 PASS.
-Latest website CI: run 52263042140 on b40c265d714aa8071a8918850efe0b670673706a; public website/booking job 161621356890 PASS.
-PAC inventory: 558 / YES 68 / NO 490 (12.19%).
-LEG-360: YES 9 / NO 351 / unmapped 0; 41 low-confidence mappings remain NO.
-Owner-365: YES 4 / NO 361.
-Latest completed batch: B1 invoice Save source hardening — transient RPC retry, finite monetary inputs, INR paise rounding and actual receipt-date capture; source regressions and full CI passed.
-Current P0 blocker: no isolated staging database/restore rehearsal for invoice -> payment ledger -> customer balance -> dashboard/PDF reconciliation. Production invoice RPC exists and was read-only verified; historic statement timeouts were observed on generic snapshot sync, not specifically the atomic invoice RPC.
-Next exact action: inspect the source-of-truth date filters in dashboard/report calculations and build the synthetic invoice->payment->customer-outstanding reconciliation harness, starting with car-wash-erp/index.html dashboard collection selectors and car-wash-erp/scripts/pac-release-regression.mjs.
-Uncommitted work to preserve: none on remote branch.
-Last updated: 2026-12-28T09:14:20.736Z
+**Repository:** https://github.com/zaid404sec/zaid404sec  
+**PR:** [#129](https://github.com/zaid404sec/zaid404sec/pull/129) — Open / Draft / Unmerged  
+**Branch:** `work/pac-complete-implementation-20261227`  
+**Part 1 source SHA:** `e12b24321da455c7488546d0da9e24f6a5d3b39d`  
+**Candidate:** 2.22.9 · Android versionCode 22209 · package `com.washdesk.carwash.v53`  
+**Updated:** 28 December 2026 (Asia/Kolkata)
 
-Canonical files:
-- PAC_REQUIREMENTS_REGISTER.csv
-- PAC_COMPLETE_NO_REGISTER.md (all 490 detailed NO items)
-- PAC_558_PROGRESS.md
-- PAC_EXECUTION_LOG.md
-- PAC_360_CROSSWALK.md
-- PAC_365_CROSSWALK_2026-12-28.md
-- ORIGINAL_AI_MARKETING_DIRECTIVE.md and ORIGINAL_AI_MARKETING_CRM_PROMPT_VERBATIM.md
+## Latest verified build — workflow #1325
+
+Run: https://github.com/zaid404sec/zaid404sec/actions/runs/52288844651. All four jobs passed: Android APK, Windows EXE, Edge Function type-check, source/handover/release packaging.
+
+- APK artifact 18047341802; inner APK 57,832,619 bytes; SHA-256 `fc1a0ff6e560d8524b09610f35897b8a34c64867e17eebbdab5f971c4efe71f6`.
+- APK manifest: `com.washdesk.carwash.v53`, versionName 2.22.9, versionCode 22209. Debug certificate SHA-256 `3e06b79eb49df4aa0f3911a00b3596d2455893eeee68695181d19980272c0a1c`. Production keystore unavailable.
+- Windows artifact 18045904878; `Prime-Auto-Care-Setup-2.22.9-x64.exe`, 94,346,493 bytes; SHA-256 `0f17ed48be4a5ce3c4759fad5f27c9e60458bbe60e22973416ac5160abd3bef5`. Publisher signature not verified.
+- APK ZIP SHA `8f0b89151b25c9c47d1f6ea317c367b020891ba77214813b11b4c0847661be8b`; Windows ZIP SHA `34c9cb0e03ae6abce1bc33b5b6e2d13de5e06465fcba19ba4ec5f3594f9947a4`.
+
+## Separate inventories
+
+- PAC master: 558 IDs; 68 YES / 490 NO.
+- Part 1 PAC: 176 rows; 4 retained YES / 172 NO. No NO was promoted.
+- LEG-360: 360 rows; 9 YES / 351 NO; Part 1 maps 106 rows (2 retained YES / 104 NO).
+- Owner-365: 365 rows; 4 YES / 361 NO; separate denominator.
+
+## Part 1 source changes
+
+Stable-ID service display mapping wired to Services and New Bill; public booking uses distinct private car/SUV labels and saved rates; inactive/quote-required service guard; paise-safe invoice path and additional-work helper fix; customer-linked saved-invoice receipts use the atomic collection RPC with selected-invoice allocation and reusable payment/idempotency IDs; dashboard receipts separate cash/UPI/bank/new/old; original two-page invoice sample recovered; outstanding sample unavailable.
+
+## Still NO
+
+Dashboard staging reconciliation; service migration/rollback; invoice/collection concurrency and reversal staging; customer CRM persistence/roles/sync; PDF rendering/share Owner acceptance. Customer/service migrations remain unapplied. Shared-cloud walk-in invoices require a linked customer; disconnected mode is explicitly local-only.
+
+## Safety and continuation
+
+No production migration/write, Vercel promotion, PR merge, outbound customer message or manual Owner testing. Continue Part 2 only when its exact work order and full mandate/handover materials are accessible; do not infer requirements. Use canonical PAC/LEG/365 registers and Part 1 checkpoint.

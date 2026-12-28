@@ -1,42 +1,25 @@
 # PAC-558 progress checkpoint
 
-Last reconciled: 2026-12-28T09:14:20.736Z
-Repository: https://github.com/zaid404sec/zaid404sec
-PR #129 — Open / Draft / Unmerged
-Branch: work/pac-complete-implementation-20261227
-Source commit: b40c265d714aa8071a8918850efe0b670673706a
+**Updated:** 28 December 2026 (Asia/Kolkata)  
+**PR:** #129 Open/Draft/Unmerged · **Branch:** `work/pac-complete-implementation-20261227` · **Part 1 source:** `e12b24321da455c7488546d0da9e24f6a5d3b39d`  
+**Build:** [workflow #1325](https://github.com/zaid404sec/zaid404sec/actions/runs/52288844651) — all four jobs PASS.
 
-## PAC master
+| Inventory | Total | YES | NO |
+|---|---:|---:|---:|
+| PAC master | 558 | 68 | 490 |
+| Part 1 PAC assigned | 176 | 4 | 172 |
+| LEG-360 | 360 | 9 | 351 |
+| Part 1 LEG assigned | 106 | 2 | 104 |
+| Owner-365 (separate) | 365 | 4 | 361 |
 
-| Measure | Count |
-|---|---:|
-| Unique PAC IDs | 558 |
-| YES | 68 |
-| NO | 490 |
-| Completion | 12.19% |
-| Remaining | 87.81% |
+PAC-558, LEG-360 and Owner-365 are separate inventories and their denominators must not be merged. All Part 1 NO statuses remain NO; CI does not equal isolated acceptance or Owner UAT.
 
-All PAC-001..PAC-558 IDs appear exactly once in the audit. The 490 NO items are preserved in PAC_COMPLETE_NO_REGISTER.md and PAC_REQUIREMENTS_REGISTER.csv. B1 source improvements do not change formal status to YES without isolated end-to-end evidence.
+## Part 1 source / build evidence
 
-## NO by priority
+Candidate 2.22.9, versionCode 22209, package com.washdesk.carwash.v53. Run #1325 passed Android, Windows, Edge Function type-check and source/handover packaging on e12b24321da455c7488546d0da9e24f6a5d3b39d. APK SHA-256 fc1a0ff6e560d8524b09610f35897b8a34c64867e17eebbdab5f971c4efe71f6 (57,832,619 bytes); Debug certificate SHA-256 3e06b79eb49df4aa0f3911a00b3596d2455893eeee68695181d19980272c0a1c. EXE SHA-256 0f17ed48be4a5ce3c4759fad5f27c9e60458bbe60e22973416ac5160abd3bef5 (94,346,493 bytes); publisher signature not verified.
 
-| Priority | NO |
-|---|---:|
-| P0 | 165 |
-| P1 | 197 |
-| P2 | 103 |
-| P3 | 25 |
-| Total | 490 |
+Service display mapping, booking labels, inactive guard and saved-invoice customer-linked atomic payment source are committed. Invoice sample recovered; outstanding statement sample unavailable. No production write/migration/deployment or Owner UAT.
 
-## Separate inventories
+## Part 1 remaining blockers
 
-- LEG-001..LEG-360: 360 rows; 9 YES / 351 NO; 0 unmapped. Forty-one low-confidence mappings remain NO.
-- Owner-365: 365 rows; 4 YES / 361 NO. This is distinct from LEG-360.
-- Original AI Marketing & CRM prompt canonical/verbatim copies have equal Git blob SHA 1a761c5fecbd3e1d56b5466dd093a4cb2d7c3204; manifest records SHA-256 a865f85e75f75f5189cac6d66ed3eb2f098496e4de8fa61be244f78806732c40. External Google metadata remains unverified.
-
-## Latest execution
-
-- B1 invoice/billing source hardening is committed through b40c265d714aa8071a8918850efe0b670673706a; focused source regressions and current full CI pass.
-- Installer workflow #52263042241 passed; website/booking workflow #52263042140 passed.
-- Development artifacts from build #52263042241 must still be extracted and checksum/provenance verified before delivery.
-- Production Supabase and Vercel aliases remain unchanged. Collections migration, production signing, preview deployment and Owner approval remain gated.
+Dashboard ledger reconciliation; service migration apply/rollback and all surface tests; isolated invoice/payment/concurrency/reversal and ledger reconciliation; CRM persistence/role/duplicate/history/sync acceptance; PDF statement sample and device/share tests. Production migrations remain gated behind backup, restore/staging evidence and explicit Owner approval.

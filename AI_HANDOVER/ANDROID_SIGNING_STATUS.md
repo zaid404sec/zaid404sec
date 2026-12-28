@@ -1,3 +1,14 @@
+# Current candidate signing status — 28 December 2026
+
+## Part 1 development candidate 2.22.9
+- Android package `com.washdesk.carwash.v53`, versionName `2.22.9`, versionCode `22209`.
+- APK artifact 18047341802; SHA-256 `fc1a0ff6e560d8524b09610f35897b8a34c64867e17eebbdab5f971c4efe71f6`.
+- APK certificate subject/issuer `CN=Android Debug, O=Android, C=US`; certificate SHA-256 `3e06b79eb49df4aa0f3911a00b3596d2455893eeee68695181d19980272c0a1c`. This is not the original production signer; no in-place production update compatibility is claimed.
+- Windows installer `Prime-Auto-Care-Setup-2.22.9-x64.exe`, SHA-256 `0f17ed48be4a5ce3c4759fad5f27c9e60458bbe60e22973416ac5160abd3bef5`; publisher Authenticode signature not verified in the available environment.
+- Production signing is blocked pending the original key or an Owner-approved application identity/data migration decision.
+
+---
+
 # Android signing status — 20 November 2026
 
 ## Verified APK certificate comparison

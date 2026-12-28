@@ -37,3 +37,17 @@ Production Supabase data and Vercel production aliases remained read-only/unmodi
 - Historic PostgREST logs show SQLSTATE 57014 timeouts on generic washdesk_merge_sync. This proves a sync timeout class; it does not prove a reported Save Invoice failure originated in washdesk_commit_invoice.
 - Customer collections migration is not applied in production and retains backup/staging/Owner approval gates.
 - No PAC status moved from NO to YES. Synthetic invoice -> ledger -> customer balance -> dashboard/report/PDF reconciliation still requires isolated staging.
+
+
+## 28 December 2026 — Part 1 checkpoint
+
+- Source commit: e12b24321da455c7488546d0da9e24f6a5d3b39d; candidate 2.22.9 / versionCode 22209 / package com.washdesk.carwash.v53.
+- Stable-ID display mapping wired to Services/New Bill; seven public booking mappings distinguish private car/SUV; saved service prices and IDs preserved; inactive service guard; Superbike inactive/quote required.
+- Dashboard receipt categories and Asia/Kolkata validation checks corrected.
+- Saved-invoice customer-linked receipts route to the existing atomic payment RPC with one-invoice allocation, persistent payment ID/idempotency key and retry-safe form; shared-cloud walk-ins without customer profile fail closed; disconnected local receipts labelled.
+- Recovered and inspected two-page invoice sample; outstanding statement sample remains unavailable.
+- Workflow #1325 on e12b24321da455c7488546d0da9e24f6a5d3b39d: Android, Windows, Edge type-check and source/handover/release package all passed.
+- APK 57,832,619 bytes, SHA fc1a0ff6e560d8524b09610f35897b8a34c64867e17eebbdab5f971c4efe71f6; Debug cert SHA 3e06b79eb49df4aa0f3911a00b3596d2455893eeee68695181d19980272c0a1c.
+- EXE 94,346,493 bytes, SHA 0f17ed48be4a5ce3c4759fad5f27c9e60458bbe60e22973416ac5160abd3bef5; publisher signature not verified.
+- Part 1 PAC: 176 rows (4 retained YES / 172 NO); LEG: 106 rows (2 retained YES / 104 NO); Owner-365 separate (4 YES / 361 NO). No NO acceptance rows promoted.
+- Customer/service migrations remain unapplied; no production SQL/data writes, Vercel promotion, PR merge, customer message or manual Owner test. Owner UAT and physical-device tests remain pending.

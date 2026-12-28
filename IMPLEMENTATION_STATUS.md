@@ -1,3 +1,34 @@
+# CURRENT PART 1 CHECKPOINT — PRIME AUTO CARE / WASHDESK
+
+**Updated:** 28 December 2026 (Asia/Kolkata)  
+**PR:** https://github.com/zaid404sec/zaid404sec/pull/129 (Open / Draft / Unmerged)  
+**Branch:** `work/pac-complete-implementation-20261227`  
+**Application source SHA:** `e12b24321da455c7488546d0da9e24f6a5d3b39d`  
+**Candidate:** 2.22.9 · Android versionCode 22209 · package `com.washdesk.carwash.v53`  
+**Build:** [workflow #1325 — all four jobs passed](https://github.com/zaid404sec/zaid404sec/actions/runs/52288844651).
+
+This current Part 1 checkpoint supersedes older version/run/inventory summaries below; older audit snapshots are retained for history.
+
+## Result: PARTIAL
+
+- Part 1 PAC: 176 assigned; 4 pre-existing YES / 172 NO. No NO row was promoted.
+- Part 1 LEG: 106 mapped; 2 retained YES / 104 NO.
+- Owner-365: separate 365-row acceptance list; 4 YES / 361 NO.
+- Source work: stable-ID service display labels and inactive guard; booking catalogue label mapping; New Bill helper/version corrections; customer-linked saved-invoice payment path using atomic collection RPC and retry IDs; dashboard receipt categories; invoice/outstanding PDF corrections.
+- Remaining: isolated financial staging and reconciliation, migration apply/rollback, multi-device/concurrency acceptance, PDF/share device checks, Owner UAT and outstanding statement sample.
+
+## Build evidence
+
+- APK artifact 18047341802; 57,832,619 bytes; SHA-256 `fc1a0ff6e560d8524b09610f35897b8a34c64867e17eebbdab5f971c4efe71f6`; Debug certificate SHA-256 `3e06b79eb49df4aa0f3911a00b3596d2455893eeee68695181d19980272c0a1c`.
+- EXE artifact 18045904878; `Prime-Auto-Care-Setup-2.22.9-x64.exe`, 94,346,493 bytes; SHA-256 `0f17ed48be4a5ce3c4759fad5f27c9e60458bbe60e22973416ac5160abd3bef5`; publisher signature not verified.
+- APK manifest/package/version decoded; ZIP integrity passed. EXE PE/NSIS installer format and ZIP integrity checked. Both are development candidates; no Owner/physical-device UAT is claimed.
+
+## Production boundary
+
+No Supabase production migration or write, Vercel alias promotion, customer message, PR merge or manual Owner test occurred. Production changes remain behind explicit Owner approval.
+
+---
+
 # PRIME AUTO CARE — IMPLEMENTATION STATUS
 
 **Updated:** 28 December 2026 (Asia/Kolkata)  
