@@ -159,7 +159,7 @@ assert.ok(salesWorkflow.nodes.some(n=>n.name==='WhatsApp Opt-Out Request?'),'inb
 assert.ok(salesWorkflow.nodes.some(n=>n.name==='Record WhatsApp Opt-Out'),'workflow records an opt-out through the authenticated agent endpoint');
 assert.ok(salesWorkflow.nodes.some(n=>n.name==='Opt-Out Recorded - Do Not Reply'),'opt-out path ends without replying or sending a campaign');
 const stopNode=salesWorkflow.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
-assert.match(stopNode.parameters.jsCode,/const optOut= inbound&&\/\^\(stop\|unsubscribe\|cancel\|end\|quit\|remove\|do not message\|dont message\)\$\/i/,'STOP/UNSUBSCRIBE tokens are only recognized on inbound WhatsApp events');
+assert.match(stopNode.parameters.jsCode,/const optOut= inbound&&\/\^\(stop\|unsubscribe\|remove me\|do not message\|dont message\|opt out\|opt-out\|optout\)\$\/i/,'clear STOP/UNSUBSCRIBE commands are only recognized on inbound WhatsApp events');
 assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recheck WhatsApp Consent Before Send'),'sales workflow rechecks consent after its wait');
 assert.ok(salesWorkflow.nodes.some(n=>n.name==='Consent Still Active Immediately Before Send?'),'sales workflow has a final consent gate immediately before send');
 assert.equal(salesWorkflow.connections['Wait 30-90 Seconds'].main[0][0].node,'Recheck WhatsApp Consent Before Send','sales workflow rechecks after waiting');
