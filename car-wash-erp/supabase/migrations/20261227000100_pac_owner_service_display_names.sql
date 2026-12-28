@@ -68,7 +68,7 @@ insert into pac_service_addition_map(service_id,new_name,service_category,vehicl
 ('pac_bodywork_colour_v1','Vehicle Colour Work','Bodywork','All','Separate vehicle colour work. Owner-approved quote required.'),
 ('pac_oil_supply_v1','Engine Oil Supply','Additional','All','Engine oil supply. Product/grade and owner-approved price must be configured.'),
 ('pac_coolant_supply_v1','Coolant Supply','Additional','All','Coolant supply. Product/grade and owner-approved price must be configured.'),
-('pac_extra_services_supplies_v1','Additional Vehicle Products & Services','Additional','All','Additional vehicle products or services. Owner-approved scope and price required.');
+('pac_extra_services_supplies_v1','Additional Services & Supplies','Additional','All','Additional vehicle products or services. Owner-approved scope and price required.');
 
 insert into pac_service_display_name_map(service_id,old_name,new_name) values
 ('d2zccg4gzuke','REGULAR AUTO RICKSHAW WASH','Auto Rickshaw – Standard Wash'),
