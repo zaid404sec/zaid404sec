@@ -65,7 +65,11 @@ assert.equal(roundPaise(0.1+0.2),0.3,'paise rounding normalizes binary floating-
 assert.equal(roundPaise(10.005),10.01,'paise rounding handles half-paise decimal input consistently');
 assert.equal(roundPaise(149.999),150,'paise rounding carries correctly into whole rupees');
 
-assert.equal(pkg.version,'2.22.8','package version');
+const releaseVersion=String(pkg.version||'').split('.').map(Number);
+assert.equal(releaseVersion.length,3,'package version uses MAJOR.MINOR.PATCH');
+assert.ok(releaseVersion.every(n=>Number.isSafeInteger(n)&&n>=0),'package version segments are valid integers');
+const releaseVersionCode=releaseVersion[0]*10000+releaseVersion[1]*100+releaseVersion[2];
+assert.ok(releaseVersionCode>22208,'Part 1 development package version increments beyond 2.22.8');
 const extraLine=additionalWork.createLine({description:'Extra interior vacuuming',amount:50,gstRate:0,approvalNote:'Customer approved the additional vacuuming',registered:false});
 const standardWash={kind:'service',name:'Regular Wash',qty:1,rate:100,discount:0,taxRate:0};
 assert.equal(standardWash.rate+extraLine.rate,150,'₹100 standard service + ₹50 additional work = ₹150 before applicable tax');
