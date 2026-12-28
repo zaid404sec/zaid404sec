@@ -146,6 +146,8 @@ for (const file of [
 const salesWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json'));
 assert.ok(salesWorkflow.nodes.some(n=>n.type==='n8n-nodes-base.wait'&&n.parameters.amount==='={{ $json.waitSeconds }}'),'WhatsApp workflow includes variable 30-90 second wait');
 assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recorded WhatsApp Opt-In?'),'WhatsApp sales workflow checks explicit consent before sending');
+const salesNormalize=salesWorkflow.nodes.find(n=>n.name==='Normalize Lead or WhatsApp Event');
+assert.match(salesNormalize.parameters.jsCode,/const explicitOptIn=!inbound&&/,'an inbound WhatsApp message never grants promotional opt-in');
 const dailyWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json'));
 assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Owner Review Automation Approval?'),'daily review workflow has the Owner approval gate');
 const instagramWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'));
