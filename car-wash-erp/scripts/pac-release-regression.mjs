@@ -201,6 +201,7 @@ assert.ok(app.includes('prime-auto-care-logo.jpg'),'PDF exports use the existing
 assert.match(app,/async function shareInvoice\(invId\)[\s\S]*?makePdfBlob\(i\)/,'invoice sharing uses the shared PDFMake renderer on Android and Windows');
 assert.match(app,/async function shareCustomerOutstanding\(cid\)[\s\S]*?buildCustomerOutstandingPdf\(data\)/,'outstanding sharing uses the shared PDFMake renderer on Android and Windows');
 assert.match(app,/OUTSTANDING STATEMENT/,'outstanding statement follows the supplied statement template');
+assert.match(app,/const callNumber=safe\(b\.phone\|\| '\+91 77779 70261'\)/,'outstanding statement fallback uses the verified Prime Auto Care phone');
 assert.match(app,/TOTAL INVOICED/,'outstanding statement includes total invoiced');
 assert.match(app,/TOTAL PAID/,'outstanding statement includes total paid');
 assert.match(app,/OUTSTANDING DUE/,'outstanding statement includes outstanding due');
