@@ -126,7 +126,7 @@ async function listAiServiceCatalogue(db: any, workspace: string) {
       if(service.active===false||service.isActive===false||service.enabled===false||service.status==='inactive') return false;
       const name=String(service.name||'').trim();
       const description=String(service.description||'');
-      return !!name&&!/\\bPPF\\b/i.test(name)&&!/\\bPPF\\b/i.test(description);
+      return !!name&&!/\bPPF\b/i.test(name)&&!/\bPPF\b/i.test(description);
     })
     .map((service:any)=>({
       id:cleanText(service.id,80),
