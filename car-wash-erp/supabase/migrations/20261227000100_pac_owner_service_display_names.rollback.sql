@@ -30,7 +30,7 @@ begin
      or upper(btrim(v_owner_approval)) in ('REQUIRED', 'PENDING', 'NOT APPROVED') then
     raise exception 'PAC_RELEASE_GATE_BLOCKED: explicit Owner approval reference is missing.';
   end if;
-end
+end;
 $release_gate$;
 
 create temporary table pac_service_display_name_rollback (
@@ -84,7 +84,7 @@ begin
   if v_count <> 25 then
     raise exception 'STOP: rollback requires all 25 service IDs to still have their approved new names; found %.',v_count;
   end if;
-end
+end;
 $guard$;
 
 update public.washdesk_sync ws
