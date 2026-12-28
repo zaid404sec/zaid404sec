@@ -636,6 +636,81 @@
         -240
       ],
       "parameters": {}
+    },
+    {
+      "id": "w1-consent-recheck",
+      "name": "Recheck WhatsApp Consent Before Send",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2840,
+        -160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'find_lead_by_phone',phone:$node[\"Prepare Consent-Gated Send\"].json.customer_phone}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w1-consent-recheck-gate",
+      "name": "Consent Still Active Immediately Before Send?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        -160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "w1-consent-recheck-condition",
+              "leftValue": "={{ $json.lead?.whatsapp_opt_in === true && !$json.lead?.whatsapp_opt_out_at }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "w1-consent-revoked",
+      "name": "Consent Revoked During Wait - Do Not Send",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3320,
+        0
+      ],
+      "parameters": {}
     }
   ],
   "connections": {
@@ -789,7 +864,7 @@
       "main": [
         [
           {
-            "node": "Send WhatsApp Message (Opt-In Only)",
+            "node": "Recheck WhatsApp Consent Before Send",
             "type": "main",
             "index": 0
           }
@@ -919,6 +994,35 @@
         [
           {
             "node": "Opt-Out Recorded - Do Not Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recheck WhatsApp Consent Before Send": {
+      "main": [
+        [
+          {
+            "node": "Consent Still Active Immediately Before Send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consent Still Active Immediately Before Send?": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Message (Opt-In Only)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Consent Revoked During Wait - Do Not Send",
             "type": "main",
             "index": 0
           }
