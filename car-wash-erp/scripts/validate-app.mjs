@@ -831,7 +831,7 @@ const mustContain = [
   'tomorrowOpeningMessage',
   'Selected date’s',
   'Selected date’s',
-  'Online received (UPI / Card / Bank)',
+  'UPI received', 'Bank / card online', 'Other method receipts',
   'data-edit-invoice', 'function saveInvoiceEdits', 'function calculateEditedInvoice',
   'function staffSalaryPaid', 'function payStaffSalaryForm', 'function exportSalesExcel',
   'function mergeWashDeskData', 'function connectCloud', 'data-wa-toggle', 'function canRenderRemoteUpdate', 'remoteRenderPending', 
