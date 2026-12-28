@@ -708,6 +708,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     return parsed.getFullYear()+'-'+String(parsed.getMonth()+1).padStart(2,'0')+'-'+String(parsed.getDate()).padStart(2,'0');
   };
   const monthKey=d=>{const key=invoiceDateKey(d||today());return key?key.slice(0,7):''};
+  const invoiceCreatedDateKey=invoice=>{const createdAt=Number(invoice?.createdAt);return Number.isFinite(createdAt)&&createdAt>0?invoiceDateKey(new Date(createdAt)):invoiceDateKey(invoice?.date)};
   function isoWeekStart(weekValue){
     const match=String(weekValue||'').match(/^(\d{4})-W(\d{2})$/);
     if(!match)return isoWeekStart(isoWeekKey(today()));
@@ -1875,7 +1876,6 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     // This deliberately includes receipts against older invoices, not only invoices issued this month.
     const monthlyPayments=(db.payments||[]).filter(p=>!paymentIsVoided(p)&&monthKey(p.date)===m);
     const collected=sum(monthlyPayments,p=>Number(p.amount)||0);
-    const invoiceCreatedDateKey=invoice=>{const createdAt=Number(invoice?.createdAt);return Number.isFinite(createdAt)&&createdAt>0?invoiceDateKey(new Date(createdAt)):invoiceDateKey(invoice?.date)};
     const previousRecoveryPayments=monthlyPayments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceCreatedDateKey(invoice)<invoiceDateKey(p.date)});
     const newBillPayments=monthlyPayments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceCreatedDateKey(invoice)===invoiceDateKey(p.date)});
     const previousOutstandingRecovery=sum(previousRecoveryPayments,p=>Number(p.amount)||0),newBillCollections=sum(newBillPayments,p=>Number(p.amount)||0);
@@ -4440,8 +4440,8 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const cashReceived=sum(payments.filter(p=>modeIsCash(p.mode)),p=>Number(p.amount)||0);
     const upiReceived=sum(payments.filter(p=>modeIsUpi(p.mode)),p=>Number(p.amount)||0);
     const otherOnlineReceived=sum(payments.filter(p=>!modeIsCash(p.mode)&&!modeIsUpi(p.mode)),p=>Number(p.amount)||0);
-    const previousRecoveryPayments=payments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceDateKey(invoice.date)<dateKey});
-    const newBillPaymentRows=payments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceDateKey(invoice.date)===dateKey});
+    const previousRecoveryPayments=payments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceCreatedDateKey(invoice)<dateKey});
+    const newBillPaymentRows=payments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceCreatedDateKey(invoice)===dateKey});
     const previousOutstandingRecovery=sum(previousRecoveryPayments,p=>Number(p.amount)||0);
     const previousOutstandingRecoveryCash=sum(previousRecoveryPayments.filter(p=>modeIsCash(p.mode)),p=>Number(p.amount)||0);
     const previousOutstandingRecoveryOnline=sum(previousRecoveryPayments.filter(p=>!modeIsCash(p.mode)),p=>Number(p.amount)||0);
@@ -4582,8 +4582,8 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const sales=sum(invoices,invoiceRevenueAmount);
       const monthlyPayments=(db.payments||[]).filter(p=>!paymentIsVoided(p)&&inRange(p.date));
       const collected=sum(monthlyPayments,p=>Number(p.amount)||0);
-      const previousRecoveryPayments=monthlyPayments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceDateKey(invoice.date)<invoiceDateKey(p.date)});
-      const newBillPayments=monthlyPayments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&invoiceDateKey(invoice.date)===invoiceDateKey(p.date)});
+      const previousRecoveryPayments=monthlyPayments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&monthKey(invoiceCreatedDateKey(invoice))!==m});
+      const newBillPayments=monthlyPayments.filter(p=>{const invoice=db.invoices.find(i=>i.id===p.invoiceId);return !!invoice&&monthKey(invoiceCreatedDateKey(invoice))===m});
       const previousOutstandingRecovery=sum(previousRecoveryPayments,p=>Number(p.amount)||0);
       const previousRecoveryCash=sum(previousRecoveryPayments.filter(p=>/^cash$/i.test(String(p.mode||''))),p=>Number(p.amount)||0);
       const previousRecoveryOnline=sum(previousRecoveryPayments.filter(p=>!/^cash$/i.test(String(p.mode||''))),p=>Number(p.amount)||0);
