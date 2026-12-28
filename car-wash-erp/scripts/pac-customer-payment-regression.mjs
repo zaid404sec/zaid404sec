@@ -49,7 +49,7 @@ assert.match(app, /Manually allocate this payment to invoices/, 'manual invoice 
 assert.match(app, /Oldest outstanding invoices are allocated first \(FIFO\)/, 'customer payment UI explains FIFO allocation');
 assert.match(app, /customerPaymentId/, 'allocated invoice receipts are grouped under one customer payment ID');
 assert.match(app, /Reverse the complete collection from the Customer profile/, 'invoice-level correction cannot silently break a grouped customer collection');
-assert.match(app, /!paymentIsVoided\(p\).*invoiceDateKey\(p\.date\)===t/, 'dashboard excludes voided receipts from daily collection totals');
+assert.ok(app.includes('const todayPaymentRows=db.payments.filter(p=>!paymentIsVoidedAsOf(p,t)&&invoiceDateKey(p.date)===t'), 'dashboard excludes reversed receipts at the selected Asia/Kolkata reporting date');
 assert.match(app, /\(db\.payments\|\|\[\]\)\.filter\(p=>!paymentIsVoided\(p\)&&inDay\(p\.date\)\)/, 'daily and monthly report input excludes voided receipts');
 assert.match(app, /Previous Outstanding Recovery/, 'dashboard and financial reports separate prior-invoice collections');
 assert.match(app, /previousOutstandingRecoveryCash/, 'daily report splits cash recovery on prior invoices');
