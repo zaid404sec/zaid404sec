@@ -350,8 +350,8 @@ assert.match(app,/class="pac-dashboard-art"/,'WashDesk dashboard includes the pr
 assert.match(site,/pac-3d-scene\.js/,'public site loads Three.js scene');
 assert.match(site,/"opens":"08:30","closes":"19:30"/,'public structured opening hours');
 assert.equal(site.includes('<h3>Interior Cleaning</h3>'),true,'interior cleaning is listed on the public website');
-assert.equal(site.includes('<h3>Engine Cleaning</h3>'),true,'engine cleaning is listed on the public website');
-assert.equal(site.includes('<h3>Cutter Polish</h3>'),true,'cutter polish is listed on the public website');
+assert.equal(site.includes('<h3>Engine Bay Cleaning</h3>'),true,'engine bay cleaning is listed on the public website');
+assert.equal(site.includes('<h3>Premium Cutting &amp; Polishing</h3>'),true,'premium cutting and polishing is listed on the public website');
 assert.match(site,/Interior Cleaning — quote request/,'interior cleaning enquiry is available');
 assert.match(site,/Cutter Polish — quote request/,'cutter polish enquiry is available');
 assert.match(site,/Engine Cleaning — quote request/,'engine cleaning enquiry is available');
@@ -369,8 +369,8 @@ assert.match(app,/Approved: '\+line\.approvalNote/,'PDF invoice includes the cus
 assert.match(app,/name="quoteRequired" type="checkbox"/,'service editor exposes the quote-required control');
 assert.match(app,/quoteRequired:f\.get\('quoteRequired'\)==='on'/,'service editor preserves quote-required state');
 assert.match(app,/quoteRequired:!!svc\.quoteRequired,quoteAmount:svc\.quoteRequired\?rate:null/,'invoice lines retain quote approval and final quoted amount');
-assert.match(site,/Engine cleaning is available by enquiry/,'engine cleaning enquiry copy does not invent a fixed public price');
-assert.match(booking,/Interior Cleaning and Cutter Polish require inspection and an owner-approved quote/,'quote-only services stay separate from standard wash bookings');
+assert.match(site,/Engine Bay Cleaning is available by enquiry/,'engine bay cleaning enquiry copy does not invent a fixed public price');
+assert.match(booking,/Interior Cleaning and Premium Cutting & Polishing require inspection and an owner-approved quote/,'quote-only services stay separate from standard wash bookings');
 assert.doesNotMatch(site,/rubbing polish/i,'obsolete rubbing-polish wording is absent');
 assert.match(booking,/id="pac-booking-3d"/,'booking page includes 3D stage');
 assert.match(booking,/\.pac-3d-stage\{[^}]*pointer-events:auto/,'booking 3D stage accepts pointer input for vehicle rotation');
@@ -383,7 +383,7 @@ assert.match(booking,/function updatePriceEstimate\(\)/,'booking has rate estima
 assert.match(booking,/updateSummary\(\);updatePriceEstimate\(\);if\(\$\('service_type'\)\.value\)void refreshSlots\(\)/,'booking prefill updates price estimate');
 assert.match(booking,/Additional service enquiries/,'quote-only services use a separate enquiry');
 assert.equal([app,site,booking].some(text=>excludedServiceTerms.some(term=>term.test(text))),false,'customer-facing screens contain only the approved service catalogue');
-assert.match(booking,/Engine Cleaning is handled as a separate enquiry/,'engine cleaning uses a separate enquiry flow');
+assert.match(booking,/Engine Bay Cleaning is handled as a separate enquiry/,'engine cleaning uses a separate enquiry flow');
 assert.doesNotMatch(booking,/rubbing polish/i,'obsolete rubbing-polish wording is absent from booking');
 
 assert.match(scene,/THREE_VERSION = '0\.186\.1'/,'3D engine version pinned');
