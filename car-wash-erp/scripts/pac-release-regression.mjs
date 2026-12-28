@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { retryTransientRpc, isTransientCloudError } from '../src/cloud-sync-retry.js';
 const require=createRequire(import.meta.url);
 const additionalWork=require('../src/additional-work.js');
 
@@ -174,7 +175,7 @@ assert.match(saveBillSource,/id:paymentId,invoiceId:inv\.id/,'payment record is 
 assert.match(saveBillSource,/if\(dbBefore\)\{try\{restoreDatabase\(dbBefore\);localStorage\.setItem\(STORE,dbBefore\)/,'failed invoice transactions restore local invoice, payment and stock changes');
 assert.match(saveBillSource,/if\(cloudResult\?\.ok!==true\)throw new Error/,'shared invoice success requires an actual confirmed atomic backend response');
 assert.ok(cloud.includes('async function syncInvoicePayload(payload, invoiceMeta = {})'), 'invoice save has a dedicated awaited cloud transaction');
-assert.ok(cloud.includes("supabase.rpc('washdesk_merge_sync', { p_payload: body })"), 'invoice and payment are committed through the atomic workspace RPC');
+assert.ok(cloud.includes("supabase.rpc('washdesk_merge_sync', { p_payload: body })"), 'background changes use the generic shared-snapshot merge RPC');
 assert.ok(cloud.includes('lastSyncError = message;'), 'Supabase failures are retained for the invoice response');
 assert.match(cloudSql,/foreach v_collection in array array\[[\s\S]*?'invoices',[\s\S]*?'payments'/,'invoice and payment collections merge in one database function');
 assert.match(cloudSql,/update public\.washdesk_sync[\s\S]*?return v_merged/,'merged payload is committed through one database transaction');
@@ -185,7 +186,38 @@ assert.ok(cloudSql.toLowerCase().includes('create or replace function public.was
 assert.ok(cloudSql.toLowerCase().includes('washdesk_invoice_idempotency'), 'invoice id and allocated number have a unique idempotency ledger');
 assert.ok(cloudSql.toLowerCase().includes('pg_advisory_xact_lock'), 'simultaneous invoice commits serialize per owner');
 assert.ok(cloudSql.toLowerCase().includes("set statement_timeout to '30s'"), 'atomic invoice transaction has a bounded extended timeout');
-assert.match(cloud,/for \(let attempt = 0; attempt < 2; attempt \+= 1\)/,'invoice commit retries a transient lock/timeout failure once');
+assert.ok(cloud.includes('retryTransientRpc('), 'shared snapshot and atomic invoice writes use bounded transient-error retries');
+assert.match(cloud,/attempts: 3, baseDelayMs: 700/,'full shared snapshots receive three bounded attempts after statement timeouts');
+assert.match(cloud,/attempts: 3, baseDelayMs: 650/,'atomic invoice commits receive three bounded attempts with the same stable invoice ID');
+
+assert.equal(isTransientCloudError({code:'57014',message:'canceling statement due to statement timeout'}),true,'Postgres statement timeout is retryable');
+assert.equal(isTransientCloudError({code:'42501',message:'permission denied'}),false,'permission failures are not retried');
+let transientAttempts=0;
+const transientDelays=[];
+const retriedSnapshot=await retryTransientRpc(async()=>{
+  transientAttempts+=1;
+  return transientAttempts<3
+    ? {data:null,error:{code:'57014',message:'statement timeout'}}
+    : {data:{meta:{serverStockLedgerVersion:1}},error:null};
+},{attempts:3,baseDelayMs:100,sleep:async ms=>transientDelays.push(ms)});
+assert.equal(transientAttempts,3,'transient RPC failures are retried only up to the configured attempt limit');
+assert.deepEqual(transientDelays,[100,200],'retry backoff is bounded and increases between attempts');
+assert.equal(retriedSnapshot.data.meta.serverStockLedgerVersion,1,'successful retry returns the canonical response');
+
+let permissionAttempts=0;
+const permissionFailure={data:null,error:{code:'42501',message:'permission denied'}};
+const permissionResult=await retryTransientRpc(async()=>{permissionAttempts+=1;return permissionFailure;},{attempts:3,sleep:async()=>{}});
+assert.equal(permissionAttempts,1,'non-transient authorization errors fail immediately');
+assert.equal(permissionResult.error.code,'42501','non-transient error is preserved');
+
+let networkAttempts=0;
+const networkRetry=await retryTransientRpc(async()=>{
+  networkAttempts+=1;
+  if(networkAttempts===1)throw new TypeError('fetch failed');
+  return {data:{ok:true},error:null};
+},{attempts:3,baseDelayMs:100,sleep:async()=>{}});
+assert.equal(networkAttempts,2,'a transient network rejection is retried');
+assert.equal(networkRetry.data.ok,true,'network retry returns the successful RPC response');
 assert.ok(app.includes('function save(options={})'), 'local persistence can skip the separate cloud snapshot during invoice commit');
 assert.ok(saveBillSource.includes("'PENDING-'+invoiceId"),'cloud invoice numbers are allocated as part of the backend transaction');
 assert.match(saveBillSource,/billAttemptId/,'invoice id stays stable across a retry after an unknown response');
