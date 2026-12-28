@@ -73,7 +73,7 @@ assert.match(agent, /washdesk_sync/);
 assert.match(agent, /payload\.services/);
 assert.match(agent, /quote_required:service\.quoteRequired===true/);
 assert.match(agent, /public_booking_enabled:service\.publicBookingEnabled===true/);
-assert.match(agent, /!\/\\\\bPPF\\\\b\/i\.test\(name\)/);
+assert.ok(agent.includes(String.raw`!/\bPPF\b/i.test(name)`), 'AI catalogue excludes PPF by whole-word name match');
 assert.doesNotMatch(agent, /price:service\.price|prices:service\.prices/);
 assert.match(servicePolicy, /PPF is not offered/);
 assert.match(servicePolicy, /five fully paid eligible washes plus one free wash/);
