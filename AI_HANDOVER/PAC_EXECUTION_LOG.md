@@ -61,3 +61,13 @@ Production Supabase data and Vercel production aliases remained read-only/unmodi
 - Reconciled Part 1 NO rows into dashboard, service catalogue, billing/collections, CRM, missing sample and PDF/share classes. PAC/LEG/Owner-365 status counts remain unchanged; no NO became YES.
 - Current candidate metadata: 2.22.12, Android versionCode 22212, package com.washdesk.carwash.v53. The current-head full installer workflow must pass before binary delivery; older 2.22.9 artifacts are not current.
 - Supabase staging remains inactive; no staging or production migration/write occurred. No Owner UAT, customer message, Vercel production promotion or PR merge occurred.
+
+
+## 28 December 2026 — Part 1 2.22.12 binary checkpoint
+
+- Exact source SHA: 3b2b09af4d16175d06b6cd1020b38b0f46eb600f.
+- GitHub Actions #52314963714: Android APK, Windows installer, Edge Function type-check, and source/handover/full release package all PASS.
+- APK artifact 18056694281; SHA-256 76be0ce346d997e96e04324f2ba05c5cd4f8cec922d797510d82658d43f8da7e; version 2.22.12 / versionCode 22212 / package com.washdesk.carwash.v53. Debug signer; no production Android signing keystore.
+- Windows artifact 18058308320; EXE SHA-256 ea4da045db94a69ddee9858a357a2c34c6d30512523c8c3b617e763f7856037b; unsigned Authenticode; 32-bit PE setup bootstrap.
+- Full release artifact 18057832705; nested release ZIP SHA-256 05dbf11416abdcfba468634bc72bc1ea2e6a9303fe181239612e8ba5d5330799; internal SHA256SUMS verified and extracted APK/EXE matched standalone binaries.
+- No acceptance status was promoted; no production data/migrations, Vercel production promotion, outbound customer message, manual Owner UAT or PR merge.
