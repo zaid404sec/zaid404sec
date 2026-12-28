@@ -1,34 +1,48 @@
 # PRIME AUTO CARE — PAC EXECUTION PLAN
 
-Updated 28 December 2026 · PR #129 · work/pac-complete-implementation-20261227
+**Updated:** 28 December 2026 · Repository `zaid404sec/zaid404sec` · PR #129 · `work/pac-complete-implementation-20261227`
 
-## Current checkpoint
-- PR #129 is Open / Draft / Unmerged.
-- Latest successful full build checkpoint before the collections migration repair: 07a707c1830d121ea7a4c8cfe167e2d69fc232c1; build run 52228543180 and public website run 52228543199 both passed.
-- APK is debug-signed; Windows EXE is unsigned. These are development candidates, not approved production upgrade installers.
-- Current batch is repairing customer-level collection SQL from the clean single-definition baseline, adding exact structural assertions and re-running validation. No Supabase production migrations have been applied.
-- Production Supabase remains read-only. The main Vercel production alias remains on the earlier website branch.
+## Current verified checkpoint
+- PR #129 remains Open / Draft / Unmerged.
+- The expanded scope is now **558** PAC requirements: **68 YES / 490 NO**. The 360-item legacy list is recovered from the uploaded mandate's Annex B and fully row-mapped in `PAC_360_CROSSWALK.md`; the previous 365-item Owner checklist remains a distinct 365-row list with 4 YES / 361 NO.
+- Latest previously verified full Android/Windows package run was [52228543180](https://github.com/zaid404sec/zaid404sec/actions/runs/52228543180); public checks [52228543199](https://github.com/zaid404sec/zaid404sec/actions/runs/52228543199). Its APK was debug-signed and its Windows installer unsigned; not approved production upgrades.
+- Customer-collection migration has been reconstructed as a single transaction with a fail-closed gate before DDL and new regression structural assertions. No Supabase migration has been applied to production.
+- New PAC-556/557/558 were added for the two Owner videos, full site-link verification and catalogue-grounded AI explanations.
+- New website link crawler is wired to `npm run validate` and public website CI. AI service answer now fetches the current Owner service catalogue server-side, with no numeric rates exposed to Ollama.
+- Production Vercel remains on the older branch; no PR #129 preview or production promotion. Production Supabase remains unchanged/read-only.
 
-## Work packages
-| Batch | Priority | IDs / legacy areas | Definition of done |
-|---|---|---|---|
-| 1. Invoice and customer outstanding | P0 | PAC-122..191; LEG-051..082 | Atomic invoice save/retry; full/partial/multiple receipts; FIFO/manual allocation; complete-collection reversal; balances reconcile across customer, dashboard, report, PDF and Excel; Owner-only; restored staging and rollback test. |
-| 2. Data integrity, permissions, backup | P0 | PAC-456..498; LEG-321..360 plus final gates | Owner/Member/anon/wrong-workspace negative tests; migration apply/rollback on restored staging; row and financial totals match; RLS/SECURITY DEFINER review. |
-| 3. Service catalogue | P1 | PAC-076..121; LEG-001..042 | Preserve IDs/rates/categories/status/duplicate Water Wash Only and historical text; PPF absent; Superbike inactive quote-required; compare staged migration before/after. |
-| 4. Customers, booking, job workflow | P1 | PAC-192..231; LEG-083..113 | Multi-vehicle synthetic customers; duplicate booking and last-slot concurrency; permitted Owner/Staff status changes logged and synchronized. |
-| 5. Staff, inventory, purchases, expenses | P1 | PAC-232..309; LEG-187..228 | Month-end salary/advance/attendance; inventory stock ledger; supplier payable separate from cash paid; personal and operating expenses separate; retry/reversal tests. |
-| 6. Reports and documents | P1 | PAC-310..353; LEG-229..262 | Dashboard/daily/monthly/PDF/Excel reconcile to controlled ledger; native file open/save and share payload verified. |
-| 7. Main and booking websites | P2 | PAC-354..391; LEG-289..334 | Exact-PR preview, mobile/desktop, real 3D effects, WebGL-off/reduced-motion/performance, booking and lead form persisted once to isolated backend. |
-| 8. CRM and AI automation | P2 | PAC-392..455; LEG-114..186 | Recover original Google-origin prompt verbatim or record source recovery blocker; secure CRM schema on staging; Ollama/n8n/Evolution/Meta local test; consent/STOP/quiet-hours/idempotency; no live customer sends. |
-| 9. Release engineering and UAT | P3 | PAC-499..555; LEG-342..360 and final gates | Same-head artifact manifest/hashes; original Android signing match or side-by-side QA; Authenticode signing; Vercel preview; Owner UAT after stable candidates. |
+## Work packages and definition of done
 
-## Current Batch 1
-1. Restore the customer collection migration from its clean one-table/one-policy/one-collect/one-reverse implementation baseline.
-2. Place a fail-closed backup SHA, staging SHA, restore flag and Owner approval gate before all DDL.
-3. Assert exactly one transaction boundary, collection table, RLS policy, collect RPC, reversal RPC and gate order.
-4. Run focused customer payment regression, then the complete npm validation suite and fresh Android/Windows CI.
-5. Reconcile customer profile, invoice rows, outstanding totals, reports, PDFs, retries and reversals in isolated restored staging.
-6. Do not apply the migration to production without a separate Owner approval after backup/restore and data-impact review.
+| Batch | Priority | PAC / Legacy coverage | Implementation scope | Definition of done |
+|---|---|---|---|---|
+| 1 — Invoice and customer outstanding | P0 | PAC-122..191; LEG-051..082 | Save Invoice, transactional ledger, full/partial/multiple receipts, customer FIFO/manual allocations, reversal, old balance vs new invoice collections. | Atomic save and idempotent retries; decimal-safe amounts; payment/allocations append-only; same Owner/customer balances reconcile on dashboard, customer profile, reports, PDF and Excel; authenticated negative tests; apply/rollback in isolated restored staging. |
+| 2 — Data integrity, backup and role enforcement | P0 | PAC-456..498; LEG-139 and LEG-321..360 plus final gates | Workspace/Owner/Staff permissions, device limits, RLS, backup/restore, all gated migrations. | Owner/Member/anon/wrong-workspace/revoked-device matrix; verified backup and isolated restore; migration pre/post count and financial checksum comparison; rollback rehearsal; advisor review. |
+| 3 — Service catalogue and current business rules | P1 | PAC-076..121, PAC-558; LEG-001..042 and LEG-152 | Current catalogue labels, category and rate integrity, duplicate Water Wash Only IDs, quote-required and private/taxi distinctions; safe AI explanations. | No stable ID/rate/history loss; PPF absent; Superbike quote-only; AI context comes from live Owner catalogue and never exposes numeric prices or invents rates; adversarial response regression. |
+| 4 — Customers, vehicles, booking and job workflow | P1 | PAC-192..231; LEG-083..113 | Customer CRUD and profile/history, multi-vehicle, booking slot/capacity, staff-assigned booking, accept/reject/cancel. | Duplicate submission and last-slot concurrency tests; valid Owner/Staff permissions; booking state/audit sync; persisted synthetic flow through public preview and app. |
+| 5 — Staff/payroll, inventory, purchases and expenses | P1 | PAC-232..309; LEG-187..228 | Salary payable/paid, staff advances and FIFO recovery, attendance; stock ledger, supplier payable vs cash paid; operating vs personal expenses. | Month-boundary synthetic matrix, idempotency/reversal, no hard-coded salary rate; stock/payable/cash totals reconcile across app and export. |
+| 6 — Reports and PDFs/Excel/share | P1 | PAC-310..353; LEG-229..262 | Dashboard metrics, day/month reports, cash/UPI/online splits, invoice and outstanding PDFs, WhatsApp native share. | Controlled fixture totals reconcile; PDFs/Excel open and render on target platforms; share attachment/caption/recipient prepared correctly; owner samples later used for exact template match. |
+| 7 — Main and booking website | P2 | PAC-354..391, PAC-556/557; LEG-263..334 and LEG-300/341 | Responsive premium 3D website, booking site, link/call-to-action audit, video reference review. | PR preview from exact head; mobile/desktop and keyboard tests; actual 3D effects, WebGL-off/reduced motion; all internal links/assets/fragments pass crawler; external domains allowlisted and live destinations checked; booking persisted once into isolated backend; review both Owner videos by timestamp when supplied. |
+| 8 — CRM, AI and communication | P2 | PAC-392..455, PAC-558; LEG-114..186 and LEG-152 | Secure leads/activity, live service catalogue context, Ollama, n8n, Evolution/WhatsApp, Meta/Instagram, FCM and notification rules. | Owner-only CRM, opt-in provenance, STOP/opt-out, last-moment consent, quiet hours, idempotency and audit; Docker services healthy; n8n workflow import/credentials and local Ollama adversarial test; provider sandbox callback evidence. All real sends stay disabled. |
+| 9 — Release, signing and UAT | P3 | PAC-499..555; LEG-342..360 and unnumbered approval gates | Current-head APK/EXE/source/handover, signer, Windows certificate, Vercel preview, Owner UAT. | Manifest and inner/outer checksums match one exact build SHA; package assets/runtime verified; Android original certificate matched or isolated QA ID; Authenticode verified; preview visually tested; only then Owner hardware UAT and separate production approvals. |
 
-## Change-set rules
-Reinspect files before editing; use integer paise or decimal-safe arithmetic; never add an editable second balance source. Test success, invalid input, duplicate, concurrency, permission denial and offline/retry. Update every linked status only when complete acceptance evidence exists. Keep PR #129 Draft/Open and production unchanged.
+## Active implementation batch
+**Batch 1 — customer outstanding migration safety / structural tests.**
+1. Preserve clean single-table/single-policy/single-collect/single-reverse migration.
+2. Keep fail-closed backup SHA, staging SHA, restore flag and Owner approval check ahead of first DDL.
+3. Assert one BEGIN, one COMMIT, one transaction table, one RLS policy, one collect RPC and one reverse RPC.
+4. Run targeted payment regression, full `npm run validate`, and fresh Android/Windows builds.
+5. After isolated restore environment is active, run full payment/collection matrix and rollback. Do not apply production migration without separate Owner approval.
+
+**Parallel P2 slice underway:** PAC-557 link crawler and PAC-558 safe AI catalogue context. Both are source-complete enough for regression, but remain NO until the current CI and configured staging tests pass.
+
+## Owner/external dependencies — only these block their own row
+- PAC-018: original first ERP requirements PDF (not yet located); the 360 checklist itself is recovered.
+- PAC-330/331: invoice and outstanding statement sample PDFs for exact visual matching.
+- PAC-556: two reference video files or stable URLs (not found in accessible materials).
+- PAC-489..498: Owner-controlled verified backup/restore, staging evidence and approval.
+- PAC-502/503/506: Android production signing and Windows Authenticode certificates through secure secret configuration.
+- PAC-392..455: relevant provider credentials/scopes in provider secure stores.
+- PAC-537..551: existing Vercel project Git linkage and an isolated PR preview; production promotion is separate.
+- PAC-507/546/547: physical test hardware and later UAT window after stable signed candidates.
+
+No private key, password or service-role secret is requested in chat. Work continues on all other requirements.
