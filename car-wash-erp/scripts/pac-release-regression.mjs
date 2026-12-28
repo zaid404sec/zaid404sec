@@ -212,7 +212,7 @@ assert.match(app,/premium-contact-panel/,'invoice preview includes the owner-tem
 
 assert.match(app,/Customer-wise outstanding/,'total outstanding opens a customer-wise balance register');
 assert.match(app,/data-dashboard-customer-due=/,'each outstanding customer can open their own unpaid invoices');
-assert.ok(app.includes('bookingState.loaded?String(bookingState.bookings'), 'online booking KPI does not invent a count before live booking data loads');
+assert.ok(app.includes("bookingState.loaded?String(todayBookings.length):'View'") && app.includes("bookingState.loaded?'Active bookings for '+t:'Live booking data has not loaded"), 'online booking KPI shows live totals only after booking data loads');
 
 assert.ok(app.includes('function crmConfirmMessageSent(customerId)'), 'CRM requires explicit owner confirmation after WhatsApp send');
 assert.ok(app.includes('function crmRecordReply(customerId,status)'), 'CRM stores an explicit reply or booking-confirmed outcome');
