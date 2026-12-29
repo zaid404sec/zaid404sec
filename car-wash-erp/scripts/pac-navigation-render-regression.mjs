@@ -14,8 +14,10 @@ assert.match(html, /function setPage\(p\)[\s\S]*?render\(false\)/,
   'navigation renders the selected page instead of only changing the title');
 assert.match(html, /function applyWorkspaceRoleNavigation\(\)[\s\S]*?catch\(error\)[\s\S]*?return false/,
   'a transient workspace-role lookup error cannot abort all page rendering');
-assert.match(html, /function render\(preserveScroll=true\)[\s\S]*?try\{\s*applyWorkspaceRoleNavigation\(\)[\s\S]*?el\.innerHTML=\(map\[page\]\|\|dashboard\)\(\)[\s\S]*?el\.dataset\.page=page/,
-  'the requested page is rendered and its page identity is recorded after role checks');
+assert.match(html, /function render\(preserveScroll=true\)[\s\S]*?try\{[\s\S]*?applyWorkspaceRoleNavigation\(\)[\s\S]*?const renderer=map\[page\]\|\|dashboard;[\s\S]*?el\.innerHTML=renderer\(\);[\s\S]*?el\.dataset\.page=page/,
+  'the requested page is rendered through the selected renderer and its page identity is recorded after role checks');
+assert.match(html, /diagnostics\.requestedPage=String\(page\|\|''\)[\s\S]*?diagnostics\.renderedPage=String\(el\.dataset\.page\|\|''\)/,
+  'navigation diagnostics record requested and rendered page identity');
 assert.match(html, /window\.PACSetPage=setPage/,
   'the Android dock can invoke the application navigation function directly');
 assert.match(html, /el\.dataset\.page='error'/,
@@ -108,7 +110,7 @@ const renderStart = html.indexOf('  function render(preserveScroll=true){');
 const renderEnd = html.indexOf('  function canRenderRemoteUpdate(){', renderStart);
 assert.ok(renderStart >= 0 && renderEnd > renderStart, 'shared render() implementation is available for runtime testing');
 const renderSource = html.slice(renderStart, renderEnd);
-const fakeApp = { innerHTML: '', dataset: {}, prepend(node) { this.prepended = node; } };
+const fakeApp = { innerHTML: '', dataset: {}, prepend(node) { this.prepended = node; }, querySelector() { return null; } };
 const fakeDocument = {
   getElementById(id) { return id === 'app' ? fakeApp : null; },
   createElement() { return { setAttribute() {}, className: '', innerHTML: '' }; }
