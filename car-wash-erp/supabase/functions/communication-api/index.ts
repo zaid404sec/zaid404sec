@@ -430,7 +430,7 @@ Deno.serve(async (req) => {
             payloadJob.voice_flow_url = settings.exotel_voice_flow_url;
           }
           const staffRecipient = { id:staffId, name:String(staff.name || 'Team member'), phone:String(staff.phone) };
-          addJob(rows,{workspaceId:workspace.id,customer:staffRecipient,channel,purpose:'service',payload:payloadJob,campaignId:'attendance:'+date+':'+staffId+':'+eventType,key:'attendance:'+date+':'+staffId+':'+eventType+':'+eventTime+':'+channel});
+          addJob(rows,{workspaceId:workspace.id,customer:staffRecipient,channel,purpose:'service',payload:payloadJob,campaignId:crypto.randomUUID(),key:'attendance:'+date+':'+staffId+':'+eventType+':'+eventTime+':'+channel});
         }
       }
       const inserted = await insertJobs(service,rows);
