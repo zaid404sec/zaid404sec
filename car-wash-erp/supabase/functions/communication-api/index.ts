@@ -515,6 +515,7 @@ Deno.serve(async (req) => {
       return json({
         ok:true,
         status:'queued',
+        campaign_id:requestId,
         selected:recipients.length,
         queued:inserted.queued,
         duplicate:inserted.duplicate,
