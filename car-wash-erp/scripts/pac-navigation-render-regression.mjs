@@ -39,9 +39,9 @@ assert.match(html, /document\.getElementById\('nav'\)\.addEventListener\('click'
 
 // Execute the actual Bookings template with controlled dependencies. This catches
 // ReferenceErrors during template evaluation that source-presence checks miss.
-const start = html.indexOf('  function bookings(){');
+const start = html.indexOf('  function bookingFilterStat(');
 const end = html.indexOf('\n  async function submitBookingFilterForm', start);
-assert.ok(start >= 0 && end > start, 'the complete Bookings page template is present');
+assert.ok(start >= 0 && end > start, 'the booking filter helper and complete Bookings page template are present');
 const bookingTemplate = html.slice(start, end);
 const makeBookings = new Function(
   'bookingState', 'today', 'navigator', 'esc', 'bookingDateLabel',
