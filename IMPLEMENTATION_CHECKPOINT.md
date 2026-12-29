@@ -1,10 +1,11 @@
 # IMPLEMENTATION CHECKPOINT
 
 **Project ID:** PAC-PR129-20261229  
-**Checkpoint:** BATCH-003 — implementation committed; full installer CI in progress  
+**Checkpoint:** BATCH-003 — source repair and regression committed; documentation checkpoint saved; full installer CI in progress  
 **PR:** https://github.com/zaid404sec/zaid404sec/pull/129 — Open / Draft / Unmerged  
 **Branch:** work/pac-complete-implementation-20261227  
 **Base branch:** work/prime-auto-care-2.22.3-release  
+**Current branch HEAD before this checkpoint refresh:** bc8257b31307557212d38f85afefedfc8a7358e3  
 **Latest source/test commit:** 7da3f2b2d40ff140369a0d52537713bee91b6553  
 **Application:** 2.22.20 · Android package com.washdesk.carwash.v53
 
@@ -27,6 +28,7 @@
 - Source commits:
   - `48b0fefe66226f9df9847a8cf327ae14fe3f7291` — app interaction fix.
   - `7da3f2b2d40ff140369a0d52537713bee91b6553` — regression coverage.
+- Continuity documentation commits: `37b9b79818495e57c505579c3e8afbed9e215790`, `3a317af98895757d7a38e3fe0f33e89d3753a396`, `8e57e7ffda4b3f4e8970c036b822ec89c022dc84`, `bc8257b31307557212d38f85afefedfc8a7358e3`.
 - GitHub Actions run #1435: https://github.com/zaid404sec/zaid404sec/actions/runs/52586701115
   - Android app validation step: completed successfully.
   - Android APK packaging: in progress at checkpoint creation.
