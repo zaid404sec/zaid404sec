@@ -97,7 +97,8 @@ function allowedConfig(input: any) {
     'dlt_entity_id','dlt_sender_id','dlt_promo_template_id','dlt_promo_template_text',
     'dlt_service_template_id','dlt_service_template_text','dlt_voice_template_id','dlt_voice_template_text',
     'server_opening_enabled','server_opening_time','server_opening_timezone',
-    'server_opening_channels','server_opening_message'
+    'server_opening_channels','server_opening_message',
+    'staff_attendance_enabled','staff_attendance_channels','staff_attendance_events','whatsapp_staff_attendance_template'
   ];
   const out: Record<string, unknown> = {};
   for (const key of keys) if (input?.[key] !== undefined) out[key] = input[key];
@@ -113,6 +114,17 @@ function allowedConfig(input: any) {
     throw new Error('Only Asia/Kolkata is currently supported for the Prime Auto Care opening schedule.');
   }
   if (out.whatsapp_phone_number_id && !/^\d{5,30}$/.test(String(out.whatsapp_phone_number_id))) throw new Error('WhatsApp Phone Number ID is invalid.');
+  if (out.staff_attendance_channels && (!Array.isArray(out.staff_attendance_channels) ||
+      out.staff_attendance_channels.some((x: string) => !['whatsapp','sms','voice'].includes(x)))) {
+    throw new Error('Staff attendance message channels are invalid.');
+  }
+  if (out.staff_attendance_events && (!Array.isArray(out.staff_attendance_events) ||
+      out.staff_attendance_events.some((x: string) => !['check_in','lunch_start','lunch_end','check_out'].includes(x)))) {
+    throw new Error('Staff attendance event selection is invalid.');
+  }
+  if (out.whatsapp_staff_attendance_template && !/^[a-z0-9_]{3,128}$/i.test(String(out.whatsapp_staff_attendance_template))) {
+    throw new Error('WhatsApp staff attendance template name is invalid.');
+  }
   if (out.whatsapp_waba_id && !/^\d{5,30}$/.test(String(out.whatsapp_waba_id))) throw new Error('WhatsApp Business Account ID is invalid.');
   if (out.dlt_entity_id && !/^\d{10,25}$/.test(String(out.dlt_entity_id))) throw new Error('DLT Entity ID format is invalid.');
   return out;
@@ -277,6 +289,89 @@ Deno.serve(async (req) => {
       }
       const inserted = await insertJobs(service, rows);
       return json({ ok: true, campaign_id: campaignId, selected: ids.length, eligible: eligible.length, ...inserted, skipped_consent: selected.length-eligible.length, scheduled_at: scheduledAt.toISOString() });
+    }
+
+    if (action === 'staff-attendance') {
+      if (member.role !== 'owner') return json({ error:'Only the workspace owner can queue attendance messages.' },403);
+      if (settings.staff_attendance_enabled !== true) return json({ error:'Staff attendance messaging is disabled in Communication Settings.' },409);
+      const enabledEvents = Array.isArray(settings.staff_attendance_events) ? settings.staff_attendance_events.map(String) : [];
+      const channels = Array.isArray(settings.staff_attendance_channels) ? settings.staff_attendance_channels as Channel[] : [];
+      if (!enabledEvents.length || !channels.length) return json({ error:'Choose at least one attendance event and one delivery channel in Communication Settings.' },409);
+      const eventField: Record<string,string> = {
+        check_in:'checkIn', lunch_start:'lunchStart', lunch_end:'lunchEnd', check_out:'checkOut'
+      };
+      const eventLabels: Record<string,string> = {
+        check_in:'check-in / arrival', lunch_start:'lunch break start', lunch_end:'lunch break end / return', check_out:'check-out / departure'
+      };
+      const requests = Array.isArray(body.events) ? body.events.slice(0,80) : [];
+      if (!requests.length) throw new Error('There are no changed attendance times to message.');
+      const staffRows = Array.isArray(payload.staff) ? payload.staff : [];
+      const attendanceRows = Array.isArray(payload.attendance) ? payload.attendance : [];
+      const todayIST = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const rows:any[] = [];
+      let skipped = 0;
+      for (const request of requests) {
+        const staffId = String(request?.staff_id || '');
+        const eventType = String(request?.event_type || '');
+        const date = String(request?.date || '');
+        const eventTime = String(request?.value || '');
+        if (!enabledEvents.includes(eventType) || !eventField[eventType] ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayIST ||
+            !/^([01]\d|2[0-3]):[0-5]\d$/.test(eventTime)) {
+          skipped++;
+          continue;
+        }
+        const staff = staffRows.find((item:any) => String(item.id) === staffId);
+        if (!staff?.phone || String(staff.phone).trim().length < 8) { skipped++; continue; }
+        const savedAttendance = attendanceRows.find((item:any) =>
+          String(item.staffId || '') === staffId && String(item.date || '') === date
+        );
+        if (!savedAttendance || String(savedAttendance[eventField[eventType]] || '') !== eventTime ||
+            !['Present','Half Day'].includes(String(savedAttendance.status || ''))) {
+          skipped++;
+          continue;
+        }
+        const eventLabel = eventLabels[eventType];
+        const businessName = String(workspace.business_name || 'Prime Auto Care');
+        const dateLabel = new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric'})
+          .format(new Date(date+'T12:00:00+05:30'));
+        const message = 'Hello '+String(staff.name || 'Team member')+', your '+eventLabel+' was recorded for '+dateLabel+' at '+eventTime+' IST. — '+businessName+'.';
+        for (const channel of channels) {
+          if (!['whatsapp','sms','voice'].includes(channel) || !readiness[channel]?.ready) {
+            skipped++;
+            continue;
+          }
+          const payloadJob:any = { message, language:settings.whatsapp_language || 'en', event_type:eventType, attendance_date:date, attendance_time:eventTime, staff_id:staffId };
+          if (channel === 'whatsapp') {
+            if (!settings.whatsapp_staff_attendance_template) { skipped++; continue; }
+            payloadJob.template_name = settings.whatsapp_staff_attendance_template;
+          } else if (channel === 'sms') {
+            if (!settings.dlt_service_template_id || !settings.dlt_service_template_text) { skipped++; continue; }
+            payloadJob.dlt_template_id = settings.dlt_service_template_id;
+            payloadJob.dlt_template_text = settings.dlt_service_template_text;
+            payloadJob.dlt_entity_id = settings.dlt_entity_id;
+            payloadJob.dlt_sender_id = settings.dlt_sender_id;
+            payloadJob.text_values = { name:String(staff.name || 'Team member'), event:eventLabel, date:dateLabel, time:eventTime, business:businessName, message };
+          } else {
+            if (!settings.dlt_voice_template_id || !settings.dlt_voice_template_text || !settings.dlt_entity_id) { skipped++; continue; }
+            let voiceText = String(settings.dlt_voice_template_text);
+            const values:Record<string,string> = { name:String(staff.name || 'Team member'), event:eventLabel, date:dateLabel, time:eventTime, business:businessName, message };
+            for (const [key,value] of Object.entries(values)) voiceText = voiceText.replaceAll('{'+key+'}',value);
+            if (/\{[a-z_]+\}/i.test(voiceText) || voiceText.length > 120) { skipped++; continue; }
+            payloadJob.voice_text = voiceText;
+            payloadJob.message = voiceText;
+            payloadJob.dlt_voice_template_id = settings.dlt_voice_template_id;
+            payloadJob.dlt_voice_template_text = settings.dlt_voice_template_text;
+            payloadJob.dlt_entity_id = settings.dlt_entity_id;
+            payloadJob.exotel_caller_id = settings.exotel_caller_id;
+            payloadJob.voice_flow_url = settings.exotel_voice_flow_url;
+          }
+          const staffRecipient = { id:staffId, name:String(staff.name || 'Team member'), phone:String(staff.phone) };
+          addJob(rows,{workspaceId:workspace.id,customer:staffRecipient,channel,purpose:'service',payload:payloadJob,campaignId:crypto.randomUUID(),key:'attendance:'+date+':'+staffId+':'+eventType+':'+eventTime+':'+channel});
+        }
+      }
+      const inserted = await insertJobs(service,rows);
+      return json({ ok:true, events_received:requests.length, queued:inserted.queued, duplicate:inserted.duplicate, skipped });
     }
 
     if (action === 'invoice') {
