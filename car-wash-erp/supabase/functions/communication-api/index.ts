@@ -473,6 +473,9 @@ Deno.serve(async (req) => {
         throw new Error('Add a valid mobile number for: '+invalidPhones.map(staff=>String(staff.name||'Selected staff')).join(', ')+'. No messages were queued.');
       }
       const businessName = String(workspace.business_name || 'Prime Auto Care');
+      const now = new Date();
+      const dateLabel = new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric'}).format(now);
+      const timeLabel = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}).format(now);
       const rows:any[] = [];
       for (const staff of recipients) {
         const staffName = String(staff.name || 'Team member').slice(0,100);
@@ -484,10 +487,10 @@ Deno.serve(async (req) => {
           payloadJob.dlt_template_text = settings.dlt_service_template_text;
           payloadJob.dlt_entity_id = settings.dlt_entity_id;
           payloadJob.dlt_sender_id = settings.dlt_sender_id;
-          payloadJob.text_values = { name:staffName, message, business:businessName };
+          payloadJob.text_values = { name:staffName, message, business:businessName, event:'manual staff update', date:dateLabel, time:timeLabel };
         } else {
           let voiceText = String(settings.dlt_voice_template_text || '');
-          for (const [key,value] of Object.entries({name:staffName,message,business:businessName})) {
+          for (const [key,value] of Object.entries({name:staffName,message,business:businessName,event:'manual staff update',date:dateLabel,time:timeLabel})) {
             voiceText = voiceText.replaceAll('{'+key+'}',value);
           }
           if (/\{[a-z_]+\}/i.test(voiceText) || voiceText.length > 120) {
