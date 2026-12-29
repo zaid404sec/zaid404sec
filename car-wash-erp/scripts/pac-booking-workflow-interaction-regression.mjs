@@ -44,6 +44,13 @@ assert.match(rendered, /Waiting confirmation/, 'pending requests have a dedicate
 assert.match(rendered, /Confirmed/, 'confirmed bookings have a dedicated filter card');
 assert.match(rendered, /Active/, 'active bookings have a dedicated filter card');
 assert.match(rendered, /data-booking-open=/, 'each booking row has a details action');
+const detailActions = [...rendered.matchAll(/data-booking-open="([^"]+)"/g)].map(match => match[1]);
+assert.deepEqual(detailActions, sampleBookings.map(booking => booking.id),
+  'every rendered booking row exposes exactly its own stable booking ID for details');
+assert.match(rendered, /data-status="confirmed"/, 'pending booking exposes the Accept action to the Owner');
+assert.match(rendered, /data-status="rejected"/, 'pending booking exposes the Decline action to the Owner');
+assert.match(rendered, /data-status="completed"/, 'confirmed booking exposes the Complete action to the Owner');
+assert.match(rendered, /data-status="cancelled"/, 'confirmed booking exposes the Cancel action to the Owner');
 assert.match(rendered, /data-status="confirmed"/, 'an authorised Owner sees Accept for pending bookings');
 assert.match(rendered, /data-status="rejected"/, 'an authorised Owner sees Reject for pending bookings');
 assert.match(rendered, /PAC-RESCHEDULED-001/, 'rescheduled bookings are present in the returned active records');
