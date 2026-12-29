@@ -9,6 +9,20 @@ const [app, client, api] = await Promise.all([
   readFile(new URL('supabase/functions/communication-api/index.ts', root), 'utf8')
 ]);
 
+// The UI eligibility hint must match the server's accepted mobile-number formats.
+const mobileHelperStart = app.indexOf('  function staffHasValidMessageNumber(value){');
+const mobileHelperEnd = app.indexOf('  function staffDirectMessageCard(){', mobileHelperStart);
+assert.ok(mobileHelperStart >= 0 && mobileHelperEnd > mobileHelperStart, 'shared mobile readiness helper exists');
+const mobileHelperSandbox = {};
+vm.runInNewContext(app.slice(mobileHelperStart, mobileHelperEnd) + '\nthis.result=staffHasValidMessageNumber;', mobileHelperSandbox);
+const hasValidMobile = mobileHelperSandbox.result;
+assert.equal(hasValidMobile('9876543210'), true, '10-digit Indian mobile is accepted');
+assert.equal(hasValidMobile('+91 98765 43210'), true, 'Indian E.164 mobile is accepted');
+assert.equal(hasValidMobile('+447911123456'), true, 'international E.164 mobile is accepted');
+assert.equal(hasValidMobile('98765432'), false, '8-digit values are not shown as valid mobiles');
+assert.equal(hasValidMobile('987654321'), false, '9-digit values are not shown as valid mobiles');
+assert.equal(hasValidMobile('1234567890123456'), false, 'overlong values are not shown as valid mobiles');
+
 // The Staff page must expose named checkbox recipients and a manual queue form,
 // while hiding the control from non-Owner sessions.
 assert.match(app, /function staffDirectMessageCard\(\)[\s\S]*?role!=='owner'[\s\S]*?id="staff-message-form"/, 'manual messaging UI is Owner-only');
@@ -109,6 +123,7 @@ const clientContext={
     return {ok:true,json:async()=>({ok:true,queued:2})};
   },
   Uint8Array,
+  crypto:{getRandomValues(bytes){for(let i=0;i<bytes.length;i++)bytes[i]=(i*17+23)&255;return bytes;}},
   btoa:()=> '',
   console
 };
@@ -117,7 +132,6 @@ const clientResult=await windowObject.PrimeAutoCareMessaging.staffMessage({
   staffIds:['staff-a','staff-b'],
   channel:'sms',
   message:'Bring the service checklist',
-  requestId:'123e4567-e89b-42d3-a456-426614174000',
   database:{marker:'synthetic-db'}
 });
 assert.deepEqual(callOrder,['sync','request'],'shared data sync completes before the secure API request');
@@ -125,7 +139,7 @@ assert.equal(requestBody.action,'staff-message');
 assert.deepEqual(requestBody.staff_ids,['staff-a','staff-b']);
 assert.equal(requestBody.channel,'sms');
 assert.equal(requestBody.message,'Bring the service checklist');
-assert.equal(requestBody.request_id,'123e4567-e89b-42d3-a456-426614174000');
+assert.match(requestBody.request_id,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,'client generates a valid v4 UUID even when randomUUID is unavailable');
 assert.equal(Object.hasOwn(requestBody,'phone'),false,'wire request contains no client-supplied recipient phone');
 assert.equal(clientResult.queued,2);
 
