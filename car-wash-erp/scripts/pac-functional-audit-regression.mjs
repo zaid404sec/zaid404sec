@@ -54,6 +54,22 @@ const clickEnd = app.indexOf("document.getElementById('modal-close')", clickStar
 assert.ok(clickStart >= 0 && clickEnd > clickStart, 'actual delegated click listener not found');
 const clickSource = app.slice(clickStart, clickEnd);
 
+// Every literal data-action declared in app markup must resolve to a known
+// branch in the single delegated dispatcher. This is source coverage only;
+// the row remains NOT TESTED until the action is executed end-to-end.
+const declaredActions = [...app.matchAll(/data-action=(["'])([^"'\x24]+)\\1/g)]
+  .map(match => match[2])
+  .filter(action => action && !action.includes('\\\\'));
+const uniqueDeclaredActions = [...new Set(declaredActions)];
+const unhandledActions = uniqueDeclaredActions.filter(action =>
+  !clickSource.includes("a==='" + action + "'") &&
+  !clickSource.includes('a==="' + action + '"') &&
+  !clickSource.includes("b.id==='" + action + "'")
+);
+assert.deepEqual(unhandledActions, [],
+  'every literal data-action must be mapped to a delegated action branch');
+
+
 const appNode = {
   innerHTML: '',
   dataset: {},
@@ -213,6 +229,6 @@ assert.equal(guardScope.handlers.submit?.length, 1, 'repeated initialisation mus
 guardScope.handlers.submit[0]({ target: { id: 'staff-attendance-messaging-settings' } });
 assert.equal(guardScope.saveCalls, 1, 'settings submit callback must execute exactly once');
 
-console.log('PASS: 639-control inventory, single-dispatch navigation, implicit-submit protection, actual Bookings renderer, route diagnostics, and idempotent Staff Attendance Messaging submit listener.');
+console.log('PASS: 639-control inventory, '+uniqueDeclaredActions.length+' literal data-action mappings, single-dispatch navigation, implicit-submit protection, actual Bookings renderer, route diagnostics, and idempotent Staff Attendance Messaging submit listener.');
 console.log('NOTE: Android physical touch/hit-testing, backend booking persistence, and native notifications still require device/provider acceptance.');
 
