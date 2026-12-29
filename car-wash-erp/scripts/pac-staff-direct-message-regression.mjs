@@ -18,7 +18,7 @@ assert.match(app, /id="staff-message-channel"[\s\S]*?whatsapp[\s\S]*?sms[\s\S]*?
 assert.match(app, /id="staff-message-status"/, 'manual queue has a visible result/status region');
 assert.match(app, /addEventListener\('submit',sendStaffDirectMessage\)/, 'the staff message form is wired to its submit handler');
 assert.match(app, /Queue a separate '\+channel\.toUpperCase\(\)[\s\S]*?window\.confirm/, 'the Owner confirms the named recipients and channel before queueing');
-assert.match(app, /queued does not mean delivered/, 'the UI distinguishes queue acknowledgement from delivery');
+assert.match(app, /not delivery confirmation|not proof of provider delivery/, 'the UI distinguishes queue acknowledgement from delivery');
 
 // Exercise the actual recipient preview and submit handler with synthetic staff.
 const previewStart = app.indexOf('  function updateStaffMessageRecipientPreview()');
