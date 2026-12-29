@@ -1951,7 +1951,19 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     try{
       const requestId=window.crypto?.randomUUID?window.crypto.randomUUID():id();
       const result=await window.PrimeAutoCareMessaging.staffMessage({staffIds:ids,channel,message,requestId,database:db});
-      if(status)status.textContent='Queued '+Number(result.queued||0)+' individual '+channel.toUpperCase()+' message(s) for '+recipientNames.join(', ')+'. Duplicate requests ignored: '+Number(result.duplicate||0)+'. Provider acceptance and delivery are tracked separately; queued does not mean delivered.';
+      if(status)status.textContent='Queued '+Number(result.queued||0)+' individual '+channel.toUpperCase()+' message(s) for '+recipientNames.join(', ')+'. Duplicate requests ignored: '+Number(result.duplicate||0)+'. Loading per-recipient provider state…';
+      try{
+        const history=await window.PrimeAutoCareMessaging.jobs();
+        const tracked=(history.jobs||[]).filter(job=>String(job.campaign_id||'')===String(result.campaign_id||requestId));
+        if(status&&tracked.length){
+          status.textContent+=' Current states: '+tracked.map(job=>String(job.recipient_name||'Staff')+' — '+String(job.status||'unknown')+(job.provider_status?' ('+String(job.provider_status)+')':'')+(job.error_message?' · '+String(job.error_message):'')).join('; ')+'. Provider acceptance is not delivery confirmation; only provider callbacks can confirm delivery.';
+        }else if(status){
+          status.textContent+=' Recipient tracking is not yet available. The queue response is not delivery confirmation.';
+        }
+      }catch(statusError){
+        console.warn('Staff message status refresh:',statusError);
+        if(status)status.textContent+=' Recipient status could not be refreshed; queued is not delivery confirmation.';
+      }
       notify('Staff messages queued: '+Number(result.queued||0)+'. Delivery is not yet confirmed.');
     }catch(error){
       const missing=Array.isArray(error?.details)&&error.details.length?' Missing configuration: '+error.details.join(', '):'';
