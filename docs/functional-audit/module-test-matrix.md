@@ -79,3 +79,19 @@ CI output for BATCH-002: `PASS: inventory coverage (639 controls) and actual-sou
 - The main app delegated click dispatcher, side navigation, modal and hamburger listeners are installed once during startup; BATCH-002 executed the actual click -> setPage() -> render() path under a stub DOM.
 - wirePage() is per-render and binds page-specific controls. It contains one narrow repeated document submit listener for the Staff Attendance Messaging settings form; this particular listener will receive an idempotency guard and regression in BATCH-003.
 - The supplied recording's header/content mismatch remains NOT TESTED against a known current APK on a physical device.
+
+
+## BATCH-003 source-harness evidence (CI run #1435)
+
+| Scenario | Source harness / CI | Android physical device | Windows physical app |
+|---|---|---|---|
+| Single navigation owner (no per-render duplicate) | PASS | NOT TESTED | NOT TESTED |
+| One render for one delegated navigation click | PASS in current CI app-validation step | NOT TESTED | NOT TESTED |
+| Prevent implicit native submit for delegated action buttons | PASS in current CI app-validation step | NOT TESTED | NOT TESTED |
+| Actual Bookings renderer and route/content diagnostics | Existing source-harness assertions retained; CI app-validation step passed | NOT TESTED | NOT TESTED |
+| All 57 literal data-action tokens mapped to dispatcher branches | NOT YET TESTED as a regression | NOT TESTED | NOT TESTED |
+| Every control in the 639-row inventory | NOT TESTED | NOT TESTED | NOT TESTED |
+| Booking persistence and Accept/Decline | NOT TESTED | NOT TESTED | NOT TESTED |
+| Financial save/edit/delete/reversal reconciliation | NOT TESTED | NOT TESTED | NOT TESTED |
+
+Run #1435: https://github.com/zaid404sec/zaid404sec/actions/runs/52586701115. Android source validation and booking Edge Function checks passed; APK and Windows installer jobs were still running when this matrix update was made. The source harness is not device acceptance.
