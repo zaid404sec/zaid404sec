@@ -17,18 +17,16 @@ const controlPatterns = [
   ['textarea', /<textarea\b[^>]*>/gi],
   ['link', /<a\b[^>]*href\s*=\s*(["'])[^"']*\1[^>]*>/gi]
 ];
-
 const expectedByType = {};
-let expectedTotal = 5; // Four Android dock routes and its More button are generated at runtime.
+let expectedTotal = 5;
 for (const [name, pattern] of controlPatterns) {
   const count = [...app.matchAll(pattern)].length + [...crm.matchAll(pattern)].length;
   expectedByType[name] = count + (name === 'button' ? 5 : 0);
   expectedTotal += count;
 }
-
-const lines = inventory.trimEnd().split(/\r?\n/);
-assert.equal(lines.length - 1, expectedTotal,
-  'functional control inventory must cover every declared control plus five generated Android dock buttons');
+const inventoryRows = inventory.trimEnd().split(/\r?\n/);
+assert.equal(inventoryRows.length - 1, expectedTotal,
+  'functional inventory must cover each declared control plus five generated Android dock buttons');
 assert.ok(app.includes("document.addEventListener('click',e=>{try{const b=e.target.closest('button')"),
   'central click dispatcher missing');
 assert.ok(app.includes('function setPage(p)') && app.includes('window.PACSetPage=setPage'),
@@ -38,6 +36,97 @@ assert.ok(platform.includes('window.PACSetPage(b.dataset.pacPage)'),
 assert.ok(crm.includes("document.addEventListener('click', event =>"),
   'CRM delegated click handler missing');
 
-console.log('PASS: source inventory coverage is current (' + expectedTotal +
-  ' total controls; ' + JSON.stringify(expectedByType) +
-  '). This is a source-coverage check only, not proof of runtime behavior.');
+// Exercise the real source functions, not a hand-written mock of their logic.
+// The browser DOM and native APIs are stubbed; this validates the actual delegated
+// click -> setPage -> render path while physical Android hit-testing stays separate.
+const renderStart = app.indexOf('  function render(preserveScroll=true){');
+const renderEnd = app.indexOf('  function canRenderRemoteUpdate(){', renderStart);
+assert.ok(renderStart >= 0 && renderEnd > renderStart, 'actual render() source not found');
+const renderSource = app.slice(renderStart, renderEnd);
+
+const setPageStart = app.indexOf('  function setPage(p){');
+const setPageEnd = app.indexOf('  window.PACSetPage=setPage;', setPageStart);
+assert.ok(setPageStart >= 0 && setPageEnd > setPageStart, 'actual setPage() source not found');
+const setPageSource = app.slice(setPageStart, setPageEnd);
+
+const clickStart = app.indexOf("document.addEventListener('click',e=>{try{const b=e.target.closest('button')");
+const clickEnd = app.indexOf("document.getElementById('modal-close')", clickStart);
+assert.ok(clickStart >= 0 && clickEnd > clickStart, 'actual delegated click listener not found');
+const clickSource = app.slice(clickStart, clickEnd);
+
+const appNode = { innerHTML: '', dataset: {}, prepend() {} };
+const titleNode = { textContent: '' };
+const subtitleNode = { textContent: '' };
+const navButtons = ['dashboard', 'bookings'].map(name => ({
+  dataset: { page: name }, classList: { toggle(_name, enabled) { this.active = enabled; } }
+}));
+let delegatedClick = null;
+const documentStub = {
+  getElementById(id) {
+    if (id === 'app') return appNode;
+    if (id === 'top-title') return titleNode;
+    if (id === 'top-subtitle') return subtitleNode;
+    return null;
+  },
+  querySelectorAll(selector) {
+    return selector === '#nav button' ? navButtons : [];
+  },
+  addEventListener(type, handler) {
+    if (type === 'click') delegatedClick = handler;
+  },
+  createElement() { return { setAttribute() {}, className: '', innerHTML: '' }; }
+};
+const renderPage = name => () => '<section data-rendered-page="' + name + '">' + name + '</section>';
+const scope = {
+  page: 'dashboard',
+  document: documentStub,
+  window: {
+    WashDeskCloud: null,
+    PrimeAutoCareMarketingCRM: null,
+    scrollX: 0, scrollY: 0,
+    scrollTo() {}
+  },
+  applyPendingRemoteData() {},
+  applyWorkspaceRoleNavigation() {},
+  setSidebarOpen() {},
+  notify(message) { throw new Error('Unexpected notice in navigation test: ' + message); },
+  loadBookingCenter() { return Promise.resolve(); },
+  dashboard: renderPage('dashboard'),
+  billing: renderPage('billing'),
+  invoices: renderPage('invoices'),
+  customers: renderPage('customers'),
+  crm: renderPage('crm'),
+  services: renderPage('services'),
+  inventory: renderPage('inventory'),
+  purchases: renderPage('purchases'),
+  expenses: renderPage('expenses'),
+  staff: renderPage('staff'),
+  reports: renderPage('reports'),
+  businessAssistant: renderPage('assistant'),
+  aiMarketingCrm: renderPage('ai-marketing-crm'),
+  bookings: renderPage('bookings'),
+  offers: renderPage('offers'),
+  settings: renderPage('settings'),
+  wirePage() {},
+  remoteRenderPending: false,
+  esc(value) { return String(value ?? ''); },
+  requestAnimationFrame() {},
+  console
+};
+const exerciseRealNavigation = new Function(
+  'scope',
+  'with(scope) {' + renderSource + '\n' + setPageSource + '\n' + clickSource +
+  '\nreturn { getPage: () => page, isClickRegistered: () => typeof delegatedClick === "function", runClick: () => delegatedClick({ target: { closest: () => ({ dataset: { nav: "bookings" } }) } }) }; }'
+);
+const navigation = exerciseRealNavigation(scope);
+assert.ok(navigation.isClickRegistered(), 'central click dispatcher did not register');
+navigation.runClick();
+assert.equal(navigation.getPage(), 'bookings', 'delegated click must change the actual page state');
+assert.equal(appNode.dataset.page, 'bookings', 'rendered page identity must become Bookings');
+assert.match(appNode.innerHTML, /data-rendered-page="bookings"/, 'Bookings renderer must replace prior screen content');
+assert.equal(titleNode.textContent, 'Bookings', 'page title must match the rendered Bookings page');
+assert.equal(navButtons.find(button => button.dataset.page === 'bookings').classList.active, true,
+  'Bookings navigation entry must be active');
+
+console.log('PASS: inventory coverage (' + expectedTotal + ' controls) and actual-source delegated click -> setPage -> render navigation.');
+console.log('NOTE: this source harness does not test Android WebView hit-testing, physical taps, backend booking data or native notifications.');
