@@ -81,6 +81,38 @@ assert.match(updateStatus, /if \(!canDecide\)/, 'Accept/Reject enforce authorise
 assert.match(app, /if\(b\.dataset\.bookingOpen\)\{openBookingDetails\(b\.dataset\.bookingOpen\);return\}/, 'the global click dispatcher routes View details actions');
 assert.match(app, /const row=e\.target\.closest\('\[data-booking-row\]'\)[\s\S]*?openBookingDetails\(row\.dataset\.bookingRow\)/, 'clicking booking row content opens details without hijacking nested action buttons');
 
+// Execute the real client Accept/Decline handler with controlled external actions.
+const decisionStart = app.indexOf('async function updateBookingRecord(id,status){');
+const decisionEnd = app.indexOf('async function saveBookingSettingsForm(event){', decisionStart);
+assert.ok(decisionStart >= 0 && decisionEnd > decisionStart, 'actual booking decision handler found');
+const decisionSource = app.slice(decisionStart, decisionEnd);
+const decisionCalls = [];
+const decisionNotices = [];
+const decisionRefreshes = [];
+const decisionScope = {
+  bookingState:{bookings:sampleBookings},
+  window:{
+    prompt:()=> 'The selected wash bay is unavailable.',
+    PrimeAutoCareBookings:{updateStatus:async (...args)=>{decisionCalls.push(args);return {ok:true};}}
+  },
+  confirm:()=>true,
+  notify:message=>decisionNotices.push(message),
+  saveBookingDecisionPdf:async()=>{},
+  openBookingWhatsApp:async()=>{},
+  loadBookingCenter:async force=>decisionRefreshes.push(force)
+};
+const makeDecision = new Function('scope','with(scope){'+decisionSource+'; return updateBookingRecord;}');
+const updateDecision = makeDecision(decisionScope);
+await updateDecision(sampleBookings[0].id,'confirmed');
+await updateDecision(sampleBookings[0].id,'rejected');
+assert.deepEqual(decisionCalls, [
+  [sampleBookings[0].id,'confirmed',''],
+  [sampleBookings[0].id,'rejected','The selected wash bay is unavailable.']
+], 'Accept and Decline send the chosen booking ID, valid status and decline reason through the real API client');
+assert.deepEqual(decisionRefreshes,[true,true],'each saved decision refreshes authoritative booking data');
+assert.ok(decisionNotices.some(message=>message==='Booking updated.'), 'Accept reports success after the API returns');
+assert.ok(decisionNotices.some(message=>message.includes('Booking rejected.')), 'Decline reports the saved rejection after the API returns');
+
 // Exercise the actual loader to confirm a filter pressed during an in-flight fetch is not lost.
 const loaderStart = app.indexOf('async function loadBookingCenter(force=false){');
 const loaderEnd = app.indexOf('\n  async function submitBookingQuickForm', loaderStart);
