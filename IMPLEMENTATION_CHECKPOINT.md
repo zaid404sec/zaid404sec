@@ -8,7 +8,7 @@
 **Base branch:** work/prime-auto-care-2.22.3-release  
 **Source checkpoint tested by CI:** b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d  
 **Latest CI run:** #1459 — https://github.com/zaid404sec/zaid404sec/actions/runs/52590294045  
-**Current branch HEAD before this checkpoint refresh:** 00b237cf4aa9d531b74cc6fd6baa8910c9d9b233  
+**Current branch HEAD before final artifact checkpoint:** 3af1250b32769ee06724543f99df60bae5637985  
 **Application:** 2.22.20 · Android package com.washdesk.carwash.v53
 
 ## BATCH-001 — permanent audit and continuity files
@@ -48,13 +48,18 @@
   - b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d — form-type audit and corrected scan.
   - Further test-only commits update dispatcher locators, Decline assertions and client decision coverage; see GitHub history on this branch.
 
-## BATCH-004 CI evidence
-- Current source checkpoint CI run #1459: https://github.com/zaid404sec/zaid404sec/actions/runs/52590294045
-- Android source/business validation: PASS.
-- Booking Edge Function type-check and read-only public booking availability smoke: PASS.
-- Android APK build and Windows NSIS installer were still running when this checkpoint was written. No artifact is accepted as final from this run yet.
-- The CI log reported an empty FIREBASE_GOOGLE_SERVICES_JSON_BASE64; FCM build gate disabled.
-- Public website workflow for this head: https://github.com/zaid404sec/zaid404sec/actions/runs/52590294057. It does not deploy or promote production.
+## BATCH-004 CI and artifact evidence
+- Latest tested source commit: `b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d`.
+- CI run #1459 completed SUCCESS: https://github.com/zaid404sec/zaid404sec/actions/runs/52590294045
+  - Android APK job: SUCCESS.
+  - Windows NSIS installer job: SUCCESS.
+  - Booking Edge Function type-check + read-only booking availability smoke: SUCCESS.
+  - Source/handover/full release package job: SUCCESS.
+- Public website checks run #513 passed: https://github.com/zaid404sec/zaid404sec/actions/runs/52590294057. No deployment or promotion.
+- APK: `Prime-Auto-Care-2.22.20-debug-test.apk`, 57,845,643 bytes, SHA-256 `050fcf56e2cb36d78745f4c24cd0068a628f4e32cbc1dcad8f289a7d693e1755`. Compiled package ID `com.washdesk.carwash.v53`, version `2.22.20`, versionCode `22220`. Debug-signed; original production signing secrets absent.
+- Windows: `Prime-Auto-Care-Setup-2.22.20-x64.exe`, 107,740,359 bytes, SHA-256 `84827830db6811186f52fe8ac89de5da8588027bb1a3c5da2ae8e6d04712778e`. PE identified as Nullsoft/NSIS x64 installer; unsigned (no Authenticode certificate table).
+- Manifest: `/mnt/data/PAC-PR129-BATCH004-Artifact-Manifest.json`, SHA-256 `620a9e69baba2a298a8263479445d511e82f07d9a6c0b758d112f694538a5486`.
+- CI artifact metadata binds both binaries to source SHA `b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d`. Documentation-only commits subsequently advanced PR branch HEAD; no app code changed after that tested source SHA.
 
 ## Production read-only snapshot
 Project: jkjudmkqaebrgllemris.
@@ -72,11 +77,13 @@ Project: jkjudmkqaebrgllemris.
 - PR #129 remains Draft/Open. No merge, production deployment, production migration, outbound customer messaging or production database write was performed.
 
 ## Exact next task — BATCH-005
-1. Finish current-head CI run #1459; inspect APK and EXE artifacts only if all build/package jobs succeed.
-2. Verify artifact source SHA/version, Android package/signature, Windows NSIS format/signature, file sizes and SHA-256.
-3. Continue the 641-control audit with financial forms and CRUD actions: Save/Edit/Update, Delete/Cancel, payment reversals, customer outstanding allocation, inventory/purchase stock changes and expense/cash reconciliation.
-4. Prepare separate physical Android and Windows Owner UAT evidence; test real website booking creation, APK/EXE visibility, Accept/Decline persistence, and background/locked notifications.
-5. Do not promote any control to PASS without verified end-to-end evidence. Keep all changes on this branch and update this checkpoint at the end of the next verified batch.
+1. Continue the 641-control audit with financial forms and CRUD actions: Save/Edit/Update, Delete/Cancel, payment reversals, customer outstanding allocation, inventory/purchase stock movements, expense ledger recalculation and exports.
+2. Add source-level behavioral tests for the actual financial client handlers using isolated transaction fixtures; never touch production data.
+3. Obtain physical Android and Windows Owner UAT. Validate side/bottom navigation, booking list/details/actions, real booking sync, background/locked notifications, APK update behavior and EXE install/upgrade/data preservation.
+4. Resolve Android production signing certificate/keystore and Windows Authenticode publisher certificate through secure GitHub secrets/configuration; do not paste secrets in chat.
+5. FCM remains BLOCKED until valid Firebase Android config/server credentials are configured and an authorised active device/token is registered. Do not claim background notifications work before device evidence.
+6. Do not mark any controls PASS from source-only tests. Keep all 641 status entries NOT TESTED until platform-level evidence is recorded.
+7. Maintain this PR #129 branch and update checkpoints after each verified batch.
 
 ## Resume protocol
 1. Read this checkpoint, IMPLEMENTATION_STATUS.md, RELEASE_CHECKLIST.md and both functional-audit files.
