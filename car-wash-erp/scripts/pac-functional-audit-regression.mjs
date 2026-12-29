@@ -27,7 +27,7 @@ for (const [name, pattern] of controlPatterns) {
 const inventoryRows = inventory.trimEnd().split(/\r?\n/);
 assert.equal(inventoryRows.length - 1, expectedTotal,
   'functional inventory must cover each declared control plus five generated Android dock buttons');
-assert.ok(app.includes("document.addEventListener('click',e=>{try{const b=e.target.closest('button')"),
+assert.ok(app.includes("document.addEventListener('click',e=>{try{const row=e.target.closest('[data-booking-row]')"),
   'central click dispatcher missing');
 assert.ok(app.includes('function setPage(p)') && app.includes('window.PACSetPage=setPage'),
   'shared navigation API missing');
