@@ -1906,13 +1906,17 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       notify(statement.staff.name+' individual staff Excel statement exported.');
     }catch(error){console.error('Staff statement Excel:',error);notify(error?.message||'Staff Excel export failed.')}
   }
+  function staffHasValidMessageNumber(value){
+    const digits=String(value||'').replace(/\D/g,'');
+    return digits.length===10||(digits.length>=11&&digits.length<=15&&/^[1-9]\d{9,14}$/.test(digits));
+  }
   function staffDirectMessageCard(){
     if(window.WashDeskCloud?.getWorkspace?.()?.role!=='owner')return '';
     return '<div class="card" style="margin-bottom:16px">'+
       '<div class="card-head"><h3>Message individual staff</h3><span>Owner only · named recipients</span></div>'+
       '<p class="help">Select one staff member or a small named group. The server rechecks each selected staff record and mobile number from the shared workspace; this form never submits recipient phone numbers. Each recipient receives a separate service message, not a customer marketing campaign.</p>'+
       '<form id="staff-message-form">'+
-        '<div class="field"><label>Choose staff members</label><div class="staff-attendance-list">'+(db.staff||[]).map(st=>{const hasPhone=String(st.phone||'').replace(/\D/g,'').length>=8;return '<label class="staff-attendance-row" style="display:flex;align-items:center;gap:12px"><input type="checkbox" name="staff_message_recipient" value="'+esc(st.id)+'" '+(hasPhone?'':'disabled')+'><span style="flex:1"><b>'+esc(st.name||'Staff member')+'</b><small>'+esc(st.role||'Staff')+' · '+(hasPhone?'mobile on file':'mobile number required')+'</small></span></label>'}).join('')+'</div>'+
+        '<div class="field"><label>Choose staff members</label><div class="staff-attendance-list">'+(db.staff||[]).map(st=>{const hasPhone=staffHasValidMessageNumber(st.phone);return '<label class="staff-attendance-row" style="display:flex;align-items:center;gap:12px"><input type="checkbox" name="staff_message_recipient" value="'+esc(st.id)+'" '+(hasPhone?'':'disabled')+'><span style="flex:1"><b>'+esc(st.name||'Staff member')+'</b><small>'+esc(st.role||'Staff')+' · '+(hasPhone?'mobile on file':'mobile number required')+'</small></span></label>'}).join('')+'</div>'+
         '<div id="staff-message-recipient-preview" class="help" role="status" aria-live="polite">No staff members selected.</div></div>'+
         '<div class="field-grid"><div class="field"><label for="staff-message-channel">Delivery channel</label><select id="staff-message-channel" name="channel"><option value="whatsapp">WhatsApp</option><option value="sms">SMS</option><option value="voice">Voice call</option></select></div>'+
         '<div class="field"><label for="staff-message-text">Message</label><textarea id="staff-message-text" name="message" rows="3" maxlength="900" required placeholder="Write an operational message for the selected staff…"></textarea><small class="help">Voice messages are limited to 55 characters. WhatsApp/SMS text uses the approved staff service template.</small></div></div>'+
@@ -1949,8 +1953,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     if(submit)submit.disabled=true;
     if(status)status.textContent='Syncing the shared staff directory and checking server/provider readiness…';
     try{
-      const requestId=window.crypto?.randomUUID?window.crypto.randomUUID():id();
-      const result=await window.PrimeAutoCareMessaging.staffMessage({staffIds:ids,channel,message,requestId,database:db});
+      const result=await window.PrimeAutoCareMessaging.staffMessage({staffIds:ids,channel,message,database:db});
       if(status)status.textContent='Queued '+Number(result.queued||0)+' individual '+channel.toUpperCase()+' message(s) for '+recipientNames.join(', ')+'. Duplicate requests ignored: '+Number(result.duplicate||0)+'. Loading per-recipient provider state…';
       try{
         const history=await window.PrimeAutoCareMessaging.jobs();
