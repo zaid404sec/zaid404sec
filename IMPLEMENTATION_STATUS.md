@@ -211,3 +211,34 @@ Security advisor observations to review in staging: 24 RLS-enabled tables with n
 8. Request physical Owner UAT only after the implementation and current-head artifacts have passed and the separate UAT entry conditions are met.
 
 **Current release state:** PR #129 remains Draft/Open. APK installation approved: NO. EXE installation approved: NO. Main/Booking production deployment approved: NO. Production database migration approved: NO.
+
+
+## BATCH-003 — P0 shared interaction repairs (29 December 2026)
+
+**Project:** PAC-PR129-20261229  
+**Source/test checkpoint:** `7da3f2b2d40ff140369a0d52537713bee91b6553`  
+**Checkpoint documentation commit:** `37b9b79818495e57c505579c3e8afbed9e215790`
+
+Confirmed and corrected two shared interaction defects in the existing app source:
+
+1. `wirePage()` and the document-level click dispatcher both owned `data-nav` clicks. Removed the per-render direct listener so one user click has one navigation owner.
+2. A form-contained button handled by the delegated action dispatcher could still trigger its implicit native submit. The dispatcher now prevents that duplicate native submit for delegated data-attribute actions.
+
+Added regression assertions using the actual extracted application source:
+- One delegated navigation click produces one render.
+- A delegated action button with implicit submit behavior calls preventDefault.
+- Per-render `data-nav` listener binding is absent.
+- Existing Bookings renderer, route/content diagnostics and Staff Attendance Messaging listener guard checks remain covered.
+
+**Automated evidence:**
+- CI run #1435: https://github.com/zaid404sec/zaid404sec/actions/runs/52586701115
+- Android source syntax/business validation step: completed successfully.
+- Booking Edge Function type-check and read-only availability smoke test: passed.
+- Android APK and Windows installer packaging were still running when this status section was written; final run conclusion and artifacts are not yet recorded.
+- Public website checks run #489: https://github.com/zaid404sec/zaid404sec/actions/runs/52586700890 — passed, no production deployment.
+
+**Not accepted as PASS:** physical Android touch/hit-testing, actual Android WebView rendering, Windows runtime clicks, real booking accept/decline persistence, backend financial reconciliation, notification delivery, APK/EXE parity and Owner UAT remain NOT TESTED or BLOCKED as applicable.
+
+**Important diagnosis boundary:** the two defects above are confirmed and fixed, but do not yet explain or resolve the reported 98% of controls. No complete common root cause has been proven. The 639-control inventory remains NOT TESTED until each interaction is behaviorally verified.
+
+**Next exact task — BATCH-004:** confirm CI #1435; then audit every inventoried control against its actual delegated handler, direct listener, form submit path, async error path and platform launcher. Add regression coverage for unhandled actions and continue P0 Bookings/action repairs. Keep all work on PR #129.
