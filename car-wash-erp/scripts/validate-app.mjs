@@ -738,7 +738,8 @@ const staffAdvanceHelperEnd=html.indexOf('function deleteStaffAdvance(',staffAdv
 if(staffAdvanceHelperStart<0||staffAdvanceHelperEnd<0)throw new Error('Date-aware staff advance helper was not found.');
 const staffAdvanceHelper=html.slice(staffAdvanceHelperStart,staffAdvanceHelperEnd);
 const dailyMoneyHelpers="const moneyToPaise=value=>Math.round((Number(value)||0)*100); const moneyFromPaise=value=>Math.round(Number(value)||0)/100; const sumMoney=(rows,fn)=>moneyFromPaise((rows||[]).reduce((total,row)=>total+moneyToPaise(fn?fn(row):row),0));";
-const dailyReport=vm.runInNewContext(dailyMoneyHelpers+staffAdvanceHelper+String.fromCharCode(10)+dailyReportFn+String.fromCharCode(10)+"buildDateWiseBusinessReport('2026-11-16')",{
+const activeExpensesHelper="function expenseIsVoided(expense){return !!(expense?.voidedAt||expense?.status==='voided');} function activeExpenses(){return (db.expenses||[]).filter(expense=>!expenseIsVoided(expense));}";
+const dailyReport=vm.runInNewContext(dailyMoneyHelpers+activeExpensesHelper+staffAdvanceHelper+String.fromCharCode(10)+dailyReportFn+String.fromCharCode(10)+"buildDateWiseBusinessReport('2026-11-16')",{
   db:{
     invoices:[
       {id:'inv-day',date:'2026-11-16',number:'PAC-TEST-01',customerId:'c1',vehicleNumber:'GJ05AB1234',staffId:'s1',grandTotal:500,paidAmount:200,paymentMode:'Cash',notes:'Same-day invoice'},
@@ -751,7 +752,8 @@ const dailyReport=vm.runInNewContext(dailyMoneyHelpers+staffAdvanceHelper+String
       {id:'salary-day',date:'2026-11-16',category:'Salary',amount:100,advanceAdjustment:50,staffId:'s1',paidTo:'Ansu'},
       {id:'utility-day',date:'2026-11-16',category:'Water',amount:75,paidTo:'Supplier B'},
       {id:'personal-day',date:'2026-11-16',category:'Personal / Household · Vehicle Petrol',expenseType:'personal',amount:200,paidTo:'Owner'},
-      {id:'advance-ledger',date:'2026-11-16',category:'Staff Advance',amount:300,staffId:'s1',paidTo:'Ansu'}
+      {id:'advance-ledger',date:'2026-11-16',category:'Staff Advance',amount:300,staffId:'s1',paidTo:'Ansu'},
+      {id:'voided-expense-day',date:'2026-11-16',category:'Water',amount:999,paidTo:'Supplier C',status:'voided',voidedAt:Date.now(),voidReason:'Duplicate entry'}
     ],
     staffAdvances:[{id:'advance-day',date:'2026-11-16',staffId:'s1',amount:300,recoveredAmount:125,reason:'Travel advance',mode:'Cash',adjustments:[
       {id:'salary-offset-day',date:'2026-11-15',amount:50,salaryMonth:'2026-11'},
