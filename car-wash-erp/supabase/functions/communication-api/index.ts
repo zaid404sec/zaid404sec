@@ -240,7 +240,8 @@ Deno.serve(async (req) => {
       const { data: recent } = await service.from('pac_communication_jobs')
         .select('id,channel,purpose,recipient_name,status,provider_status,error_message,created_at,scheduled_at')
         .eq('workspace_id', workspace.id).order('created_at', { ascending: false }).limit(30);
-      return json({ ok: true, workspace: { name: workspace.business_name, role: member.role }, providers: readiness, config: settings, jobs: recent || [] });
+      const attendanceProviders = Object.fromEntries((['whatsapp','sms','voice'] as Channel[]).map(channel => [channel,attendanceChannelReadiness(channel,settings)]));
+      return json({ ok: true, workspace: { name: workspace.business_name, role: member.role }, providers: readiness, attendance_providers: attendanceProviders, config: settings, jobs: recent || [] });
     }
 
     if (action === 'save-config') {
