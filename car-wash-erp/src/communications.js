@@ -1,3 +1,15 @@
+const COMMUNICATION_REQUEST_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function createCommunicationRequestId() {
+  const cryptoApi = globalThis.crypto || window.crypto || null;
+  if (typeof cryptoApi?.randomUUID === 'function') return cryptoApi.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (typeof cryptoApi?.getRandomValues === 'function') cryptoApi.getRandomValues(bytes);
+  else for (let i=0;i<bytes.length;i++) bytes[i]=Math.floor(Math.random()*256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map(value=>value.toString(16).padStart(2,'0')).join('');
+  return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+}
 function bytesToBase64(buffer) {
   const bytes = new Uint8Array(buffer);
   let binary = '';
@@ -70,7 +82,8 @@ window.PrimeAutoCareMessaging = {
     if(!['whatsapp','sms','voice'].includes(channel))throw new Error('Choose WhatsApp, SMS or voice.');
     if(channel==='voice'&&text.length>55)throw new Error('Keep voice message text to 55 characters or fewer.');
     await ensureCloudIsCurrent(database);
-    const id=String(requestId||crypto.randomUUID());
+    const id=String(requestId||createCommunicationRequestId());
+    if(!COMMUNICATION_REQUEST_UUID.test(id))throw new Error('A valid message request ID is required for duplicate protection.');
     return api('staff-message',{staff_ids:selected,channel,message:text,request_id:id});
   },
   async sendInvoice({invoice,customer,pdfBlob,database,paidAmount,balanceDue}) {
