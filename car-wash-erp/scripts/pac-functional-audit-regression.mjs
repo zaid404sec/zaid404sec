@@ -57,9 +57,10 @@ const clickSource = app.slice(clickStart, clickEnd);
 // Every literal data-action declared in app markup must resolve to a known
 // branch in the single delegated dispatcher. This is source coverage only;
 // the row remains NOT TESTED until the action is executed end-to-end.
-const declaredActions = [...app.matchAll(/data-action=(["'])([^"'\x24]+)\\1/g)]
-  .map(match => match[2])
-  .filter(action => action && !action.includes('\\\\'));
+const declaredActions = [
+  ...[...app.matchAll(/data-action="([^"]+)"/g)].map(match => match[1]),
+  ...[...app.matchAll(/data-action='([^']+)'/g)].map(match => match[1])
+].filter(action => action && !action.includes('${'));
 const uniqueDeclaredActions = [...new Set(declaredActions)];
 const unhandledActions = uniqueDeclaredActions.filter(action =>
   !clickSource.includes("a==='" + action + "'") &&
