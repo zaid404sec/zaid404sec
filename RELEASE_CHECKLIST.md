@@ -118,3 +118,31 @@ Status: PASS = tested end-to-end; FAIL = tested and failed; BLOCKED = external p
 **Website check:** https://github.com/zaid404sec/zaid404sec/actions/runs/52590294057 (checks only; no production promotion).
 
 **Release decision:** NOT RELEASE READY. The app-wide controls and critical booking requirements have not been physically accepted. A successful source validation or package build does not satisfy this gate.
+
+
+## BATCH-004 final build evidence — CI run #1459
+
+- [x] Android APK built from PR source SHA `b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d`.
+- [x] Compiled APK manifest verified: package `com.washdesk.carwash.v53`, version `2.22.20`, versionCode `22220`.
+- [x] APK upload artifact retrieved and independently hashed: 57,845,643 bytes; SHA-256 `050fcf56e2cb36d78745f4c24cd0068a628f4e32cbc1dcad8f289a7d693e1755`.
+- [x] Android WhatsApp Business plugin registration verified in compiled DEX by the CI verification step.
+- [x] Windows x64 NSIS installer built from the same PR source SHA/version.
+- [x] Windows installer artifact retrieved and format-checked as a Nullsoft/NSIS installer: 107,740,359 bytes; SHA-256 `84827830db6811186f52fe8ac89de5da8588027bb1a3c5da2ae8e6d04712778e`.
+- [x] Backend Edge Function type-check and read-only booking availability smoke test passed.
+- [x] Full source/handover/release package job passed.
+- [x] Both candidate binaries extracted from CI artifacts and checksums verified locally.
+- [ ] Android production signing compatibility — BLOCKED; this APK is debug-signed and production keystore secrets are absent.
+- [ ] Windows publisher signature — BLOCKED; installer has no Authenticode certificate table and is unsigned.
+- [ ] Physical Android install, touch/navigation, background/locked notification and update tests — NOT TESTED.
+- [ ] Physical Windows install, interaction, upgrade/data preservation and uninstall tests — NOT TESTED.
+- [ ] Real booking persistence, cross-device synchronization and Accept/Decline database updates — NOT TESTED.
+- [ ] Full 641-control Android/Windows acceptance — NOT TESTED (0 / 641 physically accepted).
+- [ ] Financial ledger reconciliation and Owner UAT — NOT TESTED / PENDING.
+
+**Candidate artifact files (not production releases):**
+- `Prime-Auto-Care-2.22.20-debug-test.apk`
+- `Prime-Auto-Care-Setup-2.22.20-x64.exe`
+- `PAC-PR129-BATCH004-Artifact-Manifest.json`
+
+**CI:** https://github.com/zaid404sec/zaid404sec/actions/runs/52590294045  
+**Release decision remains:** NOT RELEASE READY until physical Android/Windows acceptance, booking persistence, background alerts, signing compatibility, financial reconciliation and Owner UAT gates are satisfied.
