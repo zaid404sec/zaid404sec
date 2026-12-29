@@ -69,6 +69,7 @@ const navButtons = ['dashboard', 'bookings'].map(name => ({
   dataset: { page: name }, classList: { toggle(_name, enabled) { this.active = enabled; } }
 }));
 let scope;
+let delegatedDefaultPrevented=false;
 const documentStub = {
   getElementById(id) {
     if (id === 'app') return appNode;
@@ -149,7 +150,8 @@ scope = {
   bookings: renderPage('bookings'),
   offers: renderPage('offers'),
   settings: renderPage('settings'),
-  wirePage() {},
+  wireCount: 0,
+  wirePage() { scope.wireCount += 1; },
   remoteRenderPending: false,
   esc(value) { return String(value ?? ''); },
   requestAnimationFrame() {},
@@ -158,7 +160,7 @@ scope = {
 const exerciseRealNavigation = new Function(
   'scope',
   'with(scope) {' + renderSource + '\n' + setPageSource + '\n' + clickSource +
-  '\nreturn { getPage: () => page, isClickRegistered: () => typeof delegatedClick === "function", runClick: () => delegatedClick({ target: { closest: () => ({ dataset: { nav: "bookings" } }) } }) }; }'
+  '\nreturn { getPage: () => page, isClickRegistered: () => typeof delegatedClick === "function", runClick: () => delegatedClick({ target: { closest: () => ({ dataset: { nav: "bookings" }, form: {}, type: "submit", hasAttribute: () => false }) }, preventDefault: () => { delegatedDefaultPrevented=true; } }), wasDefaultPrevented: () => delegatedDefaultPrevented }; }'
 );
 const bookingStart = app.indexOf('  function bookings(){');
 const bookingEnd = app.indexOf('  async function submitBookingFilterForm', bookingStart);
@@ -172,6 +174,8 @@ const navigation = exerciseRealNavigation(scope);
 assert.ok(navigation.isClickRegistered(), 'central click dispatcher did not register');
 navigation.runClick();
 assert.equal(navigation.getPage(), 'bookings', 'delegated click must change the actual page state');
+assert.equal(scope.wireCount, 1, 'one navigation click must render exactly once');
+assert.equal(navigation.wasDefaultPrevented(), true, 'a delegated action button with an implicit submit type must not trigger a second native form submission');
 assert.equal(appNode.dataset.page, 'bookings', 'rendered page identity must become Bookings');
 assert.match(appNode.innerHTML, /class="page-head"/, 'actual Bookings page header must render into the app container');
 assert.equal(titleNode.textContent, 'Bookings', 'page title must match the rendered Bookings page');
@@ -195,6 +199,7 @@ const wireEnd = app.indexOf('  function addLine(){', wireStart);
 assert.ok(wireStart >= 0 && wireEnd > wireStart, 'wirePage source missing');
 const wireSource = app.slice(wireStart, wireEnd);
 assert.ok(wireSource.includes('wireStaffAttendanceMessagingSubmit();'), 'wirePage must call the guarded submit initializer');
+assert.ok(!wireSource.includes("querySelectorAll('[data-nav]')"), 'navigation must have one delegated owner; per-render direct listeners cause duplicate navigation/rendering');
 assert.ok(!wireSource.includes("document.addEventListener('submit'"), 'wirePage must not register a duplicate document submit listener');
 const guardScope = {
   staffAttendanceMessagingSubmitWired: false,
@@ -208,6 +213,6 @@ assert.equal(guardScope.handlers.submit?.length, 1, 'repeated initialisation mus
 guardScope.handlers.submit[0]({ target: { id: 'staff-attendance-messaging-settings' } });
 assert.equal(guardScope.saveCalls, 1, 'settings submit callback must execute exactly once');
 
-console.log('PASS: 639-control inventory, actual Bookings renderer and navigation, route diagnostics, and idempotent Staff Attendance Messaging submit listener.');
+console.log('PASS: 639-control inventory, single-dispatch navigation, implicit-submit protection, actual Bookings renderer, route diagnostics, and idempotent Staff Attendance Messaging submit listener.');
 console.log('NOTE: Android physical touch/hit-testing, backend booking persistence, and native notifications still require device/provider acceptance.');
 
