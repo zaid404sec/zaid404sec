@@ -49,7 +49,8 @@ assert.deepEqual(detailActions, sampleBookings.map(booking => booking.id),
   'every rendered booking row exposes exactly its own stable booking ID for details');
 assert.match(rendered, /data-status="confirmed"/, 'pending booking exposes the Accept action to the Owner');
 assert.match(rendered, /data-status="rejected"/, 'pending booking exposes the Decline action to the Owner');
-assert.match(rendered, /data-status="rejected"[^<]*>Decline<\\/button>/, 'the Owner-facing rejection action is labelled Decline');
+assert.ok(rendered.includes('data-status="rejected">Decline</button>'),
+  'the Owner-facing rejection action is labelled Decline');
 assert.match(rendered, /data-status="completed"/, 'confirmed booking exposes the Complete action to the Owner');
 assert.match(rendered, /data-status="cancelled"/, 'confirmed booking exposes the Cancel action to the Owner');
 assert.match(rendered, /data-status="confirmed"/, 'an authorised Owner sees Accept for pending bookings');
