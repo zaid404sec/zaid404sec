@@ -79,7 +79,7 @@ await sandbox.sendStaffDirectMessage({
   currentTarget:form
 });
 assert.equal(prevented,true,'submit prevents browser navigation');
-assert.deepEqual(capturedRequest.staffIds,['staff-a','staff-b'],'only checked staff IDs are submitted');
+assert.deepEqual(Array.from(capturedRequest.staffIds),['staff-a','staff-b'],'only checked staff IDs are submitted');
 assert.equal(capturedRequest.channel,'whatsapp');
 assert.equal(capturedRequest.message,'Operational shift update');
 assert.equal(capturedRequest.database.staff.length,3,'the client syncs the shared database but does not choose recipient phones');
