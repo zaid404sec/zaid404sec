@@ -11,19 +11,19 @@ PASS requires actual execution and result verification. Source inspection, handl
 
 | Control type | Source declarations |
 |---|---:|
-| BUTTON | 284 |
+| BUTTON | 286 |
 | FORM | 36 |
 | INPUT | 244 |
 | SELECT | 60 |
 | TEXTAREA | 15 |
-| **TOTAL** | **639** |
+| **TOTAL** | **641** |
 
 ## Module matrix
 
 | Module / Screen | Inventoried controls | Android | Windows |
 |---|---:|---|---|
 | Android Bottom Navigation | 5 | NOT TESTED | NOT TESTED |
-| Bookings | 60 | NOT TESTED | NOT TESTED |
+| Bookings | 62 | NOT TESTED | NOT TESTED |
 | Business Assistant / AI | 16 | NOT TESTED | NOT TESTED |
 | CRM / AI Marketing | 50 | NOT TESTED | NOT TESTED |
 | Customers / Vehicles | 64 | NOT TESTED | NOT TESTED |
@@ -95,3 +95,21 @@ CI output for BATCH-002: `PASS: inventory coverage (639 controls) and actual-sou
 | Financial save/edit/delete/reversal reconciliation | NOT TESTED | NOT TESTED | NOT TESTED |
 
 Run #1435: https://github.com/zaid404sec/zaid404sec/actions/runs/52586701115. Android source validation and booking Edge Function checks passed; APK and Windows installer jobs were still running when this matrix update was made. The source harness is not device acceptance.
+
+
+## BATCH-004 — Booking workflow source regression and inventory expansion
+
+- Added two source controls to the inventory, both remain NOT TESTED:
+  - `PAC-BUTTON-HTML-0270`: booking-row **View details** action.
+  - `PAC-BUTTON-HTML-0271`: booking-details **Close details** action.
+- Updated source declaration inventory totals: 286 buttons, 36 forms, 244 inputs, 60 selects and 15 textareas = **641** declarations. Five generated Android dock buttons are included in the overall button total.
+- Booking source regression currently exercises:
+  - Actual Bookings renderer with pending, confirmed and rescheduled sample records.
+  - Today / Waiting confirmation / Confirmed / Active filter configuration.
+  - Actual details dialog function and its customer, mobile, vehicle, service, date and notes content.
+  - Active filter API mapping to both confirmed and rescheduled status rows.
+  - Atomic status RPC and permission check source path for Accept / Reject.
+  - In-flight booking refresh queue and latest-filter result replacement.
+- This test is a Node source harness with controlled dependencies. It is not a production booking creation, physical Android click, Windows runtime, or FCM delivery test.
+- Physical device controls fully tested and accepted so far: **0 / 641**. All inventory status cells remain NOT TESTED until platform-specific end-to-end evidence exists.
+- Production read-only snapshot at this checkpoint: 24 booking rows (2 pending, 14 completed, 4 cancelled, 4 rejected); 50 notification events; 9 booking-created events in the last 30 days; 0 active push tokens; 0 active booking devices. No production writes were performed.
