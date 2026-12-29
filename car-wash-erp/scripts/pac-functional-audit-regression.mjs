@@ -10,12 +10,12 @@ const platform = fs.readFileSync(path.join(root, 'pac-platform.js'), 'utf8');
 const inventory = fs.readFileSync(path.join(root, '..', 'docs/functional-audit/button-inventory.csv'), 'utf8');
 
 const controlPatterns = [
-  ['button', /<button\\b[^>]*>/gi],
-  ['form', /<form\\b[^>]*>/gi],
-  ['input', /<input\\b[^>]*>/gi],
-  ['select', /<select\\b[^>]*>/gi],
-  ['textarea', /<textarea\\b[^>]*>/gi],
-  ['link', /<a\\b[^>]*href\\s*=\\s*(["'])[^"']*\\1[^>]*>/gi]
+  ['button', /<button\b[^>]*>/gi],
+  ['form', /<form\b[^>]*>/gi],
+  ['input', /<input\b[^>]*>/gi],
+  ['select', /<select\b[^>]*>/gi],
+  ['textarea', /<textarea\b[^>]*>/gi],
+  ['link', /<a\b[^>]*href\s*=\s*(["'])[^"']*\1[^>]*>/gi]
 ];
 
 const expectedByType = {};
@@ -26,7 +26,7 @@ for (const [name, pattern] of controlPatterns) {
   expectedTotal += count;
 }
 
-const lines = inventory.trimEnd().split(/\\r?\\n/);
+const lines = inventory.trimEnd().split(/\r?\n/);
 assert.equal(lines.length - 1, expectedTotal,
   'functional control inventory must cover every declared control plus five generated Android dock buttons');
 assert.ok(app.includes("document.addEventListener('click',e=>{try{const b=e.target.closest('button')"),
