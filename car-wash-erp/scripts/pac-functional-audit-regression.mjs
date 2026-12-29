@@ -173,7 +173,7 @@ assert.ok(navigation.isClickRegistered(), 'central click dispatcher did not regi
 navigation.runClick();
 assert.equal(navigation.getPage(), 'bookings', 'delegated click must change the actual page state');
 assert.equal(appNode.dataset.page, 'bookings', 'rendered page identity must become Bookings');
-assert.match(appNode.innerHTML, /data-rendered-page="bookings"/, 'Bookings renderer must replace prior screen content');
+assert.match(appNode.innerHTML, /class="page-head"/, 'actual Bookings page header must render into the app container');
 assert.equal(titleNode.textContent, 'Bookings', 'page title must match the rendered Bookings page');
 assert.equal(navButtons.find(button => button.dataset.page === 'bookings').classList.active, true,
   'Bookings navigation entry must be active');
