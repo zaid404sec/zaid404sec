@@ -200,7 +200,7 @@ assert.equal(navButtons.find(button => button.dataset.page === 'bookings').class
   'Bookings navigation entry must be active');
 assert.match(appNode.innerHTML, /PAC-TEST-001/, 'actual Bookings renderer must emit the pending booking row');
 assert.match(appNode.innerHTML, /Accept/, 'actual Bookings renderer must emit Accept action for an authorised Owner');
-assert.match(appNode.innerHTML, /Reject/, 'actual Bookings renderer must emit Reject action for an authorised Owner');
+assert.match(appNode.innerHTML, /Decline/, 'actual Bookings renderer must emit Decline action for an authorised Owner');
 assert.doesNotMatch(appNode.innerHTML, /Business Overview/i, 'Bookings render must not fall back to Business Overview');
 assert.equal(scope.window.PACNavigationDiagnostics.requestedPage, 'bookings', 'diagnostics must capture requested page');
 assert.equal(scope.window.PACNavigationDiagnostics.renderedPage, 'bookings', 'diagnostics must capture rendered page');
