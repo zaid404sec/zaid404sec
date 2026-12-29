@@ -437,6 +437,91 @@ Deno.serve(async (req) => {
       return json({ ok:true, events_received:requests.length, queued:inserted.queued, duplicate:inserted.duplicate, skipped });
     }
 
+    if (action === 'staff-message') {
+      if (member.role !== 'owner') return json({ error:'Only the Prime Auto Care workspace owner can send staff messages.' },403);
+      const channel = String(body.channel || '') as Channel;
+      if (!['whatsapp','sms','voice'].includes(channel)) throw new Error('Choose WhatsApp, SMS or voice for the staff message.');
+      const message = String(body.message || '').trim();
+      if (!message || message.length > 900) throw new Error('Enter a staff message of 1–900 characters.');
+      if (channel === 'voice' && message.length > 55) throw new Error('Keep voice message text to 55 characters or fewer.');
+      if (!readiness.automationWorker.ready) {
+        return json({ error:'The secure server-side delivery worker is not scheduled.', missing:readiness.automationWorker.missing },409);
+      }
+      const provider = attendanceChannelReadiness(channel,settings);
+      if (!provider.ready) {
+        return json({ error:channel.toUpperCase()+' staff messaging is not configured.', missing:provider.missing },409);
+      }
+      const requestId = String(body.request_id || '');
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+        throw new Error('A valid message request ID is required for duplicate protection.');
+      }
+      const selectedIds = Array.isArray(body.staff_ids)
+        ? [...new Set((body.staff_ids as unknown[]).map((id:unknown)=>String(id).trim()).filter(Boolean))]
+        : [];
+      if (!selectedIds.length) throw new Error('Select at least one staff member.');
+      if (selectedIds.length > 30) throw new Error('Select no more than 30 staff members per message.');
+      const staffRows:any[] = Array.isArray(payload.staff) ? payload.staff as any[] : [];
+      const staffById = new Map<string,any>(staffRows.map((staff:any)=>[String(staff.id),staff] as [string,any]));
+      const missingIds = selectedIds.filter(id=>!staffById.has(id));
+      if (missingIds.length) throw new Error('One or more selected staff records are no longer available. Refresh the Staff page and select the current records again.');
+      const recipients = selectedIds.map(id=>staffById.get(id));
+      const invalidPhones = recipients.filter(staff=>{
+        try { normalizePhone(staff?.phone); return false; }
+        catch { return true; }
+      });
+      if (invalidPhones.length) {
+        throw new Error('Add a valid mobile number for: '+invalidPhones.map(staff=>String(staff.name||'Selected staff')).join(', ')+'. No messages were queued.');
+      }
+      const businessName = String(workspace.business_name || 'Prime Auto Care');
+      const rows:any[] = [];
+      for (const staff of recipients) {
+        const staffName = String(staff.name || 'Team member').slice(0,100);
+        const payloadJob:any = { message, language:settings.whatsapp_language || 'en', staff_direct:true, staff_id:String(staff.id) };
+        if (channel === 'whatsapp') {
+          payloadJob.template_name = settings.whatsapp_staff_attendance_template;
+        } else if (channel === 'sms') {
+          payloadJob.dlt_template_id = settings.dlt_service_template_id;
+          payloadJob.dlt_template_text = settings.dlt_service_template_text;
+          payloadJob.dlt_entity_id = settings.dlt_entity_id;
+          payloadJob.dlt_sender_id = settings.dlt_sender_id;
+          payloadJob.text_values = { name:staffName, message, business:businessName };
+        } else {
+          let voiceText = String(settings.dlt_voice_template_text || '');
+          for (const [key,value] of Object.entries({name:staffName,message,business:businessName})) {
+            voiceText = voiceText.replaceAll('{'+key+'}',value);
+          }
+          if (/\{[a-z_]+\}/i.test(voiceText) || voiceText.length > 120) {
+            throw new Error('The registered DLT voice script must resolve {name}, {message} and {business}, and fit within 120 characters. No messages were queued.');
+          }
+          payloadJob.message = voiceText;
+          payloadJob.voice_text = voiceText;
+          payloadJob.dlt_voice_template_id = settings.dlt_voice_template_id;
+          payloadJob.dlt_voice_template_text = settings.dlt_voice_template_text;
+          payloadJob.dlt_entity_id = settings.dlt_entity_id;
+          payloadJob.exotel_caller_id = settings.exotel_caller_id;
+          payloadJob.voice_flow_url = settings.exotel_voice_flow_url;
+        }
+        addJob(rows,{
+          workspaceId:workspace.id,
+          customer:staff,
+          channel,
+          purpose:'service',
+          payload:payloadJob,
+          campaignId:requestId,
+          key:'staff-manual:'+requestId+':'+String(staff.id)+':'+channel
+        });
+      }
+      const inserted = await insertJobs(service,rows);
+      return json({
+        ok:true,
+        status:'queued',
+        selected:recipients.length,
+        queued:inserted.queued,
+        duplicate:inserted.duplicate,
+        message:'Messages are queued individually for the selected staff. Provider acceptance and delivery callbacks are tracked separately.'
+      });
+    }
+
     if (action === 'invoice') {
       const invoice = body.invoice || {};
       const customer = (Array.isArray(payload.customers) ? payload.customers : []).find((c: any) => String(c.id) === String(invoice.customerId));
