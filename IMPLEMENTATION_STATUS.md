@@ -1,3 +1,24 @@
+# P0 Application-Wide Functional Audit — 29 December 2026
+
+**Project ID:** PAC-PR129-20261229 · **Batch:** BATCH-001  
+**Repository:** zaid404sec/zaid404sec · **PR:** #129 Open / Draft / Unmerged  
+**Branch:** work/pac-complete-implementation-20261227 · **Starting PR head:** df51dc6e126a99066fde635c264a473a216941a8 · **App version:** 2.22.20
+
+## P0 status: OPEN — reported failure not yet repaired
+
+The owner reports approximately 98% of APK buttons not working. This is an owner-reported estimate, not a measured failure rate. Inventory entries start NOT TESTED until actual actions are executed.
+
+- Installer workflow #52559142867 passed on the exact starting PR head; Android APK, Windows installer and package jobs passed.
+- Public website checks #52559142871 passed; no production deployment/promotion was performed.
+- The source inventory covers 284 button declarations across the main app, CRM and Android dock, plus form/link/input/select/textarea declarations.
+- Source shows setPage() → render(), a central document-level click dispatcher, separate CRM event delegation and an Android dock bridge to window.PACSetPage.
+- Existing navigation regression checks source strings and mocked rendering; it does not execute actual clicks, writes, async actions or physical device interactions.
+- A common runtime root cause has not been proven. Root-cause investigation remains OPEN; no cosmetic/speculative patch is claimed.
+
+**Next exact task:** add DOM-level tests around the actual navigation and click dispatcher, reproduce the Booking-highlight / Business-Overview mismatch, isolate the proven root cause, then repair it.
+
+---
+
 # CURRENT PART 1 CHECKPOINT — PRIME AUTO CARE / WASHDESK
 
 **Updated:** 28 December 2026 (Asia/Kolkata)  
