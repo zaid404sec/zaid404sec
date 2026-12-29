@@ -60,7 +60,7 @@ const subtitleNode = { textContent: '' };
 const navButtons = ['dashboard', 'bookings'].map(name => ({
   dataset: { page: name }, classList: { toggle(_name, enabled) { this.active = enabled; } }
 }));
-let delegatedClick = null;
+let scope;
 const documentStub = {
   getElementById(id) {
     if (id === 'app') return appNode;
@@ -72,12 +72,13 @@ const documentStub = {
     return selector === '#nav button' ? navButtons : [];
   },
   addEventListener(type, handler) {
-    if (type === 'click') delegatedClick = handler;
+    if (type === 'click') scope.delegatedClick = handler;
   },
   createElement() { return { setAttribute() {}, className: '', innerHTML: '' }; }
 };
 const renderPage = name => () => '<section data-rendered-page="' + name + '">' + name + '</section>';
-const scope = {
+scope = {
+  delegatedClick: null,
   page: 'dashboard',
   document: documentStub,
   window: {
