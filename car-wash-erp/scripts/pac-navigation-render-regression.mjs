@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const root = new URL('../', import.meta.url);
+const [html, packageJson] = await Promise.all([
+  readFile(new URL('index.html', root), 'utf8'),
+  readFile(new URL('package.json', root), 'utf8').then(JSON.parse)
+]);
+
+const publicBookingUrl = 'https://prime-auto-care-sigma.vercel.app/booking/';
+assert.match(html, /const PUBLIC_BOOKING_URL\\s*=\\s*window\\.PAC_PUBLIC_BOOKING_URL\\s*\\|\\|\\s*['"]https:\\/\\/prime-auto-care-sigma\\.vercel\\.app\\/booking\\/['"]/,
+  'the public booking URL is declared before the Bookings renderer runs');
+assert.match(html, /function setPage\\(p\\)[\\s\\S]*?render\\(false\\)/,
+  'navigation renders the selected page instead of only changing the title');
+assert.match(html, /const map=\\{[\\s\\S]*?bookings:bookings/,
+  'Bookings remains registered in the shared page renderer');
+assert.match(html, /catch\\(error\\)[\\s\\S]*?Unable to open this module[\\s\\S]*?data-action="retry-page"/,
+  'a renderer failure is shown instead of silently leaving the previous module onscreen');
+assert.match(html, /try\\{wirePage\\(\\)\\}catch\\(error\\)/,
+  'page event-wiring errors are reported without silently losing all page controls');
+assert.match(html, /if\\(a==='retry-page'\\)\\{render\\(false\\);return\\}/,
+  'the visible retry control reruns the selected page renderer');
+assert.match(html, /document\\.getElementById\\('nav'\\)\\.addEventListener\\('click'/,
+  'the side navigation is delegated through the stable navigation container');
+
+// Execute the actual Bookings template with controlled dependencies. This catches
+// ReferenceErrors during template evaluation that source-presence checks miss.
+const start = html.indexOf('  function bookings(){');
+const end = html.indexOf('\\n  async function submitBookingFilterForm', start);
+assert.ok(start >= 0 && end > start, 'the complete Bookings page template is present');
+const bookingTemplate = html.slice(start, end);
+const makeBookings = new Function(
+  'bookingState', 'today', 'navigator', 'esc', 'bookingDateLabel',
+  'bookingStatusPill', 'empty', 'pageHead', 'stat', 'window', 'PUBLIC_BOOKING_URL',
+  'encodeURIComponent',
+  bookingTemplate + '\\nreturn bookings;'
+);
+const renderBookings = makeBookings(
+  {
+    loaded: true, loading: false, attempted: true, error: '',
+    bookings: [], authorisedDevices: [], deviceRequests: [], filters: {},
+    settings: { opening_time: '08:00', closing_time: '19:00', slot_minutes: 30, slot_capacity: 1, horizon_days: 14, public_enabled: true },
+    permissions: { is_owner: true, can_decide_bookings: true, notification_device_count: 0 }
+  },
+  () => '2026-12-29',
+  { userAgent: 'PrimeAutoCareTest' },
+  value => String(value ?? ''),
+  () => '29 Dec 2026',
+  status => String(status || 'pending'),
+  (title, description) => '<div class="empty"><b>'+title+'</b>'+description+'</div>',
+  (title, description, actions = '') => '<header>'+title+' '+description+' '+actions+'</header>',
+  (label, value) => '<div>'+label+': '+value+'</div>',
+  { WashDeskCloud: { getWorkspace: () => ({ role: 'owner' }) } },
+  publicBookingUrl,
+  encodeURIComponent
+);
+const rendered = renderBookings();
+assert.match(rendered, /One appointment view/);
+assert.match(rendered, /Awaiting confirmation/);
+assert.match(rendered, /Confirmed/);
+assert.ok(rendered.includes(publicBookingUrl), 'the rendered Bookings panel links to the existing public booking page');
+assert.match(rendered, /Booking device access/,
+  'the rendered panel includes its booking-management controls');
+
+assert.match(packageJson.scripts.validate, /pac-navigation-render-regression\\.mjs/,
+  'the runtime Bookings renderer regression is part of release validation');
+console.log('PASS: Bookings template executes with its canonical public URL; navigation renderer failures are visible and retryable.');
