@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const app=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const crm=fs.readFileSync(path.join(root,'src/marketing-crm.js'),'utf8');
+const platform=fs.readFileSync(path.join(root,'pac-platform.js'),'utf8');
+const csv=fs.readFileSync(path.join(root,'..','docs/functional-audit/button-inventory.csv'),'utf8');
+const count=(s,re)=>[...s.matchAll(re)].length;
+const expected=count(app,/<button\b[^>]*>/gi)+count(crm,/<button\b[^>]*>/gi)+5;
+const lines=csv.trimEnd().split(/\r?\n/);
+assert.equal(lines.length-1,expected,'button inventory must include every source declaration plus five Android dock controls');
+assert.ok(app.includes("document.addEventListener('click',e=>{try{const b=e.target.closest('button')"),'central click dispatcher missing');
+assert.ok(app.includes('function setPage(p)')&&app.includes('window.PACSetPage=setPage'),'shared navigation API missing');
+assert.ok(platform.includes('window.PACSetPage(b.dataset.pacPage)'),'Android dock navigation bridge missing');
+assert.ok(crm.includes("document.addEventListener('click', event =>"),'CRM delegated click handler missing');
+console.log('PASS: button inventory source coverage is current ('+(lines.length-1)+' declarations). This does not prove runtime behavior.');
