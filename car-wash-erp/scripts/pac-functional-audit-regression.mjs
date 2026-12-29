@@ -27,6 +27,18 @@ for (const [name, pattern] of controlPatterns) {
 const inventoryRows = inventory.trimEnd().split(/\r?\n/);
 assert.equal(inventoryRows.length - 1, expectedTotal,
   'functional inventory must cover each declared control plus five generated Android dock buttons');
+
+// Every button nested in a form must declare its intended type explicitly.
+// This prevents a future action button from silently becoming a native submit.
+const formBlocks = [...app.matchAll(/<form\\b[^>]*>[\\s\\S]*?<\\/form>/gi)].map(match => match[0]);
+const implicitFormButtons = formBlocks.flatMap(form =>
+  [...form.matchAll(/<button\\b[^>]*>/gi)]
+    .filter(match => !/\\btype\\s*=/.test(match[0]))
+    .map(match => match[0])
+);
+assert.deepEqual(implicitFormButtons, [],
+  'all form-contained buttons must explicitly declare type=button or type=submit');
+
 assert.ok(app.includes("document.addEventListener('click',e=>{try{const row=e.target.closest('[data-booking-row]')"),
   'central click dispatcher missing');
 assert.ok(app.includes('function setPage(p)') && app.includes('window.PACSetPage=setPage'),
