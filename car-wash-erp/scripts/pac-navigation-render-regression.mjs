@@ -16,6 +16,10 @@ assert.match(html, /function applyWorkspaceRoleNavigation\(\)[\s\S]*?catch\(erro
   'a transient workspace-role lookup error cannot abort all page rendering');
 assert.match(html, /function render\(preserveScroll=true\)[\s\S]*?try\{\s*applyWorkspaceRoleNavigation\(\)[\s\S]*?el\.innerHTML=\(map\[page\]\|\|dashboard\)\(\)[\s\S]*?el\.dataset\.page=page/,
   'the requested page is rendered and its page identity is recorded after role checks');
+assert.match(html, /window\.PACSetPage=setPage/,
+  'the Android dock can invoke the application navigation function directly');
+assert.match(html, /el\.dataset\.page='error'/,
+  'a failed render is not allowed to leave the previous page identity active');
 assert.match(html, /if\(p==='bookings'\)void loadBookingCenter\(true\)/,
   'entering Bookings always refreshes the authoritative server list');
 assert.match(html, /function bookingFilterStat[\s\S]*?data-booking-filter/,
@@ -99,4 +103,29 @@ assert.match(clickDispatcher, /if\(b\.dataset\.selectBillCustomer\)\{selectBillC
 for (const action of ['new-bill','add-customer','quick-customer','add-expense','add-product','add-service','clear-invoice-filter','close-modal']) {
   assert.ok(clickDispatcher.includes("'" + action + "'"), 'button action is explicitly dispatched: ' + action);
 }
+// Execute the real render() function with a minimal DOM and page registry.
+const renderStart = html.indexOf('  function render(preserveScroll=true){');
+const renderEnd = html.indexOf('  function canRenderRemoteUpdate(){', renderStart);
+assert.ok(renderStart >= 0 && renderEnd > renderStart, 'shared render() implementation is available for runtime testing');
+const renderSource = html.slice(renderStart, renderEnd);
+const fakeApp = { innerHTML: '', dataset: {}, prepend(node) { this.prepended = node; } };
+const fakeDocument = {
+  getElementById(id) { return id === 'app' ? fakeApp : null; },
+  createElement() { return { setAttribute() {}, className: '', innerHTML: '' }; }
+};
+const pageRenderer = (name) => () => '<section data-rendered="'+name+'">'+name+'</section>';
+const render = new Function(
+  'page','document','window','applyWorkspaceRoleNavigation',
+  'dashboard','billing','invoices','customers','crm','services','inventory','purchases','expenses','staff','reports','businessAssistant','aiMarketingCrm','bookings','offers','settings',
+  'wirePage','remoteRenderPending','esc','requestAnimationFrame',
+  renderSource+'; return render;'
+)(
+  'bookings', fakeDocument, {scrollX:0,scrollY:0}, () => {},
+  pageRenderer('dashboard'),pageRenderer('billing'),pageRenderer('invoices'),pageRenderer('customers'),pageRenderer('crm'),pageRenderer('services'),pageRenderer('inventory'),pageRenderer('purchases'),pageRenderer('expenses'),pageRenderer('staff'),pageRenderer('reports'),pageRenderer('assistant'),pageRenderer('ai-marketing-crm'),pageRenderer('bookings'),pageRenderer('offers'),pageRenderer('settings'),
+  () => {}, false, value => String(value ?? ''), () => {}
+);
+render(false);
+assert.match(fakeApp.innerHTML, /data-rendered="bookings"/, 'selecting Bookings replaces dashboard content with the Bookings renderer');
+assert.equal(fakeApp.dataset.page, 'bookings', 'rendered page identity follows the actual content');
+
 console.log('PASS: Bookings renders, navigation failures are recoverable, and every static data-action button has a click-dispatch path.');
