@@ -36,7 +36,7 @@ assert.equal(digits('+91 98765-43210'), '919876543210');
 assert.equal(digits('(0261) 246-8100'), '02612468100');
 assert.doesNotMatch(app, /replace\(\/\\\\D\/g/, 'escaped digit-regex bug is absent');
 assert.match(app, /qDigits=invoiceSearchDigits\(q\)/, 'invoice query uses normalized digits');
-assert.match(app, /phoneDigits=invoiceSearchDigits\(phone\)/, 'stored customer phones use normalized digits');
+assert.match(app, /searchableDigits=invoiceSearchDigits\(searchValues\.filter\(Boolean\)\.join\(' '\)\)/, 'invoice search normalizes phone and registration digits');
 const mobileStart=app.indexOf('  function normalizeMobile(value){');
 const mobileEnd=app.indexOf('  function normalizeVehicleNumber(value){',mobileStart);
 assert.ok(mobileStart>=0&&mobileEnd>mobileStart,'mobile normalization is shared');
