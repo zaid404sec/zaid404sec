@@ -145,3 +145,8 @@ html[data-theme="light"] .btn.primary{background:linear-gradient(135deg,#f0d69b,
 /* Briefly highlight the booking opened from a notification. */
 .pac-booking-notification-focus td{background:rgba(201,154,53,.16)!important;border-top:1px solid rgba(201,154,53,.55)!important;border-bottom:1px solid rgba(201,154,53,.55)!important}
 .pac-booking-notification-focus td:first-child{box-shadow:inset 3px 0 0 #c99a35}
+
+/* Booking status cards are functional filters, not decorative dashboard tiles. */
+.booking-filter-stat{width:100%;min-width:0;text-align:left;color:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;font:inherit}
+.booking-filter-stat.is-active{border-color:rgba(216,182,110,.72)!important;box-shadow:inset 0 0 0 1px rgba(216,182,110,.28),0 10px 28px rgba(0,0,0,.18)!important;background:linear-gradient(145deg,rgba(216,182,110,.12),rgba(14,20,30,.98))!important}
+.booking-filter-stat:focus-visible{outline:2px solid #f2d99e!important;outline-offset:3px}
