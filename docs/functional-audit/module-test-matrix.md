@@ -11,12 +11,12 @@ PASS requires actual execution and result verification. Source inspection, handl
 
 | Control type | Source declarations |
 |---|---:|
-| BUTTON | 286 |
-| FORM | 36 |
+| BUTTON | 288 |
+| FORM | 37 |
 | INPUT | 244 |
 | SELECT | 60 |
-| TEXTAREA | 15 |
-| **TOTAL** | **641** |
+| TEXTAREA | 16 |
+| **TOTAL** | **645** |
 
 ## Module matrix
 
@@ -28,7 +28,7 @@ PASS requires actual execution and result verification. Source inspection, handl
 | CRM / AI Marketing | 50 | NOT TESTED | NOT TESTED |
 | Customers / Vehicles | 64 | NOT TESTED | NOT TESTED |
 | Dashboard | 19 | NOT TESTED | NOT TESTED |
-| Expenses / Cash Out | 16 | NOT TESTED | NOT TESTED |
+| Expenses / Cash Out | 20 | NOT TESTED | NOT TESTED |
 | Inventory | 27 | NOT TESTED | NOT TESTED |
 | New Bills / Invoices / Payments | 127 | NOT TESTED | NOT TESTED |
 | Offers / WhatsApp | 9 | NOT TESTED | NOT TESTED |
@@ -147,3 +147,29 @@ CI run #1459: https://github.com/zaid404sec/zaid404sec/actions/runs/52590294045
 | **Total** | **641** | **0 / 641 physically accepted** |
 
 A source-harness PASS means the extracted source function was executed with controlled dependencies; it does not prove that a native touch/mouse event is delivered, the real authenticated backend accepts the operation, or the production record is persisted.
+
+
+## BATCH-005 — audited expense void and ledger exclusion
+
+| Scenario | Node source harness | Android physical device | Windows physical app |
+|---|---|---|---|
+| Void an operating/personal expense with required reason | Added regression; pending CI | NOT TESTED | NOT TESTED |
+| Duplicate void attempt is blocked | Added regression; pending CI | NOT TESTED | NOT TESTED |
+| Salary and Staff Advance entries are blocked from Expenses void action | Added regression; pending CI | NOT TESTED | NOT TESTED |
+| Save failure restores exact previous expense row | Added regression; pending CI | NOT TESTED | NOT TESTED |
+| Voided expenses excluded from active dashboard, assistant, payroll and reports | Source checks added; pending CI | NOT TESTED | NOT TESTED |
+| Voided expense remains visible in monthly history with original amount, reason and actor | Source checks added; pending CI | NOT TESTED | NOT TESTED |
+| Full 645-control inventory end-to-end | NOT TESTED | NOT TESTED | NOT TESTED |
+
+### Inventory after BATCH-005 source additions
+
+| Control type | Rows | Functional status |
+|---|---:|---|
+| Buttons (including five generated Android dock controls) | 288 | NOT TESTED end-to-end |
+| Forms | 37 | NOT TESTED end-to-end |
+| Inputs | 244 | NOT TESTED end-to-end |
+| Selects | 60 | NOT TESTED end-to-end |
+| Textareas | 16 | NOT TESTED end-to-end |
+| **Total** | **645** | **0 / 645 physically accepted** |
+
+New inventory items PAC-BUTTON-HTML-0272/0273, PAC-FORM-HTML-0037 and PAC-TEXTAREA-HTML-0016 all remain NOT TESTED.
