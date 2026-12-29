@@ -22,6 +22,7 @@ assert.match(action, /attendanceChannelReadiness\(channel,settings\)/, 'selected
 assert.match(action, /savedAttendance\[eventField\[eventType\]\]/, 'the API checks each event against the saved attendance timestamp');
 assert.match(action, /\['Present','Half Day'\]\.includes\(String\(savedAttendance\.status \|\| ''\)\)/, 'absent or cleared attendance cannot trigger a staff message');
 assert.match(action, /purpose:'service'/, 'attendance notifications use the existing transactional service queue');
+assert.match(action, /campaignId:crypto\.randomUUID\(\)/, 'queue rows use UUID campaign IDs required by the database column');
 assert.match(action, /key:'attendance:'\+date\+':'\+staffId/, 'attendance jobs are deduplicated by event identity');
 assert.match(action, /insertJobs\(service,rows\)/, 'attendance jobs use the existing idempotent insert path');
 assert.match(api, /staff_attendance_channels text\[\]|staff_attendance_enabled/, 'API accepts the attendance settings fields');
