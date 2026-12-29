@@ -72,3 +72,10 @@ PASS requires actual execution and result verification. Source inspection, handl
 | Accept / Reject persistence | NOT TESTED | NOT TESTED | NOT TESTED |
 
 CI output for BATCH-002: `PASS: inventory coverage (639 controls) and actual-source delegated click -> setPage -> render navigation.` This executes source functions with a stub DOM and is not evidence of physical touch input, Android overlays or persisted backend actions.
+
+
+## Source inspection correction and BATCH-003 scope
+
+- The main app delegated click dispatcher, side navigation, modal and hamburger listeners are installed once during startup; BATCH-002 executed the actual click -> setPage() -> render() path under a stub DOM.
+- wirePage() is per-render and binds page-specific controls. It contains one narrow repeated document submit listener for the Staff Attendance Messaging settings form; this particular listener will receive an idempotency guard and regression in BATCH-003.
+- The supplied recording's header/content mismatch remains NOT TESTED against a known current APK on a physical device.
