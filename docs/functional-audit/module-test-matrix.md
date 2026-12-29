@@ -89,7 +89,7 @@ CI output for BATCH-002: `PASS: inventory coverage (639 controls) and actual-sou
 | One render for one delegated navigation click | PASS in current CI app-validation step | NOT TESTED | NOT TESTED |
 | Prevent implicit native submit for delegated action buttons | PASS in current CI app-validation step | NOT TESTED | NOT TESTED |
 | Actual Bookings renderer and route/content diagnostics | Existing source-harness assertions retained; CI app-validation step passed | NOT TESTED | NOT TESTED |
-| All 57 literal data-action tokens mapped to dispatcher branches | NOT YET TESTED as a regression | NOT TESTED | NOT TESTED |
+| All 56 literal data-action tokens mapped to dispatcher branches | PASS — static source mapping only | NOT TESTED | NOT TESTED |
 | Every control in the 639-row inventory | NOT TESTED | NOT TESTED | NOT TESTED |
 | Booking persistence and Accept/Decline | NOT TESTED | NOT TESTED | NOT TESTED |
 | Financial save/edit/delete/reversal reconciliation | NOT TESTED | NOT TESTED | NOT TESTED |
@@ -113,3 +113,37 @@ Run #1435: https://github.com/zaid404sec/zaid404sec/actions/runs/52586701115. An
 - This test is a Node source harness with controlled dependencies. It is not a production booking creation, physical Android click, Windows runtime, or FCM delivery test.
 - Physical device controls fully tested and accepted so far: **0 / 641**. All inventory status cells remain NOT TESTED until platform-specific end-to-end evidence exists.
 - Production read-only snapshot at this checkpoint: 24 booking rows (2 pending, 14 completed, 4 cancelled, 4 rejected); 50 notification events; 9 booking-created events in the last 30 days; 0 active push tokens; 0 active booking devices. No production writes were performed.
+
+
+## BATCH-004 source-harness evidence — latest tested source checkpoint
+
+Latest tested source commit: `b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d`  
+CI run #1459: https://github.com/zaid404sec/zaid404sec/actions/runs/52590294045
+
+| Scenario | Source harness / CI | Android physical device | Windows physical app |
+|---|---|---|---|
+| Booking details renderer and modal fields | PASS — actual function executed with a controlled booking record | NOT TESTED | NOT TESTED |
+| One details action per returned booking ID | PASS — rendered IDs compared with sample records | NOT TESTED | NOT TESTED |
+| Owner Accept / Decline handler | PASS — actual client handler invoked; status, ID, decline reason and post-save refresh asserted | NOT TESTED | NOT TESTED |
+| Active filter server mapping | PASS — actual booking API source checked for confirmed + rescheduled | NOT TESTED | NOT TESTED |
+| In-flight filter refresh | PASS — actual loader executed with deferred responses; latest filter result wins | NOT TESTED | NOT TESTED |
+| All 56 literal data-action tokens have dispatcher branches | PASS — static source mapping only | NOT TESTED | NOT TESTED |
+| Form-contained buttons have explicit types | PASS — source regression checks all form blocks; 18 legacy implicit submit types made explicit | NOT TESTED | NOT TESTED |
+| Entire 641-control inventory end-to-end | NOT TESTED | NOT TESTED | NOT TESTED |
+| Real booking created by website and persisted once | NOT TESTED | NOT TESTED | NOT TESTED |
+| Accept / Decline transaction persisted in live backend | NOT TESTED | NOT TESTED | NOT TESTED |
+| Remote/background FCM delivery and tap deep-link | BLOCKED — Firebase Android config absent; live read-only query had zero active tokens/devices | NOT TESTED | NOT TESTED |
+| Financial CRUD and ledger reconciliation | NOT TESTED | NOT TESTED | NOT TESTED |
+
+### Current source inventory
+
+| Control type | Rows | Functional status |
+|---|---:|---|
+| Buttons (including five generated Android dock controls) | 286 | NOT TESTED end-to-end |
+| Forms | 36 | NOT TESTED end-to-end |
+| Inputs | 244 | NOT TESTED end-to-end |
+| Selects | 60 | NOT TESTED end-to-end |
+| Textareas | 15 | NOT TESTED end-to-end |
+| **Total** | **641** | **0 / 641 physically accepted** |
+
+A source-harness PASS means the extracted source function was executed with controlled dependencies; it does not prove that a native touch/mouse event is delivered, the real authenticated backend accepts the operation, or the production record is persisted.
