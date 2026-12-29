@@ -2081,7 +2081,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
             <label><input type="checkbox" name="staff_attendance_channels" value="voice"> Voice call (DLT / Exotel)</label>
           </div>
         </div>
-        <div class="field" style="margin-top:12px"><label>Approved WhatsApp utility template name</label><input name="whatsapp_staff_attendance_template" maxlength="128" placeholder="Example: prime_auto_care_staff_attendance"><small class="help">The approved template must contain two body parameters: staff name and the attendance message. Never enter API tokens, app secrets or passwords here.</small></div>
+        <div class="field" style="margin-top:12px"><label>Approved WhatsApp utility template name</label><input name="whatsapp_staff_attendance_template" maxlength="128" placeholder="Example: prime_auto_care_staff_attendance"><small class="help">Use an approved utility template with two body parameters: staff name and message. The same template supports automatic attendance notices and Owner-triggered individual/selected-staff service messages. Never enter API tokens, app secrets or passwords here.</small></div>
         <div class="actions" style="margin-top:12px"><button class="btn primary" type="submit">Save attendance messaging settings</button></div>
       </form>
       <div id="staff-attendance-messaging-status" class="notice" style="margin-top:12px">Checking provider setup. Attendance messages are not enabled until the Owner saves the setting.</div>
