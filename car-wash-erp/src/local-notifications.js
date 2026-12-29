@@ -324,7 +324,11 @@ export async function getStaffReminderStatus({kind='attendance',enabled=true,tim
   return {supported:true,enabled:!!enabled&&scheduled&&permission.display==='granted',scheduled,permissionDenied:permission.display!=='granted',timeZone:INDIA_TIME_ZONE,nextRun:displayIndiaTime(nextIndiaTime(time||(kind==='outstanding'?'18:30':'09:15')))};
 }
 window.PrimeAutoCareNotifications = { scheduleOpeningReminder, syncOpeningReminderIfPermitted, getReminderStatus, sendTestNotification, requestBookingAlertPermission, sendBookingAlertNotification, scheduleStaffAttendanceReminder, scheduleStaffOutstandingReviewReminder, getStaffReminderStatus, isNative: () => Capacitor.isNativePlatform(), pushRegistrationRequested: () => pushRegistrationRequested, nativePushConfigured: () => NATIVE_PUSH_CONFIGURED };
-// Never register FCM during module startup. Booking/local notifications must stay
-// safe on reinstall, permission restoration and every subsequent cold launch.
-// FCM is attempted only after an explicit Bookings notification opt-in and only
-// when this Android build contains a validated Firebase configuration.
+// Attach native action listeners on every launch so tapping a notification that
+// starts a cold app can be routed into the correct booking. This does not request
+// notification permission or register an FCM token; token registration remains
+// explicit and requires a validated Firebase configuration.
+if (Capacitor.isNativePlatform()) {
+  void registerListeners().catch(error => console.warn('Local notification action listener failed:', error?.message || error));
+  void registerPushListeners().catch(error => console.warn('Remote notification action listener failed:', error?.message || error));
+}
