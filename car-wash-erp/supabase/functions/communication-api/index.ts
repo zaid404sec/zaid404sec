@@ -291,7 +291,7 @@ Deno.serve(async (req) => {
       const ready = readiness[channel];
       if (!ready.ready) return json({ error: `${channel.toUpperCase()} provider is not ready.`, missing: ready.missing }, 409);
       if (!readiness.automationWorker.ready) return json({ error:'The server-side delivery worker is not fully scheduled yet.', missing:readiness.automationWorker.missing },409);
-      const ids = Array.isArray(body.customer_ids) ? [...new Set(body.customer_ids.map(String))].slice(0, 1000) : [];
+      const ids:string[] = Array.isArray(body.customer_ids) ? [...new Set((body.customer_ids as unknown[]).map((id:unknown) => String(id)))].slice(0, 1000) : [];
       if (!ids.length) throw new Error('Select at least one customer.');
       const customers:any[] = Array.isArray(payload.customers) ? payload.customers as any[] : [];
       const lookup = new Map<string,any>(customers.map((c:any) => [String(c.id), c] as [string,any]));
