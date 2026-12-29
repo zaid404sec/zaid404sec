@@ -293,9 +293,9 @@ Deno.serve(async (req) => {
       if (!readiness.automationWorker.ready) return json({ error:'The server-side delivery worker is not fully scheduled yet.', missing:readiness.automationWorker.missing },409);
       const ids = Array.isArray(body.customer_ids) ? [...new Set(body.customer_ids.map(String))].slice(0, 1000) : [];
       if (!ids.length) throw new Error('Select at least one customer.');
-      const customers = Array.isArray(payload.customers) ? payload.customers : [];
-      const lookup = new Map(customers.map((c: any) => [String(c.id), c]));
-      const selected = ids.map(id => lookup.get(id)).filter(Boolean);
+      const customers:any[] = Array.isArray(payload.customers) ? payload.customers as any[] : [];
+      const lookup = new Map<string,any>(customers.map((c:any) => [String(c.id), c] as [string,any]));
+      const selected:any[] = ids.map(id => lookup.get(id)).filter((customer:any): customer is any => Boolean(customer));
       const consent = channel === 'whatsapp'
         ? (c: any) => c.waOptIn === true
         : channel === 'sms' ? (c: any) => c.smsOptIn === true
