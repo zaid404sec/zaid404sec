@@ -1,0 +1,60 @@
+# Functional Interaction Test Matrix
+
+**Project:** PAC-PR129-20261229 · **Batch:** BATCH-001 · **Priority:** P0  
+**Baseline PR head at this batch:** df51dc6e126a99066fde635c264a473a216941a8
+
+## Status rule
+
+PASS requires actual execution and result verification. Source inspection, handler-name matching, mocked rendering and CI compilation cannot produce PASS. Every inventoried control starts NOT TESTED.
+
+## Inventory totals
+
+| Control type | Source declarations |
+|---|---:|
+| BUTTON | 284 |
+| FORM | 36 |
+| INPUT | 244 |
+| SELECT | 60 |
+| TEXTAREA | 15 |
+| **TOTAL** | **639** |
+
+## Module matrix
+
+| Module / Screen | Inventoried controls | Android | Windows |
+|---|---:|---|---|
+| Android Bottom Navigation | 5 | NOT TESTED | NOT TESTED |
+| Bookings | 60 | NOT TESTED | NOT TESTED |
+| Business Assistant / AI | 16 | NOT TESTED | NOT TESTED |
+| CRM / AI Marketing | 50 | NOT TESTED | NOT TESTED |
+| Customers / Vehicles | 64 | NOT TESTED | NOT TESTED |
+| Dashboard | 19 | NOT TESTED | NOT TESTED |
+| Expenses / Cash Out | 16 | NOT TESTED | NOT TESTED |
+| Inventory | 27 | NOT TESTED | NOT TESTED |
+| New Bills / Invoices / Payments | 127 | NOT TESTED | NOT TESTED |
+| Offers / WhatsApp | 9 | NOT TESTED | NOT TESTED |
+| Purchases | 22 | NOT TESTED | NOT TESTED |
+| Reports / PDFs | 6 | NOT TESTED | NOT TESTED |
+| Services / Packages | 27 | NOT TESTED | NOT TESTED |
+| Shared Navigation / Modal / Other | 84 | NOT TESTED | NOT TESTED |
+| Staff / Attendance | 107 | NOT TESTED | NOT TESTED |
+
+## Required end-to-end tests
+
+| Area | Android | Windows | Evidence required |
+|---|---|---|---|
+| Side navigation | NOT TESTED | NOT TESTED | Every menu route opens matching content; title, active item and page agree. |
+| Bottom navigation | NOT TESTED | N/A | Every dock entry opens the correct page; More opens side navigation. |
+| Click dispatcher | NOT TESTED | NOT TESTED | Actual DOM clicks; handler runs once; sync/async errors captured. |
+| Form actions | NOT TESTED | NOT TESTED | Add/Edit/Save submit once; Cancel/Close/Remove do not submit unexpectedly. |
+| Bookings | NOT TESTED | NOT TESTED | Website booking persists once, appears with correct details, filters and Accept/Decline persist. |
+| Billing / invoices | NOT TESTED | NOT TESTED | Search, save, payment, reversal/refund, cancel/delete and ledger reconciliation. |
+| Customers / vehicles | NOT TESTED | NOT TESTED | Search/select/add/edit, profile history, outstanding and payment history. |
+| CRM / AI Marketing | NOT TESTED | NOT TESTED | Real Supabase RLS/Realtime, record writes and URL launchers; no mock data. |
+| Services / packages | NOT TESTED | NOT TESTED | Add/edit/archive, stable IDs and quote/rate guards. |
+| Inventory / purchases | NOT TESTED | NOT TESTED | Edit/delete guards, stock movement and purchase/cash recalculation. |
+| Expenses / cash out | NOT TESTED | NOT TESTED | Add/edit/cancel/delete, month filters and ledger recalculation. |
+| Staff / attendance | NOT TESTED | NOT TESTED | Attendance, selected-recipient messages, payroll and advance recovery. |
+| Reports / PDFs | NOT TESTED | NOT TESTED | Export/share actual file and reconcile with source ledger. |
+| Business Assistant / AI | NOT TESTED | NOT TESTED | Prompt submit, result/error display and read-only limits. |
+| Settings / backups | NOT TESTED | NOT TESTED | Session, sync, backup export, gated restore and rollback. |
+
