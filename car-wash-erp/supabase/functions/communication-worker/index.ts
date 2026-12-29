@@ -1,5 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+type Channel = 'whatsapp' | 'sms' | 'voice';
+
 function env(name: string) { return Deno.env.get(name)?.trim() || ''; }
 function json(body: unknown, status=200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type':'application/json' } });
