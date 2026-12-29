@@ -242,3 +242,84 @@ Added regression assertions using the actual extracted application source:
 **Important diagnosis boundary:** the two defects above are confirmed and fixed, but do not yet explain or resolve the reported 98% of controls. No complete common root cause has been proven. The 639-control inventory remains NOT TESTED until each interaction is behaviorally verified.
 
 **Next exact task — BATCH-004:** confirm CI #1435; then audit every inventoried control against its actual delegated handler, direct listener, form submit path, async error path and platform launcher. Add regression coverage for unhandled actions and continue P0 Bookings/action repairs. Keep all work on PR #129.
+
+
+## BATCH-004 — P0 Bookings and app-wide interaction audit expansion
+
+**Project:** `PAC-PR129-20261229`  
+**Source checkpoint:** `b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d`  
+**PR:** #129 · Open / Draft / Unmerged  
+**Branch:** `work/pac-complete-implementation-20261227`
+
+### Confirmed source defects and repairs
+
+1. **Duplicate navigation owner (BATCH-003 fix retained):** removed per-render `data-nav` listeners; the document-level dispatcher is the single navigation route.
+2. **Implicit delegated form submissions (BATCH-003 fix retained):** the central dispatcher prevents the browser's implicit submit when it already handles a form-contained data-action button.
+3. **Unclear/untyped form actions:** 18 form-contained Save/Record buttons had relied on the browser's default `submit` type. They now explicitly declare `type="submit"`; the regression suite rejects any new untyped button inside a form.
+4. **Booking details missing:** each booking row now has a View details action and tapping the row body opens the same record details. The modal shows reference, status, customer, phone, vehicle, service, date/time, duration, priority, source and notes.
+5. **Active filter mismatch:** the previous Confirmed card counted confirmed + rescheduled while its query returned only confirmed. Confirmed now counts confirmed only; a separate Active card counts confirmed + rescheduled.
+6. **Server-side Active filter missing:** the booking API now maps `status: "active"` to both `confirmed` and `rescheduled`.
+7. **Concurrent filter refresh could be lost:** a forced filter/refresh request made while another booking request was in flight is now queued, then re-issued with the latest filters.
+8. **Decline terminology:** the Owner-facing Reject button is now labelled Decline; the stored status remains the existing `rejected` value for compatibility.
+
+### Commits in this batch
+
+- `b39ea8094b535dd103cc0f29813c2b3266b12769` — Booking details, Active card, queued refresh.
+- `caf9b2d5ae6ae6f5377090a548b7296eb69436d2` — Active status API query includes confirmed/rescheduled.
+- `fe90f4717ee9c6f250d7e596d471e41d3382bc7f` / `1f812f32a2f52d811cc3de17f073d250e7003fa5` — Booking source regression and validation wiring.
+- `8069d216ebf852ae0710643e793ba512f930f284` — inventory includes new Booking details controls.
+- `cd0d7e0c86966669e2ccac4dc6648439bc11ca8a` — Decline label.
+- `05ec887e92e7c8df8f12aaa5545784d362a5390f` — explicit submit types on all 18 form-contained save buttons.
+- `b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d` — form-type audit regression and corrected source scanner.
+- The batch also includes subsequent focused commits correcting regression locators and expanding the actual Accept/Decline action test; the current branch HEAD above includes them.
+
+### Control inventory and source coverage
+
+- The source inventory now has **641 rows**: 286 buttons, 36 form declarations, 244 inputs, 60 selects and 15 textareas. Five generated Android dock controls are included in the overall button total.
+- The two added Booking controls are `PAC-BUTTON-HTML-0270` (View details) and `PAC-BUTTON-HTML-0271` (Close details). Both stay **NOT TESTED** in the Android and Windows result columns.
+- 56 literal `data-action` tokens were checked against the single delegated dispatcher. This is source mapping coverage, not functional PASS.
+- The 18 implicit submit buttons are now explicit and the current validation suite checks that every button inside a form declares its type.
+- 35 unique form IDs occur across 36 form instances; the duplicate `owner-cloud-login-form` is retained. The Staff Statement form contains export buttons rather than a submit action; Staff Attendance Messaging settings uses the one-time guarded delegated submit listener.
+- **Physical controls fully tested and accepted: 0 / 641.** All inventory status cells remain NOT TESTED until actual Android and Windows behaviour is observed. No row was marked PASS from static handler mapping or mocked DOM execution.
+
+### Booking source regression coverage
+
+The new source-level regression exercises the actual application source for:
+- Booking rows with pending, confirmed and rescheduled records.
+- Today, Waiting confirmation, Confirmed and Active filters.
+- Per-record View details action and the details modal's customer/vehicle/service/time/notes fields.
+- Client Accept and Decline handler calls, including decline reason, success handling and refresh after API response.
+- The server-side Active query mapping to confirmed + rescheduled.
+- The atomic `pac_update_booking_status_and_notify` RPC and device permission gate.
+- An in-flight request followed by a new filter; the latest filter must run and replace the stale result.
+
+This is a Node source harness, not production booking creation or a physical Android/Windows test.
+
+### CI and live production evidence
+
+- Latest-head installer workflow **#1459**: https://github.com/zaid404sec/zaid404sec/actions/runs/52590294045
+  - Android `npm run validate` / source syntax and business-calculation validation: **PASS**.
+  - Android APK build: in progress at this status write.
+  - Windows NSIS installer: in progress at this status write.
+  - Booking Edge Function type-check and read-only booking availability smoke test: **PASS**.
+- Public website checks associated with the same head: https://github.com/zaid404sec/zaid404sec/actions/runs/52590294057 — no deployment promotion.
+- Production Supabase read-only snapshot: 24 booking rows (2 pending, 14 completed, 4 cancelled, 4 rejected), 50 notification events, 9 new-booking events in the prior 30 days, **0 active push tokens** and **0 active booking devices**.
+- Production function `pac_update_booking_status_and_notify` exists with its six expected arguments. No live booking status action was executed and no production row was changed.
+- Firebase Android build secret was empty in CI, so the FCM build gate remains disabled. No background/closed-app push delivery is verified.
+
+### What is still not proven
+
+- Physical Android touch/hit-testing, WebView content rendering and the previously recorded title/body mismatch.
+- Physical Windows install, click, update and data-preservation tests.
+- Real public website booking creation appearing in APK and EXE, Accept/Decline persistence, and cross-device sync.
+- Android background/locked-screen/closed-app notification delivery and notification deep-link tap.
+- Every one of the 641 controls end-to-end, financial ledger reconciliation, Owner UAT and full APK/EXE parity.
+
+### Exact next task — BATCH-005
+
+1. Complete workflow #1459; verify Android APK and Windows installer artifacts are from the same PR source SHA, then inspect package/version/signature/size/checksums.
+2. Do not call either artifact release-ready until physical Android and Windows tests plus the booking/push acceptance gates have evidence.
+3. Continue the remaining 641-control audit in module batches, starting with financial forms and CRUD actions; record control-level failures and fixes without promoting inventory statuses from source-only checks.
+4. Obtain the Owner's physical Android + Windows UAT evidence for touch, live booking and background notification paths; FCM remains blocked until valid Firebase configuration and an active authorised device/token exist.
+5. Keep PR #129 Draft/Open; no production migration, deployment, messaging or merge.
+
