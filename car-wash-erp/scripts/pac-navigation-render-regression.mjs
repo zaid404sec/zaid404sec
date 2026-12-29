@@ -82,7 +82,7 @@ assert.match(packageJson.scripts.validate, /pac-navigation-render-regression\.mj
 // Audit every statically-declared data-action button against the central dispatcher.
 // This specifically protects actions that previously rendered visibly but had no
 // click handler, including new bill, add customer, add service, add product and expense.
-const clickStart = html.indexOf("document.addEventListener('click',e=>{const b=e.target.closest('button')");
+const clickStart = html.indexOf("document.addEventListener('click',e=>{try{const b=e.target.closest('button')");
 const clickEnd = html.indexOf("document.getElementById('modal-close')", clickStart);
 assert.ok(clickStart >= 0 && clickEnd > clickStart, 'the central application button dispatcher is present');
 const clickDispatcher = html.slice(clickStart, clickEnd);
