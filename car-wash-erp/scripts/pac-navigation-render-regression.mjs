@@ -62,7 +62,7 @@ assert.ok(rendered.includes(publicBookingUrl), 'the rendered Bookings panel link
 assert.match(rendered, /Booking device access/,
   'the rendered panel includes its booking-management controls');
 
-assert.match(packageJson.scripts.validate, /pac-navigation-render-regression\\.mjs/,
+assert.match(packageJson.scripts.validate, /pac-navigation-render-regression\.mjs/,
   'the runtime Bookings renderer regression is part of release validation');
 
 // Audit every statically-declared data-action button against the central dispatcher.
