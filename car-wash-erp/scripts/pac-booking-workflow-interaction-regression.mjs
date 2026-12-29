@@ -75,7 +75,7 @@ assert.match(app, /if\(b\.dataset\.bookingOpen\)\{openBookingDetails\(b\.dataset
 assert.match(app, /const row=e\.target\.closest\('\[data-booking-row\]'\)[\s\S]*?openBookingDetails\(row\.dataset\.bookingRow\)/, 'clicking booking row content opens details without hijacking nested action buttons');
 
 // Exercise the actual loader to confirm a filter pressed during an in-flight fetch is not lost.
-const loaderStart = app.indexOf('  async function loadBookingCenter(force=false){');
+const loaderStart = app.indexOf('async function loadBookingCenter(force=false){');
 const loaderEnd = app.indexOf('\n  async function submitBookingQuickForm', loaderStart);
 assert.ok(loaderStart >= 0 && loaderEnd > loaderStart, 'actual booking loader source found');
 const loaderSource = app.slice(loaderStart, loaderEnd);
