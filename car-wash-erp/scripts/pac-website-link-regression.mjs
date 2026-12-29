@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const siteRoot = path.resolve(scriptDir, '../website');
@@ -134,3 +135,58 @@ console.log('PASS: Prime Auto Care main + booking website link audit');
 console.log('Entry pages: '+entryPages.map(x=>path.relative(siteRoot,x)).join(', '));
 console.log('Local files/routes inspected: '+checkedFiles.size+'; pages crawled: '+visitedPages.size+'; link/resource references: '+linksChecked);
 console.log('External hosts (allowlisted, not live HTTP-verified by this static audit): '+[...externalHosts].sort().join(', '));
+
+
+// Exercise the actual browser connector with a synthetic response. This catches
+// validation failures that the static link crawler cannot detect.
+const leadCapturePath = path.join(siteRoot, 'pac-lead-capture.js');
+const leadCaptureSource = await readFile(leadCapturePath, 'utf8');
+const mainSiteHtml = await readFile(entryPages[0], 'utf8');
+const bookingSiteHtml = await readFile(entryPages[1], 'utf8');
+assert.match(mainSiteHtml, /crm\?\.captureLead/, 'main enquiry form calls the secure CRM lead-capture path');
+assert.match(bookingSiteHtml, /captureBookingAfterSuccess/, 'booking page invokes CRM capture after booking creation');
+const bookingCreateIndex = bookingSiteHtml.indexOf("request('create-public'");
+const bookingLeadIndex = bookingSiteHtml.indexOf('crm?.captureBookingAfterSuccess', bookingCreateIndex);
+assert.ok(bookingCreateIndex >= 0 && bookingLeadIndex > bookingCreateIndex, 'booking CRM capture remains after the accepted booking API response');
+
+let postedBody = null;
+let requestCount = 0;
+const fakeForm = { querySelector: () => null };
+const leadCaptureSandbox = {
+  window: {},
+  document: { readyState: 'loading', addEventListener: () => {} },
+  fetch: async (_url, options) => {
+    requestCount++;
+    postedBody = JSON.parse(options.body);
+    return { ok: true, json: async () => ({ ok: true, lead_id: 'synthetic-lead', status: 'New' }) };
+  }
+};
+vm.runInNewContext(leadCaptureSource, leadCaptureSandbox, { filename: 'pac-lead-capture.js' });
+const leadConnector = leadCaptureSandbox.window.PrimeAutoCareLeadCapture;
+assert.ok(leadConnector, 'browser lead-capture connector is exported');
+const validLead = await leadConnector.captureLead({
+  form: fakeForm,
+  name: 'Synthetic Test Customer',
+  phone: '+919876543210',
+  email: 'owner@example.com',
+  source: 'Vercel_Main',
+  turnstileToken: 'synthetic-turnstile-token'
+});
+assert.equal(validLead.ok, true, 'a normal valid email is accepted by CRM lead capture');
+assert.equal(postedBody.email, 'owner@example.com', 'valid email is sent unchanged after validation');
+assert.equal(postedBody.whatsapp_opt_in, false, 'marketing opt-in stays false unless explicitly checked');
+const beforeInvalidEmail = requestCount;
+await assert.rejects(
+  leadConnector.captureLead({
+    form: fakeForm,
+    name: 'Synthetic Test Customer',
+    phone: '+919876543210',
+    email: 'not-an-email',
+    source: 'Vercel_Main',
+    turnstileToken: 'synthetic-turnstile-token'
+  }),
+  /valid email address/,
+  'malformed email is rejected before the network request'
+);
+assert.equal(requestCount, beforeInvalidEmail, 'invalid email is never submitted to the CRM endpoint');
+console.log('PASS: website lead capture accepts valid email, rejects invalid email, preserves opt-in default, and runs after booking success.');
