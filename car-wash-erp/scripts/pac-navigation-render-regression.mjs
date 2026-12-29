@@ -72,7 +72,7 @@ const renderBookings = makeBookings(
 );
 const rendered = renderBookings();
 assert.match(rendered, /One appointment view/);
-assert.match(rendered, /Awaiting confirmation/);
+assert.match(rendered, /Waiting confirmation/);
 assert.match(rendered, /Confirmed/);
 assert.ok(rendered.includes(publicBookingUrl), 'the rendered Bookings panel links to the existing public booking page');
 assert.match(rendered, /Booking device access/,
