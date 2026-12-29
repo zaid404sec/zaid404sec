@@ -97,13 +97,13 @@ function attendanceChannelReadiness(channel: Channel, config: any) {
     ].filter(Boolean);
     return { ready: missing.length === 0, missing };
   }
-  const callerId = String(config?.exotel_caller_id || env('EXOTEL_CALLER_ID') || '').replace(/\\D/g, '');
+  const callerId = String(config?.exotel_caller_id || env('EXOTEL_CALLER_ID') || '').replace(/\D/g, '');
   const missing = [
     !env('EXOTEL_API_KEY') && 'EXOTEL_API_KEY',
     !env('EXOTEL_API_TOKEN') && 'EXOTEL_API_TOKEN',
     !(config?.exotel_account_sid || env('EXOTEL_ACCOUNT_SID')) && 'Exotel Account SID',
     !callerId && 'Exotel caller ID / ExoPhone',
-    !/^1(?:40|60)\\d{2,}$/.test(callerId) && 'TRAI-compliant 140/160 caller ID',
+    !/^1(?:40|60)\d{2,}$/.test(callerId) && 'TRAI-compliant 140/160 caller ID',
     !config?.exotel_voice_flow_url && 'Approved Exotel voice flow URL',
     !config?.dlt_entity_id && 'DLT Principal Entity ID',
     !config?.dlt_voice_template_id && 'Registered DLT voice template ID',
@@ -385,8 +385,8 @@ Deno.serve(async (req) => {
         const eventTime = String(request?.value || '');
         const dedupe = [staffId,eventType,date,eventTime].join('|');
         if (!staffId || seen.has(dedupe) || !enabledEvents.includes(eventType) || !eventField[eventType] ||
-            !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || date < '2026-11-14' || date > todayIST ||
-            !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(eventTime)) {
+            !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < '2026-11-14' || date > todayIST ||
+            !/^([01]\d|2[0-3]):[0-5]\d$/.test(eventTime)) {
           skipped++;
           continue;
         }
@@ -420,7 +420,7 @@ Deno.serve(async (req) => {
             let voiceText = String(settings.dlt_voice_template_text || '');
             const values:Record<string,string> = { name:String(staff.name || 'Team member'), event:eventLabel, date:dateLabel, time:eventTime, business:businessName, message };
             for (const [key,value] of Object.entries(values)) voiceText = voiceText.replaceAll('{'+key+'}',value);
-            if (/\\{[a-z_]+\\}/i.test(voiceText) || voiceText.length > 120) { skipped++; continue; }
+            if (/\{[a-z_]+\}/i.test(voiceText) || voiceText.length > 120) { skipped++; continue; }
             payloadJob.voice_text = voiceText;
             payloadJob.message = voiceText;
             payloadJob.dlt_voice_template_id = settings.dlt_voice_template_id;
