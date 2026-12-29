@@ -22,8 +22,8 @@ assert.match(action, /attendanceChannelReadiness\(channel,settings\)/, 'selected
 assert.match(action, /savedAttendance\[eventField\[eventType\]\]/, 'the API checks each event against the saved attendance timestamp');
 assert.match(action, /\['Present','Half Day'\]\.includes\(String\(savedAttendance\.status \|\| ''\)\)/, 'absent or cleared attendance cannot trigger a staff message');
 assert.match(action, /purpose:'service'/, 'attendance notifications use the existing transactional service queue');
-assert.match(action, /key:'attendance:'\+date\+': '\+staffId/, 'attendance job has a stable identity'); // secondary exact identity check below
-assert.match(action, /key:'attendance:'\+date\+': '\+staffId/, 'attendance jobs are deduplicated by event identity');
+assert.match(action, /key:'attendance:'\+date\+':'\+staffId/, 'attendance job has a stable identity'); // secondary exact identity check below
+assert.match(action, /key:'attendance:'\+date\+':'\+staffId/, 'attendance jobs are deduplicated by event identity');
 assert.match(action, /insertJobs\(service,rows\)/, 'attendance jobs use the existing idempotent insert path');
 assert.match(api, /staff_attendance_channels text\[\]|staff_attendance_enabled/, 'API accepts the attendance settings fields');
 assert.match(api, /attendance_providers: attendanceProviders/, 'status response exposes attendance-specific readiness');
@@ -52,7 +52,7 @@ const panelStart = app.indexOf('function staffAttendanceMessagingSettingsHtml(){
 const panelEnd = app.indexOf('function offers(){', panelStart);
 assert.ok(panelStart >= 0 && panelEnd > panelStart, 'staff attendance settings panel exists');
 const panel = app.slice(panelStart, panelEnd);
-assert.match(panel, /getWorkspace\(\)\?\.role!=='owner'/, 'settings panel is hidden for non-Owner roles');
+assert.match(panel, /getWorkspace\?\.\(\)\?\.role!=='owner'/, 'settings panel is hidden for non-Owner roles');
 assert.match(panel, /name="staff_attendance_enabled"/, 'Owner can explicitly enable or disable attendance notifications');
 for (const event of ['check_in','lunch_start','lunch_end','check_out']) assert.ok(panel.includes('value="'+event+'"'), 'Owner can select '+event);
 for (const channel of ['whatsapp','sms','voice']) assert.ok(panel.includes('value="'+channel+'"'), 'Owner can select '+channel);
