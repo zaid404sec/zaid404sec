@@ -44,6 +44,12 @@ async function registerListeners() {
     if(kind==='openingAnnouncement')window.dispatchEvent(new CustomEvent('prime-auto-care-opening-reminder'));
     if(kind==='staffAttendanceReminder')window.dispatchEvent(new CustomEvent('prime-auto-care-staff-attendance-reminder'));
     if(kind==='staffOutstandingReminder')window.dispatchEvent(new CustomEvent('prime-auto-care-staff-outstanding-reminder'));
+    if(kind==='bookingAlert'){
+      const extra=action?.notification?.extra||{};
+      window.dispatchEvent(new CustomEvent('prime-auto-care-booking-notification-open',{detail:{
+        bookingId:String(extra.bookingId||''),bookingCode:String(extra.bookingCode||''),bookingDate:String(extra.bookingDate||'')
+      }}));
+    }
   });
   await LocalNotifications.addListener('localNotificationReceived', notification => {
     if (notification?.id === OPENING_REMINDER_ID) window.dispatchEvent(new CustomEvent('prime-auto-care-opening-reminder-received'));
@@ -73,7 +79,7 @@ async function registerPushListeners() {
     await PushNotifications.addListener('pushNotificationActionPerformed', action => {
       const data = action?.notification?.data || {};
       window.dispatchEvent(new CustomEvent('prime-auto-care-booking-notification-open', {
-        detail: { bookingId: String(data.booking_id || ''), bookingCode: String(data.booking_code || '') }
+        detail: { bookingId: String(data.booking_id || ''), bookingCode: String(data.booking_code || ''), bookingDate: String(data.booking_date || '') }
       }));
     });
   } catch (error) {
@@ -195,7 +201,7 @@ export async function sendBookingAlertNotification(booking = {}) {
       channelId: BOOKING_ALERT_CHANNEL_ID,
       sound: 'prime_booking_alert.wav',
       autoCancel: true,
-      extra: { action: 'bookingAlert', bookingId: String(booking.booking_id || ''), bookingCode, isUrgent: urgent },
+      extra: { action: 'bookingAlert', bookingId: String(booking.booking_id || booking.id || ''), bookingCode, bookingDate: date, isUrgent: urgent },
       schedule: { at: new Date(Date.now() + 250), allowWhileIdle: true }
     }]});
     return { supported: true, scheduled: true, id };
