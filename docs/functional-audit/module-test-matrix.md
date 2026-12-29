@@ -58,3 +58,17 @@ PASS requires actual execution and result verification. Source inspection, handl
 | Business Assistant / AI | NOT TESTED | NOT TESTED | Prompt submit, result/error display and read-only limits. |
 | Settings / backups | NOT TESTED | NOT TESTED | Session, sync, backup export, gated restore and rollback. |
 
+
+
+## BATCH-002 source-harness result (not device acceptance)
+
+| Scenario | Node source harness | Android physical device | Windows physical app |
+|---|---|---|---|
+| Central delegated click registration | PASS | NOT TESTED | NOT TESTED |
+| Booking page state transition | PASS | NOT TESTED | NOT TESTED |
+| Booking render target / page identity | PASS | NOT TESTED | NOT TESTED |
+| Top title and active nav match rendered page | PASS | NOT TESTED | NOT TESTED |
+| Backend booking query and record visibility | NOT TESTED | NOT TESTED | NOT TESTED |
+| Accept / Reject persistence | NOT TESTED | NOT TESTED | NOT TESTED |
+
+CI output for BATCH-002: `PASS: inventory coverage (639 controls) and actual-source delegated click -> setPage -> render navigation.` This executes source functions with a stub DOM and is not evidence of physical touch input, Android overlays or persisted backend actions.
