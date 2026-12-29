@@ -19,12 +19,16 @@
   more.innerHTML='<span aria-hidden="true">•••</span><small>More</small>';dock.appendChild(more);document.body.appendChild(dock);
   dock.addEventListener('click',e=>{
    const b=e.target.closest('button');if(!b)return;
-   if(b.dataset.pacPage)originalNav.querySelector('button[data-page="'+b.dataset.pacPage+'"]')?.click();
+   if(b.dataset.pacPage){
+    if(typeof window.PACSetPage==='function')window.PACSetPage(b.dataset.pacPage);
+    else originalNav.querySelector('button[data-page="'+b.dataset.pacPage+'"]')?.click();
+   }
    else if(b.dataset.pacMore==='true')document.getElementById('hamb')?.click();
   });
   const visible=el=>Boolean(el&&!el.hidden&&el.style.display!=='none');
   const sync=()=>{
-   const active=originalNav.querySelector('button.active[data-page]')?.dataset.page||'dashboard';
+   const renderedPage=document.getElementById('app')?.dataset.page;
+   const active=renderedPage||originalNav.querySelector('button.active[data-page]')?.dataset.page||'dashboard';
    dock.querySelectorAll('button[data-pac-page]').forEach(b=>{
     const source=originalNav.querySelector('button[data-page="'+b.dataset.pacPage+'"]');
     b.hidden=!visible(source);b.classList.toggle('active',b.dataset.pacPage===active);
