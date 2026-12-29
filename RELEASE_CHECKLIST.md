@@ -60,4 +60,11 @@ Status: PASS = tested end-to-end; FAIL = tested and failed; BLOCKED = external p
 - [x] Windows installer CI job succeeded on the same source SHA.
 - [ ] Physical Android WebView tap and content rendering remain NOT TESTED.
 - [ ] Physical Windows install/interaction remains NOT TESTED.
-- [ ] P0 listener-lifecycle defect repair and duplicate-handler regression remain pending in BATCH-003.
+- [ ] BATCH-003: guard the narrow repeated Staff Attendance Messaging settings submit listener; this is not considered the application-wide root cause.
+
+
+## Corrected interaction diagnosis
+
+- The central app click dispatcher and persistent shell navigation/modal handlers are registered once at startup; they are not registered from the per-render wirePage() function.
+- wirePage() does register a document-level submit listener for Staff Attendance Messaging settings on each render. This narrow duplication issue is tracked in BATCH-003 and does not explain the reported 98% application-wide failure.
+- The screen-recorded Booking title / Business Overview body mismatch remains P0 and requires physical Android verification against a known candidate source SHA.
