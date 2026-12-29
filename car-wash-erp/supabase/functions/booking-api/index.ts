@@ -698,7 +698,9 @@ async function handle(req: Request, body: any) {
       .limit(300);
     if (body.from_date) query = query.gte('booking_date', parseDate(body.from_date));
     if (body.to_date) query = query.lte('booking_date', parseDate(body.to_date));
-    if (body.status && ['pending','confirmed','rescheduled','cancelled','completed','no_show','rejected'].includes(String(body.status))) {
+    if (body.status === 'active') {
+      query = query.in('status', ['confirmed', 'rescheduled']);
+    } else if (body.status && ['pending','confirmed','rescheduled','cancelled','completed','no_show','rejected'].includes(String(body.status))) {
       query = query.eq('status', String(body.status));
     }
     if (body.vehicle_type && acceptedVehicleTypes.includes(String(body.vehicle_type))) query = query.eq('vehicle_type', String(body.vehicle_type));
