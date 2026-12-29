@@ -54,7 +54,15 @@ const clickEnd = app.indexOf("document.getElementById('modal-close')", clickStar
 assert.ok(clickStart >= 0 && clickEnd > clickStart, 'actual delegated click listener not found');
 const clickSource = app.slice(clickStart, clickEnd);
 
-const appNode = { innerHTML: '', dataset: {}, prepend() {} };
+const appNode = {
+  innerHTML: '',
+  dataset: {},
+  prepend() {},
+  querySelector() {
+    const match = this.innerHTML.match(/<h2[^>]*>([\\s\\S]*?)<\\/h2>/i);
+    return match ? { textContent: match[1].replace(/<[^>]*>/g, '').trim() } : null;
+  }
+};
 const titleNode = { textContent: '' };
 const subtitleNode = { textContent: '' };
 const navButtons = ['dashboard', 'bookings'].map(name => ({
@@ -81,9 +89,42 @@ scope = {
   delegatedClick: null,
   page: 'dashboard',
   document: documentStub,
+  navigator: { userAgent: 'Capacitor Android' },
+  bookingState: {
+    loading: false,
+    attempted: true,
+    bookings: [{
+      id: 'pac-test-booking-001',
+      booking_code: 'PAC-TEST-001',
+      booking_date: '2026-12-29',
+      start_time: '10:00',
+      customer_name: 'Regression Customer',
+      customer_phone: '+919900000000',
+      vehicle_number: 'GJ05AB1234',
+      vehicle_type: 'Private Car',
+      service_type: 'Foam Wash',
+      duration_minutes: 30,
+      status: 'pending',
+      notes: 'Regression booking only'
+    }],
+    settings: { public_enabled: true, opening_time: '08:30', closing_time: '19:00', slot_minutes: 30, slot_capacity: 1, horizon_days: 14 },
+    permissions: { is_owner: true, can_decide_bookings: true },
+    filters: {},
+    authorisedDevices: [],
+    deviceRequests: []
+  },
+  PUBLIC_BOOKING_URL: 'https://prime-auto-care-sigma.vercel.app/booking/',
+  today() { return '2026-12-29'; },
+  bookingDateLabel(value) { return String(value); },
+  bookingStatusPill(value) { return '<span>' + String(value) + '</span>'; },
+  bookingFilterStat(label,value,icon,description,key) { return '<button data-booking-filter="' + key + '">' + label + ' ' + value + '</button>'; },
+  stat(label,value) { return '<div>' + label + ' ' + value + '</div>'; },
+  pageHead(title,subtitle,actions) { return '<div class="page-head"><h2>' + String(title) + '</h2><p>' + String(subtitle||'') + '</p>' + String(actions||'') + '</div>'; },
+  empty(title,description) { return '<div class="empty"><h3>' + title + '</h3><p>' + description + '</p></div>'; },
   window: {
     WashDeskCloud: null,
     PrimeAutoCareMarketingCRM: null,
+    PACNavigationDiagnostics: {},
     scrollX: 0, scrollY: 0,
     scrollTo() {}
   },
@@ -119,6 +160,14 @@ const exerciseRealNavigation = new Function(
   'with(scope) {' + renderSource + '\n' + setPageSource + '\n' + clickSource +
   '\nreturn { getPage: () => page, isClickRegistered: () => typeof delegatedClick === "function", runClick: () => delegatedClick({ target: { closest: () => ({ dataset: { nav: "bookings" } }) } }) }; }'
 );
+const bookingStart = app.indexOf('  function bookings(){');
+const bookingEnd = app.indexOf('  async function submitBookingFilterForm', bookingStart);
+assert.ok(bookingStart >= 0 && bookingEnd > bookingStart, 'actual bookings() renderer source not found');
+assert.ok(app.includes('bookings:bookings'), 'render map must include the Bookings renderer');
+const bookingSource = app.slice(bookingStart, bookingEnd);
+const makeBookingRenderer = new Function('scope', 'with(scope) {' + bookingSource + '\\nreturn bookings; }');
+scope.bookings = makeBookingRenderer(scope);
+
 const navigation = exerciseRealNavigation(scope);
 assert.ok(navigation.isClickRegistered(), 'central click dispatcher did not register');
 navigation.runClick();
@@ -128,6 +177,36 @@ assert.match(appNode.innerHTML, /data-rendered-page="bookings"/, 'Bookings rende
 assert.equal(titleNode.textContent, 'Bookings', 'page title must match the rendered Bookings page');
 assert.equal(navButtons.find(button => button.dataset.page === 'bookings').classList.active, true,
   'Bookings navigation entry must be active');
+assert.match(appNode.innerHTML, /PAC-TEST-001/, 'actual Bookings renderer must emit the pending booking row');
+assert.match(appNode.innerHTML, /Accept/, 'actual Bookings renderer must emit Accept action for an authorised Owner');
+assert.match(appNode.innerHTML, /Reject/, 'actual Bookings renderer must emit Reject action for an authorised Owner');
+assert.doesNotMatch(appNode.innerHTML, /Business Overview/i, 'Bookings render must not fall back to Business Overview');
+assert.equal(scope.window.PACNavigationDiagnostics.requestedPage, 'bookings', 'diagnostics must capture requested page');
+assert.equal(scope.window.PACNavigationDiagnostics.renderedPage, 'bookings', 'diagnostics must capture rendered page');
+assert.equal(scope.window.PACNavigationDiagnostics.contentHeading, 'Bookings', 'diagnostics must capture actual content heading');
+assert.equal(scope.window.PACNavigationDiagnostics.routeContentMismatch, false, 'Bookings must not be flagged as Business Overview');
 
-console.log('PASS: inventory coverage (' + expectedTotal + ' controls) and actual-source delegated click -> setPage -> render navigation.');
-console.log('NOTE: this source harness does not test Android WebView hit-testing, physical taps, backend booking data or native notifications.');
+const shellGuardStart = app.indexOf('  let staffAttendanceMessagingSubmitWired=false;');
+const shellGuardEnd = app.indexOf('  function wirePage(){', shellGuardStart);
+assert.ok(shellGuardStart >= 0 && shellGuardEnd > shellGuardStart, 'one-time Staff Attendance Messaging submit guard missing');
+const guardSource = app.slice(shellGuardStart, shellGuardEnd);
+const wireStart = app.indexOf('  function wirePage(){');
+const wireEnd = app.indexOf('  function addLine(){', wireStart);
+assert.ok(wireStart >= 0 && wireEnd > wireStart, 'wirePage source missing');
+const wireSource = app.slice(wireStart, wireEnd);
+assert.ok(wireSource.includes('wireStaffAttendanceMessagingSubmit();'), 'wirePage must call the guarded submit initializer');
+assert.ok(!wireSource.includes("document.addEventListener('submit'"), 'wirePage must not register a duplicate document submit listener');
+const guardScope = {
+  staffAttendanceMessagingSubmitWired: false,
+  document: { addEventListener(type,handler) { guardScope.handlers[type] = guardScope.handlers[type] || []; guardScope.handlers[type].push(handler); } },
+  handlers: {},
+  saveCalls: 0,
+  saveStaffAttendanceMessagingSettings() { guardScope.saveCalls += 1; }
+};
+new Function('scope','with(scope){' + guardSource + '\\nwireStaffAttendanceMessagingSubmit();wireStaffAttendanceMessagingSubmit();}')(guardScope);
+assert.equal(guardScope.handlers.submit?.length, 1, 'repeated initialisation must register one settings submit listener');
+guardScope.handlers.submit[0]({ target: { id: 'staff-attendance-messaging-settings' } });
+assert.equal(guardScope.saveCalls, 1, 'settings submit callback must execute exactly once');
+
+console.log('PASS: 639-control inventory, actual Bookings renderer and navigation, route diagnostics, and idempotent Staff Attendance Messaging submit listener.');
+console.log('NOTE: Android physical touch/hit-testing, backend booking persistence, and native notifications still require device/provider acceptance.');
