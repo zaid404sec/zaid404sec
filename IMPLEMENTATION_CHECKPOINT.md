@@ -1,61 +1,88 @@
 # IMPLEMENTATION CHECKPOINT
 
 **Project ID:** PAC-PR129-20261229  
-**Checkpoint:** BATCH-003 — source repair and regression committed; documentation checkpoint saved; full installer CI in progress  
+**Completed source batch:** BATCH-004  
+**Next:** BATCH-005  
 **PR:** https://github.com/zaid404sec/zaid404sec/pull/129 — Open / Draft / Unmerged  
 **Branch:** work/pac-complete-implementation-20261227  
 **Base branch:** work/prime-auto-care-2.22.3-release  
-**Current branch HEAD before this checkpoint refresh:** bc8257b31307557212d38f85afefedfc8a7358e3  
-**Latest source/test commit:** 7da3f2b2d40ff140369a0d52537713bee91b6553  
+**Source checkpoint tested by CI:** b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d  
+**Current branch HEAD at checkpoint preparation:** e65855e73717fcac63214346dec798d241968df0  
 **Application:** 2.22.20 · Android package com.washdesk.carwash.v53
 
-## BATCH-001 — persistent audit and continuity files
+## BATCH-001 — permanent audit and continuity files
 - Added IMPLEMENTATION_STATUS.md, IMPLEMENTATION_CHECKPOINT.md and RELEASE_CHECKLIST.md.
 - Added docs/functional-audit/button-inventory.csv and module-test-matrix.md.
 - Added pac-functional-audit-regression.mjs to npm run validate.
-- Inventory baseline: 639 source declarations (284 buttons, 36 forms, 244 inputs, 60 selects, 15 textareas); generated/runtime instances may differ. Inventory statuses remain NOT TESTED unless actual functional evidence exists.
+- Baseline inventory was 639 source declarations; source declarations are not runtime instances.
 
 ## BATCH-002 — actual-source navigation and Bookings renderer harness
-- The regression harness extracts and executes actual delegated click, setPage(), render() and bookings() source with a stub DOM.
-- It checks Bookings page state, rendered page identity, title, active navigation, booking row, Accept/Reject controls and diagnostics.
-- CI run #1435 includes the expanded test; the app validation step has completed successfully.
-- Stub-DOM source execution is not physical Android/Windows acceptance and does not prove backend persistence.
+- Extracted and exercised the actual click dispatcher, setPage(), render() and bookings() source using a stub DOM.
+- Verified rendered Bookings identity, title/active-navigation state and booking row actions under the harness.
+- This did not count as physical Android/Windows acceptance.
 
-## BATCH-003 — single-dispatch navigation and implicit-submit protection
-- Removed the per-render `[data-nav]` click binding from wirePage(); navigation is now owned by the existing document-level delegated click dispatcher only.
-- The delegated dispatcher now prevents an implicit native form submission when a form-contained button with a data attribute is already being handled as an application action.
-- Expanded the actual-source regression to assert exactly one render per navigation click, preventDefault for an implicit-submit delegated action, and absence of duplicate per-render navigation listeners.
-- Source commits:
-  - `48b0fefe66226f9df9847a8cf327ae14fe3f7291` — app interaction fix.
-  - `7da3f2b2d40ff140369a0d52537713bee91b6553` — regression coverage.
-- Continuity documentation commits: `37b9b79818495e57c505579c3e8afbed9e215790`, `3a317af98895757d7a38e3fe0f33e89d3753a396`, `8e57e7ffda4b3f4e8970c036b822ec89c022dc84`, `bc8257b31307557212d38f85afefedfc8a7358e3`.
-- GitHub Actions run #1435: https://github.com/zaid404sec/zaid404sec/actions/runs/52586701115
-  - Android app validation step: completed successfully.
-  - Android APK packaging: in progress at checkpoint creation.
-  - Windows NSIS installer: in progress at checkpoint creation.
-  - Booking Edge Function type-check and read-only public booking smoke test: passed.
-- Public website check run #489: https://github.com/zaid404sec/zaid404sec/actions/runs/52586700890 — passed; no production deployment performed.
+## BATCH-003 — shared interaction defects
+- Removed duplicate per-render [data-nav] listeners; navigation is owned by the one document-level dispatcher.
+- Added preventDefault for form-contained data-action buttons already handled by the delegated app dispatcher, avoiding a second native form submission.
+- Added regression coverage for one render per navigation click, default-submit prevention, route diagnostics and the guarded Staff Attendance Messaging listener.
+- Android and Windows packaging plus backend checks passed in CI run #1435 on the BATCH-003 source checkpoint. These were not physical app acceptance tests.
 
-## Corrected root-cause findings
-- Confirmed duplicate navigation wiring: wirePage() bound every `[data-nav]` control directly, while the global document click dispatcher also called setPage() for `data-nav`. This caused two navigation/render calls for one click.
-- Confirmed the global dispatcher did not cancel implicit native form submission for form-contained buttons that it handled through data attributes. This could cause an action and an unintended second form submission.
-- These are confirmed shared defects, not proof that they account for the reported 98% failure rate. No single root cause for every control is established yet.
-- A previous repeated Staff Attendance Messaging settings submit listener is already protected by a one-time guard in the current source; it is not the broad root cause.
-- Physical Android reproduction of the recorded Bookings header/body mismatch remains NOT TESTED against a known APK/source SHA.
+## BATCH-004 — P0 Booking workflow and form hardening
+- Added per-booking View details action and row-body detail opening; added escaped details modal fields and close action.
+- Corrected booking summary semantics: Today, Waiting confirmation, Confirmed, Active. Confirmed count now matches the confirmed-only query; Active includes confirmed + rescheduled.
+- Added server API mapping for Active -> confirmed + rescheduled.
+- Changed Owner-facing Reject button text to Decline while preserving backend status value rejected.
+- Queued a forced booking refresh requested during an in-flight fetch so the latest filter is not dropped.
+- Added source regression for actual Booking renderer, details modal, Active query mapping, atomic status RPC/permission path, in-flight refresh, and actual client Accept/Decline handler with reason and refresh.
+- Updated source inventory to 641 declarations: 286 buttons, 36 form blocks, 244 inputs, 60 selects, 15 textareas. Added PAC-BUTTON-HTML-0270 and PAC-BUTTON-HTML-0271; both remain NOT TESTED.
+- Made all 18 previously implicit form-contained Save/Record buttons explicitly type=submit. Added a regression that rejects any newly introduced untyped button inside a form.
+- Static source scan mapped all 56 literal data-action tokens to dispatcher branches. This is not functional PASS evidence.
+- Source commits include:
+  - b39ea8094b535dd103cc0f29813c2b3266b12769 — Booking details, Active filter, queued refresh.
+  - caf9b2d5ae6ae6f5377090a548b7296eb69436d2 — API Active query.
+  - fe90f4717ee9c6f250d7e596d471e41d3382bc7f — Booking workflow source regression.
+  - 8069d216ebf852ae0710643e793ba512f930f284 — inventory additions.
+  - cd0d7e0c86966669e2ccac4dc6648439bc11ca8a — Decline label.
+  - 05ec887e92e7c8df8f12aaa5545784d362a5390f — explicit submit types.
+  - b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d — form-type audit and corrected scan.
+  - Further test-only commits update dispatcher locators, Decline assertions and client decision coverage; see GitHub history on this branch.
 
-## Exact next task — BATCH-004
-1. Confirm final result of CI run #1435 and record APK/EXE artifacts only if all required jobs pass.
-2. Perform a full source-level action audit across the 639-control inventory: map every button/card/navigation action to its handler, form submit path, async error handling and platform launcher.
-3. Add regression checks for unhandled action tokens, duplicate handler ownership, unintended submit behavior and missing actions; classify actual failures before changing business logic.
-4. Continue P0 functional repairs by module, beginning with Bookings and the shared interaction/action path; do not mark controls PASS from static inspection or stub-DOM tests.
-5. Keep physical Android WebView touch, Windows runtime, backend persistence, notifications and Owner UAT as separate acceptance gates.
+## BATCH-004 CI evidence
+- Current source checkpoint CI run #1459: https://github.com/zaid404sec/zaid404sec/actions/runs/52590294045
+- Android source/business validation: PASS.
+- Booking Edge Function type-check and read-only public booking availability smoke: PASS.
+- Android APK build and Windows NSIS installer were still running when this checkpoint was written. No artifact is accepted as final from this run yet.
+- The CI log reported an empty FIREBASE_GOOGLE_SERVICES_JSON_BASE64; FCM build gate disabled.
+- Public website workflow for this head: https://github.com/zaid404sec/zaid404sec/actions/runs/52590294057. It does not deploy or promote production.
+
+## Production read-only snapshot
+Project: jkjudmkqaebrgllemris.
+- 24 booking rows: 2 pending, 14 completed, 4 cancelled, 4 rejected.
+- 50 booking notification events; 9 booking-created events in the preceding 30 days.
+- 0 active booking push tokens; 0 active booking devices.
+- public.pac_update_booking_status_and_notify exists with the expected six arguments.
+- No production booking/payment/customer/inventory data was changed. No test booking was inserted.
+
+## Acceptance boundaries
+- Inventory: 641 source declarations; **0 / 641 controls have been physically tested and accepted**. All rows remain NOT TESTED.
+- Booking source harness PASS is not proof of a real website booking, database persistence, physical button taps, or cross-device sync.
+- Android background/closed-app push is BLOCKED: Firebase configuration absent and production currently has zero active push tokens/devices.
+- Physical Android and Windows testing, signing compatibility, data preservation, financial reconciliation and Owner UAT remain pending.
+- PR #129 remains Draft/Open. No merge, production deployment, production migration, outbound customer messaging or production database write was performed.
+
+## Exact next task — BATCH-005
+1. Finish current-head CI run #1459 and inspect Android/Windows artifacts only if every build/package job succeeds.
+2. Confirm both artifacts came from the same PR source SHA/version; inspect Android package/signing, Windows NSIS file/signing, sizes and SHA-256.
+3. Continue the 641-control audit by module, starting with financial CRUD/forms, delete/cancel paths, payment/outstanding operations and ledger reconciliation.
+4. Arrange physical Android/Windows Owner UAT and test real booking sync + notification delivery; do not mark these PASS without evidence.
+5. Keep all changes on this branch and update this checkpoint at the end of the next verified batch.
 
 ## Resume protocol
-1. Read this file, IMPLEMENTATION_STATUS.md, RELEASE_CHECKLIST.md and docs/functional-audit/*.
-2. Fetch current PR #129 metadata and compare its actual head SHA with this checkpoint.
-3. Inspect the remote branch and any newer commits; never reset to a historical SHA or discard changes.
-4. Keep all work on this exact PR #129 branch.
-5. Run focused tests and current-head CI before marking a batch complete.
-6. No PR merge, production migration/deployment, live customer messaging or production data mutation without the required approval.
+1. Read this checkpoint, IMPLEMENTATION_STATUS.md, RELEASE_CHECKLIST.md and both functional-audit files.
+2. Fetch live PR #129 metadata; use actual branch HEAD, not this remembered SHA.
+3. Inspect any newer commits and local/remote changes before editing; never reset, overwrite, force-push or discard work.
+4. Continue only on PR #129 branch work/pac-complete-implementation-20261227.
+5. Run focused regression tests and latest-head CI for each source change.
+6. No production migration/deployment, PR merge or live customer messaging without required Owner approval.
 
-No production data, Supabase migration, Vercel deployment, outbound message or PR merge was performed in BATCH-003.
+No production data, Supabase migration, Vercel deployment, outbound message or PR merge was performed in BATCH-004.
