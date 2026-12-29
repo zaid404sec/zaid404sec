@@ -12,6 +12,16 @@ assert.match(html, /const PUBLIC_BOOKING_URL\s*=\s*window\.PAC_PUBLIC_BOOKING_UR
   'the public booking URL is declared before the Bookings renderer runs');
 assert.match(html, /function setPage\(p\)[\s\S]*?render\(false\)/,
   'navigation renders the selected page instead of only changing the title');
+assert.match(html, /function applyWorkspaceRoleNavigation\(\)[\s\S]*?catch\(error\)[\s\S]*?return false/,
+  'a transient workspace-role lookup error cannot abort all page rendering');
+assert.match(html, /function render\(preserveScroll=true\)[\s\S]*?try\{\s*applyWorkspaceRoleNavigation\(\)[\s\S]*?el\.innerHTML=\(map\[page\]\|\|dashboard\)\(\)[\s\S]*?el\.dataset\.page=page/,
+  'the requested page is rendered and its page identity is recorded after role checks');
+assert.match(html, /if\(p==='bookings'\)void loadBookingCenter\(true\)/,
+  'entering Bookings always refreshes the authoritative server list');
+assert.match(html, /function bookingFilterStat[\s\S]*?data-booking-filter/,
+  'Today, Awaiting Confirmation and Confirmed cards are interactive filters');
+assert.match(html, /function applyBookingQuickFilter[\s\S]*?bookingState\.filters=filter==='today'[\s\S]*?loadBookingCenter\(true\)/,
+  'booking status filters update the query and reload server records');
 assert.match(html, /const map=\{[\s\S]*?bookings:bookings/,
   'Bookings remains registered in the shared page renderer');
 assert.match(html, /catch\(error\)[\s\S]*?Unable to open this module[\s\S]*?data-action="retry-page"/,
@@ -80,6 +90,10 @@ const missingActions = [...new Set(staticActions)].filter(action =>
 );
 assert.deepEqual(missingActions, [],
   'every statically-declared data-action button must reach the central click dispatcher');
+assert.match(clickDispatcher, /try\{const b=e\.target\.closest\('button'\)/,
+  'the central click dispatcher catches and reports synchronous button failures');
+assert.match(clickDispatcher, /if\(b\.dataset\.bookingFilter\)\{void applyBookingQuickFilter\(b\.dataset\.bookingFilter\);return\}/,
+  'booking summary cards dispatch to their server-backed filter');
 assert.match(clickDispatcher, /if\(b\.dataset\.selectBillCustomer\)\{selectBillCustomer\(b\.dataset\.selectBillCustomer\);return\}/,
   'New Bill customer search result buttons select the chosen customer');
 for (const action of ['new-bill','add-customer','quick-customer','add-expense','add-product','add-service','clear-invoice-filter','close-modal']) {
