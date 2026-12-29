@@ -33,6 +33,8 @@ assert.ok(api.includes('/^1(?:40|60)\\d{2,}$/'), 'voice caller ID checks a 140/1
 assert.ok(!action.includes('!/^\\\\d{4}'), 'date validator is not over-escaped');
 assert.match(api, /staff_attendance_channels text\[\]|staff_attendance_enabled/, 'API accepts the attendance settings fields');
 assert.match(api, /attendance_providers: attendanceProviders/, 'status response exposes attendance-specific readiness');
+assert.match(api, /META_APP_SECRET \(delivery status webhook\)/, 'WhatsApp attendance readiness includes verified status webhooks');
+assert.match(api, /EXOTEL_WEBHOOK_TOKEN \(delivery status callback\)/, 'Exotel attendance readiness includes secure status callbacks');
 assert.match(api, /if \(mergedConfig\.staff_attendance_enabled === true\)/, 'the API validates providers before enabling attendance automation');
 
 assert.match(migration, /staff_attendance_enabled boolean not null default false/, 'migration defaults messaging to disabled');
