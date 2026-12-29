@@ -323,3 +323,32 @@ This is a Node source harness, not production booking creation or a physical And
 4. Obtain the Owner's physical Android + Windows UAT evidence for touch, live booking and background notification paths; FCM remains blocked until valid Firebase configuration and an active authorised device/token exist.
 5. Keep PR #129 Draft/Open; no production migration, deployment, messaging or merge.
 
+
+
+### BATCH-004 final artifact verification — CI run #1459
+
+Run #1459 completed successfully: Android APK, Windows NSIS installer, booking backend checks and release-package job all passed. Artifact metadata links each platform artifact to source SHA `b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d` on the existing PR branch.
+
+**Android candidate**
+- File: `Prime-Auto-Care-2.22.20-debug-test.apk`
+- Size: 57,845,643 bytes
+- SHA-256: `050fcf56e2cb36d78745f4c24cd0068a628f4e32cbc1dcad8f289a7d693e1755`
+- Package: `com.washdesk.carwash.v53`
+- Version name/code: `2.22.20 / 22220` (compiled APK verification step passed).
+- Signing: debug-signed. Original production keystore secrets were empty; the build log explicitly warns not to replace an existing installation unless certificate compatibility is independently verified.
+- FCM: disabled because `FIREBASE_GOOGLE_SERVICES_JSON_BASE64` was empty. Local alerts remain available; remote closed-app push is not active.
+
+**Windows candidate**
+- File: `Prime-Auto-Care-Setup-2.22.20-x64.exe`
+- Size: 107,740,359 bytes
+- SHA-256: `84827830db6811186f52fe8ac89de5da8588027bb1a3c5da2ae8e6d04712778e`
+- Format: Windows x64 NSIS installer (not the portable fallback).
+- Signing: no PE Authenticode certificate-table entry was found; installer is unsigned.
+
+Local files and manifest:
+- APK: `/mnt/data/Prime-Auto-Care-2.22.20-debug-test.apk`
+- EXE: `/mnt/data/Prime-Auto-Care-Setup-2.22.20-x64.exe`
+- Manifest: `/mnt/data/PAC-PR129-BATCH004-Artifact-Manifest.json`
+- Manifest SHA-256: `620a9e69baba2a298a8263479445d511e82f07d9a6c0b758d112f694538a5486`
+
+**Important release boundary:** successful build, APK metadata verification and NSIS packaging are CI PASS only. Physical Android install/touch tests, physical Windows install/upgrade/data-preservation tests, actual website booking creation and sync, real Accept/Decline database writes, notification delivery/deep-link, finance ledger reconciliation and Owner UAT remain NOT TESTED/BLOCKED. Keep the existing installed app and business data intact.
