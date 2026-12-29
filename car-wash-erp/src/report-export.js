@@ -46,7 +46,7 @@ window.WashDeskExcel = {
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'Prime Auto Care';
     workbook.subject = 'Prime Auto Care sales and operations report';
-    workbook.title = filename.replace(/\\.xlsx$/i, '');
+    workbook.title = filename.replace(/\.xlsx$/i, '');
     workbook.created = new Date();
     workbook.modified = new Date();
     addSheet(workbook, 'Sales Register', sales, [
@@ -121,7 +121,7 @@ window.WashDeskExcel = {
     const ExcelJS = window.ExcelJS;
     if (!ExcelJS?.Workbook) throw new Error('The Excel workbook library is not loaded. Reopen Prime Auto Care and retry.');
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'Prime Auto Care'; workbook.subject = 'Individual staff payroll statement'; workbook.title = filename.replace(/\\.xlsx$/i, '');
+    workbook.creator = 'Prime Auto Care'; workbook.subject = 'Individual staff payroll statement'; workbook.title = filename.replace(/\.xlsx$/i, '');
     workbook.created = new Date(); workbook.modified = new Date();
     addSheet(workbook, 'Statement Summary', Object.entries(summary || {}).map(([Metric, Value]) => ({ Metric, Value })), [{ header: 'Metric', key: 'Metric', width: 34 }, { header: 'Value', key: 'Value', width: 24 }], ['Value']);
     addSheet(workbook, 'Attendance & Hours', attendance || [], [{ header: 'Date', key: 'Date', width: 16 }, { header: 'Status', key: 'Status', width: 16 }, { header: 'Hours Worked', key: 'Hours Worked', width: 18 }, { header: 'Shift', key: 'Shift', width: 28 }]);
@@ -151,7 +151,7 @@ window.WashDeskExcel = {
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'Prime Auto Care';
     workbook.subject = 'Date-wise Prime Auto Care business report';
-    workbook.title = filename.replace(/\\.xlsx$/i, '');
+    workbook.title = filename.replace(/\.xlsx$/i, '');
     workbook.created = new Date();
     workbook.modified = new Date();
     addSheet(workbook, 'Daily Summary', [summary || {}], [
