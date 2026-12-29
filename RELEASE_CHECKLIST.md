@@ -50,3 +50,14 @@ Status: PASS = tested end-to-end; FAIL = tested and failed; BLOCKED = external p
 - Installer CI: PASS — https://github.com/zaid404sec/zaid404sec/actions/runs/52559142867
 - Public website checks: PASS — https://github.com/zaid404sec/zaid404sec/actions/runs/52559142871 (no deployment promotion)
 - Actual runtime controls: NOT TESTED
+
+
+## BATCH-002 evidence update
+
+- [x] Source-level navigation regression executes the extracted actual delegated click, `setPage()` and `render()` source.
+- [x] The test verifies page state, rendered page identity, title and active Booking navigation entry.
+- [x] Android CI job succeeded on `6850d83bfb3c19152561dd236f0ce5415e8d529b`.
+- [x] Windows installer CI job succeeded on the same source SHA.
+- [ ] Physical Android WebView tap and content rendering remain NOT TESTED.
+- [ ] Physical Windows install/interaction remains NOT TESTED.
+- [ ] P0 listener-lifecycle defect repair and duplicate-handler regression remain pending in BATCH-003.
