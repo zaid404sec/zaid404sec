@@ -59,8 +59,8 @@ const appNode = {
   dataset: {},
   prepend() {},
   querySelector() {
-    const match = this.innerHTML.match(/<h2[^>]*>([\\s\\S]*?)<\\/h2>/i);
-    return match ? { textContent: match[1].replace(/<[^>]*>/g, '').trim() } : null;
+    const start = this.innerHTML.indexOf('<h2>'); const end = this.innerHTML.indexOf('</h2>', start);
+    return start >= 0 && end > start ? { textContent: this.innerHTML.slice(start + 4, end).replace(/<[^>]*>/g, '').trim() } : null;
   }
 };
 const titleNode = { textContent: '' };
@@ -165,7 +165,7 @@ const bookingEnd = app.indexOf('  async function submitBookingFilterForm', booki
 assert.ok(bookingStart >= 0 && bookingEnd > bookingStart, 'actual bookings() renderer source not found');
 assert.ok(app.includes('bookings:bookings'), 'render map must include the Bookings renderer');
 const bookingSource = app.slice(bookingStart, bookingEnd);
-const makeBookingRenderer = new Function('scope', 'with(scope) {' + bookingSource + '\\nreturn bookings; }');
+const makeBookingRenderer = new Function('scope', ['with(scope) {', bookingSource, 'return bookings;', '}'].join('\n'));
 scope.bookings = makeBookingRenderer(scope);
 
 const navigation = exerciseRealNavigation(scope);
@@ -203,10 +203,11 @@ const guardScope = {
   saveCalls: 0,
   saveStaffAttendanceMessagingSettings() { guardScope.saveCalls += 1; }
 };
-new Function('scope','with(scope){' + guardSource + '\\nwireStaffAttendanceMessagingSubmit();wireStaffAttendanceMessagingSubmit();}')(guardScope);
+new Function('scope', ['with(scope) {', guardSource, 'wireStaffAttendanceMessagingSubmit();', 'wireStaffAttendanceMessagingSubmit();', '}'].join('\n'))(guardScope);
 assert.equal(guardScope.handlers.submit?.length, 1, 'repeated initialisation must register one settings submit listener');
 guardScope.handlers.submit[0]({ target: { id: 'staff-attendance-messaging-settings' } });
 assert.equal(guardScope.saveCalls, 1, 'settings submit callback must execute exactly once');
 
 console.log('PASS: 639-control inventory, actual Bookings renderer and navigation, route diagnostics, and idempotent Staff Attendance Messaging submit listener.');
 console.log('NOTE: Android physical touch/hit-testing, backend booking persistence, and native notifications still require device/provider acceptance.');
+
