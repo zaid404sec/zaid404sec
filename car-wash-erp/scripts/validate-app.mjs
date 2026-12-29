@@ -874,14 +874,14 @@ if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || 
 console.log('PASS: Android on-device OCR parser recognizes Indian, Dubai/UAE and generic international formats; UI requires manual confirmation');
 
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!serviceWorkerSource.includes('prime-auto-care-shell-v56') || !serviceWorkerSource.includes("'./bookings.bundle.js'") || !serviceWorkerSource.includes("'./additional-work.bundle.js'") || !html.includes('<script src="./additional-work.bundle.js"></script>')) throw new Error('Browser PWA must refresh to v56 and load/precache the Additional Work helper bundle.');
+if (!serviceWorkerSource.includes('prime-auto-care-shell-v57') || !serviceWorkerSource.includes("'./bookings.bundle.js'") || !serviceWorkerSource.includes("'./additional-work.bundle.js'") || !html.includes('<script src="./additional-work.bundle.js"></script>')) throw new Error('Browser PWA must refresh to v57 and load/precache the Additional Work helper bundle.');
 if (!html.includes("const isNativeContainer=location.protocol==='capacitor:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'||Boolean(window.Capacitor?.isNativePlatform?.())") ||
     !html.includes("if(isNativeContainer && 'serviceWorker' in navigator)") ||
     !html.includes('navigator.serviceWorker.getRegistrations()') ||
     !html.includes("else if(!isNativeContainer && 'serviceWorker' in navigator")) {
   throw new Error('Native Capacitor WebViews must unregister/avoid PWA service workers so native plugin headers can be injected; browser PWA caching must remain enabled.');
 }
-console.log('PASS: browser PWA cache refreshes to v56; native Capacitor WebViews disable/unregister service workers');
+console.log('PASS: browser PWA cache refreshes to v57; native Capacitor WebViews disable/unregister service workers');
 if (!html.includes('const billRows=open.map') || !html.includes('data-customer-edit=') || !html.includes('verify the PDF and caption, then press Send.')) throw new Error('Outstanding PDF must include bill-wise details and customer mobile editing must be available.');
 console.log('PASS: outstanding PDF includes bill-wise details and customer mobile is editable');
 const pdfFontsBundle = await readFile(new URL('../pdfmake-vfs.js', import.meta.url), 'utf8');
@@ -1504,8 +1504,8 @@ if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,pers
   throw new Error('The app is not passing the Staff Advances register to the Excel exporter.');
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v56') || !sw.includes("'./additional-work.bundle.js'")) {
-  throw new Error('The offline app cache is missing the original Prime Auto Care branding, Additional Work helper or v56 cache version.');
+if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v57') || !sw.includes("'./additional-work.bundle.js'")) {
+  throw new Error('The offline app cache is missing the original Prime Auto Care branding, Additional Work helper or v57 cache version.');
 }
 console.log('PASS: staff advances are included in Excel exports and the offline logo cache');
 
