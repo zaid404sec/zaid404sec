@@ -2581,7 +2581,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     const rows=state.loading?'<tr><td colspan="6" class="muted" style="text-align:center;padding:22px">Loading the latest booking list…</td></tr>':items.map(b=>{
       const actions=b.status==='pending'
         ? (canDecideBookings
-          ? '<button class="btn small primary" data-action="booking-status" data-booking-id="'+esc(b.id)+'" data-status="confirmed">Accept</button><button class="btn small" data-action="booking-status" data-booking-id="'+esc(b.id)+'" data-status="rejected">Reject</button>'
+          ? '<button class="btn small primary" data-action="booking-status" data-booking-id="'+esc(b.id)+'" data-status="confirmed">Accept</button><button class="btn small" data-action="booking-status" data-booking-id="'+esc(b.id)+'" data-status="rejected">Decline</button>'
           : '<span class="muted">Waiting for Owner / Manager Laptop decision</span>')
         : (b.status==='confirmed'||b.status==='rescheduled')&&isBookingOwner
           ? '<button class="btn small" data-action="booking-status" data-booking-id="'+esc(b.id)+'" data-status="completed">Complete</button><button class="btn small" data-action="booking-status" data-booking-id="'+esc(b.id)+'" data-status="cancelled">Cancel</button>'
