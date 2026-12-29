@@ -61,6 +61,18 @@ window.PrimeAutoCareMessaging = {
     await ensureCloudIsCurrent(database);
     return api('staff-attendance',{events:events.slice(0,80)});
   },
+  async staffMessage({staffIds,channel,message,requestId,database}) {
+    const selected=[...new Set((Array.isArray(staffIds)?staffIds:[]).map(id=>String(id||'').trim()).filter(Boolean))];
+    if(!selected.length)throw new Error('Select at least one staff member.');
+    if(selected.length>30)throw new Error('Select no more than 30 staff members per message.');
+    const text=String(message||'').trim();
+    if(!text||text.length>900)throw new Error('Enter a staff message of 1–900 characters.');
+    if(!['whatsapp','sms','voice'].includes(channel))throw new Error('Choose WhatsApp, SMS or voice.');
+    if(channel==='voice'&&text.length>55)throw new Error('Keep voice message text to 55 characters or fewer.');
+    await ensureCloudIsCurrent(database);
+    const id=String(requestId||crypto.randomUUID());
+    return api('staff-message',{staff_ids:selected,channel,message:text,request_id:id});
+  },
   async sendInvoice({invoice,customer,pdfBlob,database,paidAmount,balanceDue}) {
     await ensureCloudIsCurrent(database);
     const pdf=await invoiceToBase64(pdfBlob);
