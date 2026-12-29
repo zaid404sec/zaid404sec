@@ -1,23 +1,52 @@
 # P0 Application-Wide Functional Audit — 29 December 2026
 
-**Project ID:** PAC-PR129-20261229 · **Batch:** BATCH-001  
-**Repository:** zaid404sec/zaid404sec · **PR:** #129 Open / Draft / Unmerged  
-**Branch:** work/pac-complete-implementation-20261227 · **Starting PR head:** df51dc6e126a99066fde635c264a473a216941a8 · **App version:** 2.22.20
+**Project ID:** PAC-PR129-20261229 · **Batch:** BATCH-002 completed · **Next:** BATCH-003  
+**Repository:** [zaid404sec/zaid404sec](https://github.com/zaid404sec/zaid404sec)  
+**PR:** [#129 — Open / Draft / Unmerged](https://github.com/zaid404sec/zaid404sec/pull/129)  
+**Branch:** work/pac-complete-implementation-20261227 · **PR head before this status correction:** d28ffbe083df76d117eef074ea89e9d259ea6465  
+**Application version:** 2.22.20 · **Android package:** com.washdesk.carwash.v53
 
-## P0 status: OPEN — reported failure not yet repaired
+## P0 status: OPEN — application-wide functional failure not repaired
 
-The owner reports approximately 98% of APK buttons not working. This is an owner-reported estimate, not a measured failure rate. Inventory entries start NOT TESTED until actual actions are executed.
+The owner reports approximately 98% of APK buttons do not work. This is an owner-reported estimate, not a measured failure rate. No controls have been marked PASS from source inspection alone.
 
-- Installer workflow #52559142867 passed on the exact starting PR head; Android APK, Windows installer and package jobs passed.
-- Public website checks #52559142871 passed; no production deployment/promotion was performed.
-- The source inventory covers 284 button declarations across the main app, CRM and Android dock, plus form/link/input/select/textarea declarations.
-- Source shows setPage() → render(), a central document-level click dispatcher, separate CRM event delegation and an Android dock bridge to window.PACSetPage.
-- Existing navigation regression checks source strings and mocked rendering; it does not execute actual clicks, writes, async actions or physical device interactions.
-- A common runtime root cause has not been proven. Root-cause investigation remains OPEN; no cosmetic/speculative patch is claimed.
+## Completed implementation batches
 
-**Next exact task:** add DOM-level tests around the actual navigation and click dispatcher, reproduce the Booking-highlight / Business-Overview mismatch, isolate the proven root cause, then repair it.
+### BATCH-001 — continuity and audit baseline
+- Added IMPLEMENTATION_STATUS.md, IMPLEMENTATION_CHECKPOINT.md, RELEASE_CHECKLIST.md, docs/functional-audit/button-inventory.csv, docs/functional-audit/module-test-matrix.md, and docs/functional-audit/known-issues.md.
+- Added car-wash-erp/scripts/pac-functional-audit-regression.mjs and wired it into npm run validate.
+- Inventory contains 639 source declarations: 284 buttons, 36 forms, 244 inputs, 60 selects and 15 textareas. These are declarations, not runtime screen-instance counts. Each control remains NOT TESTED.
 
----
+### BATCH-002 — actual-source navigation harness
+- The new regression extracts the actual setPage(), render() and central delegated click handler from index.html, then executes the Bookings navigation path with a stub DOM.
+- It asserts page state, #app.dataset.page, rendered content identity, top title and active navigation all agree.
+- CI [run #52583757359](https://github.com/zaid404sec/zaid404sec/actions/runs/52583757359) completed successfully: Android APK job PASS, Windows EXE installer job PASS, Edge Function type-check PASS, and release-source package job PASS.
+- Source test output: PASS: inventory coverage (639 controls) and actual-source delegated click -> setPage -> render navigation.
+- This is source-level testing with DOM stubs. It does not prove physical Android WebView hit-testing, backend booking persistence, notification delivery, or Windows physical interaction.
+
+## Root-cause status — no broad shared cause proven
+
+The video itself reproduces a state/content mismatch: the top title and Booking dock selection change to Bookings while Business Overview content remains visible. The installed APK version/source SHA in the recording is unknown.
+
+A detailed source re-check corrected an earlier mistaken hypothesis:
+- The main document click dispatcher, side-navigation, modal and hamburger listeners are installed once at app startup, outside wirePage(). They are not re-registered on every page render.
+- wirePage() is called after renders and binds controls in the newly-created page content, as expected.
+- One narrower issue is confirmed: wirePage() registers a document-level submit listener for staff-attendance-messaging-settings on each render. Repeated renders can add duplicate callbacks for that one settings form. This cannot explain the reported 98% button failure; it is a bounded cleanup item.
+- Many controls omit an explicit button type; some are intentional form submits, while others need individual classification. No blanket type rewrite is safe.
+
+**Next exact task — BATCH-003:** add a regression that executes the real Bookings renderer through the actual render map; add an idempotent one-time guard for the repeated Staff Attendance Messaging settings submit listener; then add runtime route/render diagnostics so a physical Android test can distinguish requested page, #app.dataset.page and visible heading. Do not claim that this diagnoses the full 98% failure until verified on the target APK/device.
+
+## Acceptance boundaries
+
+- Android physical taps / WebView overlay hit-testing: NOT TESTED.
+- Real website booking -> backend -> APK/EXE: NOT TESTED.
+- Booking Accept/Reject persistence: NOT TESTED.
+- Save/Edit/Delete, finance calculations and cross-device parity: NOT TESTED.
+- Closed-app FCM and notification deep-link: NOT TESTED on a physical device.
+- Physical Windows install/interaction: NOT TESTED.
+- Owner UAT: PENDING.
+- No production data, production migration, public website deployment, customer messaging or PR merge was performed by these batches.
+
 
 # CURRENT PART 1 CHECKPOINT — PRIME AUTO CARE / WASHDESK
 
