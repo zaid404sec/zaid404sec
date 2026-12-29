@@ -68,3 +68,23 @@ Status: PASS = tested end-to-end; FAIL = tested and failed; BLOCKED = external p
 - The central app click dispatcher and persistent shell navigation/modal handlers are registered once at startup; they are not registered from the per-render wirePage() function.
 - wirePage() does register a document-level submit listener for Staff Attendance Messaging settings on each render. This narrow duplication issue is tracked in BATCH-003 and does not explain the reported 98% application-wide failure.
 - The screen-recorded Booking title / Business Overview body mismatch remains P0 and requires physical Android verification against a known candidate source SHA.
+
+
+## BATCH-003 — shared interaction repair evidence
+
+- [x] Removed duplicate per-render `data-nav` listener; central delegated click dispatcher is the single navigation owner.
+- [x] Added implicit-submit prevention for form-contained buttons already handled by delegated data-attribute actions.
+- [x] Added actual-source regression assertions for one render per navigation click, default-submit prevention and absence of duplicate per-render nav listeners.
+- [x] GitHub Android app validation step completed successfully in run #1435.
+- [x] Booking Edge Function type-check and read-only availability smoke test passed in run #1435.
+- [x] Public website checks run #489 passed without deployment.
+- [ ] Final Android APK job result and artifact verification — pending run #1435.
+- [ ] Final Windows NSIS installer job result and artifact verification — pending run #1435.
+- [ ] Full 639-control behavior verification — NOT TESTED.
+- [ ] Physical Android touch/navigation and WebView verification — NOT TESTED.
+- [ ] Physical Windows installation and interaction verification — NOT TESTED.
+- [ ] Booking persistence, Accept/Decline backend behavior and notification delivery — NOT TESTED / BLOCKED as applicable.
+- [ ] Financial reconciliation, destructive-action safeguards and platform parity — NOT TESTED.
+- [ ] Owner UAT — PENDING.
+
+**Root-cause boundary:** duplicate navigation ownership and implicit form-submit collisions are confirmed defects and are fixed in source. They do not yet establish the cause of all reported failures. Do not mark the application-wide interaction requirement PASS until the inventory is exercised and evidence is recorded.
