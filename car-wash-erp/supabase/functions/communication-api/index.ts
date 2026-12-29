@@ -263,7 +263,7 @@ Deno.serve(async (req) => {
       }
       if(mergedConfig.server_opening_enabled){
         const channels=mergedConfig.server_opening_channels||[];
-        const missing=Array.from(new Set(channels.flatMap((channel:string)=>readinessAfterSave[channel]?.missing||[])));
+        const missing=Array.from(new Set(channels.flatMap((channel:string)=>readinessAfterSave[channel as Channel]?.missing||[])));
         if(!readinessAfterSave.automationWorker.ready)missing.push(...readinessAfterSave.automationWorker.missing);
         if(channels.includes('whatsapp')&&!mergedConfig.whatsapp_opening_template)missing.push('Approved WhatsApp opening template');
         if(channels.includes('sms')&&(!mergedConfig.dlt_promo_template_id||!mergedConfig.dlt_promo_template_text))missing.push('Approved DLT promotional SMS template');
@@ -372,8 +372,8 @@ Deno.serve(async (req) => {
       if (channelMissing.length) {
         return json({ error:'Attendance messages are not queued because a selected provider is not ready.', missing:[...new Set(channelMissing)] },409);
       }
-      const staffRows = Array.isArray(payload.staff) ? payload.staff : [];
-      const attendanceRows = Array.isArray(payload.attendance) ? payload.attendance : [];
+      const staffRows:any[] = Array.isArray(payload.staff) ? payload.staff as any[] : [];
+      const attendanceRows:any[] = Array.isArray(payload.attendance) ? payload.attendance as any[] : [];
       const todayIST = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
       const rows:any[] = [];
       let skipped = 0;
