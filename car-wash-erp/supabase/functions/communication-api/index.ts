@@ -79,6 +79,8 @@ function attendanceChannelReadiness(channel: Channel, config: any) {
   if (channel === 'whatsapp') {
     const missing = [
       !env('META_ACCESS_TOKEN') && 'META_ACCESS_TOKEN',
+      !env('META_APP_SECRET') && 'META_APP_SECRET (delivery status webhook)',
+      !env('META_WEBHOOK_VERIFY_TOKEN') && 'META_WEBHOOK_VERIFY_TOKEN (delivery status webhook)',
       !env('META_GRAPH_API_VERSION') && 'META_GRAPH_API_VERSION',
       !(config?.whatsapp_phone_number_id || env('META_PHONE_NUMBER_ID')) && 'WhatsApp Phone Number ID',
       !config?.whatsapp_staff_attendance_template && 'Approved WhatsApp staff-attendance template (two body variables: name and message)'
@@ -89,6 +91,7 @@ function attendanceChannelReadiness(channel: Channel, config: any) {
     const missing = [
       !env('EXOTEL_API_KEY') && 'EXOTEL_API_KEY',
       !env('EXOTEL_API_TOKEN') && 'EXOTEL_API_TOKEN',
+      !env('EXOTEL_WEBHOOK_TOKEN') && 'EXOTEL_WEBHOOK_TOKEN (delivery status callback)',
       !(config?.exotel_account_sid || env('EXOTEL_ACCOUNT_SID')) && 'Exotel Account SID',
       !config?.dlt_entity_id && 'DLT Entity ID',
       !config?.dlt_sender_id && 'DLT Sender ID / Header',
