@@ -140,3 +140,8 @@ html[data-theme="light"] .btn.primary{background:linear-gradient(135deg,#f0d69b,
   .pac-ai-log-row{display:block}
   .pac-ai-log-row time{display:block;margin-top:5px}
 }
+
+
+/* Briefly highlight the booking opened from a notification. */
+.pac-booking-notification-focus td{background:rgba(201,154,53,.16)!important;border-top:1px solid rgba(201,154,53,.55)!important;border-bottom:1px solid rgba(201,154,53,.55)!important}
+.pac-booking-notification-focus td:first-child{box-shadow:inset 3px 0 0 #c99a35}
