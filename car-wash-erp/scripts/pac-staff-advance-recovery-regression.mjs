@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
-const app = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const app = (await readFile(new URL('../index.html', import.meta.url), 'utf8')).replace(/\r\n?/g, '\n');
 const start = app.indexOf('// Pure recovery guards are kept separate');
 const end = app.indexOf('function openStaffAdvanceRecoveryForm(staffId)', start);
 assert.ok(start >= 0 && end > start, 'the live recovery guard helpers are present in the application');
