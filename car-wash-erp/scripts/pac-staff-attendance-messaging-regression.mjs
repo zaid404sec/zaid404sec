@@ -35,6 +35,7 @@ assert.match(api, /staff_attendance_channels text\[\]|staff_attendance_enabled/,
 assert.match(api, /attendance_providers: attendanceProviders/, 'status response exposes attendance-specific readiness');
 assert.match(api, /META_APP_SECRET \(delivery status webhook\)/, 'WhatsApp attendance readiness includes verified status webhooks');
 assert.match(api, /EXOTEL_WEBHOOK_TOKEN \(delivery status callback\)/, 'Exotel attendance readiness includes secure status callbacks');
+assert.equal((api.match(/EXOTEL_WEBHOOK_TOKEN \(delivery status callback\)/g)||[]).length, 4, 'campaign and attendance readiness cover SMS and voice delivery callbacks');
 assert.match(api, /if \(mergedConfig\.staff_attendance_enabled === true\)/, 'the API validates providers before enabling attendance automation');
 
 assert.match(migration, /staff_attendance_enabled boolean not null default false/, 'migration defaults messaging to disabled');
