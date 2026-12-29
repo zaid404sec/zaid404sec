@@ -84,7 +84,7 @@ assert.match(packageJson.scripts.validate, /pac-navigation-render-regression\.mj
 // Audit every statically-declared data-action button against the central dispatcher.
 // This specifically protects actions that previously rendered visibly but had no
 // click handler, including new bill, add customer, add service, add product and expense.
-const clickStart = html.indexOf("document.addEventListener('click',e=>{try{const b=e.target.closest('button')");
+const clickStart = html.indexOf("document.addEventListener('click',e=>{try{const row=e.target.closest('[data-booking-row]')");
 const clickEnd = html.indexOf("document.getElementById('modal-close')", clickStart);
 assert.ok(clickStart >= 0 && clickEnd > clickStart, 'the central application button dispatcher is present');
 const clickDispatcher = html.slice(clickStart, clickEnd);
@@ -96,7 +96,7 @@ const missingActions = [...new Set(staticActions)].filter(action =>
 );
 assert.deepEqual(missingActions, [],
   'every statically-declared data-action button must reach the central click dispatcher');
-assert.match(clickDispatcher, /try\{const b=e\.target\.closest\('button'\)/,
+assert.match(clickDispatcher, /try\{const row=e\.target\.closest\('\[data-booking-row\]'\)/,
   'the central click dispatcher catches and reports synchronous button failures');
 assert.match(clickDispatcher, /if\(b\.dataset\.bookingFilter\)\{void applyBookingQuickFilter\(b\.dataset\.bookingFilter\);return\}/,
   'booking summary cards dispatch to their server-backed filter');
