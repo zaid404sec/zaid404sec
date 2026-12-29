@@ -2001,6 +2001,34 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     return '<div class="card targeted-campaign" style="margin-top:16px"><div class="card-head"><h3>Customer marketing campaign</h3><span>'+eligible.length+' eligible · '+selected.length+' selected</span></div><p class="help">Choose customers using their saved vehicle class and existing explicit marketing consent. This is separate from posting a message to your WhatsApp group. The secure campaign queue reports queued/sent/delivered/failed states when provider configuration is active.</p><div class="marketing-campaign-controls"><div class="field"><label>Channel</label><select id="customer-campaign-channel">'+channelOptions+'</select></div><div class="field"><label>Customer segment</label><select id="customer-campaign-segment">'+segmentOptions+'</select></div><div class="field"><label>Search customer</label><input id="customer-campaign-search" value="'+esc(marketingSearchText)+'" placeholder="Name, phone or city"></div><div class="field"><label>Schedule (optional)</label><input id="customer-campaign-send-at" type="datetime-local"></div></div><div class="field"><label>Campaign message</label><textarea id="customer-campaign-message" rows="4" maxlength="900" placeholder="Write the message for the selected customers…"></textarea></div><div class="actions marketing-campaign-actions"><button class="btn" data-action="marketing-select-all">Select all eligible ('+eligible.length+')</button><button class="btn" data-action="marketing-clear-selection">Clear selection</button><button class="btn primary" data-action="queue-selected-campaign">Queue selected '+channel.toUpperCase()+' campaign ('+selected.length+')</button></div><div class="marketing-customer-list">'+list+'</div><p class="help">Only customers whose saved consent matches the selected channel are shown. Queue submission is not proof that WhatsApp/SMS was sent or delivered. Any WhatsApp message outside WhatsApp’s permitted customer-service window may require an approved template.</p></div>';
   }
   function queueSelectedMarketingCampaign(){const channel=document.getElementById('customer-campaign-channel')?.value||marketingChannel;void queueMarketingCampaign(channel)}
+  function staffAttendanceMessagingSettingsHtml(){
+    if(window.WashDeskCloud?.getWorkspace?.()?.role!=='owner')return '';
+    return `<div class="card" style="margin-top:16px">
+      <div class="card-head"><h3>Staff attendance notifications</h3><span>Owner-controlled · disabled by default</span></div>
+      <p class="help">After attendance is saved, the app can queue a one-to-one notification to that staff member for the selected check-in, lunch start, lunch return or check-out events. Attendance remains saved if messaging is disabled or a provider is unavailable. Queueing is not delivery confirmation.</p>
+      <form id="staff-attendance-messaging-settings">
+        <label class="check-row"><input type="checkbox" name="staff_attendance_enabled"><span><b>Enable staff attendance messages</b><small>Must be explicitly enabled. No automatic messages are sent by default.</small></span></label>
+        <div class="field" style="margin-top:12px"><label>Attendance events</label>
+          <div class="check-grid">
+            <label><input type="checkbox" name="staff_attendance_events" value="check_in"> Check-in / arrival</label>
+            <label><input type="checkbox" name="staff_attendance_events" value="lunch_start"> Lunch break start</label>
+            <label><input type="checkbox" name="staff_attendance_events" value="lunch_end"> Lunch break end / return</label>
+            <label><input type="checkbox" name="staff_attendance_events" value="check_out"> Check-out / departure</label>
+          </div>
+        </div>
+        <div class="field" style="margin-top:12px"><label>Delivery channels</label>
+          <div class="check-grid">
+            <label><input type="checkbox" name="staff_attendance_channels" value="whatsapp"> WhatsApp Business</label>
+            <label><input type="checkbox" name="staff_attendance_channels" value="sms"> SMS (DLT)</label>
+            <label><input type="checkbox" name="staff_attendance_channels" value="voice"> Voice call (DLT / Exotel)</label>
+          </div>
+        </div>
+        <div class="field" style="margin-top:12px"><label>Approved WhatsApp utility template name</label><input name="whatsapp_staff_attendance_template" maxlength="128" placeholder="Example: prime_auto_care_staff_attendance"><small class="help">The approved template must contain two body parameters: staff name and the attendance message. Never enter API tokens, app secrets or passwords here.</small></div>
+        <div class="actions" style="margin-top:12px"><button class="btn primary" type="submit">Save attendance messaging settings</button></div>
+      </form>
+      <div id="staff-attendance-messaging-status" class="notice" style="margin-top:12px">Checking provider setup. Attendance messages are not enabled until the Owner saves the setting.</div>
+    </div>`;
+  }
   function offers(){
     const b=db.business||{};
     const groupReady=!!String(b.whatsappGroupInviteLink||'').trim();
@@ -2012,7 +2040,8 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     
     customerMarketingCampaignHtml()+
     taxiRateCampaignHtml()+
-    '<div class="card" style="margin-top:16px"><div class="card-head"><h3>Paid automation paused</h3><span>Free mode</span></div><p class="help">Cloud API bulk sending, automatic SMS gateway and automated voice calls remain switched off. SMS from your phone SIM is available as a manual composer action; your mobile operator may charge for each SMS.</p></div>';
+    staffAttendanceMessagingSettingsHtml()+
+    '<div class="card" style="margin-top:16px"><div class="card-head"><h3>Paid automation paused</h3><span>Free mode</span></div><p class="help">Customer campaigns, automatic SMS gateway and automated voice calls stay subject to the recorded consent, approved templates and configured provider worker. Staff attendance messaging is separately Owner-controlled above.</p></div>';
   }
   function taxiRateCampaignHtml(){
     const taxiCustomers=(db.customers||[]).filter(c=>customerVehicleSegmentSummary(c).taxi);
@@ -2139,20 +2168,25 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   async function refreshMessagingStatus(){
     const statusBox=document.getElementById('messaging-provider-status');
     const jobsBox=document.getElementById('messaging-jobs-list');
-    if(!statusBox||!window.PrimeAutoCareMessaging){if(statusBox)statusBox.textContent='Messaging backend bundle is not loaded.';return}
+    const attendanceStatusBox=document.getElementById('staff-attendance-messaging-status');
+    if(!window.PrimeAutoCareMessaging){
+      if(statusBox)statusBox.textContent='Messaging backend bundle is not loaded.';
+      if(attendanceStatusBox)attendanceStatusBox.textContent='Messaging backend bundle is not loaded. Attendance itself remains available.';
+      return;
+    }
     try{
       const result=await window.PrimeAutoCareMessaging.status();
       window.PrimeAutoCareMessagingConfig=result.config||{};
       const providers=result.providers||{};
       const line=(key,label)=>{const p=providers[key]||{};return `<div class="stock-alert"><span>${label}</span><b class="${p.ready?'text-success':'text-warning'}">${p.ready?'Ready':'Setup required'}</b></div>${p.missing?.length?`<p class="help">${p.missing.map(esc).join(', ')}</p>`:''}`};
-      statusBox.innerHTML=line('whatsapp','WhatsApp Cloud API')+line('sms','SMS gateway / DLT')+line('voice','Automated voice')+line('automationWorker','Server queue worker');
+      if(statusBox)statusBox.innerHTML=line('whatsapp','WhatsApp Cloud API')+line('sms','SMS gateway / DLT')+line('voice','Automated voice')+line('automationWorker','Server queue worker');
       if(jobsBox){
         const jobs=result.jobs||[];
         jobsBox.innerHTML=jobs.length?jobs.slice(0,12).map(j=>`<div class="stock-alert"><span>${esc(j.channel)} · ${esc(j.recipient_name||'Customer')}<br/><small>${esc(j.created_at||'')}</small></span><b>${esc(j.status)}</b></div>`).join(''):'No message jobs have been queued yet.';
       }
-      const form=document.getElementById('communication-settings-form');
-      if(form&&!form.dataset.loaded){
-        Object.entries(window.PrimeAutoCareMessagingConfig).forEach(([key,value])=>{
+      const populateForm=(form,config)=>{
+        if(!form||form.dataset.loaded)return;
+        Object.entries(config||{}).forEach(([key,value])=>{
           const field=form.elements.namedItem(key);
           if(!field||value===null||value===undefined)return;
           if(field instanceof RadioNodeList){
@@ -2162,10 +2196,28 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
           else field.value=String(value);
         });
         form.dataset.loaded='1';
+      };
+      populateForm(document.getElementById('communication-settings-form'),window.PrimeAutoCareMessagingConfig);
+      populateForm(document.getElementById('staff-attendance-messaging-settings'),window.PrimeAutoCareMessagingConfig);
+      if(attendanceStatusBox){
+        const config=window.PrimeAutoCareMessagingConfig;
+        const selected=Array.isArray(config.staff_attendance_channels)?config.staff_attendance_channels:[];
+        const readiness=result.attendance_providers||{};
+        const channelSummary=selected.length?selected.map(channel=>{
+          const item=readiness[channel]||{};
+          return channel.toUpperCase()+': '+(item.ready?'ready':(item.missing?.length?'setup required — '+item.missing.join(', '):'not verified'));
+        }).join(' · '):'No delivery channel selected';
+        const worker=providers.automationWorker||{};
+        attendanceStatusBox.textContent=(config.staff_attendance_enabled===true?'Enabled by Owner':'Disabled')+
+          ' · '+(Array.isArray(config.staff_attendance_events)&&config.staff_attendance_events.length?config.staff_attendance_events.join(', '):'No attendance events selected')+
+          ' · '+channelSummary+
+          ' · Queue worker: '+(worker.ready?'ready':'not configured')+
+          '. A queued job is not proof of delivery.';
       }
     }catch(error){
-      statusBox.textContent=error?.message||'Messaging backend is not deployed or this device is not paired.';
+      if(statusBox)statusBox.textContent=error?.message||'Messaging backend is not deployed or this device is not paired.';
       if(jobsBox)jobsBox.textContent='Message history is unavailable until the server connection is ready.';
+      if(attendanceStatusBox)attendanceStatusBox.textContent=error?.message||'Attendance messaging status is unavailable. Attendance saving is not affected.';
     }
   }
   async function saveCommunicationSettings(e){
@@ -2206,6 +2258,30 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       form.dataset.loaded='1';
       await refreshMessagingStatus();
     }catch(error){console.error('Save messaging settings:',error);notify(error?.message||'Messaging settings could not be saved.')}
+  }
+  async function saveStaffAttendanceMessagingSettings(e){
+    e.preventDefault();
+    const form=e.target,f=new FormData(form);
+    const config={
+      staff_attendance_enabled:f.get('staff_attendance_enabled')==='on',
+      staff_attendance_channels:f.getAll('staff_attendance_channels').map(String),
+      staff_attendance_events:f.getAll('staff_attendance_events').map(String),
+      whatsapp_staff_attendance_template:String(f.get('whatsapp_staff_attendance_template')||'').trim()
+    };
+    if(config.staff_attendance_enabled&&(!config.staff_attendance_channels.length||!config.staff_attendance_events.length)){
+      notify('Choose at least one attendance event and one delivery channel before enabling staff notifications.');
+      return;
+    }
+    if(!window.PrimeAutoCareMessaging){notify('The secure messaging connector is unavailable. Attendance was not changed.');return}
+    try{
+      await window.PrimeAutoCareMessaging.saveConfig(config);
+      form.dataset.loaded='1';
+      await refreshMessagingStatus();
+      notify(config.staff_attendance_enabled?'Staff attendance messaging is enabled. New selected events may be queued; provider acceptance/delivery is reported separately.':'Staff attendance messaging settings saved and automatic messages are disabled.');
+    }catch(error){
+      console.error('Save staff attendance messaging settings:',error);
+      notify(error?.message||'Staff attendance messaging settings could not be saved.');
+    }
   }
   async function queueMarketingCampaign(channel){
     const message=String(document.getElementById('customer-campaign-message')?.value||document.getElementById('offer-message')?.value||'').trim();
@@ -2749,7 +2825,7 @@ async function loadBookingCenter(force=false){
     notify(db.settings.loyaltyProgram.enabled?'The 5 paid + 1 free private wash offer is enabled.':'The loyalty offer is disabled. Existing history has been preserved.');
   }
   function wirePage(){if(page==='assistant')document.getElementById('assistant-form')?.addEventListener('submit',e=>{e.preventDefault();assistantAsk(document.getElementById('assistant-query')?.value||'')});document.getElementById('offer-message')?.addEventListener('input',e=>{offerDraft=e.target.value});document.getElementById('taxi-rate-message')?.addEventListener('input',e=>{taxiRateNoticeDraft=e.target.value});document.getElementById('taxi-rate-service')?.addEventListener('change',e=>{const service=(db.services||[]).find(s=>s.id===e.target.value),old=document.getElementById('taxi-old-rate');if(old)old.value=service?.prices?.taxi!==undefined&&service?.prices?.taxi!==null&&service?.prices?.taxi!==''?String(service.prices.taxi):''});document.querySelectorAll('[data-taxi-customer]').forEach(input=>input.addEventListener('change',e=>{const id=e.target.dataset.taxiCustomer;if(e.target.checked){if(!taxiRateSelectedCustomerIds.includes(id))taxiRateSelectedCustomerIds.push(id)}else taxiRateSelectedCustomerIds=taxiRateSelectedCustomerIds.filter(x=>x!==id);taxiRateSendIndex=0;const count=document.querySelector('.taxi-rate-status');if(count)count.textContent=eligibleTaxiRateCustomers().length+' eligible customers · '+taxiRateSelectedCustomerIds.length+' selected. No chats opened yet.'}));document.querySelectorAll('[data-consent-customer]').forEach(input=>input.addEventListener('change',e=>changeCommunicationConsent(e.target.dataset.consentCustomer,e.target.dataset.consentField,e.target.checked)));document.querySelectorAll('[data-offer-customer]').forEach(input=>input.addEventListener('change',e=>{const id=e.target.dataset.offerCustomer;if(e.target.checked){if(!offerSelectedCustomerIds.includes(id))offerSelectedCustomerIds.push(id)}else offerSelectedCustomerIds=offerSelectedCustomerIds.filter(x=>x!==id);const count=document.querySelector('.success-note b');if(count)count.textContent=String(offerSelectedCustomerIds.length)}));document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.nav)));if(page==='billing'){const saveBillButton=document.querySelector('#app button[data-action="save-bill"]');if(saveBillButton){saveBillButton.type='button';saveBillButton.addEventListener('click',async event=>{event.preventDefault();event.stopPropagation();if(billSaveClickPending||billSaving)return;billSaveClickPending=true;billSaveButtonBusy(true);billSaveFeedback('Checking bill details and saving your invoice…','pending');try{await saveBill()}catch(error){const message=String(error?.message||'The invoice could not be saved. Check the bill details and try again.');billSaveFeedback(message,'error');notify(message);console.error('Unexpected invoice save preflight failure:',error)}finally{billSaveClickPending=false;if(page==='billing')billSaveButtonBusy(false)}})}document.getElementById('line-item')?.addEventListener('change',e=>{const service=db.services.find(x=>x.id===e.target.value),required=!!service?.quoteRequired,wrap=document.getElementById('line-quote-wrap'),quote=document.getElementById('line-quote-rate');if(wrap)wrap.hidden=!required;if(quote){quote.required=required;if(!required)quote.value=''}});document.getElementById('add-line')?.addEventListener('click',addLine);document.getElementById('add-additional-work')?.addEventListener('click',addAdditionalWorkLine);document.getElementById('bill-discount')?.addEventListener('input',updateBillSummary);document.getElementById('bill-paid')?.addEventListener('input',updateBillSummary);document.getElementById('bill-complimentary')?.addEventListener('change',setBillComplimentaryMode);document.getElementById('bill-customer-search')?.addEventListener('input',e=>{document.getElementById('bill-customer').value='';renderBillCustomerMatches(e.target.value);document.getElementById('bill-customer-status').textContent='Choose a matching customer or add a new customer.';updateBillVehicleOptions()});document.getElementById('bill-number')?.addEventListener('input',updateBillVehicleDuplicateHint);document.getElementById('bill-vehicle')?.addEventListener('change',e=>{const v=db.vehicles.find(x=>x.id===e.target.value);if(v){selectBillCustomer(v.customerId,v.id);document.getElementById('bill-number').value=v.number;document.getElementById('bill-type').value=v.type||'Private Car';const model=document.getElementById('bill-vehicle-name');if(model)model.value=v.vehicleName||v.make||'';}updateBillVehicleDuplicateHint()});}if(page==='staff'){document.getElementById('attendance-date')?.addEventListener('change',()=>render());document.getElementById('payroll-month')?.addEventListener('change',()=>render());document.getElementById('advance-staff-filter')?.addEventListener('change',()=>render());document.getElementById('advance-month-filter')?.addEventListener('change',()=>render());document.getElementById('attendance-form')?.addEventListener('submit',saveStaffAttendance)}if(page==='dashboard'){document.getElementById('dashboard-date')?.addEventListener('change',()=>render());document.getElementById('sales-chart-week')?.addEventListener('change',()=>render())}if(page==='reports')document.getElementById('report-date')?.addEventListener('change',()=>render());if(page==='invoices'){document.getElementById('invoice-search')?.addEventListener('input',filterInvoices);document.getElementById('invoice-status-filter')?.addEventListener('change',filterInvoices);document.getElementById('invoice-month')?.addEventListener('change',()=>{const day=document.getElementById('invoice-day');if(day)day.value='';filterInvoices()});document.getElementById('invoice-day')?.addEventListener('change',()=>{const day=document.getElementById('invoice-day')?.value||'',month=document.getElementById('invoice-month');if(day&&month)month.value=day.slice(0,7);filterInvoices()})}if(page==='customers')document.getElementById('customer-search')?.addEventListener('input',filterCustomers);if(page==='crm'){document.getElementById('crm-search')?.addEventListener('input',e=>{crmSearchText=String(e.target.value||'').trim().toLowerCase();const cards=document.querySelectorAll('[data-crm-card]');cards.forEach(c=>c.hidden=!c.textContent.toLowerCase().includes(crmSearchText));});if(!crmCampaignJobsLoaded&&!crmCampaignJobsLoading)void loadCrmCampaignJobs();}if(page==='inventory'){document.getElementById('stock-search')?.addEventListener('input',filterStock);document.getElementById('stock-view-filter')?.addEventListener('change',e=>{inventoryShowArchived=e.target.value==='archived';render()})}if(page==='expenses')document.getElementById('expense-month-filter')?.addEventListener('change',e=>{const value=String(e.target.value||'');if(/^\d{4}-\d{2}$/.test(value)){expenseMonthFilter=value;render()}});if(page==='reports')document.getElementById('report-month')?.addEventListener('change',()=>render());document.getElementById('business-form')?.addEventListener('submit',saveBusiness);document.getElementById('pac-loyalty-settings-form')?.addEventListener('submit',saveLoyaltyProgramSettings);document.getElementById('invoice-template-selector')?.addEventListener('change',e=>{db.settings=db.settings||{};db.settings.invoiceTemplate=String(e.target.value||'classic');if(!save())return;notify('Default invoice PDF design saved.')});const themeSelect=document.getElementById('theme-selector');if(themeSelect)themeSelect.value=document.documentElement.dataset.theme||'dark';themeSelect?.addEventListener('change',e=>{const theme=e.target.value==='light'?'light':'dark';localStorage.setItem('prime-auto-care-theme',theme);document.documentElement.dataset.theme=theme;notify(theme==='light'?'Light mode enabled.':'Dark mode enabled.')});if(page==='bookings'){document.getElementById('booking-quick-form')?.addEventListener('submit',submitBookingQuickForm);document.getElementById('booking-settings-form')?.addEventListener('submit',saveBookingSettingsForm);document.getElementById('booking-filter-form')?.addEventListener('submit',submitBookingFilterForm);if(!bookingState.loading&&!bookingState.attempted)void loadBookingCenter();}
-if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSettings();}document.getElementById('tax-form')?.addEventListener('submit',saveTax);document.getElementById('owner-cloud-login-form')?.addEventListener('submit',connectOwnerCloud);document.getElementById('communication-settings-form')?.addEventListener('submit',saveCommunicationSettings);if(page==='offers'){document.getElementById('customer-campaign-channel')?.addEventListener('change',e=>{marketingChannel=e.target.value;render()});document.getElementById('customer-campaign-segment')?.addEventListener('change',e=>{marketingSegmentFilter=e.target.value;render()});document.getElementById('customer-campaign-search')?.addEventListener('input',e=>{marketingSearchText=String(e.target.value||'').trim().toLowerCase();const rows=document.querySelectorAll('.marketing-customer-row');rows.forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(marketingSearchText))});void refreshMessagingStatus()}document.getElementById('pwa-status')&&(document.getElementById('pwa-status').textContent=('serviceWorker' in navigator)?'Supported':'Not supported')}
+if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSettings();}document.getElementById('tax-form')?.addEventListener('submit',saveTax);document.getElementById('owner-cloud-login-form')?.addEventListener('submit',connectOwnerCloud);document.getElementById('communication-settings-form')?.addEventListener('submit',saveCommunicationSettings);document.getElementById('staff-attendance-messaging-settings')?.addEventListener('submit',saveStaffAttendanceMessagingSettings);if(page==='offers'){document.getElementById('customer-campaign-channel')?.addEventListener('change',e=>{marketingChannel=e.target.value;render()});document.getElementById('customer-campaign-segment')?.addEventListener('change',e=>{marketingSegmentFilter=e.target.value;render()});document.getElementById('customer-campaign-search')?.addEventListener('input',e=>{marketingSearchText=String(e.target.value||'').trim().toLowerCase();const rows=document.querySelectorAll('.marketing-customer-row');rows.forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(marketingSearchText))});void refreshMessagingStatus()}document.getElementById('pwa-status')&&(document.getElementById('pwa-status').textContent=('serviceWorker' in navigator)?'Supported':'Not supported')}
   function addLine(){
     const val=String(document.getElementById('line-item')?.value||'');
     const qty=Number(document.getElementById('line-qty')?.value);
@@ -4207,7 +4283,14 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     });
   }
   function saveStaffAttendance(e){
-    e.preventDefault();db.attendance=db.attendance||[];const f=new FormData(e.target),date=String(f.get('date')||today());let saved=0,cleared=0;
+    e.preventDefault();
+    const attendanceBefore=(db.attendance||[]).map(row=>({...row}));
+    const deletedBefore={...(db._deletedIds||{})};
+    const rollback=()=>{db.attendance=attendanceBefore.map(row=>({...row}));db._deletedIds={...deletedBefore}};
+    db.attendance=db.attendance||[];
+    const f=new FormData(e.target),date=String(f.get('date')||today());
+    let saved=0,cleared=0;
+    const attendanceEvents=[];
     if(date<STAFF_PAYROLL_GO_LIVE_DATE||date>today()){notify('Attendance can be saved only from 14 November 2026 through today.');return}
     try{
       for(const st of db.staff){
@@ -4218,17 +4301,44 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         const hasTiming=!!(details.checkIn||details.lunchStart||details.lunchEnd||details.checkOut),hasBonus=Number(details.extraWorkBonus)>0||Number(old?.extraWorkBonus||0)>0;
         if(!status&&!hoursText&&!hasTiming&&!hasBonus)continue;
         const effectiveStatus=status||old?.status;
-        if(!effectiveStatus){notify('Choose Present, Half Day or Absent before recording timings for '+st.name+'.');return}
-        if(hoursText!==''&&(!Number.isFinite(Number(hoursText))||Number(hoursText)<0||Number(hoursText)>24)){notify('Enter working hours between 0 and 24 for '+st.name+'.');return}
-        if(details.extraWorkBonus<0||!Number.isFinite(Number(details.extraWorkBonus))){notify('Enter a valid extra-work bonus for '+st.name+'.');return}
+        if(!effectiveStatus){rollback();notify('Choose Present, Half Day or Absent before recording timings for '+st.name+'.');return}
+        if(hoursText!==''&&(!Number.isFinite(Number(hoursText))||Number(hoursText)<0||Number(hoursText)>24)){rollback();notify('Enter working hours between 0 and 24 for '+st.name+'.');return}
+        if(details.extraWorkBonus<0||!Number.isFinite(Number(details.extraWorkBonus))){rollback();notify('Enter a valid extra-work bonus for '+st.name+'.');return}
         const start=staffTimeMinutes(details.checkIn),end=staffTimeMinutes(details.checkOut),lunchStart=staffTimeMinutes(details.lunchStart),lunchEnd=staffTimeMinutes(details.lunchEnd);
-        if((details.checkIn&&!Number.isFinite(start))||(details.checkOut&&!Number.isFinite(end))||(details.lunchStart&&!Number.isFinite(lunchStart))||(details.lunchEnd&&!Number.isFinite(lunchEnd))){notify('Check the time values for '+st.name+'.');return}
+        if((details.checkIn&&!Number.isFinite(start))||(details.checkOut&&!Number.isFinite(end))||(details.lunchStart&&!Number.isFinite(lunchStart))||(details.lunchEnd&&!Number.isFinite(lunchEnd))){rollback();notify('Check the time values for '+st.name+'.');return}
         const metrics=staffAttendanceMetrics(details,st),hours=metrics.workHours>0?metrics.workHours:(hoursText===''?undefined:Number(hoursText));
+        if(effectiveStatus==='Present'||effectiveStatus==='Half Day'){
+          const fields=[['check_in','checkIn'],['lunch_start','lunchStart'],['lunch_end','lunchEnd'],['check_out','checkOut']];
+          for(const [eventType,fieldName] of fields){
+            const next=String(details[fieldName]||'').trim(),previous=String(old?.[fieldName]||'').trim();
+            if(next&&next!==previous)attendanceEvents.push({staff_id:String(st.id),event_type:eventType,date,value:next});
+          }
+        }
         const result=setStaffAttendanceEntry(st.id,st.name,date,effectiveStatus,hours,details);if(result==='saved')saved++;
       }
-      if(!saved&&!cleared){notify('No attendance or working-hour changes were entered.');return}
-      if(!save())return;render();notify('Attendance, shift times, lunch, overtime and extra bonuses saved for '+saved+' staff member(s); '+cleared+' status(es) cleared.');
-    }catch(error){notify(error?.message||'Attendance could not be saved.')}
+      if(!saved&&!cleared){rollback();notify('No attendance or working-hour changes were entered.');return}
+      if(!save()){rollback();return}
+      render();
+      notify('Attendance, shift times, lunch, overtime and extra bonuses saved for '+saved+' staff member(s); '+cleared+' status(es) cleared.');
+      if(attendanceEvents.length){
+        const messaging=window.PrimeAutoCareMessaging;
+        if(!messaging?.attendance){
+          notify('Attendance was saved. Automatic staff messages were not queued because the secure messaging connector is unavailable.');
+          return;
+        }
+        void messaging.attendance({events:attendanceEvents,database:db}).then(result=>{
+          const queued=Number(result?.queued)||0,duplicate=Number(result?.duplicate)||0,skipped=Number(result?.skipped)||0;
+          if(queued)notify(queued+' staff attendance message job(s) queued'+(duplicate?' · '+duplicate+' duplicate(s) safely ignored':'')+'. This is not delivery confirmation.');
+          else if(duplicate)notify('Attendance saved. Matching attendance message jobs already existed; no duplicate was queued.');
+          else notify('Attendance saved. No attendance messages were queued'+(skipped?' ('+skipped+' event(s) skipped)':'')+'. Check the Owner messaging settings and provider readiness.');
+        }).catch(error=>{
+          notify('Attendance saved. Staff messages were not queued: '+(error?.message||'messaging service unavailable'));
+        });
+      }
+    }catch(error){
+      rollback();
+      notify(error?.message||'Attendance could not be saved.');
+    }
   }
 
   function addStaffForm(st){
