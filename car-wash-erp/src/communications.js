@@ -56,6 +56,11 @@ window.PrimeAutoCareMessaging = {
       scheduled_at:scheduledAt || null
     });
   },
+  async attendance({events,database}) {
+    await ensureCloudIsCurrent(database);
+    if (!Array.isArray(events) || !events.length) return { ok:true, queued:0, duplicate:0, skipped:0 };
+    return api('staff-attendance',{events:events.slice(0,80)});
+  },
   async sendInvoice({invoice,customer,pdfBlob,database,paidAmount,balanceDue}) {
     await ensureCloudIsCurrent(database);
     const pdf=await invoiceToBase64(pdfBlob);
