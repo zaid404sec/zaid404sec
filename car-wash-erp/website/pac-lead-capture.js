@@ -67,7 +67,7 @@
     if(!token)throw new Error('Secure lead capture is not enabled until the Turnstile site key is configured and verified.');
     const name=clean(value.name,120),mobile=phone(value.phone),email=clean(value.email,254);
     if(!name)throw new Error('Please enter your name.');
-    if(email&&!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))throw new Error('Please enter a valid email address.');
+    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Please enter a valid email address.');
     const optIn=value.whatsappOptIn===true;
     try{
       const response=await fetch(ENDPOINT,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({
