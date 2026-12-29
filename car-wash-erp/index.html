@@ -2513,7 +2513,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
         : (b.status==='confirmed'||b.status==='rescheduled')&&isBookingOwner
           ? '<button class="btn small" data-action="booking-status" data-booking-id="'+esc(b.id)+'" data-status="completed">Complete</button><button class="btn small" data-action="booking-status" data-booking-id="'+esc(b.id)+'" data-status="cancelled">Cancel</button>'
           : '<span class="muted">View only</span>';
-      return '<tr><td><b>'+esc(b.booking_code||'—')+'</b>'+(b.is_urgent?' <span class="badge red">URGENT</span>':'')+'<div class="help">'+bookingDateLabel(b.booking_date)+' · '+esc(String(b.start_time||'').slice(0,5))+'</div></td><td><b>'+esc(b.customer_name||'')+'</b><div class="help">'+esc(b.customer_phone||'')+'</div></td><td><b>'+esc(b.vehicle_number||'')+'</b><div class="help">'+esc(b.vehicle_type||'')+'</div></td><td>'+esc(b.service_type||'')+'<div class="help">'+Number(b.duration_minutes||30)+' min</div></td><td>'+bookingStatusPill(b.status)+'</td><td><div class="actions">'+actions+'</div></td></tr>';
+      return '<tr data-booking-row="'+esc(b.id)+'" data-booking-code="'+esc(b.booking_code||'')+'"><td><b>'+esc(b.booking_code||'—')+'</b>'+(b.is_urgent?' <span class="badge red">URGENT</span>':'')+'<div class="help">'+bookingDateLabel(b.booking_date)+' · '+esc(String(b.start_time||'').slice(0,5))+'</div></td><td><b>'+esc(b.customer_name||'')+'</b><div class="help">'+esc(b.customer_phone||'')+'</div></td><td><b>'+esc(b.vehicle_number||'')+'</b><div class="help">'+esc(b.vehicle_type||'')+'</div></td><td>'+esc(b.service_type||'')+'<div class="help">'+Number(b.duration_minutes||30)+' min</div></td><td>'+bookingStatusPill(b.status)+'</td><td><div class="actions">'+actions+'</div></td></tr>';
     }).join('');
     const error=state.error?'<div class="notice" style="margin-bottom:14px;border-color:#b45b43;color:#8b3324">'+esc(state.error)+'</div>':'';
     const settingsPanel=state.permissions?.is_owner
@@ -2730,6 +2730,43 @@ window.addEventListener('washdesk-booking-notification',event=>{
   }
   if(page==='bookings')void loadBookingCenter(true);
   void pollBookingNotifications();
+});
+async function openBookingFromNotification(detail={}){
+  const bookingId=String(detail.bookingId||'').trim();
+  const bookingCode=String(detail.bookingCode||'').trim();
+  const bookingDate=String(detail.bookingDate||'').slice(0,10);
+  const validDate=/^\\d{4}-\\d{2}-\\d{2}$/.test(bookingDate);
+  bookingState.filters=validDate?{from_date:bookingDate,to_date:bookingDate}:{};
+  setPage('bookings');
+  // Avoid dropping the deep-link refresh when a regular sync was already running.
+  for(let attempt=0;bookingState.loading&&attempt<40;attempt++)await new Promise(resolve=>setTimeout(resolve,100));
+  await loadBookingCenter(true);
+  for(let attempt=0;bookingState.loading&&attempt<40;attempt++)await new Promise(resolve=>setTimeout(resolve,100));
+  const locate=()=>Array.from(document.querySelectorAll('[data-booking-row]')).find(row=>
+    (bookingId&&row.dataset.bookingRow===bookingId)||(bookingCode&&row.dataset.bookingCode===bookingCode)
+  );
+  let row=locate();
+  // If a delayed push points outside the standard date window, retry once without filters.
+  if(!row&&validDate){
+    bookingState.filters={};
+    await loadBookingCenter(true);
+    for(let attempt=0;bookingState.loading&&attempt<40;attempt++)await new Promise(resolve=>setTimeout(resolve,100));
+    row=locate();
+  }
+  if(row){
+    row.classList.add('pac-booking-notification-focus');
+    row.scrollIntoView?.({behavior:'smooth',block:'center'});
+    notify('Opened booking '+(bookingCode||bookingId)+'.');
+    return;
+  }
+  notify('Booking alert opened Bookings, but the record is no longer in the active list. The list has been refreshed.');
+}
+window.addEventListener('prime-auto-care-booking-notification-open',event=>{
+  void openBookingFromNotification(event?.detail||{}).catch(error=>{
+    console.warn('Could not open the booking from its notification:',error?.message||error);
+    setPage('bookings');
+    notify('Could not open that booking automatically. Bookings is open; press Refresh to retry.');
+  });
 });
 async function loadBookingCenter(force=false){
     if(bookingState.loading||(!force&&bookingState.attempted))return;
