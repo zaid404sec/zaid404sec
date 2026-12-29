@@ -30,10 +30,10 @@ assert.equal(inventoryRows.length - 1, expectedTotal,
 
 // Every button nested in a form must declare its intended type explicitly.
 // This prevents a future action button from silently becoming a native submit.
-const formBlocks = [...app.matchAll(/<form\\b[^>]*>[\\s\\S]*?<\\/form>/gi)].map(match => match[0]);
+const formBlocks = [...app.matchAll(/<form\b[^>]*>[\s\S]*?<\/form>/gi)].map(match => match[0]);
 const implicitFormButtons = formBlocks.flatMap(form =>
-  [...form.matchAll(/<button\\b[^>]*>/gi)]
-    .filter(match => !/\\btype\\s*=/.test(match[0]))
+  [...form.matchAll(/<button\b[^>]*>/gi)]
+    .filter(match => !/\btype\s*=/.test(match[0]))
     .map(match => match[0])
 );
 assert.deepEqual(implicitFormButtons, [],
