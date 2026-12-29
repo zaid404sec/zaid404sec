@@ -88,3 +88,33 @@ Status: PASS = tested end-to-end; FAIL = tested and failed; BLOCKED = external p
 - [ ] Owner UAT — PENDING.
 
 **Root-cause boundary:** duplicate navigation ownership and implicit form-submit collisions are confirmed defects and are fixed in source. They do not yet establish the cause of all reported failures. Do not mark the application-wide interaction requirement PASS until the inventory is exercised and evidence is recorded.
+
+
+## BATCH-004 — P0 Booking and form hardening evidence
+
+- [x] Added a View details action to every rendered booking row and row-body opening for that record.
+- [x] Added distinct Today / Waiting confirmation / Confirmed / Active filter cards.
+- [x] Confirmed count and filter semantics now match; Active includes confirmed + rescheduled in both client and booking API query.
+- [x] Queued filter refresh while a previous booking fetch is in progress; latest filters run after the first request completes.
+- [x] Owner action label is Decline; persisted server status remains `rejected` for historical compatibility.
+- [x] Actual-source Booking regression exercises details, filters, Accept/Decline client handler, decline reason, API atomic status RPC/permission path and in-flight refresh.
+- [x] Explicit `type="submit"` set on all 18 form-contained Save/Record buttons previously relying on HTML default behaviour.
+- [x] Regression checks all form-contained buttons declare explicit type.
+- [x] Source inventory expanded to 641 declarations (286 BUTTON, 36 FORM, 244 INPUT, 60 SELECT, 15 TEXTAREA); both new Booking detail controls are present and remain NOT TESTED.
+- [x] Static source mapping audit: all 56 literal `data-action` tokens have a dispatcher branch. This is handler mapping, not functional PASS.
+- [x] Latest-head Android app validation passed in CI run #1459.
+- [x] Booking Edge Function type-check and read-only availability smoke test passed in CI run #1459.
+- [ ] Android APK packaging / artifact inspection — pending run #1459.
+- [ ] Windows NSIS installer / artifact inspection — pending run #1459.
+- [ ] Full 641-control end-to-end verification — NOT TESTED; all inventory status cells remain NOT TESTED.
+- [ ] Physical Android bottom/side navigation and control touch tests — NOT TESTED.
+- [ ] Physical Windows installation and control tests — NOT TESTED.
+- [ ] Real website booking -> backend -> APK/EXE visibility and Accept/Decline persistence — NOT TESTED.
+- [ ] Background/locked/closed-app booking notifications and tap deep-link — BLOCKED / NOT TESTED. Firebase Android config was absent in CI; production read-only snapshot showed zero active push tokens and zero active booking devices.
+- [ ] Financial data reconciliation across actual production-like test records — NOT TESTED.
+- [ ] Owner UAT — PENDING.
+
+**CI run:** https://github.com/zaid404sec/zaid404sec/actions/runs/52590294045  
+**Website check:** https://github.com/zaid404sec/zaid404sec/actions/runs/52590294057 (checks only; no production promotion).
+
+**Release decision:** NOT RELEASE READY. The app-wide controls and critical booking requirements have not been physically accepted. A successful source validation or package build does not satisfy this gate.
