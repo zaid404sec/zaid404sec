@@ -165,32 +165,34 @@ function executeActualFunction(source, name, scope) {
 
 // Actual invoice cancellation handler: preserve invoice/payment history, return stock,
 // warn that a recorded receipt is not automatically refunded, and rollback on save failure.
-{
-  const scope = {
-    db: {
-      invoices: [{ id:'inv-cancel-test', number:'PAC-VOID-1', grandTotal:1000, lines:[{kind:'product',refId:'prod-1',qty:2}], cancelled:false }],
-      products: [{ id:'prod-1', name:'Shampoo', qty:1 }],
-      payments: [{ id:'pay-existing', invoiceId:'inv-cancel-test', amount:100, mode:'Cash', status:'posted' }]
+function makeInvoiceScope({saveResult=true,invoiceId='inv-cancel-test',lines=[{kind:'product',refId:'prod-1',qty:2}],stock=1}={}) {
+  const scope={
+    db:{
+      invoices:[{id:invoiceId,number:'PAC-VOID-1',grandTotal:1000,lines,cancelled:false}],
+      products:[{id:'prod-1',name:'Shampoo',qty:stock}],
+      payments:[{id:'pay-existing',invoiceId,amount:100,mode:'Cash',status:'posted'}]
     },
-    confirmText: '',
-    confirm(message) { scope.confirmText=message; return true; },
-    paid: () => 100,
-    INR: amount => '₹'+Number(amount||0).toFixed(2),
-    invoiceStockUsage: () => ({'prod-1':2}),
-    recordStockMovement(productId,qty,kind,invoiceId,movementId) {
-      const product=scope.db.products.find(row=>row.id===productId);
-      product.qty+=qty;
-      scope.movements.push({productId,qty,kind,invoiceId,movementId});
-    },
-    movements: [],
-    snapshotDatabase() { return structuredClone(scope.db); },
-    restoreDatabase(value) { scope.db=value; },
-    save() { return scope.saveResult; },
-    saveResult:true,
-    closeModal() { scope.closed=true; },
-    render() { scope.rendered=true; },
-    notify(message) { scope.notice=message; }
+    saveResult,movements:[],notice:'',confirmText:'',closed:false,rendered:false
   };
+  scope.confirm=message=>{scope.confirmText=message;return true;};
+  scope.paid=()=>100;
+  scope.INR=amount=>'₹'+Number(amount||0).toFixed(2);
+  scope.invoiceStockUsage=()=>lines.length?{'prod-1':2}:{};
+  scope.recordStockMovement=(productId,qty,kind,sourceId,movementId)=>{
+    const product=scope.db.products.find(row=>row.id===productId);
+    if(product)product.qty+=qty;
+    scope.movements.push({productId,qty,kind,sourceId,movementId});
+  };
+  scope.snapshotDatabase=()=>structuredClone(scope.db);
+  scope.restoreDatabase=value=>{scope.db=value;};
+  scope.save=()=>scope.saveResult;
+  scope.closeModal=()=>{scope.closed=true;};
+  scope.render=()=>{scope.rendered=true;};
+  scope.notify=message=>{scope.notice=String(message);};
+  return scope;
+}
+{
+  const scope=makeInvoiceScope();
   const cancel=executeActualFunction(functionSource('function cancelInvoice(invId){'),'cancelInvoice',scope);
   cancel('inv-cancel-test');
   assert.ok(scope.confirmText.includes('Cancelling will not issue or record a refund'));
@@ -201,13 +203,7 @@ function executeActualFunction(source, name, scope) {
   assert.equal(scope.db.payments[0].status,'posted','cancelling an invoice does not silently refund or erase a real receipt');
   assert.ok(scope.closed&&scope.rendered);
 
-  const failedScope={...scope};
-  failedScope.db={invoices:[{id:'inv-fail',number:'PAC-FAIL',grandTotal:200,lines:[],cancelled:false}],products:[],payments:[]};
-  failedScope.movements=[];
-  failedScope.invoiceStockUsage=()=>({});
-  failedScope.saveResult=false;
-  failedScope.closed=false;failedScope.rendered=false;
-  failedScope.restoreDatabase=value=>{failedScope.db=value;};
+  const failedScope=makeInvoiceScope({saveResult:false,invoiceId:'inv-fail',lines:[],stock:0});
   const cancelFailed=executeActualFunction(functionSource('function cancelInvoice(invId){'),'cancelInvoice',failedScope);
   cancelFailed('inv-fail');
   assert.equal(failedScope.db.invoices[0].cancelled,false,'failed cancellation restores original invoice state');
@@ -217,25 +213,29 @@ function executeActualFunction(source, name, scope) {
 
 // Actual payment reversal handler: linked customer collections are routed to their atomic
 // collection reversal workflow; ordinary receipts require a reason and create an audit event.
-{
+function makePaymentScope({linked=false,saveResult=true}={}) {
   const scope={
     db:{
       invoices:[{id:'inv-pay',number:'PAC-PAY-1',grandTotal:500}],
-      payments:[{id:'pay-1',invoiceId:'inv-pay',amount:200,date:'2026-12-30',mode:'UPI',reference:'UPI-1',status:'posted'}],
+      payments:[{id:'pay-1',invoiceId:'inv-pay',amount:200,date:'2026-12-30',mode:'UPI',reference:'UPI-1',status:'posted',...(linked?{customerPaymentId:'collection-1'}:{})}],
       paymentEvents:[]
     },
-    paymentIsVoided:p=>p?.status==='voided'||!!p?.voidedAt,
-    notify(message){scope.notices.push(message);},notices:[],
-    openModal(title,markup){scope.modal={title,markup};},
-    forms:{},
-    document:{getElementById(id){if(!scope.forms[id])scope.forms[id]={submitHandler:null,addEventListener(type,fn){if(type==='submit')this.submitHandler=fn;}};return scope.forms[id];}},
-    FormData:class{constructor(form){this.values=form.values||{};}get(key){return this.values[key]??null;}},
-    INR:n=>'₹'+Number(n||0).toFixed(2),esc:v=>String(v??''),
-    snapshotDatabase(){return structuredClone(scope.db);},restoreDatabase(value){scope.db=value;},
-    paymentActor:()=> 'PAC owner',id:()=> 'event-1',save(){return scope.saveResult;},saveResult:true,
-    paymentEvents(){scope.db.paymentEvents=scope.db.paymentEvents||[];return scope.db.paymentEvents;},
-    closeModal(){scope.closed=true;},openInvoice(id){scope.openedInvoice=id;}
+    forms:{},saveResult,notices:[],closed:false,openedInvoice:''
   };
+  scope.paymentIsVoided=p=>p?.status==='voided'||!!p?.voidedAt;
+  scope.notify=message=>scope.notices.push(String(message));
+  scope.openModal=(title,markup)=>{scope.modal={title,markup};};
+  scope.document={getElementById(id){if(!scope.forms[id])scope.forms[id]={submitHandler:null,addEventListener(type,fn){if(type==='submit')this.submitHandler=fn;}};return scope.forms[id];}};
+  scope.FormData=class{constructor(form){this.values=form.values||{};}get(key){return this.values[key]??null;}};
+  scope.INR=n=>'₹'+Number(n||0).toFixed(2);scope.esc=v=>String(v??'');
+  scope.snapshotDatabase=()=>structuredClone(scope.db);scope.restoreDatabase=value=>{scope.db=value;};
+  scope.paymentActor=()=> 'PAC owner';scope.id=()=> 'event-1';scope.save=()=>scope.saveResult;
+  scope.paymentEvents=()=>{scope.db.paymentEvents=scope.db.paymentEvents||[];return scope.db.paymentEvents;};
+  scope.closeModal=()=>{scope.closed=true;};scope.openInvoice=id=>{scope.openedInvoice=id;};
+  return scope;
+}
+{
+  const scope=makePaymentScope();
   const reverse=executeActualFunction(functionSource('function deleteInvoicePayment(paymentId){'),'deleteInvoicePayment',scope);
   reverse('pay-1');
   assert.equal(scope.modal.title,'Void / reverse payment');
@@ -248,50 +248,51 @@ function executeActualFunction(source, name, scope) {
   assert.equal(scope.db.paymentEvents[0].type,'payment-void');
   assert.equal(scope.openedInvoice,'inv-pay');
 
-  const linkedScope={...scope,db:{invoices:scope.db.invoices,payments:[{id:'customer-row',invoiceId:'inv-pay',amount:50,customerPaymentId:'collection-1'}],paymentEvents:[]},forms:{},notices:[]};
+  const linkedScope=makePaymentScope({linked:true});
   linkedScope.openModal=()=>{throw new Error('linked customer payment must not open ordinary receipt form');};
   const linkedReverse=executeActualFunction(functionSource('function deleteInvoicePayment(paymentId){'),'deleteInvoicePayment',linkedScope);
-  linkedReverse('customer-row');
-  assert.equal(linkedScope.db.payments[0].status,undefined);
+  linkedReverse('pay-1');
+  assert.equal(linkedScope.db.payments[0].status,'posted');
   assert.ok(linkedScope.notices.some(message=>message.includes('Reverse the complete collection')));
 
-  const failedScope={...scope,db:{invoices:[{id:'inv-pay',number:'PAC-PAY-1',grandTotal:500}],payments:[{id:'pay-1',invoiceId:'inv-pay',amount:200,status:'posted'}],paymentEvents:[]},forms:{},saveResult:false,notices:[],closed:false};
-  failedScope.restoreDatabase=value=>{failedScope.db=value;};
+  const failedScope=makePaymentScope({saveResult:false});
   const failedReverse=executeActualFunction(functionSource('function deleteInvoicePayment(paymentId){'),'deleteInvoicePayment',failedScope);
   failedReverse('pay-1');
   failedScope.forms['void-invoice-payment-form'].submitHandler({preventDefault(){},currentTarget:{values:{reason:'Duplicate payment row'}}});
   assert.equal(failedScope.db.payments[0].status,'posted','failed receipt reversal restores the posted payment');
   assert.equal(failedScope.db.paymentEvents.length,0);
-  assert.equal(failedScope.closed,undefined);
+  assert.equal(failedScope.closed,false);
 }
 
 // Actual supplier purchase cancellation checks paid history, later stock movement,
 // stock availability, audit reason, valuation and atomic rollback.
-{
-  const makePurchaseScope=({paid=0,later=false,stock=3,saveResult=true}={})=>{
-    const movement={id:'stock_purchase_purchase-1_prod-1',productId:'prod-1',createdAt:100};
-    return {
-      db:{
-        business:{name:'Owner'},
-        purchases:[{id:'purchase-1',productId:'prod-1',qty:3,unitCost:10,cancelledAt:null}],
-        products:[{id:'prod-1',qty:stock,cost:10}],
-        stockMovements:later?[movement,{id:'later-move',productId:'prod-1',createdAt:200}]:[movement]
-      },
-      purchasePaidAmount:()=>paid,prompt:()=>'Supplier duplicate',
-      notify(message){this.notice=message;},snapshotDatabase(){return structuredClone(this.db);},
-      restoreDatabase(value){this.db=value;},save:()=>saveResult,render(){this.rendered=true;},
-      recordStockMovement(productId,qty,reason,sourceId,movementKey){
-        const product=this.db.products.find(p=>p.id===productId);
-        product.qty+=qty;
-        this.db.stockMovements.push({id:movementKey,productId,qty,reason,sourceId,createdAt:300});
-        return true;
-      }
-    };
+function makePurchaseScope({paid=0,later=false,stock=3,saveResult=true}={}) {
+  const movement={id:'stock_purchase_purchase-1_prod-1',productId:'prod-1',createdAt:100};
+  const scope={
+    db:{
+      business:{name:'Owner'},
+      purchases:[{id:'purchase-1',productId:'prod-1',qty:3,unitCost:10,cancelledAt:null}],
+      products:[{id:'prod-1',qty:stock,cost:10}],
+      stockMovements:later?[movement,{id:'later-move',productId:'prod-1',createdAt:200}]:[movement]
+    },
+    saveResult,notice:'',rendered:false
   };
+  scope.purchasePaidAmount=()=>paid;scope.prompt=()=>'Supplier duplicate';
+  scope.notify=message=>{scope.notice=String(message);};
+  scope.snapshotDatabase=()=>structuredClone(scope.db);scope.restoreDatabase=value=>{scope.db=value;};
+  scope.save=()=>scope.saveResult;scope.render=()=>{scope.rendered=true;};
+  scope.recordStockMovement=(productId,qty,reason,sourceId,movementKey)=>{
+    const product=scope.db.products.find(p=>p.id===productId);
+    product.qty+=qty;
+    scope.db.stockMovements.push({id:movementKey,productId,qty,reason,sourceId,createdAt:300});
+    return true;
+  };
+  return scope;
+}
+{
   const source=functionSource('function cancelPurchase(purchaseId){');
   const scope=makePurchaseScope();
-  const cancel=executeActualFunction(source,'cancelPurchase',scope);
-  cancel('purchase-1');
+  executeActualFunction(source,'cancelPurchase',scope)('purchase-1');
   assert.ok(scope.db.purchases[0].cancelledAt>0);
   assert.equal(scope.db.purchases[0].cancellationReason,'Supplier duplicate');
   assert.equal(scope.db.products[0].qty,0);
@@ -301,8 +302,7 @@ function executeActualFunction(source, name, scope) {
 
   for(const options of [{paid:50},{paid:null},{later:true},{stock:2}]){
     const blocked=makePurchaseScope(options);
-    const run=executeActualFunction(source,'cancelPurchase',blocked);
-    run('purchase-1');
+    executeActualFunction(source,'cancelPurchase',blocked)('purchase-1');
     assert.equal(blocked.db.purchases[0].cancelledAt,null,'unsafe purchase cancellation stays blocked');
     assert.equal(blocked.db.products[0].qty,options.stock??3,'blocked cancellation does not alter stock');
   }
@@ -314,31 +314,32 @@ function executeActualFunction(source, name, scope) {
 
 // Actual inventory archive/restore handlers enforce zero stock and active consumption links,
 // retain purchase/stock history, and record the Owner action.
+function makeProductScope(db) {
+  const scope={db,notice:'',rendered:false,inventoryShowArchived:false};
+  scope.confirm=()=>true;scope.save=()=>true;scope.render=()=>{scope.rendered=true;};
+  scope.notify=message=>{scope.notice=String(message);};
+  return scope;
+}
 {
-  const scope={
-    db:{business:{name:'Owner'},products:[{id:'prod-1',name:'Empty chemical',qty:0,unit:'litre',purchaseHistory:[{id:'purchase-history-1'}]}],services:[]},
-    confirm:()=>true,save:()=>true,render(){this.rendered=true;},notify(message){this.notice=message;},inventoryShowArchived:false
-  };
+  const scope=makeProductScope({business:{name:'Owner'},products:[{id:'prod-1',name:'Empty chemical',qty:0,unit:'litre',purchaseHistory:[{id:'purchase-history-1'}]}],services:[]});
   const archive=executeActualFunction(functionSource('function archiveProduct(productId){'),'archiveProduct',scope);
   const restore=executeActualFunction(functionSource('function restoreProduct(productId){'),'restoreProduct',scope);
   archive('prod-1');
   assert.ok(scope.db.products[0].archivedAt);
   assert.equal(scope.db.products[0].purchaseHistory.length,1,'archiving never deletes purchase history');
   assert.equal(scope.db.products[0].archiveHistory[0].action,'archive');
-  delete scope.confirm;
-  scope.confirm=()=>true;
   restore('prod-1');
   assert.equal(scope.db.products[0].archivedAt,undefined);
   assert.equal(scope.db.products[0].archiveHistory.at(-1).action,'restore');
   assert.equal(scope.inventoryShowArchived,false);
 
-  const stockBlocked={...scope,db:{products:[{id:'prod-stock',name:'Used chemical',qty:2,unit:'litre'}],services:[]},notice:''};
+  const stockBlocked=makeProductScope({products:[{id:'prod-stock',name:'Used chemical',qty:2,unit:'litre'}],services:[]});
   const archiveStock=executeActualFunction(functionSource('function archiveProduct(productId){'),'archiveProduct',stockBlocked);
   archiveStock('prod-stock');
   assert.equal(stockBlocked.db.products[0].archivedAt,undefined);
   assert.ok(stockBlocked.notice.includes('still has 2'));
 
-  const linkedBlocked={...scope,db:{products:[{id:'prod-linked',name:'Linked chemical',qty:0,unit:'litre'}],services:[{id:'svc-1',consumption:[{productId:'prod-linked'}]}]},notice:''};
+  const linkedBlocked=makeProductScope({products:[{id:'prod-linked',name:'Linked chemical',qty:0,unit:'litre'}],services:[{id:'svc-1',consumption:[{productId:'prod-linked'}]}]});
   const archiveLinked=executeActualFunction(functionSource('function archiveProduct(productId){'),'archiveProduct',linkedBlocked);
   archiveLinked('prod-linked');
   assert.equal(linkedBlocked.db.products[0].archivedAt,undefined);
