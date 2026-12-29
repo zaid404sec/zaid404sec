@@ -80,7 +80,7 @@ const missingActions = [...new Set(staticActions)].filter(action =>
 );
 assert.deepEqual(missingActions, [],
   'every statically-declared data-action button must reach the central click dispatcher');
-for (const action of ['new-bill','add-customer','quick-customer','add-expense','add-product','add-service','clear-invoice-filter','close-modal']) {
+assert.match(clickDispatcher, /if\(b\.dataset\.selectBillCustomer\)\{selectBillCustomer\(b\.dataset\.selectBillCustomer\);return\}/,\n  'New Bill customer search result buttons select the chosen customer');\nfor (const action of ['new-bill','add-customer','quick-customer','add-expense','add-product','add-service','clear-invoice-filter','close-modal']) {
   assert.ok(clickDispatcher.includes("'" + action + "'"), 'button action is explicitly dispatched: ' + action);
 }
 console.log('PASS: Bookings renders, navigation failures are recoverable, and every static data-action button has a click-dispatch path.');
