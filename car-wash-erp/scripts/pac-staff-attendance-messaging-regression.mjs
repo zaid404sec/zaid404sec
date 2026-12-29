@@ -25,6 +25,12 @@ assert.match(action, /purpose:'service'/, 'attendance notifications use the exis
 assert.match(action, /campaignId:crypto\.randomUUID\(\)/, 'queue rows use UUID campaign IDs required by the database column');
 assert.match(action, /key:'attendance:'\+date\+':'\+staffId/, 'attendance jobs are deduplicated by event identity');
 assert.match(action, /insertJobs\(service,rows\)/, 'attendance jobs use the existing idempotent insert path');
+assert.ok(action.includes('!/^\\d{4}-\\d{2}-\\d{2}$/'), 'attendance date validator uses digit classes, not escaped literal backslashes');
+assert.ok(action.includes('/^([01]\\d|2[0-3]):[0-5]\\d$/'), 'attendance time validator checks valid 24-hour HH:mm values');
+assert.ok(action.includes('/\\{[a-z_]+\\}/i'), 'voice template rejects unresolved placeholders');
+assert.ok(api.includes("replace(/\\D/g, '')"), 'voice caller ID removes non-digits correctly');
+assert.ok(api.includes('/^1(?:40|60)\\d{2,}$/'), 'voice caller ID checks a 140/160 series');
+assert.ok(!action.includes('!/^\\\\d{4}'), 'date validator is not over-escaped');
 assert.match(api, /staff_attendance_channels text\[\]|staff_attendance_enabled/, 'API accepts the attendance settings fields');
 assert.match(api, /attendance_providers: attendanceProviders/, 'status response exposes attendance-specific readiness');
 assert.match(api, /if \(mergedConfig\.staff_attendance_enabled === true\)/, 'the API validates providers before enabling attendance automation');
