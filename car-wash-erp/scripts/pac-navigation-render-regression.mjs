@@ -62,6 +62,25 @@ assert.ok(rendered.includes(publicBookingUrl), 'the rendered Bookings panel link
 assert.match(rendered, /Booking device access/,
   'the rendered panel includes its booking-management controls');
 
-assert.match(packageJson.scripts.validate, /pac-navigation-render-regression\.mjs/,
+assert.match(packageJson.scripts.validate, /pac-navigation-render-regression\\.mjs/,
   'the runtime Bookings renderer regression is part of release validation');
-console.log('PASS: Bookings template executes with its canonical public URL; navigation renderer failures are visible and retryable.');
+
+// Audit every statically-declared data-action button against the central dispatcher.
+// This specifically protects actions that previously rendered visibly but had no
+// click handler, including new bill, add customer, add service, add product and expense.
+const clickStart = html.indexOf("document.addEventListener('click',e=>{const b=e.target.closest('button')");
+const clickEnd = html.indexOf("document.getElementById('modal-close')", clickStart);
+assert.ok(clickStart >= 0 && clickEnd > clickStart, 'the central application button dispatcher is present');
+const clickDispatcher = html.slice(clickStart, clickEnd);
+const staticActions = [...html.matchAll(/data-action=["']([^"']+)["']/g)]
+  .map(match => match[1])
+  .filter(action => !action.includes('${'));
+const missingActions = [...new Set(staticActions)].filter(action =>
+  !clickDispatcher.includes("'" + action + "'") && !clickDispatcher.includes('"' + action + '"')
+);
+assert.deepEqual(missingActions, [],
+  'every statically-declared data-action button must reach the central click dispatcher');
+for (const action of ['new-bill','add-customer','quick-customer','add-expense','add-product','add-service','clear-invoice-filter','close-modal']) {
+  assert.ok(clickDispatcher.includes("'" + action + "'"), 'button action is explicitly dispatched: ' + action);
+}
+console.log('PASS: Bookings renders, navigation failures are recoverable, and every static data-action button has a click-dispatch path.');
