@@ -48,6 +48,7 @@ function providerReadiness(config: any) {
   const smsMissing = [
     !env('EXOTEL_API_KEY') && 'EXOTEL_API_KEY',
     !env('EXOTEL_API_TOKEN') && 'EXOTEL_API_TOKEN',
+    !env('EXOTEL_WEBHOOK_TOKEN') && 'EXOTEL_WEBHOOK_TOKEN (delivery status callback)',
     !(config?.exotel_account_sid || env('EXOTEL_ACCOUNT_SID')) && 'Exotel Account SID',
     !config?.dlt_entity_id && 'DLT Entity ID',
     !config?.dlt_sender_id && 'DLT Sender ID / Header',
@@ -60,6 +61,7 @@ function providerReadiness(config: any) {
   const voiceMissing = [
     !env('EXOTEL_API_KEY') && 'EXOTEL_API_KEY',
     !env('EXOTEL_API_TOKEN') && 'EXOTEL_API_TOKEN',
+    !env('EXOTEL_WEBHOOK_TOKEN') && 'EXOTEL_WEBHOOK_TOKEN (delivery status callback)',
     !(config?.exotel_account_sid || env('EXOTEL_ACCOUNT_SID')) && 'Exotel Account SID',
     !cli && 'Exotel caller ID / ExoPhone',
     !config?.exotel_voice_flow_url && 'Approved Exotel voice flow URL',
@@ -104,6 +106,7 @@ function attendanceChannelReadiness(channel: Channel, config: any) {
   const missing = [
     !env('EXOTEL_API_KEY') && 'EXOTEL_API_KEY',
     !env('EXOTEL_API_TOKEN') && 'EXOTEL_API_TOKEN',
+    !env('EXOTEL_WEBHOOK_TOKEN') && 'EXOTEL_WEBHOOK_TOKEN (delivery status callback)',
     !(config?.exotel_account_sid || env('EXOTEL_ACCOUNT_SID')) && 'Exotel Account SID',
     !callerId && 'Exotel caller ID / ExoPhone',
     !/^1(?:40|60)\d{2,}$/.test(callerId) && 'TRAI-compliant 140/160 caller ID',
