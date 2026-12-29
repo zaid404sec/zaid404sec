@@ -7,7 +7,8 @@
 **Branch:** work/pac-complete-implementation-20261227  
 **Base branch:** work/prime-auto-care-2.22.3-release  
 **Source checkpoint tested by CI:** b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d  
-**Current branch HEAD at checkpoint preparation:** e65855e73717fcac63214346dec798d241968df0  
+**Latest CI run:** #1459 — https://github.com/zaid404sec/zaid404sec/actions/runs/52590294045  
+**Current branch HEAD before this checkpoint refresh:** 00b237cf4aa9d531b74cc6fd6baa8910c9d9b233  
 **Application:** 2.22.20 · Android package com.washdesk.carwash.v53
 
 ## BATCH-001 — permanent audit and continuity files
@@ -71,11 +72,11 @@ Project: jkjudmkqaebrgllemris.
 - PR #129 remains Draft/Open. No merge, production deployment, production migration, outbound customer messaging or production database write was performed.
 
 ## Exact next task — BATCH-005
-1. Finish current-head CI run #1459 and inspect Android/Windows artifacts only if every build/package job succeeds.
-2. Confirm both artifacts came from the same PR source SHA/version; inspect Android package/signing, Windows NSIS file/signing, sizes and SHA-256.
-3. Continue the 641-control audit by module, starting with financial CRUD/forms, delete/cancel paths, payment/outstanding operations and ledger reconciliation.
-4. Arrange physical Android/Windows Owner UAT and test real booking sync + notification delivery; do not mark these PASS without evidence.
-5. Keep all changes on this branch and update this checkpoint at the end of the next verified batch.
+1. Finish current-head CI run #1459; inspect APK and EXE artifacts only if all build/package jobs succeed.
+2. Verify artifact source SHA/version, Android package/signature, Windows NSIS format/signature, file sizes and SHA-256.
+3. Continue the 641-control audit with financial forms and CRUD actions: Save/Edit/Update, Delete/Cancel, payment reversals, customer outstanding allocation, inventory/purchase stock changes and expense/cash reconciliation.
+4. Prepare separate physical Android and Windows Owner UAT evidence; test real website booking creation, APK/EXE visibility, Accept/Decline persistence, and background/locked notifications.
+5. Do not promote any control to PASS without verified end-to-end evidence. Keep all changes on this branch and update this checkpoint at the end of the next verified batch.
 
 ## Resume protocol
 1. Read this checkpoint, IMPLEMENTATION_STATUS.md, RELEASE_CHECKLIST.md and both functional-audit files.
