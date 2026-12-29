@@ -49,7 +49,7 @@ const setPageEnd = app.indexOf('  window.PACSetPage=setPage;', setPageStart);
 assert.ok(setPageStart >= 0 && setPageEnd > setPageStart, 'actual setPage() source not found');
 const setPageSource = app.slice(setPageStart, setPageEnd);
 
-const clickStart = app.indexOf("document.addEventListener('click',e=>{try{const b=e.target.closest('button')");
+const clickStart = app.indexOf("document.addEventListener('click',e=>{try{const row=e.target.closest('[data-booking-row]')");
 const clickEnd = app.indexOf("document.getElementById('modal-close')", clickStart);
 assert.ok(clickStart >= 0 && clickEnd > clickStart, 'actual delegated click listener not found');
 const clickSource = app.slice(clickStart, clickEnd);
