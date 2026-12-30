@@ -1,0 +1,48 @@
+name: Prime Auto Care Local AI Package Validation
+on:
+  pull_request:
+    paths:
+      - 'ai-marketing-automation/**'
+      - '.github/workflows/ai-marketing-automation-validation.yml'
+  push:
+    branches:
+      - work/pac-complete-implementation-20261227
+    paths:
+      - 'ai-marketing-automation/**'
+      - '.github/workflows/ai-marketing-automation-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-windows-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PowerShell syntax
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem ai-marketing-automation -Filter '*.ps1' -Recurse
+          if ($files.Count -lt 7) { throw "Expected all seven Owner PowerShell actions." }
+          foreach ($file in $files) {
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count) { $errors | Format-List | Out-String | Write-Error; throw "PowerShell parse failed: $($file.Name)" }
+          }
+      - name: Validate Compose syntax without starting containers
+        run: docker compose --env-file ai-marketing-automation/.env.example -f ai-marketing-automation/docker-compose.yml config --quiet
+      - name: Enforce local-only and no unofficial WhatsApp stack
+        shell: pwsh
+        run: |
+          $compose = Get-Content ai-marketing-automation/docker-compose.yml -Raw
+          if ($compose -match 'evolution-api|baileys') { throw "Unofficial WhatsApp Web stack must not be packaged." }
+          if ($compose -notmatch '127\.0\.0\.1:\$\{N8N_PORT') { throw "n8n must bind to loopback only." }
+          if ($compose -match 'ports:\s*\n\s*-\s*["'']?11434') { throw "Ollama must not be exposed by Docker." }
+          $stop = Get-Content ai-marketing-automation/Stop-Prime-Auto-Care-AI.ps1 -Raw
+          if ($stop -match 'down\s+-v') { throw "Normal Stop must preserve persistent volumes." }
+          $ignore = Get-Content ai-marketing-automation/.gitignore -Raw
+          if ($ignore -notmatch '(?m)^\.env$') { throw "Local secrets file must be gitignored." }
+          $all = Get-ChildItem ai-marketing-automation -Recurse -File | Where-Object { $_.Extension -in '.ps1','.yml','.md','.json','.example' } | Get-Content -Raw
+          if ($all -match 'SUPABASE_SERVICE_ROLE_KEY\s*=\s*eyJ') { throw "Service-role secret must not appear in package." }
+          Write-Host "Local-only package safety checks passed."
