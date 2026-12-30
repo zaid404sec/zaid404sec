@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
 
-const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,connector,compose,serviceMigration,serviceRollback] = await Promise.all([
+const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,connector,compose,setup,serviceMigration,serviceRollback] = await Promise.all([
   read('index.html'),
   read('src/marketing-crm.js'),
   read('src/cloud-sync.js'),
@@ -17,6 +17,7 @@ const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,con
   read('supabase/functions/lead-capture/index.ts'),
   read('../ai-marketing-automation/vercel_website_connector.js'),
   read('../ai-marketing-automation/docker-compose.yml'),
+  read('../ai-marketing-automation/Setup-Prime-Auto-Care-AI.ps1'),
   read('supabase/migrations/20261227000100_pac_owner_service_display_names.sql'),
   read('supabase/migrations/20261227000100_pac_owner_service_display_names.rollback.sql')
 ]);
@@ -109,6 +110,8 @@ assert.doesNotMatch(compose,/ollama\/ollama:/,'Ollama is not packaged as a Docke
 assert.doesNotMatch(compose,/evolution-api|baileys/i,'unofficial WhatsApp Web automation is not packaged');
 assert.doesNotMatch(compose,/redis:7-alpine/,'unused Redis service is not packaged');
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
+assert.match(setup,/n8n import:workflow --separate --input=\/opt\/pac\/workflows\//,'first setup imports the bundled workflow templates automatically');
+assert.match(setup,/workflows-imported\.txt/,'workflow import runs once and preserves Owner edits on subsequent setup');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
 assert.match(serviceMigration,/verified Owner Cloud Backup|SHA-256|SHA256/i,'service migration requires a verified backup');
 assert.match(serviceMigration,/app\.pac_verified_backup_sha256/,'service migration requires verified backup evidence');
@@ -134,6 +137,12 @@ for (const file of [
 ]) {
   const workflowData=JSON.parse(await read(file));
   assert.equal(workflowData.active,false,file+' remains inactive by default');
+  assert.doesNotMatch(JSON.stringify(workflowData),/evolution-api|baileys/i,file+' contains no unofficial WhatsApp Web sender');
+  for (const node of workflowData.nodes) {
+    const nodeUrl=String(node.parameters?.url||'');
+    if (nodeUrl.includes('host.docker.internal:11434')) assert.ok(nodeUrl.startsWith('http://host.docker.internal:11434/'),file+' uses Windows-native Ollama through the host gateway');
+    if (/wa\.me/i.test(nodeUrl)) assert.equal(node.disabled,true,file+' keeps manual WhatsApp handoff nodes disabled from automated execution');
+  }
   const names=workflowData.nodes.map(n=>n.name);
   assert.equal(new Set(names).size,names.length,file+' has unique node names');
   const byName=new Map(workflowData.nodes.map(n=>[n.name,n]));
@@ -147,9 +156,12 @@ for (const file of [
 }
 const salesWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json'));
 assert.ok(salesWorkflow.nodes.some(n=>n.type==='n8n-nodes-base.wait'&&n.parameters.amount==='={{ $json.waitSeconds }}'),'WhatsApp workflow includes variable 30-90 second wait');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Send WhatsApp Message (Opt-In Only)'&&n.disabled===true),'automated WhatsApp send remains disabled until an approved official provider path exists');
 assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recorded WhatsApp Opt-In?'),'WhatsApp sales workflow checks explicit consent before sending');
 const dailyWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json'));
 assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Owner Review Automation Approval?'),'daily review workflow has the Owner approval gate');
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Send Approved Follow-up'&&n.disabled===true),'automated follow-up send remains disabled pending official provider approval');
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Send Owner-Approved Review Invitation'&&n.disabled===true),'review invitation send remains disabled pending provider approval');
 const instagramWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'));
 assert.ok(instagramWorkflow.nodes.some(n=>n.name.includes('Disabled - Configure and Approve First')&&n.disabled===true),'Instagram Graph message node remains disabled pending Meta setup');
 
