@@ -284,7 +284,8 @@
       "parameters": {
         "mode": "runOnceForEachItem",
         "jsCode": "const x=$node[\"Parse AI Draft and Consent\"].json;return [{json:{...x,number:x.customer_phone.replace(/\\D/g,'')}}];"
-      }
+      },
+      "disabled": true
     },
     {
       "id": "w1-wait",
@@ -299,11 +300,12 @@
         "resume": "timeInterval",
         "amount": "={{ $json.waitSeconds }}",
         "unit": "seconds"
-      }
+      },
+      "disabled": true
     },
     {
       "id": "w1-send",
-      "name": "Send WhatsApp Message (Opt-In Only)",
+      "name": "Retired direct WhatsApp sender - use approved draft queue",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -312,7 +314,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://wa.me/",
+        "url": "http://runner-gateway:8787/agent-webhook",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
@@ -327,7 +329,7 @@
         "sendBody": true,
         "contentType": "raw",
         "rawContentType": "application/json",
-        "body": "={{ JSON.stringify({number:$node[\"Prepare Consent-Gated Send\"].json.number,text:$node[\"Prepare Consent-Gated Send\"].json.reply,delay:1200}) }}",
+        "body": "={{ JSON.stringify({operation:'queue_approved_whatsapp_draft',lead_id:$node[\"Prepare Consent-Gated Send\"].json.lead_id,draft_version:$node[\"Prepare Consent-Gated Send\"].json.draft_version}) }}",
         "options": {
           "timeout": 60000
         }
@@ -661,7 +663,8 @@
         "options": {
           "timeout": 60000
         }
-      }
+      },
+      "disabled": true
     },
     {
       "id": "w1-consent-recheck-gate",
@@ -693,7 +696,8 @@
           ],
           "combinator": "and"
         }
-      }
+      },
+      "disabled": true
     },
     {
       "id": "w1-consent-revoked",
@@ -732,6 +736,116 @@
         "contentType": "raw",
         "rawContentType": "application/json",
         "body": "={{ JSON.stringify({operation:'get_service_catalogue_for_ai'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w1-owner-approval-info",
+      "name": "Owner Approval Required - No Automatic Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2360,
+        520
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const x=$node[\"Parse AI Draft and Consent\"].json;return [{json:{lead_id:x.lead_id,status:'awaiting_owner_approval',whatsapp_opt_in:x.whatsapp_opt_in===true,note:'The response is saved in the Owner AI Draft Approval Queue. No customer message has been sent.'}}];"
+      }
+    },
+    {
+      "id": "w1-poll-approved",
+      "name": "Poll Owner-Approved Consented Drafts (Every 5 Minutes)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        700
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 */5 * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "w1-load-approved",
+      "name": "Load Owner-Approved Consented Drafts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        700
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'list_approved_drafts'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w1-split-approved",
+      "name": "Split Approved Drafts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        700
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const leads=Array.isArray($json.leads)?$json.leads:[];return leads.map(lead=>({json:{lead}}));"
+      }
+    },
+    {
+      "id": "w1-queue-approved",
+      "name": "Queue Approved Draft Through Official Meta Worker",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        700
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'queue_approved_whatsapp_draft',lead_id:$json.lead.id,draft_version:$json.lead.ai_draft_version}) }}",
         "options": {
           "timeout": 60000
         }
@@ -849,7 +963,7 @@
       "main": [
         [
           {
-            "node": "Prepare Consent-Gated Send",
+            "node": "Owner Approval Required - No Automatic Message",
             "type": "main",
             "index": 0
           }
@@ -1048,6 +1162,39 @@
         [
           {
             "node": "Draft Cautious AI Customer Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Owner-Approved Consented Drafts (Every 5 Minutes)": {
+      "main": [
+        [
+          {
+            "node": "Load Owner-Approved Consented Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Owner-Approved Consented Drafts": {
+      "main": [
+        [
+          {
+            "node": "Split Approved Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Approved Drafts": {
+      "main": [
+        [
+          {
+            "node": "Queue Approved Draft Through Official Meta Worker",
             "type": "main",
             "index": 0
           }
