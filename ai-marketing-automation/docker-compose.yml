@@ -15,6 +15,22 @@ services:
       timeout: 5s
       retries: 12
     networks: [pac-local]
+  runner-gateway:
+    image: node:22.17.1-alpine3.22
+    restart: unless-stopped
+    command: ["node", "/app/server.mjs"]
+    environment:
+      PAC_AGENT_WEBHOOK_URL: ${PAC_AGENT_WEBHOOK_URL:?Missing backend URL}
+      PAC_AGENT_WEBHOOK_TOKEN: ${PAC_AGENT_WEBHOOK_TOKEN:-}
+    volumes:
+      - ./runner-gateway:/app:ro
+    expose: ["8787"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    tmpfs: ["/tmp"]
+    user: "1000:1000"
+    networks: [pac-local]
   n8n:
     image: docker.n8n.io/n8nio/n8n:3.7.5
     restart: unless-stopped
@@ -47,7 +63,6 @@ services:
       EXECUTIONS_DATA_PRUNE: "true"
       EXECUTIONS_DATA_MAX_AGE: 168
       OLLAMA_BASE_URL: http://host.docker.internal:11434
-      PAC_AGENT_WEBHOOK_TOKEN: ${PAC_AGENT_WEBHOOK_TOKEN:-}
     volumes:
       - pac_n8n_data:/home/node/.n8n
       - ./workflows:/opt/pac/workflows:ro
