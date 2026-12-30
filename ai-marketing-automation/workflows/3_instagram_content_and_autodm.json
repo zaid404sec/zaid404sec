@@ -32,7 +32,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "http://ollama:11434/api/chat",
+        "url": "http://host.docker.internal:11434/api/chat",
         "authentication": "none",
         "sendBody": true,
         "contentType": "raw",
@@ -100,7 +100,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "http://ollama:11434/api/chat",
+        "url": "http://host.docker.internal:11434/api/chat",
         "authentication": "none",
         "sendBody": true,
         "contentType": "raw",
