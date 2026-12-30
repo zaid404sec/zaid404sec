@@ -152,7 +152,7 @@
     },
     {
       "id": "w2-send",
-      "name": "Send Approved Follow-up",
+      "name": "Retired direct WhatsApp follow-up sender - use approved draft queue",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -161,7 +161,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://wa.me/",
+        "url": "http://runner-gateway:8787/agent-webhook",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
@@ -176,7 +176,7 @@
         "sendBody": true,
         "contentType": "raw",
         "rawContentType": "application/json",
-        "body": "={{ JSON.stringify({number:$node[\"Parse Follow-up and Delay\"].json.phone.replace(/\\D/g,\"\"),text:$node[\"Parse Follow-up and Delay\"].json.message,delay:1200}) }}",
+        "body": "={{ JSON.stringify({operation:'queue_approved_whatsapp_draft',lead_id:$node[\"Parse Follow-up and Delay\"].json.lead_id,draft_version:$node[\"Parse Follow-up and Delay\"].json.draft_version}) }}",
         "options": {
           "timeout": 60000
         }
@@ -186,7 +186,7 @@
     },
     {
       "id": "w2-update",
-      "name": "Update Follow-up Dates",
+      "name": "Save Follow-up Draft for Owner Approval",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -209,7 +209,7 @@
         "sendBody": true,
         "contentType": "raw",
         "rawContentType": "application/json",
-        "body": "={{ JSON.stringify({operation:'update_lead',lead_id:$node[\"Parse Follow-up and Delay\"].json.lead_id,last_contacted_at:new Date().toISOString(),next_followup_at:$node[\"Parse Follow-up and Delay\"].json.next_followup_at}) }}",
+        "body": "={{ JSON.stringify({operation:'update_lead',lead_id:$node[\"Parse Follow-up and Delay\"].json.lead_id,ai_draft_text:$node[\"Parse Follow-up and Delay\"].json.message,ai_draft_status:'awaiting_approval',next_followup_at:new Date(Date.now()+7*24*60*60*1000).toISOString()}) }}",
         "options": {
           "timeout": 60000
         }
@@ -377,35 +377,14 @@
     },
     {
       "id": "w2-review-send",
-      "name": "Send Owner-Approved Review Invitation",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "name": "Disabled review invitation sender - waiting for separate Owner approval",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
       "position": [
         1680,
         -320
       ],
-      "parameters": {
-        "method": "POST",
-        "url": "https://wa.me/",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "contentType": "raw",
-        "rawContentType": "application/json",
-        "body": "={{ JSON.stringify({number:$json.phone.replace(/\\D/g,''),text:$json.message,delay:1200}) }}",
-        "options": {
-          "timeout": 60000
-        }
-      },
+      "parameters": {},
       "onError": "continueErrorOutput",
       "disabled": true
     },
@@ -619,18 +598,7 @@
       "main": [
         [
           {
-            "node": "Update Follow-up Dates",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Update Follow-up Dates": {
-      "main": [
-        [
-          {
-            "node": "Log FOLLOWUP_SENT",
+            "node": "Save Follow-up Draft for Owner Approval",
             "type": "main",
             "index": 0
           }
@@ -736,7 +704,7 @@
       "main": [
         [
           {
-            "node": "Send Approved Follow-up",
+            "node": "Save Follow-up Draft for Owner Approval",
             "type": "main",
             "index": 0
           }
@@ -748,6 +716,11 @@
             "index": 0
           }
         ]
+      ]
+    },
+    "Save Follow-up Draft for Owner Approval": {
+      "main": [
+        []
       ]
     }
   },
