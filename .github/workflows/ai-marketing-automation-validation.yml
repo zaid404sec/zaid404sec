@@ -4,7 +4,11 @@ on:
     paths:
       - 'ai-marketing-automation/**'
       - 'car-wash-erp/supabase/migrations/**'
+      - 'car-wash-erp/supabase/functions/**'
+      - 'car-wash-erp/website/**'
+      - 'car-wash-erp/src/marketing-crm.js'
       - 'car-wash-erp/scripts/pac-ai-marketing-regression.mjs'
+      - 'car-wash-erp/scripts/pac-purchase-correction-regression.mjs'
       - 'car-wash-erp/scripts/pac-ai-crm-migration-test.sql'
       - 'car-wash-erp/scripts/pac-customer-payment-migration-test.sql'
       - 'car-wash-erp/index.html'
@@ -17,7 +21,11 @@ on:
     paths:
       - 'ai-marketing-automation/**'
       - 'car-wash-erp/supabase/migrations/**'
+      - 'car-wash-erp/supabase/functions/**'
+      - 'car-wash-erp/website/**'
+      - 'car-wash-erp/src/marketing-crm.js'
       - 'car-wash-erp/scripts/pac-ai-marketing-regression.mjs'
+      - 'car-wash-erp/scripts/pac-purchase-correction-regression.mjs'
       - 'car-wash-erp/scripts/pac-ai-crm-migration-test.sql'
       - 'car-wash-erp/index.html'
       - 'car-wash-erp/package.json'
@@ -37,12 +45,31 @@ jobs:
         shell: pwsh
         run: |
           $files = Get-ChildItem ai-marketing-automation -Filter '*.ps1' -Recurse
-          if ($files.Count -lt 8) { throw "Expected all eight Owner PowerShell actions, including secure pairing." }
+          if ($files.Count -lt 9) { throw "Expected all nine Owner PowerShell actions, including secure pairing and restore." }
           foreach ($file in $files) {
             $tokens = $null; $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
             if ($errors.Count) { $errors | Format-List | Out-String | Write-Error; throw "PowerShell parse failed: $($file.Name)" }
           }
+          $modulePath = Resolve-Path ai-marketing-automation/Backup-Crypto.psm1
+          $tokens = $null; $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($modulePath.Path, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count) { $errors | Format-List | Out-String | Write-Error; throw "PowerShell module parse failed." }
+          Import-Module $modulePath.Path -Force
+          $cryptoTest = Join-Path $env:RUNNER_TEMP 'pac-backup-crypto-test'
+          New-Item -ItemType Directory -Force -Path $cryptoTest | Out-Null
+          $plain = Join-Path $cryptoTest 'source.zip'
+          $cipher = Join-Path $cryptoTest 'source.pacbackup'
+          $restored = Join-Path $cryptoTest 'restored.zip'
+          Set-Content -LiteralPath $plain -Value 'Prime Auto Care encrypted backup round-trip test' -Encoding UTF8
+          Protect-PacBackupArchive -InputPath $plain -OutputPath $cipher -Password 'PAC-CI-Backup-Test-2026!'
+          Unprotect-PacBackupArchive -InputPath $cipher -OutputPath $restored -Password 'PAC-CI-Backup-Test-2026!'
+          if ((Get-FileHash $plain -Algorithm SHA256).Hash -ne (Get-FileHash $restored -Algorithm SHA256).Hash) { throw "Backup encryption round-trip did not preserve bytes." }
+          $wrongPasswordRejected = $false
+          try { Unprotect-PacBackupArchive -InputPath $cipher -OutputPath (Join-Path $cryptoTest 'wrong.zip') -Password 'Wrong-Backup-Password-2026!' | Out-Null } catch { $wrongPasswordRejected = $true }
+          if (-not $wrongPasswordRejected) { throw "Backup crypto accepted an incorrect password." }
+          Remove-Item -LiteralPath $cryptoTest -Recurse -Force
+
       - name: Validate Compose syntax without starting containers
         run: docker compose --env-file ai-marketing-automation/.env.example -f ai-marketing-automation/docker-compose.yml config --quiet
       - name: Enforce local-only and no unofficial WhatsApp stack
