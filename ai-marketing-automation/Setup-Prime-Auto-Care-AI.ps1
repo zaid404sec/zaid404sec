@@ -29,8 +29,8 @@ OLLAMA_BASE_URL=http://host.docker.internal:11434
 "@ | Set-Content -Path ".env" -Encoding ascii
 }
 $localEnv = Get-Content '.env' -Raw
-if ($localEnv -match 'jkjudmkqaebrgllemris\\.supabase\\.co') { throw 'This local setup is staging-only and will not start against the production Supabase project.' }
-if ($localEnv -notmatch 'SUPABASE_URL=https://yhoontzxjndajxxyljxa\\.supabase\\.co' -or $localEnv -notmatch 'PAC_AGENT_WEBHOOK_URL=https://yhoontzxjndajxxyljxa\\.supabase\\.co/functions/v1/agent-webhook') { throw 'Local .env must point to the isolated NOVA staging project. Restore from .env.example and retry.' }
+if ($localEnv.Contains('https://jkjudmkqaebrgllemris.supabase.co')) { throw 'This local setup is staging-only and will not start against the production Supabase project.' }
+if (-not $localEnv.Contains('SUPABASE_URL=https://yhoontzxjndajxxyljxa.supabase.co') -or -not $localEnv.Contains('PAC_AGENT_WEBHOOK_URL=https://yhoontzxjndajxxyljxa.supabase.co/functions/v1/agent-webhook')) { throw 'Local .env must point to the isolated NOVA staging project. Restore from .env.example and retry.' }
 $mem = [math]::Round((Get-CimInstance Win32_OperatingSystem).TotalVisibleMemorySize / 1MB,0)
 $models = Invoke-RestMethod http://127.0.0.1:11434/api/tags -TimeoutSec 5
 if(-not $models.models -or $models.models.Count -eq 0){
