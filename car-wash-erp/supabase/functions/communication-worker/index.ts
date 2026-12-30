@@ -182,6 +182,25 @@ async function sendVoice(job: any, config: any) {
   const callSid = result?.Call?.Sid || result?.CallSid || result?.sid || null;
   return { provider_message_id:callSid ? String(callSid) : null, provider_status:'queued', response:result };
 }
+async function marketingDraftStillApproved(service: any, job: any) {
+  if (job.payload?.source !== 'marketing_crm_owner_approved_draft') return true;
+  const leadId = String(job.payload?.marketing_lead_id || '');
+  const version = Number(job.payload?.draft_version);
+  if (!leadId || !Number.isSafeInteger(version) || version < 1) return false;
+  const { data: lead, error } = await service.from('marketing_leads')
+    .select('id,ai_draft_text,ai_draft_status,ai_draft_version,whatsapp_opt_in,whatsapp_opt_out_at')
+    .eq('workspace_id',job.workspace_id).eq('id',leadId).maybeSingle();
+  if (error) throw new Error('The latest customer consent and Owner approval could not be rechecked before delivery.');
+  return Boolean(
+    lead &&
+    lead.ai_draft_status === 'approved' &&
+    Number(lead.ai_draft_version) === version &&
+    lead.whatsapp_opt_in === true &&
+    !lead.whatsapp_opt_out_at &&
+    String(lead.ai_draft_text || '').trim() === String(job.payload?.message || '').trim()
+  );
+}
+
 async function enqueueOpening(service: any) {
   const { data: schedules, error } = await service.rpc('pac_claim_due_opening_schedules', { p_limit:5 });
   if (error || !Array.isArray(schedules) || !schedules.length) return 0;
@@ -287,6 +306,19 @@ Deno.serve(async (req) => {
       try {
         const { data: config } = await service.from('pac_communication_settings').select('*').eq('workspace_id',job.workspace_id).single();
         if (!config) throw new Error('Communication settings are not configured.');
+        if (job.channel === 'whatsapp' && job.purpose === 'marketing' && job.payload?.source === 'marketing_crm_owner_approved_draft') {
+          const stillEligible = await marketingDraftStillApproved(service,job);
+          if (!stillEligible) {
+            await updateJob(service,job,{
+              status:'blocked',
+              error_code:'MARKETING_CONSENT_OR_APPROVAL_REVOKED',
+              error_message:'The customer consent or exact Owner-approved draft changed before delivery.',
+              provider_response:{ blocked_before_send:true }
+            });
+            results.push({id:job.id,status:'blocked'});
+            continue;
+          }
+        }
         let result: any;
         if (job.channel === 'whatsapp') result = await sendWhatsApp(service,job,config);
         else if (job.channel === 'sms') result = await sendSms(job,config);
