@@ -1552,11 +1552,13 @@ if (!html.includes('function reconcileStockLedger(data)') ||
     !html.includes("recordStockMovement(productId,qty,'invoice-cancellation',i.id") ||
     !html.includes("recordStockMovement(product.id,qty,'purchase',purchaseId") ||
     !html.includes("function recordStockCorrectionMovement(productId,quantityDelta,valueDelta,reason,sourceId,movementId)") ||
-    !html.includes("recordStockCorrectionMovement(oldProduct.id,qtyDelta,valueDelta,'purchase-edit-correction',purchase.id") ||
-    !html.includes("recordStockCorrectionMovement(oldProduct.id,-oldQty,-oldContribution,'purchase-edit-item-reversal',purchase.id") ||
-    !html.includes("recordStockCorrectionMovement(newProduct.id,nextQty,newContribution,'purchase-edit-item-apply',purchase.id") ||
-    !html.includes("recordStockCorrectionMovement(product.id,-qty,-value,'purchase-cancellation',purchase.id") ||
-    !html.includes("recordStockMovement(p.id,delta,'manual-adjustment',movementId")) {
+    !html.includes("recordStockCorrectionMovement(oldProduct.id,delta,valueDelta,'purchase-edit-correction',purchase.id") ||
+    !html.includes("recordStockCorrectionMovement(oldProduct.id,-oldBaseQty,-oldContribution,'purchase-edit-remove-old-item',purchase.id") ||
+    !html.includes("recordStockCorrectionMovement(newProduct.id,newBaseQty,newContribution,'purchase-edit-add-new-item',purchase.id") ||
+    !html.includes("recordStockCorrectionMovement(product.id,-baseQty,-value,'purchase-cancellation',purchase.id") ||
+    !html.includes("recordStockMovement(p.id,delta,'manual-adjustment',movementId") ||
+    !html.includes('const prior=db.stockMovements.find(m=>m.id===movementId);') ||
+    !html.includes('Math.abs(Number(prior.delta||0)-delta)<0.000001')) {
   throw new Error('Stock movements must be recorded for every stock-changing workflow and merged by unique ID.');
 }
 if (!(sql.indexOf("insert into public.washdesk_schema_version") > sql.indexOf("create or replace function public.washdesk_merge_sync")) ||
