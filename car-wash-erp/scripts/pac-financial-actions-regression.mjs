@@ -275,7 +275,10 @@ function makePurchaseScope({paid=0,later=false,stock=3,saveResult=true}={}) {
       products:[{id:'prod-1',qty:stock,cost:10}],
       stockMovements:later?[movement,{id:'later-move',productId:'prod-1',createdAt:200}]:[movement]
     },
-    saveResult,notice:'',rendered:false
+    saveResult,notice:'',rendered:false,
+    // cancelPurchase() uses the application's ID generator for its compensating stock movement.
+    // Inject a deterministic equivalent so this extracted-function harness exercises the real path.
+    id:()=> 'purchase-cancellation-reversal-1'
   };
   scope.purchasePaidAmount=()=>paid;scope.prompt=()=>'Supplier duplicate';
   scope.notify=message=>{scope.notice=String(message);};
@@ -293,6 +296,7 @@ function makePurchaseScope({paid=0,later=false,stock=3,saveResult=true}={}) {
   const source=functionSource('function cancelPurchase(purchaseId){');
   const scope=makePurchaseScope();
   executeActualFunction(source,'cancelPurchase',scope)('purchase-1');
+  assert.equal(scope.notice,'Purchase cancelled with a linked stock reversal.', 'the actual handler must complete its cancellation path');
   assert.ok(scope.db.purchases[0].cancelledAt>0);
   assert.equal(scope.db.purchases[0].cancellationReason,'Supplier duplicate');
   assert.equal(scope.db.products[0].qty,0);
