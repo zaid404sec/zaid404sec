@@ -15,7 +15,7 @@ Your Android APK and Windows app remain the dashboards. Supabase remains the sha
 1. Extract this folder to a stable path such as C:\PrimeAutoCare-AI.
 2. Double-click **Setup-Prime-Auto-Care-AI.bat**. The matching PowerShell script runs automatically.
 3. The setup checks Docker and Ollama, creates local-only passwords, validates Compose, starts n8n/Postgres plus a private internal runner gateway, waits for n8n and imports the included inactive workflow templates once. Re-running setup preserves existing n8n workflow edits.
-4. If no Ollama model exists, it suggests a small model based on installed RAM. It downloads only after you type YES. Model size is shown by Ollama during pull.
+4. If no Ollama model exists, it recommends a starter model using RAM, reported GPU memory and free disk. It shows an estimated download size and downloads only after you type YES.
 5. Open http://localhost:5678 on this PC only and create the first n8n Owner account. The setup imports all three workflow templates but leaves them inactive.
 
 ## Pair the Windows PC
@@ -32,6 +32,13 @@ Your Android APK and Windows app remain the dashboards. Supabase remains the sha
 - Diagnose: double-click Diagnose-Prime-Auto-Care-AI.bat
 - Pair / rotate: double-click Pair-Prime-Auto-Care-AI.bat
 - Backup: double-click Backup-Prime-Auto-Care-AI.bat
+- Restore: double-click Restore-Prime-Auto-Care-AI.bat and provide the encrypted .pacbackup file path
+
+## Encrypted backup and restore
+- Backup creates a PostgreSQL dump, n8n configuration copy and local .env snapshot, then packages and encrypts them with AES-256-CBC plus HMAC-SHA256 using a password you choose.
+- Only the encrypted .pacbackup file remains in the backups folder; plaintext staging files are deleted automatically.
+- Restore verifies the backup authentication tag and every manifest SHA-256 before asking for the exact word RESTORE. It restores the database/configuration and leaves all containers stopped.
+- Keep the backup file and password in separate secure locations. Restore may replace local n8n workflows and credentials; create a fresh encrypted backup before restoring whenever the current PC is still usable.
 
 ## Security
 - n8n is bound to 127.0.0.1; do not expose port 5678 publicly or through router forwarding. The runner gateway has no published host port and is reachable only on the private Docker network.
