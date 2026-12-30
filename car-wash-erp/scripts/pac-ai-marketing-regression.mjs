@@ -290,6 +290,6 @@ assert.match(communicationWorker,/lead\.ai_draft_status === 'approved'/,'deliver
 assert.match(communicationWorker,/lead\.whatsapp_opt_in === true/,'delivery worker rechecks explicit customer WhatsApp consent immediately before sending');
 assert.match(communicationWorker,/lead\.whatsapp_opt_out_at/,'delivery worker blocks messages after customer opt-out');
 assert.match(communicationWorker,/MARKETING_CONSENT_OR_APPROVAL_REVOKED/,'delivery worker records a blocked job instead of sending stale consent');
-assert.match(communicationWorker,/https:\\/\\/graph\.facebook\.com/,'only the official Meta Graph API is used for WhatsApp delivery');
+assert.ok(communicationWorker.includes('https://graph.facebook.com/'),'only the official Meta Graph API is used for WhatsApp delivery');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
