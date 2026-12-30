@@ -1,6 +1,8 @@
 # Prime Auto Care — Windows Local AI Setup (Owner Guide)
 
 ## What this installs
+
+**Safety default:** this package is pinned to the isolated NOVA staging Supabase project. It does not connect to the production Supabase project. Production pairing/deployment is blocked in this setup until the Owner approves a separate release.
 Your Android APK and Windows app remain the dashboards. Supabase remains the shared online database. Docker runs n8n on this PC; Ollama is installed natively on Windows. The phone never connects to PC localhost. When this PC is off, local drafting stops; hosted website enquiries must remain in Supabase and wait for the runner.
 
 ## Before you start
@@ -36,7 +38,7 @@ Your Android APK and Windows app remain the dashboards. Supabase remains the sha
 - Ollama is native to Windows; the n8n container reaches it through host.docker.internal.
 - Local .env is generated on this PC and ignored by Git. Never email or upload it.
 - Never put a Supabase service-role key, Meta token, signing key or worker secret in this package.
-- The local backend worker is deliberately not activated by this setup alone. The secure Owner pairing gateway source exists, but the live marketing schema and Edge Functions still require the release-gated, Owner-approved deployment before workflows can read/write leads. Imported workflows remain inactive; WhatsApp and Instagram sending nodes are disabled. No Evolution/Baileys sender is included.
+- The local backend worker is deliberately not activated by this setup alone. The secure Owner pairing gateway source exists, but the staging marketing schema and Edge Functions are not deployed yet. The production database is not touched by this package. Imported workflows remain inactive; WhatsApp and Instagram sending nodes are disabled. No Evolution/Baileys sender is included.
 - First acceptance test must use a test lead and stop at an AI draft awaiting Owner approval.
 
 ## Honest limitations at this checkpoint
