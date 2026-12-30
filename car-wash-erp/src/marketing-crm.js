@@ -15,11 +15,13 @@
     kpis: { enquiries: 0, drafts: 0, interested: 0, bookings: 0, queued: 0, accepted: 0, delivered: 0, failed: 0 },
     loading: false,
     error: '',
+    backendSchemaReady: false,
+    dataStatus: 'Not checked',
     realtime: 'Disconnected',
     unsubscribe: [],
     busy: new Set(),
     lastLoadedAt: null,
-    runner: { pair: null, token: '', busy: false, error: '' }
+    runner: { pair: null, token: '', webhookUrl: '', busy: false, error: '', statusKnown: false }
   };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -107,6 +109,8 @@
     if (state.loading) return;
     state.loading = true;
     state.error = '';
+    state.backendSchemaReady = false;
+    state.dataStatus = 'Checking canonical Supabase data…';
     render();
     try {
       const ctx = await context();
@@ -179,12 +183,27 @@
       }
       state.logs = Array.isArray(logs.data) ? logs.data : [];
       state.kpis = { enquiries, drafts:aiExplained+aiDrafted, interested, bookings, queued, accepted, delivered, failed };
+      state.backendSchemaReady = true;
+      state.dataStatus = (!state.draftSchemaReady || !state.campaignSchemaReady)
+        ? 'Partial · lead/activity API verified; draft/campaign schema incomplete'
+        : 'Connected · canonical data API verified';
       state.lastLoadedAt = new Date();
     } catch (error) {
       const message = String(error?.message || error || 'AI Marketing & CRM data could not be loaded.');
-      state.error = /relation .* does not exist|could not find the table|schema cache|PGRST205|42P01/i.test(message)
-        ? 'The AI Marketing backend schema is not deployed in this environment yet. No lead or payment data was changed. Apply the approved CRM migration and Edge Functions before enabling the local runner.'
-        : message;
+      const missingSchema = /relation .* does not exist|could not find the table|schema cache|PGRST205|PGRST200|42P01/i.test(message);
+      const networkFailure = /failed to fetch|networkerror|load failed|fetch failed|timeout/i.test(message);
+      state.backendSchemaReady = false;
+      state.dataStatus = missingSchema ? 'Schema unavailable' : networkFailure ? 'API unreachable' : 'API request failed';
+      state.leads = [];
+      state.logs = [];
+      state.drafts = [];
+      state.campaigns = [];
+      state.lastLoadedAt = null;
+      state.error = missingSchema
+        ? 'The canonical production CRM schema is not deployed. Leads and activity are unavailable; an empty list is not proof of zero leads. No customer or payment records were changed.'
+        : networkFailure
+          ? 'Failed to fetch the canonical Supabase CRM data API. Realtime subscription state is shown separately and does not prove that the data API is available.'
+          : message;
     } finally {
       state.loading = false;
       render();
@@ -208,7 +227,7 @@
         const stop = api.subscribeWorkspaceChanges(table, () => {
           if (document.visibilityState === 'visible') void loadData();
         }, status => {
-          state.realtime = status === 'SUBSCRIBED' ? 'Live · Realtime connected' : 'Realtime ' + String(status || 'connecting').toLowerCase();
+          state.realtime = status === 'SUBSCRIBED' ? 'Transport subscribed · data API checked separately' : 'Transport ' + String(status || 'connecting').toLowerCase();
           renderStatus();
         });
         state.unsubscribe.push(stop);
@@ -219,7 +238,7 @@
     renderStatus();
   }
   function statusPill() {
-    return '<span class="badge">' + esc(state.realtime) + '</span>';
+    return '<span class="badge">Data: ' + esc(state.dataStatus) + ' · Realtime: ' + esc(state.realtime) + '</span>';
   }
   function renderStatus() {
     const status = document.getElementById('pac-ai-crm-realtime-status');
@@ -229,7 +248,8 @@
   }
   function renderLeads() {
     if (state.loading && !state.leads.length) return '<div class="empty">Loading customer leads…</div>';
-    if (!state.leads.length) return '<div class="empty">No leads are available in this view yet. New website enquiries will appear after the approved lead-capture integration is enabled.</div>';
+    if (!state.backendSchemaReady) return '<div class="empty">Lead rows are unavailable until the canonical CRM data API passes its schema and permission checks. See Data status above; an empty result is not evidence that no leads exist.</div>';
+    if (!state.leads.length) return '<div class="empty">No lead records exist in this view for the verified workspace query.</div>';
     return state.leads.map(lead => {
       const id = esc(lead.id);
       const phone = String(lead.phone || '');
@@ -328,7 +348,8 @@
     }
   }
   function renderLogs() {
-    if (!state.logs.length) return '<div class="empty">No agent activity has been recorded yet.</div>';
+    if (!state.backendSchemaReady) return '<div class="empty">Activity records are unavailable because the canonical CRM schema/API check has not passed.</div>';
+    if (!state.logs.length) return '<div class="empty">No agent activity records were returned by the verified workspace query.</div>';
     return state.logs.map(log => '<div class="pac-ai-log-row">' +
       '<div><b>' + esc(log.action_type || 'ACTIVITY') + '</b><p>' + esc(log.description || '') + '</p></div>' +
       '<time>' + esc(formatIST(log.created_at)) + ' IST</time>' +
@@ -356,12 +377,12 @@
         '<div class="stat"><div class="stat-top"><span>Delivered</span></div><div class="stat-value">' + esc(state.kpis.delivered) + '</div></div>' +
         '<div class="stat"><div class="stat-top"><span>Failed</span></div><div class="stat-value">' + esc(state.kpis.failed) + '</div></div>' +
       '</div></div>' +
-      '<div class="card"><div class="card-head"><div><h3>Local Windows AI runner</h3><span class="help">Owner-only pairing · token hash stored server-side · revocable</span></div><span class="badge">' + (state.runner.pair ? 'Paired' : 'Not paired') + '</span></div>' +
+      '<div class="card"><div class="card-head"><div><h3>Local Windows AI runner</h3><span class="help">Owner-only pairing · token hash stored server-side · revocable</span></div><span class="badge">' + (!state.runner.statusKnown ? 'Pairing status unavailable' : state.runner.pair ? (state.runner.pair.last_seen_at ? 'Token active · heartbeat seen' : 'Token issued · awaiting PC heartbeat') : 'Not paired') + '</span></div>' +
       (state.runner.error ? '<div class="help">' + esc(state.runner.error) + '</div>' : '') +
-      (state.runner.pair ? '<p class="help">Device: ' + esc(state.runner.pair.device_label || 'Windows PC') + ' · Expires: ' + esc(formatIST(state.runner.pair.expires_at)) + ' · Last heartbeat: ' + esc(formatIST(state.runner.pair.last_seen_at)) + '</p>' : '<p class="help">No active Windows PC is paired. Create a one-time token after the backend pairing migration and function are approved and deployed.</p>') +
-      (state.runner.token ? '<div class="notice"><b>One-time token — shown only now</b><textarea id="pac-ai-runner-token" readonly rows="2" style="width:100%;margin-top:8px">' + esc(state.runner.token) + '</textarea><button type="button" class="btn small primary" data-pac-ai-runner-copy>Copy token</button><p class="help">Paste this into Pair-Prime-Auto-Care-AI.bat on the Windows PC. Refreshing this screen will hide it; create a new token if it is lost.</p></div>' : '') +
-      '<div class="actions"><button type="button" class="btn small primary" data-pac-ai-runner-pair ' + (state.runner.busy ? 'disabled' : '') + '>' + (state.runner.pair ? 'Rotate PC token' : 'Create PC pairing token') + '</button>' +
-      (state.runner.pair ? '<button type="button" class="btn small danger" data-pac-ai-runner-revoke ' + (state.runner.busy ? 'disabled' : '') + '>Revoke PC</button>' : '') + '</div></div>' +
+      (state.runner.pair ? '<p class="help">Device: ' + esc(state.runner.pair.device_label || 'Windows PC') + ' · Expires: ' + esc(formatIST(state.runner.pair.expires_at)) + ' · Last heartbeat: ' + esc(formatIST(state.runner.pair.last_seen_at)) + '</p>' : '<p class="help">' + esc(state.runner.statusKnown ? 'No active PC pairing record exists in the verified backend.' : 'The production pairing API could not be verified. Token creation is disabled and no token has been generated.') + '</p>') +
+      (state.runner.token ? '<div class="notice"><b>One-time token — shown only now</b><textarea id="pac-ai-runner-token" readonly rows="2" style="width:100%;margin-top:8px">' + esc(state.runner.token) + '</textarea><button type="button" class="btn small primary" data-pac-ai-runner-copy>Copy token</button><label class="help" for="pac-ai-runner-webhook">Agent webhook endpoint</label><input id="pac-ai-runner-webhook" readonly value="' + esc(state.runner.webhookUrl) + '" style="width:100%"><button type="button" class="btn small" data-pac-ai-runner-copy-url>Copy endpoint</button><p class="help">Paste both endpoint and token into Pair-Prime-Auto-Care-AI.bat. The endpoint appears only after the authenticated backend creates a real token.</p></div>' : '') +
+      '<div class="actions"><button type="button" class="btn small primary" data-pac-ai-runner-pair ' + (state.runner.busy || !state.runner.statusKnown || !state.backendSchemaReady ? 'disabled' : '') + '>' + (state.runner.pair ? 'Rotate PC token' : 'Create PC pairing token') + '</button>' +
+      (state.runner.pair && state.runner.statusKnown ? '<button type="button" class="btn small danger" data-pac-ai-runner-revoke ' + (state.runner.busy ? 'disabled' : '') + '>Revoke PC</button>' : '') + '</div></div>' +
       (state.error ? '<div class="notice" role="alert">' + esc(state.error) + '</div>' : '') +
       '<div class="card"><div class="card-head"><div><h3>Interested Leads CRM</h3><span class="help">Owner-only · latest customer enquiries</span></div><div class="actions"><button type="button" class="btn small" data-pac-ai-refresh>Refresh</button><span id="pac-ai-crm-realtime-status">' + statusPill() + '</span></div></div>' +
       '<div class="toolbar"><label>Lead view<select id="pac-ai-crm-filter"><option value="Interested" ' + (state.filter==='Interested'?'selected':'') + '>Interested</option><option value="All" ' + (state.filter==='All'?'selected':'') + '>All Leads</option><option value="Booked" ' + (state.filter==='Booked'?'selected':'') + '>Booked</option></select></label><span class="help" id="pac-ai-crm-refreshed">' + (state.lastLoadedAt?'Updated '+esc(formatIST(state.lastLoadedAt))+' IST':'') + '</span></div>' +
@@ -380,29 +401,34 @@
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data?.ok !== true) throw new Error(data?.error || 'The secure local PC pairing service is not available yet.');
-    return data;
+    return { ...data, agent_webhook_url: ctx.url.replace(/\\/$/, '') + '/functions/v1/agent-webhook' };
   }
   async function loadRunnerStatus() {
     try {
       const result = await pairingRequest({operation:'status'});
       state.runner.pair = result.pair || null;
+      state.runner.statusKnown = true;
       state.runner.error = '';
     } catch (error) {
       state.runner.pair = null;
+      state.runner.statusKnown = false;
       state.runner.error = String(error?.message || 'Owner pairing service is not deployed yet.');
     }
     render();
   }
   async function createRunnerPair() {
-    if (state.runner.busy) return;
+    if (state.runner.busy || !state.runner.statusKnown || !state.backendSchemaReady) return;
     if (state.runner.pair && typeof window.confirm === 'function' && !window.confirm('Create a new local PC token? The existing PC token will be revoked immediately.')) return;
     state.runner.busy = true;
     state.runner.error = '';
     state.runner.token = '';
+    state.runner.webhookUrl = '';
     render();
     try {
       const result = await pairingRequest({operation:'create',device_label:'Prime Auto Care Windows PC'});
       state.runner.pair = result.pair || null;
+      state.runner.statusKnown = true;
+      state.runner.webhookUrl = String(result.agent_webhook_url || '');
       state.runner.token = String(result.token || '');
       if (!/^[a-f0-9]{64}$/i.test(state.runner.token)) throw new Error('The backend returned an invalid one-time token. Do not continue.');
     } catch (error) {
@@ -421,6 +447,7 @@
       await pairingRequest({operation:'revoke',pair_id:state.runner.pair.id});
       state.runner.pair = null;
       state.runner.token = '';
+      state.runner.webhookUrl = '';
     } catch (error) {
       state.runner.error = String(error?.message || 'The local PC token could not be revoked.');
     } finally {
@@ -438,6 +465,22 @@
       state.runner.error = 'One-time token copied. Paste it into Pair-Prime-Auto-Care-AI.bat on the Windows PC.';
     } catch (error) {
       state.runner.error = String(error?.message || 'Select the token and copy it manually.');
+    }
+    render();
+  }
+  async function copyRunnerWebhookUrl() {
+    if (!state.runner.webhookUrl) return;
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(state.runner.webhookUrl);
+      else {
+        const field = document.getElementById('pac-ai-runner-webhook');
+        if (!field) throw new Error('The webhook endpoint is unavailable.');
+        field.focus(); field.select();
+        if (!document.execCommand('copy')) throw new Error('Copy is unavailable. Select the endpoint and copy it manually.');
+      }
+      state.runner.error = 'Verified agent-webhook endpoint copied. Paste it into Pair-Prime-Auto-Care-AI.bat.';
+    } catch (error) {
+      state.runner.error = String(error?.message || 'Select the endpoint and copy it manually.');
     }
     render();
   }
@@ -592,6 +635,10 @@
     }
     if (event.target.closest('[data-pac-ai-runner-copy]')) {
       void copyRunnerToken();
+      return;
+    }
+    if (event.target.closest('[data-pac-ai-runner-copy-url]')) {
+      void copyRunnerWebhookUrl();
       return;
     }
     if (event.target.closest('[data-pac-ai-refresh]')) {
