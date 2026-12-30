@@ -47,6 +47,7 @@ services:
       EXECUTIONS_DATA_PRUNE: "true"
       EXECUTIONS_DATA_MAX_AGE: 168
       OLLAMA_BASE_URL: http://host.docker.internal:11434
+      PAC_AGENT_WEBHOOK_TOKEN: ${PAC_AGENT_WEBHOOK_TOKEN:-}
     volumes:
       - pac_n8n_data:/home/node/.n8n
       - ./workflows:/opt/pac/workflows:ro
