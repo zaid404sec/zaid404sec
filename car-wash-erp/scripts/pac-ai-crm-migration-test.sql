@@ -48,8 +48,9 @@ set app.pac_owner_approval_reference = 'ISOLATED-CI-APPROVAL';
 
 \ir ../supabase/migrations/20261230000100_ai_marketing_crm.sql
 
-insert into public.marketing_leads(id,workspace_id,name,phone,source,whatsapp_opt_in,whatsapp_opt_in_at,whatsapp_opt_in_source)
-values('dddddddd-dddd-4ddd-8ddd-dddddddddddd','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Regression Lead','+919900000001','Vercel_Main',true,now(),'Regression consent');
+insert into public.marketing_leads(id,workspace_id,name,phone,source,whatsapp_opt_in,whatsapp_opt_in_at,whatsapp_opt_in_source,ai_draft_text,ai_draft_status,ai_draft_created_at)
+values('dddddddd-dddd-4ddd-8ddd-dddddddddddd','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Regression Lead','+919900000001','Vercel_Main',true,now(),'Regression consent','Please visit us for your service enquiry.','awaiting_approval',now()),
+('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Second Regression Lead','+919900000002','Vercel_Booking',false,null,null,'Your booking enquiry has been received.','awaiting_approval',now());
 insert into public.agent_activity_logs(workspace_id,action_type,lead_id,description)
 values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','LEAD_CREATED','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Isolated migration test lead.');
 
@@ -59,7 +60,7 @@ do $owner_read$
 declare v_count integer;
 begin
   select count(*) into v_count from public.marketing_leads;
-  if v_count <> 1 then raise exception 'Owner RLS read failed: expected one lead, got %',v_count; end if;
+  if v_count <> 2 then raise exception 'Owner RLS read failed: expected two leads, got %',v_count; end if;
 end;
 $owner_read$;
 select public.washdesk_owner_update_crm_lead_status(
@@ -68,6 +69,8 @@ select public.washdesk_owner_update_crm_lead_status(
 select public.washdesk_owner_opt_out_whatsapp(
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','+919900000001'
 );
+select public.washdesk_owner_review_crm_draft('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','dddddddd-dddd-4ddd-8ddd-dddddddddddd','approved','Reviewed by isolated test Owner');
+select public.washdesk_owner_review_crm_draft('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','rejected','Rejected by isolated test Owner');
 do $owner_write$
 declare v_status text; v_opt_in boolean; v_count integer;
 begin
@@ -76,7 +79,9 @@ begin
   if v_status <> 'Booked' then raise exception 'Owner status RPC failed.'; end if;
   if v_opt_in is distinct from false then raise exception 'Owner opt-out RPC failed.'; end if;
   select count(*) into v_count from public.agent_activity_logs;
-  if v_count <> 3 then raise exception 'Owner activity visibility failed: expected three logs, got %',v_count; end if;
+  if v_count <> 5 then raise exception 'Owner activity visibility failed: expected five logs, got %',v_count; end if;
+  if (select ai_draft_status from public.marketing_leads where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd') <> 'approved' then raise exception 'Owner approval RPC failed.'; end if;
+  if (select ai_draft_status from public.marketing_leads where id='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee') <> 'rejected' then raise exception 'Owner rejection RPC failed.'; end if;
 end;
 $owner_write$;
 reset role;
@@ -97,8 +102,8 @@ end;
 $staff_read$;
 do $staff_write$
 begin
-  perform public.washdesk_owner_update_crm_lead_status(
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Review_Requested'
+  perform public.washdesk_owner_review_crm_draft(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','approved',null
   );
   raise exception 'Staff unexpectedly updated Owner CRM lead status.';
 exception when others then
