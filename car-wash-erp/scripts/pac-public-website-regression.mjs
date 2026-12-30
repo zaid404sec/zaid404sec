@@ -77,7 +77,7 @@ assert.match(site, /quick-book-link/, 'quick wash planner remains present');
 
 // Secure CRM lead capture is wired without replacing the existing customer
 // flows. Public pages contain no service-role credential or integration token.
-assert.ok(leadCapture.includes("document.querySelector('meta[name=\"pac-supabase-url\"]')"),'browser helper reads the environment-specific Supabase URL from page configuration');
+assert.ok(leadCapture.includes("doc.querySelector('meta[name=\"pac-supabase-url\"]')") && leadCapture.includes('root.PAC_SUPABASE_URL'),'browser helper reads the environment-specific Supabase URL from page configuration');
 assert.ok(leadCapture.includes("return base+'/functions/v1/lead-capture';"),'browser helper posts only to the dedicated lead-capture Edge Function beneath the configured project URL');
 const allowedHostPattern = String.raw`/^https:\/\/[a-z0-9-]+\.supabase\.co$/i`;
 assert.ok(leadCapture.includes(allowedHostPattern),'browser helper restricts CRM requests to HTTPS Supabase project hosts');
