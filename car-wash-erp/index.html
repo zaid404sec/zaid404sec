@@ -845,12 +845,12 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     const cloud=window.WashDeskCloud,workspace=cloud?.getWorkspace?.();
     const online=typeof navigator==='undefined'||navigator.onLine!==false;
     if(!cloud||typeof cloud.syncNow!=='function'||workspace?.role!=='owner'||!online){
-      restoreDatabase(snapshot);save({scheduleCloudSync:false});
+      restoreDatabase(snapshot);save({scheduleCloudSync:false});cloud?.schedulePush?.(db);
       notify(label+' was not saved. An online Workspace Owner cloud session is required for an atomic purchase correction.');
       return false;
     }
     if(!save({scheduleCloudSync:false})){
-      restoreDatabase(snapshot);save({scheduleCloudSync:false});
+      restoreDatabase(snapshot);save({scheduleCloudSync:false});cloud.schedulePush?.(db);
       notify(label+' could not be saved locally. Purchase, supplier balance and stock were restored.');
       return false;
     }
