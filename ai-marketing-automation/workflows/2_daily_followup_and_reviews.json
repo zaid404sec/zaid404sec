@@ -32,7 +32,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "url": "http://runner-gateway:8787/agent-webhook",
         "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
@@ -40,10 +40,6 @@
             {
               "name": "Content-Type",
               "value": "application/json"
-            },
-            {
-              "name": "x-pac-agent-token",
-              "value": "={{ $env.PAC_AGENT_WEBHOOK_TOKEN }}"
             }
           ]
         },
@@ -199,7 +195,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "url": "http://runner-gateway:8787/agent-webhook",
         "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
@@ -207,10 +203,6 @@
             {
               "name": "Content-Type",
               "value": "application/json"
-            },
-            {
-              "name": "x-pac-agent-token",
-              "value": "={{ $env.PAC_AGENT_WEBHOOK_TOKEN }}"
             }
           ]
         },
@@ -234,7 +226,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "url": "http://runner-gateway:8787/agent-webhook",
         "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
@@ -242,10 +234,6 @@
             {
               "name": "Content-Type",
               "value": "application/json"
-            },
-            {
-              "name": "x-pac-agent-token",
-              "value": "={{ $env.PAC_AGENT_WEBHOOK_TOKEN }}"
             }
           ]
         },
@@ -270,7 +258,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "url": "http://runner-gateway:8787/agent-webhook",
         "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
@@ -278,10 +266,6 @@
             {
               "name": "Content-Type",
               "value": "application/json"
-            },
-            {
-              "name": "x-pac-agent-token",
-              "value": "={{ $env.PAC_AGENT_WEBHOOK_TOKEN }}"
             }
           ]
         },
@@ -436,7 +420,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "url": "http://runner-gateway:8787/agent-webhook",
         "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
@@ -444,10 +428,6 @@
             {
               "name": "Content-Type",
               "value": "application/json"
-            },
-            {
-              "name": "x-pac-agent-token",
-              "value": "={{ $env.PAC_AGENT_WEBHOOK_TOKEN }}"
             }
           ]
         },
@@ -487,7 +467,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
+        "url": "http://runner-gateway:8787/agent-webhook",
         "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
@@ -495,10 +475,6 @@
             {
               "name": "Content-Type",
               "value": "application/json"
-            },
-            {
-              "name": "x-pac-agent-token",
-              "value": "={{ $env.PAC_AGENT_WEBHOOK_TOKEN }}"
             }
           ]
         },
