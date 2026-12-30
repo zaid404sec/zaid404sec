@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 create extension if not exists pgcrypto;
 
 do $roles$
@@ -46,13 +46,12 @@ set app.pac_restore_rehearsal_verified = 'YES';
 set app.pac_owner_approved_secure_lead_model = 'APPROVED';
 set app.pac_owner_approval_reference = 'ISOLATED-CI-APPROVAL';
 
-\\ir ../supabase/migrations/20261230000100_ai_marketing_crm.sql
+\ir ../supabase/migrations/20261230000100_ai_marketing_crm.sql
 
-insert into public.marketing_leads(workspace_id,name,phone,source,whatsapp_opt_in,whatsapp_opt_in_at,whatsapp_opt_in_source)
-values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Regression Lead','+919900000001','Vercel_Main',true,now(),'Regression consent')
-returning id as regression_lead_id \\gset;
+insert into public.marketing_leads(id,workspace_id,name,phone,source,whatsapp_opt_in,whatsapp_opt_in_at,whatsapp_opt_in_source)
+values('dddddddd-dddd-4ddd-8ddd-dddddddddddd','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Regression Lead','+919900000001','Vercel_Main',true,now(),'Regression consent');
 insert into public.agent_activity_logs(workspace_id,action_type,lead_id,description)
-values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','LEAD_CREATED',:'regression_lead_id','Isolated migration test lead.');
+values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','LEAD_CREATED','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Isolated migration test lead.');
 
 set role authenticated;
 set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
@@ -64,7 +63,7 @@ begin
 end;
 $owner_read$;
 select public.washdesk_owner_update_crm_lead_status(
-  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',:'regression_lead_id','Booked'
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Booked'
 );
 select public.washdesk_owner_opt_out_whatsapp(
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','+919900000001'
@@ -73,7 +72,7 @@ do $owner_write$
 declare v_status text; v_opt_in boolean; v_count integer;
 begin
   select status,whatsapp_opt_in into v_status,v_opt_in from public.marketing_leads
-    where id=:'regression_lead_id';
+    where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
   if v_status <> 'Booked' then raise exception 'Owner status RPC failed.'; end if;
   if v_opt_in is distinct from false then raise exception 'Owner opt-out RPC failed.'; end if;
   select count(*) into v_count from public.agent_activity_logs;
@@ -99,7 +98,7 @@ $staff_read$;
 do $staff_write$
 begin
   perform public.washdesk_owner_update_crm_lead_status(
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',:'regression_lead_id','Review_Requested'
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Review_Requested'
   );
   raise exception 'Staff unexpectedly updated Owner CRM lead status.';
 exception when others then
