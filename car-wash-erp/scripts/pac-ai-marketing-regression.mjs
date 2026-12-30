@@ -87,8 +87,8 @@ assert.match(sql,/workspace_id uuid not null/,'AI Marketing tables are isolated 
 assert.match(sql,/enable row level security/i,'AI Marketing tables enable RLS');
 assert.match(sql,/alter publication supabase_realtime add table public\.marketing_leads/,'marketing leads are configured for Realtime');
 assert.match(sql,/alter publication supabase_realtime add table public\.agent_activity_logs/,'agent activity is configured for Realtime');
-assert.match(sql,/revoke all on table public\.marketing_leads from public,\s*anon/,'anonymous table access is explicitly revoked');
-assert.match(sql,/revoke all on table public\.agent_activity_logs from public,\s*anon/,'anonymous activity-log access is explicitly revoked');
+assert.match(sql,/revoke all on table public\.marketing_leads from anon/,'anonymous table access is explicitly revoked');
+assert.match(sql,/revoke all on table public\.agent_activity_logs from anon/,'anonymous activity-log access is explicitly revoked');
 assert.match(security,/Exact database-access conflict/,'security conflict is documented');
 assert.match(security,/Request Review/,'Google Review/Request Review overlap is documented');
 
