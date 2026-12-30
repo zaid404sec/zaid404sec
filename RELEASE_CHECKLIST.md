@@ -146,3 +146,20 @@ Status: PASS = tested end-to-end; FAIL = tested and failed; BLOCKED = external p
 
 **CI:** https://github.com/zaid404sec/zaid404sec/actions/runs/52590294045  
 **Release decision remains:** NOT RELEASE READY until physical Android/Windows acceptance, booking persistence, background alerts, signing compatibility, financial reconciliation and Owner UAT gates are satisfied.
+
+
+## BATCH-005 — financial action verification gate (in progress)
+
+- [x] Added actual-source expense void regression coverage using isolated fixtures.
+- [x] In workflow #1476, the expense void handler test passed: required reason, duplicate attempt, Salary/Staff Advance guard, save-failure restoration and active-total exclusion.
+- [ ] Complete purchase cancellation, stock reversal, inventory archive/restore and financial-action regression suite on current PR HEAD `9a0f8d0b96c1527f541ee065de987a465147dfa9`.
+- [ ] Latest-head Android validation and APK build.
+- [ ] Latest-head Windows validation and NSIS installer build.
+- [ ] Physical Android/Windows control tests and data-preservation tests.
+- [ ] Real booking persistence and remote background push acceptance.
+- [ ] Financial ledger reconciliation against isolated staging records.
+- [ ] Owner UAT, release signing, and approved release process.
+
+**CI note:** run #1476 (`946f2c74...`) failed Android validation because the test expected an incomplete purchase-cancellation success message. The assertion is corrected in current PR HEAD `9a0f8d0b96c1527f541ee065de987a465147dfa9`; a new completed workflow is required. Do not reuse the BATCH-004 binaries as current-head builds.
+
+**Release decision remains NOT RELEASE READY.** All 645 controls remain NOT TESTED for platform-level acceptance; 0 / 645 physically accepted. APK signing compatibility, Windows Authenticode, FCM credentials/device registration, actual booking sync, and Owner UAT remain blockers.

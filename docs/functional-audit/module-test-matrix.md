@@ -153,11 +153,11 @@ A source-harness PASS means the extracted source function was executed with cont
 
 | Scenario | Node source harness | Android physical device | Windows physical app |
 |---|---|---|---|
-| Void an operating/personal expense with required reason | Added regression; pending CI | NOT TESTED | NOT TESTED |
+| Void an operating/personal expense with required reason | PASS — actual expense-void source handler and isolated fixture executed in run #1476; this is not Android/Windows device acceptance. | NOT TESTED | NOT TESTED |
 | Duplicate void attempt is blocked | Added regression; pending CI | NOT TESTED | NOT TESTED |
 | Salary and Staff Advance entries are blocked from Expenses void action | Added regression; pending CI | NOT TESTED | NOT TESTED |
 | Save failure restores exact previous expense row | Added regression; pending CI | NOT TESTED | NOT TESTED |
-| Voided expenses excluded from active dashboard, assistant, payroll and reports | Source checks added; pending CI | NOT TESTED | NOT TESTED |
+| Voided expenses excluded from active dashboard, assistant, payroll and reports | Source checks added; expense-void regression reached and passed in run #1476; full current-head suite pending. | NOT TESTED | NOT TESTED |
 | Voided expense remains visible in monthly history with original amount, reason and actor | Source checks added; pending CI | NOT TESTED | NOT TESTED |
 | Full 645-control inventory end-to-end | NOT TESTED | NOT TESTED | NOT TESTED |
 
@@ -173,3 +173,18 @@ A source-harness PASS means the extracted source function was executed with cont
 | **Total** | **645** | **0 / 645 physically accepted** |
 
 New inventory items PAC-BUTTON-HTML-0272/0273, PAC-FORM-HTML-0037 and PAC-TEXTAREA-HTML-0016 all remain NOT TESTED.
+
+
+### BATCH-005 financial regression execution update — 30 December 2026
+
+| Scenario | Node source harness / CI | Android physical device | Windows physical app |
+|---|---|---|---|
+| Part 1 billing/customer/payment baseline suite | PASS in run #1476 | NOT TESTED | NOT TESTED |
+| Expense void with required reason, audit retention and recalculation | PASS in run #1476 using actual handler and isolated fixture | NOT TESTED | NOT TESTED |
+| Duplicate void, Salary/Staff Advance guard and failed-save rollback | PASS in run #1476 using actual handler and isolated fixture | NOT TESTED | NOT TESTED |
+| Purchase cancellation + compensating stock movement | NOT YET VERIFIED — run #1476 reached the handler success path but failed on a test expected-message mismatch; assertion corrected in current HEAD `9a0f8d0b96c1527f541ee065de987a465147dfa9` | NOT TESTED | NOT TESTED |
+| Inventory archive/restore and complete finance regression sequence | PENDING fresh current-head validation | NOT TESTED | NOT TESTED |
+| Booking Edge Function type-check + read-only availability smoke | PASS in run #1476 | NOT TESTED | NOT TESTED |
+| Entire 645-control inventory | NOT TESTED | NOT TESTED | NOT TESTED |
+
+**Important:** these Node harness results exercise extracted application source with controlled/in-memory dependencies. They do not constitute real Supabase transaction tests, platform UI acceptance or production ledger reconciliation. No control-level status is promoted to PASS from these harness results.

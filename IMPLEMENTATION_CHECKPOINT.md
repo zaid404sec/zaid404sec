@@ -1,15 +1,47 @@
 # IMPLEMENTATION CHECKPOINT
 
 **Project ID:** PAC-PR129-20261229  
-**Completed source batch:** BATCH-004  
-**Next:** BATCH-005  
+**Batch state:** BATCH-005 IN PROGRESS (not completed)  
 **PR:** https://github.com/zaid404sec/zaid404sec/pull/129 — Open / Draft / Unmerged  
-**Branch:** work/pac-complete-implementation-20261227  
-**Base branch:** work/prime-auto-care-2.22.3-release  
-**Source checkpoint tested by CI:** b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d  
-**Latest CI run:** #1459 — https://github.com/zaid404sec/zaid404sec/actions/runs/52590294045  
-**Current branch HEAD before final artifact checkpoint:** 3af1250b32769ee06724543f99df60bae5637985  
-**Application:** 2.22.20 · Android package com.washdesk.carwash.v53
+**Branch:** `work/pac-complete-implementation-20261227`  
+**Base branch:** `work/prime-auto-care-2.22.3-release`  
+**Current PR HEAD:** `9a0f8d0b96c1527f541ee065de987a465147dfa9`  
+**Last completed functional batch:** BATCH-004  
+**Last fully passing Android/Windows source checkpoint:** `b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d` — CI #1459  
+**BATCH-005 validation attempt:** run #1476, based on prior commit `946f2c74aa9aed9a1f8cb1e0ecac6c361f721699`; Android validation failed on an expected-message assertion subsequently corrected at current HEAD.  
+**Application:** 2.22.20 · Android package `com.washdesk.carwash.v53`
+
+## Latest verified test observations
+
+- `pac-part1-financial-regression.mjs`: PASS in run #1476.
+- `pac-financial-actions-regression.mjs`: expense-void assertions PASS in run #1476. Purchase cancellation reached the real handler's successful stock-reversal notification, but that run failed because the test expected a truncated success message. The message assertion has been corrected in current HEAD `9a0f8d0b96c1527f541ee065de987a465147dfa9`; the complete test suite is still awaiting fresh validation.
+- Booking Edge Function type-check and read-only booking availability smoke: PASS in run #1476.
+- Windows packaging from run #1476: not accepted as a build result because the shared validation gate had not passed.
+- Public website check #530 passed; no deployment or production promotion was performed.
+- Current control inventory: 645 declarations; 0 / 645 physically accepted; all status cells remain NOT TESTED.
+
+## BATCH-005 source correction commits
+
+- `946f2c74aa9aed9a1f8cb1e0ecac6c361f721699` — inject deterministic `id()` into the isolated purchase-cancellation test fixture.
+- `9a0f8d0b96c1527f541ee065de987a465147dfa9` — assert the exact success notice emitted by the actual application handler, including retained purchase-history wording.
+- These commits change regression test code only; no production data was written or changed.
+
+## Exact next task
+
+1. Obtain a fresh completed Android validation and Windows installer workflow on current PR HEAD `9a0f8d0b96c1527f541ee065de987a465147dfa9`.
+2. Inspect all job logs, then fix any remaining test or source defects using real handler semantics.
+3. Complete the remaining financial CRUD regression fixtures and only then checkpoint BATCH-005 as complete.
+4. Continue Android/Windows physical test requirements with Owner-controlled device access and secure credentials; do not treat source tests or CI builds as device acceptance.
+
+## Resume protocol
+
+1. Read this file, `IMPLEMENTATION_STATUS.md`, `RELEASE_CHECKLIST.md`, and both functional-audit files.
+2. Fetch live PR #129 metadata and use its actual current branch HEAD.
+3. Inspect all commits after this checkpoint and reconcile any newer CI results before editing.
+4. Never reset, overwrite, force-push, discard or recreate existing work.
+5. Continue only on `work/pac-complete-implementation-20261227`; do not merge PR #129 or perform production-affecting operations without Owner approval.
+
+## BATCH-001 — permanent audit and continuity files
 
 ## BATCH-001 — permanent audit and continuity files
 - Added IMPLEMENTATION_STATUS.md, IMPLEMENTATION_CHECKPOINT.md and RELEASE_CHECKLIST.md.
