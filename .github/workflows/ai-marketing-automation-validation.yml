@@ -94,7 +94,9 @@ jobs:
             $data = Get-Content $file.FullName -Raw | ConvertFrom-Json
             if ($data.active -ne $false) { throw "Workflow must remain inactive: $($file.Name)" }
             $raw = Get-Content $file.FullName -Raw
-            if ($raw -match 'evolution-api|baileys|x-pac-agent-token|PAC_AGENT_WEBHOOK_TOKEN') { throw "Workflow contains an unsafe sender or secret: $($file.Name)" }
+            if ($raw -match 'evolution-api|baileys|x-pac-agent-token|PAC_AGENT_WEBHOOK_TOKEN|https://wa\.me/') { throw "Workflow contains an unsafe sender or secret: $($file.Name)" }
+            if ($file.Name -eq '1_whatsapp_ai_sales_agent.json' -and ($raw -notmatch 'list_approved_drafts' -or $raw -notmatch 'queue_approved_whatsapp_draft')) { throw "Sales workflow must use the Owner-approved Meta delivery queue." }
+            if ($file.Name -eq '2_daily_followup_and_reviews.json' -and ($raw -notmatch "ai_draft_status:'awaiting_approval'" -or $raw -match 'FOLLOWUP_SENT')) { throw "Daily follow-ups must create Owner-review drafts, never claim an unsent follow-up was sent." }
           }
           $envExample = Get-Content ai-marketing-automation/.env.example -Raw
           if (-not $envExample.Contains('https://yhoontzxjndajxxyljxa.supabase.co') -or $envExample.Contains('jkjudmkqaebrgllemris')) { throw "Local package must default to isolated staging, never production." }
