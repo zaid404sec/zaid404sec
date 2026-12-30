@@ -133,6 +133,8 @@ assert.match(crmMigration,/grant execute on function public\.washdesk_owner_opt_
 assert.match(crmMigration,/revoke all on table public\.pac_local_runner_pairs from public,\s*anon,\s*authenticated/,'pairing token hashes are not readable by client roles');
 assert.match(crm,/Create PC pairing token/,'Owner CRM can create a one-time PC pairing token');
 assert.match(crm,/AI Draft Approval Queue/,'CRM displays the pending AI draft Owner approval queue');
+assert.match(crm,/draftSchemaReady/,'CRM remains usable when the draft columns have not been migrated yet');
+assert.match(crm,/No lead or payment data was changed/,'CRM clearly reports the missing backend migration without implying data was modified');
 assert.match(crm,/rpc\/washdesk_owner_review_crm_draft/,'CRM uses the Owner-only draft review RPC');
 assert.match(crm,/ai_draft_status:'eq\.awaiting_approval'/,'CRM loads all pending drafts independently of the lead status filter');
 assert.match(agent,/ai_draft_status/,'paired local runner can submit drafts but cannot approve or reject them');
