@@ -841,6 +841,30 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   function snapshotDatabase(){return JSON.stringify(db)}
   function restoreDatabase(snapshot){db=reconcileStockLedger(JSON.parse(snapshot))}
   function save(options={}){let previousRaw=null;try{previousRaw=localStorage.getItem(STORE)||'{}';const previous=JSON.parse(previousRaw);reconcileStockLedger(db);['customers','vehicles','services','invoices','products','stockMovements','purchases','expenses','staff','staffAdvances','attendance','payments','messageRecipients'].forEach(k=>{const oldMap=new Map((previous[k]||[]).map(x=>[x.id,x]));(db[k]||[]).forEach(x=>{const old=oldMap.get(x.id);if(!old||JSON.stringify(old)!==JSON.stringify(x))x.updatedAt=Date.now()})});if(!previous.business||JSON.stringify(previous.business)!==JSON.stringify(db.business))db.business.updatedAt=Date.now();if(JSON.stringify(previous.settings||{})!==JSON.stringify(db.settings||{}))db.settings.updatedAt=Date.now();db.meta={...(db.meta||{}),stockLedgerVersion:1};db._deletedIds=db._deletedIds||{};if(options.persistLocal!==false){localStorage.setItem(STORE,JSON.stringify(db));if(options.scheduleCloudSync!==false)window.WashDeskCloud?.schedulePush?.(db)}return true}catch(e){if(previousRaw!==null){try{db=reconcileStockLedger(Object.assign(blank(),JSON.parse(previousRaw)))}catch(restoreError){console.error('Prime Auto Care local rollback failed:',restoreError)}}notify('Storage is full. The failed change was rolled back. Export a backup and remove old records before retrying.');return false}}
+  async function commitPurchaseMutation(snapshot,label){
+    const cloud=window.WashDeskCloud,workspace=cloud?.getWorkspace?.();
+    const online=typeof navigator==='undefined'||navigator.onLine!==false;
+    if(!cloud||typeof cloud.syncNow!=='function'||workspace?.role!=='owner'||!online){
+      restoreDatabase(snapshot);save({scheduleCloudSync:false});
+      notify(label+' was not saved. An online Workspace Owner cloud session is required for an atomic purchase correction.');
+      return false;
+    }
+    if(!save({scheduleCloudSync:false})){
+      restoreDatabase(snapshot);save({scheduleCloudSync:false});
+      notify(label+' could not be saved locally. Purchase, supplier balance and stock were restored.');
+      return false;
+    }
+    try{
+      const confirmed=await cloud.syncNow(db);
+      if(confirmed!==true)throw new Error('The shared Owner cloud did not confirm the update.');
+      return true;
+    }catch(error){
+      cloud.cancelPendingPush?.();
+      restoreDatabase(snapshot);save({scheduleCloudSync:false});
+      notify(label+' was rolled back because shared cloud sync was not confirmed. Refresh the workspace before retrying. '+String(error?.message||error||''));
+      return false;
+    }
+  }
   function notify(s,duration=5200){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);if(duration>0)toastTimer=setTimeout(()=>t.classList.remove('show'),duration)}
   window.addEventListener('washdesk-cloud-conflict',e=>{const message=String(e.detail||'');if(message)notify(message)});
   window.addEventListener('prime-auto-care-opening-reminder',()=>{offerDraft=openingAnnouncementMessage();setPage('offers');notify('Opening announcement prepared. Review it and choose WhatsApp Business or SMS to share.')});
