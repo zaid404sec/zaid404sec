@@ -11,6 +11,7 @@ on:
       - 'car-wash-erp/scripts/pac-purchase-correction-regression.mjs'
       - 'car-wash-erp/scripts/pac-ai-crm-migration-test.sql'
       - 'car-wash-erp/scripts/pac-customer-payment-migration-test.sql'
+      - 'car-wash-erp/scripts/pac-customer-payment-migration-test.sql'
       - 'car-wash-erp/index.html'
       - 'car-wash-erp/package.json'
       - 'docs/functional-audit/button-inventory.csv'
@@ -27,6 +28,7 @@ on:
       - 'car-wash-erp/scripts/pac-ai-marketing-regression.mjs'
       - 'car-wash-erp/scripts/pac-purchase-correction-regression.mjs'
       - 'car-wash-erp/scripts/pac-ai-crm-migration-test.sql'
+      - 'car-wash-erp/scripts/pac-customer-payment-migration-test.sql'
       - 'car-wash-erp/index.html'
       - 'car-wash-erp/package.json'
       - 'docs/functional-audit/button-inventory.csv'
@@ -94,6 +96,17 @@ jobs:
             $raw = Get-Content $file.FullName -Raw
             if ($raw -match 'evolution-api|baileys|x-pac-agent-token|PAC_AGENT_WEBHOOK_TOKEN') { throw "Workflow contains an unsafe sender or secret: $($file.Name)" }
           }
+          $envExample = Get-Content ai-marketing-automation/.env.example -Raw
+          if ($envExample -notmatch 'yhoontzxjndajxxyljxa\\.supabase\\.co' -or $envExample -match 'jkjudmkqaebrgllemris') { throw "Local package must default to isolated staging, never production." }
+          $setup = Get-Content ai-marketing-automation/Setup-Prime-Auto-Care-AI.ps1 -Raw
+          $pair = Get-Content ai-marketing-automation/Pair-Prime-Auto-Care-AI.ps1 -Raw
+          if ($setup -notmatch 'Virtualization' -or $setup -notmatch 'estimated download') { throw "Hardware-aware setup checks and model size estimate are missing." }
+          if ($pair -notmatch 'staging-only' -or $pair -match 'jkjudmkqaebrgllemris') { throw "Local pairing must be staging-only." }
+          $backup = Get-Content ai-marketing-automation/Backup-Prime-Auto-Care-AI.ps1 -Raw
+          $restore = Get-Content ai-marketing-automation/Restore-Prime-Auto-Care-AI.ps1 -Raw
+          if ($backup -notmatch 'Protect-PacBackupArchive' -or $restore -notmatch 'Unprotect-PacBackupArchive') { throw "Encrypted backup/restore functions are not wired." }
+          $readiness = Get-Content ai-marketing-automation/Check-Prime-Auto-Care-PC.ps1 -Raw
+          if ($readiness -notmatch 'wsl.exe --status') { throw "WSL2 readiness detection is missing." }
           $stop = Get-Content ai-marketing-automation/Stop-Prime-Auto-Care-AI.ps1 -Raw
           if ($stop -match 'down\s+-v') { throw "Normal Stop must preserve persistent volumes." }
           $ignore = Get-Content ai-marketing-automation/.gitignore -Raw
