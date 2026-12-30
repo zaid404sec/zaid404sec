@@ -40,6 +40,9 @@ insert into public.washdesk_workspace_members(workspace_id,auth_user_id,role) va
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','owner'),
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','22222222-2222-4222-8222-222222222222','staff');
 
+-- Match the baseline Supabase grants used by the Owner workspace RLS policies.
+grant select on public.washdesk_workspaces, public.washdesk_workspace_members to authenticated;
+
 set app.pac_verified_backup_sha256 = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 set app.pac_staging_validation_sha256 = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 set app.pac_restore_rehearsal_verified = 'YES';
