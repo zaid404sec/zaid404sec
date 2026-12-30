@@ -57,6 +57,14 @@ assert.match(app,/workspace\?\.role==='member'&&p!=='bookings'/,'existing Member
 
 assert.match(crm,/New enquiries today/,'AI CRM shows real new enquiry count');
 assert.match(crm,/AI drafts \/ explanations today/,'AI CRM distinguishes draft creation from message delivery');
+assert.match(crm,/Campaign Content Drafts/,'Owner CRM displays generated marketing campaign drafts');
+assert.match(crm,/renderCampaignDrafts\(/,'campaign drafts are rendered in the Owner CRM');
+assert.match(crm,/data-pac-campaign-copy/,'Owner can copy a campaign draft for manual platform publication');
+assert.match(crm,/manual publication only/,'campaign content stays manual and is never auto-published');
+assert.match(crmMigration,/create table if not exists public\.marketing_campaigns/,'campaign draft storage is included in the CRM migration');
+assert.match(crmMigration,/marketing_campaigns_owner_read/,'campaign drafts use an Owner-only read policy');
+assert.match(crmMigration,/campaign_id uuid references public\.marketing_campaigns/,'activity events retain their campaign reference');
+assert.match(crmMigration,/CAMPAIGN_PUBLISHED/,'campaign publication state is represented distinctly from draft creation');
 assert.doesNotMatch(crm,/Reached Today|AD_REACHED activity events/,'AI CRM does not present lead intake as verified ad reach');
 assert.match(crm,/New customer records today/,'AI CRM explicitly reports customer-record count availability');
 assert.match(crm,/Verified ad reach/,'AI CRM explicitly reports verified ad-reach availability');
@@ -232,7 +240,7 @@ const salesWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/
 const saveDraftNode=salesWorkflow.nodes.find(n=>n.name==='Save AI Summary');
 assert.ok(saveDraftNode?.parameters?.body?.includes('ai_draft_text')&&saveDraftNode.parameters.body.includes("ai_draft_status:'awaiting_approval'"),'lead workflow stores the customer response draft in the Owner approval queue');
 assert.ok(salesWorkflow.nodes.some(n=>n.type==='n8n-nodes-base.wait'&&n.parameters.amount==='={{ $json.waitSeconds }}'),'WhatsApp workflow includes variable 30-90 second wait');
-assert.ok(salesWorkflow.nodes.some(n=>n.name==='Send WhatsApp Message (Opt-In Only)'&&n.disabled===true),'automated WhatsApp send remains disabled until an approved official provider path exists');
+assert.ok(salesWorkflow.nodes.some(n=>n.name==='Retired direct WhatsApp sender - use approved draft queue'&&n.disabled===true),'automated WhatsApp send remains disabled until an approved official provider path exists');
 assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recorded WhatsApp Opt-In?'),'WhatsApp sales workflow checks explicit consent before sending');
 const dailyWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json'));
 assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Owner Review Automation Approval?'),'daily review workflow has the Owner approval gate');
@@ -292,5 +300,7 @@ assert.match(communicationWorker,/lead\.whatsapp_opt_in === true/,'delivery work
 assert.match(communicationWorker,/lead\.whatsapp_opt_out_at/,'delivery worker blocks messages after customer opt-out');
 assert.match(communicationWorker,/MARKETING_CONSENT_OR_APPROVAL_REVOKED/,'delivery worker records a blocked job instead of sending stale consent');
 assert.ok(communicationWorker.includes('https://graph.facebook.com/'),'only the official Meta Graph API is used for WhatsApp delivery');
+assert.match(agent,/from\('marketing_campaigns'\)/,'local agent stores campaign content in the campaign draft table');
+assert.match(agent,/CAMPAIGN_DRAFTED/,'campaign draft creation is recorded as a draft event, not a published event');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
