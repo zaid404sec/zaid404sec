@@ -80,3 +80,17 @@ Production Supabase data and Vercel production aliases remained read-only/unmodi
 - Focused local regressions: Part 1 core, guard regression, release regression, customer payment, backup, staff advance, CRM hardening, original AI prompt verifier, website-link crawl, public website checks and AI CRM suite passed. UI UX source regression requires the generated `additional-work.bundle.js` (created by package preparation); full `validate-app.mjs` could not start because npm dependency installation timed out before esbuild became available.
 - Installer workflow #52325700291 is queued for this commit. No PAC/LEG/Owner-365 NO status was changed.
 - Supabase staging remains inactive; no staging or production SQL/data write or migration occurred. No Vercel production promotion, outbound customer message, physical Owner testing or PR merge occurred.
+
+## 30 December 2026 — Customer collection / New Bill / invoice account snapshot slice
+
+- Inspected the Owner Implementation Pack and screenshot. Verified the displayed production failure accurately reports that no receipt was recorded because the shared customer-payment RPC is not installed.
+- Continued only on existing PR #129 / branch `work/pac-complete-implementation-20261227`.
+- Added customer-level aggregate totals across invoices/vehicles in customer search, customer list, profile and payment history. Collections are calculated once from posted invoice allocation rows; void/reversed receipts are excluded and cancelled invoice balances are excluded from current outstanding.
+- Added per-invoice FIFO/manual previews. Actual application FIFO helper behavioral test: oldest invoice ₹500 due + collection ₹250 -> ₹250 applied to oldest invoice, ₹250 left on same invoice, newer invoice untouched.
+- New Bill now shows previous outstanding, new invoice total, payment received for this invoice, new invoice balance and projected total customer outstanding. Existing debt is not added to new invoice grandTotal; new bill initial receipt only pays that new invoice.
+- Stored an issue-time customer-balance snapshot on new invoices and added that snapshot to customer-facing invoice HTML/recovery renderer/PDF/TXT. Previous bills remain separate.
+- Updated `pac-customer-payment-regression.mjs` for customer aggregate, FIFO helper execution, ₹500/₹250 case, invoice snapshot helper execution, walk-in null snapshot and grand-total separation.
+- Commits include UI implementation `5d6ce9a935a02ca18d997dc23ae5bacfeaaaebb8`, renderer correction `23b500e780ec73420f27360e680d68cc29bf64b8`, regression/helper fixes culminating in `6e1e2aa6306264ca550c257df22816d3995c8acc`.
+- CI current-source pass: Installer #1684; Website #738; Local AI/PostgreSQL #350. Disposable PG tests for customer payment FIFO, idempotency, reversal and Owner RLS passed. These are not live production or physical device tests.
+- Production schema check read-only confirms `washdesk_customer_payment_transactions`, `washdesk_collect_customer_payment` and `washdesk_reverse_customer_payment` are absent. CRM tables/Edge Functions also remain absent. No production DDL, migration, RPC deploy, payment, CRM lead, outbound message or deployment performed.
+- Artifact and signing hashes, file sizes, production gates and next actions are recorded in `PR129_CUSTOMER_COLLECTION_BALANCE_CHECKPOINT_2026-12-30.md`.
