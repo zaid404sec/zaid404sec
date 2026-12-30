@@ -1,49 +1,20 @@
 name: prime-auto-care-ai-marketing
-
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-pac_automation}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in ai-marketing-automation/.env}
-      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run Setup-Prime-Auto-Care-AI.ps1 first}
+      POSTGRES_DB: n8n
     volumes:
-      - pac_postgres_data:/var/lib/postgresql/data
-      - ./init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+      - pac_n8n_postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pac_automation} -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pac_automation} -d n8n"]
       interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 12
     networks: [pac-local]
-
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
-    volumes:
-      - pac_redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 10
-    networks: [pac-local]
-
-  ollama:
-    image: ollama/ollama:0.40.26
-    restart: unless-stopped
-    environment:
-      OLLAMA_HOST: 0.0.0.0:11434
-      OLLAMA_NUM_PARALLEL: 1
-      OLLAMA_KEEP_ALIVE: 5m
-    volumes:
-      - pac_ollama_data:/root/.ollama
-    expose:
-      - "11434"
-    networks: [pac-local]
-
   n8n:
     image: docker.n8n.io/n8nio/n8n:3.7.5
     restart: unless-stopped
@@ -58,15 +29,15 @@ services:
       DB_POSTGRESDB_PORT: 5432
       DB_POSTGRESDB_DATABASE: n8n
       DB_POSTGRESDB_USER: ${POSTGRES_USER:-pac_automation}
-      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in ai-marketing-automation/.env}
-      N8N_HOST: 0.0.0.0
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:?Run Setup-Prime-Auto-Care-AI.ps1 first}
+      N8N_HOST: 127.0.0.1
       N8N_PORT: 5678
       N8N_PROTOCOL: http
       N8N_EDITOR_BASE_URL: http://localhost:${N8N_PORT:-5678}/
       WEBHOOK_URL: http://localhost:${N8N_PORT:-5678}/
       GENERIC_TIMEZONE: Asia/Kolkata
       TZ: Asia/Kolkata
-      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in ai-marketing-automation/.env}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Run Setup-Prime-Auto-Care-AI.ps1 first}
       N8N_SECURE_COOKIE: "false"
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
@@ -74,48 +45,16 @@ services:
       N8N_PERSONALIZATION_ENABLED: "false"
       EXECUTIONS_DATA_PRUNE: "true"
       EXECUTIONS_DATA_MAX_AGE: 168
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
     volumes:
       - pac_n8n_data:/home/node/.n8n
+      - ./workflows:/opt/pac/workflows:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks: [pac-local]
-
-  evolution-api:
-    image: atendai/evolution-api:v2.1.1
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    ports:
-      - "127.0.0.1:${EVOLUTION_PORT:-8080}:8080"
-    environment:
-      SERVER_TYPE: http
-      SERVER_PORT: 8080
-      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?Set EVOLUTION_API_KEY in ai-marketing-automation/.env}
-      DATABASE_ENABLED: "true"
-      DATABASE_PROVIDER: postgresql
-      DATABASE_CONNECTION_URI: postgresql://${POSTGRES_USER:-pac_automation}:${POSTGRES_PASSWORD}@postgres:5432/evolution_api
-      DATABASE_CONNECTION_CLIENT_NAME: prime-auto-care-evolution
-      CACHE_REDIS_ENABLED: "true"
-      CACHE_REDIS_URI: redis://redis:6379/6
-      CACHE_REDIS_PREFIX_KEY: pac_evolution
-      CACHE_REDIS_SAVE_INSTANCES: "false"
-      WEBHOOK_GLOBAL_ENABLED: "true"
-      WEBHOOK_GLOBAL_URL: http://n8n:5678/webhook/prime-auto-care-whatsapp-inbound
-      WEBHOOK_GLOBAL_WEBHOOK_BY_EVENTS: "false"
-      WEBHOOK_EVENTS_MESSAGES_UPSERT: "true"
-      CONFIG_SESSION_PHONE_VERSION: ${EVOLUTION_WHATSAPP_WEB_VERSION:-}
-    volumes:
-      - pac_evolution_instances:/evolution/instances
-    networks: [pac-local]
-
 volumes:
-  pac_postgres_data:
-  pac_redis_data:
-  pac_ollama_data:
+  pac_n8n_postgres:
   pac_n8n_data:
-  pac_evolution_instances:
-
 networks:
   pac-local:
     name: prime-auto-care-ai-marketing
