@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
 
-const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,pairFunction,crmMigration,connector,websiteHome,websiteBooking,compose,setup,pairSetup,gateway,serviceMigration,serviceRollback] = await Promise.all([
+const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,pairFunction,crmMigration,connector,websiteHome,websiteBooking,compose,setup,pairSetup,gateway,serviceMigration,serviceRollback,workflowSales,workflowFollowup,workflowInstagram] = await Promise.all([
   read('index.html'),
   read('src/marketing-crm.js'),
   read('src/cloud-sync.js'),
@@ -25,7 +25,10 @@ const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,pai
   read('../ai-marketing-automation/Pair-Prime-Auto-Care-AI.ps1'),
   read('../ai-marketing-automation/runner-gateway/server.mjs'),
   read('supabase/migrations/20261227000100_pac_owner_service_display_names.sql'),
-  read('supabase/migrations/20261227000100_pac_owner_service_display_names.rollback.sql')
+  read('supabase/migrations/20261227000100_pac_owner_service_display_names.rollback.sql'),
+  read('../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json'),
+  read('../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json'),
+  read('../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json')
 ]);
 
 assert.match(app,/data-page="ai-marketing-crm"/,'shared app navigation includes AI Marketing & CRM');
@@ -253,3 +256,30 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
+
+const salesWorkflow = JSON.parse(workflowSales);
+const followupWorkflow = JSON.parse(workflowFollowup);
+const instagramWorkflow = JSON.parse(workflowInstagram);
+assert.equal(salesWorkflow.active,false,'sales workflow remains inactive until Owner explicitly activates it');
+assert.equal(followupWorkflow.active,false,'daily follow-up/review workflow remains inactive until Owner explicitly activates it');
+assert.equal(instagramWorkflow.active,false,'Instagram workflow remains inactive until Owner explicitly activates it');
+for (const [name,raw] of [['sales',workflowSales],['follow-up',workflowFollowup],['Instagram',workflowInstagram]]) {
+  assert.doesNotMatch(raw,/https:\\/\\/wa\\.me\\//i,name+' workflow never posts directly to wa.me');
+  assert.doesNotMatch(raw,/evolution-api|baileys/i,name+' workflow does not use unofficial WhatsApp Web automation');
+}
+assert.match(agent,/async function listApprovedDrafts/,'paired agent can list Owner-approved drafts for the local runner');
+assert.match(agent,/async function queueApprovedWhatsAppDraft/,'paired agent routes approved drafts to the official communication queue');
+assert.match(agent,/ai_draft_status!=='approved'/,'message queue rejects drafts that the Owner has not approved');
+assert.match(agent,/Number\(lead\.ai_draft_version\)!==version/,'message queue rejects stale or changed draft versions');
+assert.match(agent,/lead\.whatsapp_opt_in!==true/,'message queue requires recorded explicit WhatsApp consent');
+assert.match(agent,/lead\.whatsapp_opt_out_at/,'message queue rejects previously opted-out customers');
+assert.match(agent,/pac_communication_jobs/,'approved messages enter the existing durable communication job queue');
+assert.match(agent,/official Meta WhatsApp Cloud API credentials/,'message queue requires configured official Meta credentials');
+assert.match(agent,/PAC_CRON_SETUP_COMPLETE/,'message queue requires the secure delivery worker schedule');
+assert.match(salesWorkflow.nodes.find(n=>n.name==='Queue Approved Draft Through Official Meta Worker').parameters.url,/runner-gateway:8787/,'sales workflow queues via the private paired gateway');
+assert.match(salesWorkflow.nodes.find(n=>n.name==='Queue Approved Draft Through Official Meta Worker').parameters.body,/queue_approved_whatsapp_draft/,'sales workflow sends only an approval-checked queue request');
+assert.match(salesWorkflow.nodes.find(n=>n.name==='Load Owner-Approved Consented Drafts').parameters.body,/list_approved_drafts/,'sales workflow polls only approved, opted-in drafts');
+assert.equal(salesWorkflow.nodes.find(n=>n.name==='Retired direct WhatsApp sender - use approved draft queue').disabled,true,'legacy direct sender remains disabled');
+assert.equal(followupWorkflow.nodes.find(n=>n.name==='Save Follow-up Draft for Owner Approval').parameters.body.includes("ai_draft_status:'awaiting_approval'"),true,'daily follow-up saves a draft for Owner review rather than claiming a message was sent');
+assert.equal(followupWorkflow.nodes.find(n=>n.name==='Retired direct WhatsApp follow-up sender - use approved draft queue').disabled,true,'legacy direct follow-up sender remains disabled');
+assert.equal(followupWorkflow.nodes.find(n=>n.name==='Disabled review invitation sender - waiting for separate Owner approval').type,'n8n-nodes-base.noOp','review sending remains disabled until its separate Owner approval gate is resolved');
