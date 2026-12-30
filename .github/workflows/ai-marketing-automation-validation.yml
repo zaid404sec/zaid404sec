@@ -11,7 +11,6 @@ on:
       - 'car-wash-erp/scripts/pac-purchase-correction-regression.mjs'
       - 'car-wash-erp/scripts/pac-ai-crm-migration-test.sql'
       - 'car-wash-erp/scripts/pac-customer-payment-migration-test.sql'
-      - 'car-wash-erp/scripts/pac-customer-payment-migration-test.sql'
       - 'car-wash-erp/index.html'
       - 'car-wash-erp/package.json'
       - 'docs/functional-audit/button-inventory.csv'
@@ -116,84 +115,7 @@ jobs:
           foreach ($token in @('schema_migrations','agent_jobs','agent_job_attempts','agent_run_events','agent_draft_cache')) { if ($workerMigration -notmatch $token) { throw "Local worker schema is missing $token." } }
           if ($workerTest -notmatch 'has_database_privilege' -or $workerTest -notmatch 'offline-demo') { throw "Local worker privilege and synthetic tests are incomplete." }
           if ($compose -notmatch 'agent-db-migrate:' -or $compose -notmatch 'pac_agent_runtime') { throw "Compose must provision the isolated worker database." }
-          if ($compose -match '(?m)^\s*-\s*(?:127\.0\.0\.1:|0\.0\.0\.0:)?5432:5432\s*
-          $readiness = Get-Content ai-marketing-automation/Check-Prime-Auto-Care-PC.ps1 -Raw
-          if ($readiness -notmatch 'wsl.exe --status') { throw "WSL2 readiness detection is missing." }
-          $stop = Get-Content ai-marketing-automation/Stop-Prime-Auto-Care-AI.ps1 -Raw
-          if ($stop -match 'down\s+-v') { throw "Normal Stop must preserve persistent volumes." }
-          $ignore = Get-Content ai-marketing-automation/.gitignore -Raw
-          if ($ignore -notmatch '(?m)^\.env$') { throw "Local secrets file must be gitignored." }
-          $all = Get-ChildItem ai-marketing-automation -Recurse -File | Where-Object { $_.Extension -in '.ps1','.yml','.md','.json','.example' } | Get-Content -Raw
-          if ($all -match 'SUPABASE_SERVICE_ROLE_KEY\s*=\s*eyJ') { throw "Service-role secret must not appear in package." }
-          Write-Host "Local-only package safety checks passed."
-
-  validate-ai-crm-migration:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_PASSWORD: pac-test
-          POSTGRES_DB: pac_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d pac_test"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
-      - name: Apply CRM migration and verify Owner-only RLS/RPC behavior in disposable PostgreSQL
-        env:
-          PGHOST: 127.0.0.1
-          PGPORT: 5432
-          PGUSER: postgres
-          PGPASSWORD: pac-test
-          PGDATABASE: pac_test
-        run: psql -v ON_ERROR_STOP=1 -f car-wash-erp/scripts/pac-ai-crm-migration-test.sql
-      - name: Create a separate disposable customer-payment database
-        env:
-          PGHOST: 127.0.0.1
-          PGPORT: 5432
-          PGUSER: postgres
-          PGPASSWORD: pac-test
-        run: createdb pac_payment
-      - name: Apply customer-payment migration and test FIFO, idempotency, reversal and Owner RLS
-        env:
-          PGHOST: 127.0.0.1
-          PGPORT: 5432
-          PGUSER: postgres
-          PGPASSWORD: pac-test
-          PGDATABASE: pac_payment
-        run: psql -v ON_ERROR_STOP=1 -f car-wash-erp/scripts/pac-customer-payment-migration-test.sql 
-      - name: Create disposable n8n database for local worker isolation test
-        env:
-          PGHOST: 127.0.0.1
-          PGPORT: 5432
-          PGUSER: postgres
-          PGPASSWORD: pac-test
-          PGDATABASE: pac_test
-        run: createdb n8n
-      - name: Provision versioned local agent database and restricted worker role
-        env:
-          PGHOST: 127.0.0.1
-          PGPORT: 5432
-          PGUSER: postgres
-          PGPASSWORD: pac-test
-          PGDATABASE: n8n
-        run: psql -v ON_ERROR_STOP=1 -v worker_password=PAC-CI-Worker-Password-2026! -f ai-marketing-automation/postgres/upgrade-agent-runtime.sql
-      - name: Test local worker privilege boundary and synthetic queue state
-        env:
-          PGHOST: 127.0.0.1
-          PGPORT: 5432
-          PGUSER: postgres
-          PGPASSWORD: pac-test
-          PGDATABASE: pac_agent_runtime
-        run: psql -v ON_ERROR_STOP=1 -f ai-marketing-automation/postgres/test-agent-runtime.sql
-) { throw "PostgreSQL port 5432 must not be published." }
+          if ($compose -match '(?m)^\s*-\s*(?:127\.0\.0\.1:|0\.0\.0\.0:)?5432:5432\s*$') { throw "PostgreSQL port 5432 must not be published." }
           $readiness = Get-Content ai-marketing-automation/Check-Prime-Auto-Care-PC.ps1 -Raw
           if ($readiness -notmatch 'wsl.exe --status') { throw "WSL2 readiness detection is missing." }
           $stop = Get-Content ai-marketing-automation/Stop-Prime-Auto-Care-AI.ps1 -Raw
@@ -246,3 +168,27 @@ jobs:
           PGPASSWORD: pac-test
           PGDATABASE: pac_payment
         run: psql -v ON_ERROR_STOP=1 -f car-wash-erp/scripts/pac-customer-payment-migration-test.sql
+      - name: Create disposable n8n database for local worker isolation test
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_test
+        run: createdb n8n
+      - name: Provision versioned local agent database and restricted worker role
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: n8n
+        run: psql -v ON_ERROR_STOP=1 -v worker_password=PAC-CI-Worker-Password-2026! -f ai-marketing-automation/postgres/upgrade-agent-runtime.sql
+      - name: Test local worker privilege boundary and synthetic queue state
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_agent_runtime
+        run: psql -v ON_ERROR_STOP=1 -f ai-marketing-automation/postgres/test-agent-runtime.sql

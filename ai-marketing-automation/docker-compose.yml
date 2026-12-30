@@ -31,7 +31,7 @@ services:
     command:
       - sh
       - -ec
-      - psql -v ON_ERROR_STOP=1 -v worker_password="$PAC_AGENT_WORKER_PASSWORD" -f /opt/pac/upgrade-agent-runtime.sql
+      - psql -v ON_ERROR_STOP=1 -v worker_password="$$PAC_AGENT_WORKER_PASSWORD" -f /opt/pac/upgrade-agent-runtime.sql
     volumes:
       - ./postgres/upgrade-agent-runtime.sql:/opt/pac/upgrade-agent-runtime.sql:ro
     networks: [pac-local]
