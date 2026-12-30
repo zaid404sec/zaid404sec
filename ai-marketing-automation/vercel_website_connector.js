@@ -54,6 +54,9 @@
       phone: normalisePhone(value.phone),
       email: clean(value.email, 254),
       source,
+      source_reference: clean(value.sourceReference || value.campaignId || value.bookingReference, 120),
+      landing_page: clean(value.landingPage || (root.location && root.location.href) || '', 500),
+      website: clean(value.website, 200),
       turnstile_token: token,
       // Opt-in defaults to false. A form must have a specific unchecked-by-
       // default consent checkbox; never infer marketing permission from a lead.
@@ -105,6 +108,9 @@
           email: data.get(settings.emailField || 'email'),
           whatsappOptIn: data.get(settings.optInField || 'whatsapp_opt_in') === 'on',
           turnstileToken: getTurnstileToken(),
+          website: data.get(settings.honeypotField || 'website'),
+          sourceReference: data.get(settings.sourceReferenceField || 'source_reference'),
+          landingPage: root.location && root.location.href,
           source
         });
         if (typeof settings.onSuccess === 'function') settings.onSuccess(result);
@@ -136,6 +142,8 @@
       phone: value.customer_phone || value.phone,
       email: value.email || '',
       source: 'Vercel_Booking',
+      sourceReference: value.booking_id || value.id || value.booking_code,
+      landingPage: root.location && root.location.href,
       whatsappOptIn: consent === true,
       turnstileToken: getTurnstileToken()
     });
