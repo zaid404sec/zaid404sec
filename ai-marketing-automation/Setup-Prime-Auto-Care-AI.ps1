@@ -24,6 +24,7 @@ N8N_ENCRYPTION_KEY=$encryption
 N8N_PORT=5678
 SUPABASE_URL=https://jkjudmkqaebrgllemris.supabase.co
 PAC_AGENT_WEBHOOK_URL=https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook
+PAC_AGENT_WEBHOOK_TOKEN=
 OLLAMA_BASE_URL=http://host.docker.internal:11434
 "@ | Set-Content -Path ".env" -Encoding ascii
 }
