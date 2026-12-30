@@ -64,11 +64,16 @@ function Protect-PacBackupArchive {
     if ($crypto) { $crypto.Dispose() } else { $output.Dispose() }
     $aes.Dispose()
   }
-  $unsignedLength = (Get-Item -LiteralPath $OutputPath).Length
-  $mac = Get-PacBackupHmac -Path $OutputPath -Key $keys.MacKey -Length $unsignedLength
-  $append = [System.IO.File]::Open($OutputPath,[System.IO.FileMode]::Open,[System.IO.FileAccess]::Write,[System.IO.FileShare]::None)
-  try { $append.Seek(0,[System.IO.SeekOrigin]::End) | Out-Null; $append.Write($mac,0,$mac.Length) } finally { $append.Dispose() }
-  return $OutputPath
+  try {
+    $unsignedLength = (Get-Item -LiteralPath $OutputPath).Length
+    $mac = Get-PacBackupHmac -Path $OutputPath -Key $keys.MacKey -Length $unsignedLength
+    $append = [System.IO.File]::Open($OutputPath,[System.IO.FileMode]::Open,[System.IO.FileAccess]::Write,[System.IO.FileShare]::None)
+    try { $append.Seek(0,[System.IO.SeekOrigin]::End) | Out-Null; $append.Write($mac,0,$mac.Length) } finally { $append.Dispose() }
+    return $OutputPath
+  } catch {
+    if (Test-Path -LiteralPath $OutputPath) { Remove-Item -LiteralPath $OutputPath -Force }
+    throw
+  }
 }
 
 function Unprotect-PacBackupArchive {
@@ -83,6 +88,7 @@ function Unprotect-PacBackupArchive {
   $cipherTemp = [System.IO.Path]::GetTempFileName()
   $keys = $null
   $aes = $null
+  $success = $false
   try {
     if ($stream.Length -lt 72) { throw 'Encrypted backup is too small to be valid.' }
     $magic = New-Object byte[] 8
@@ -125,10 +131,12 @@ function Unprotect-PacBackupArchive {
       $buffer = New-Object byte[] (1024 * 1024)
       while (($read = $crypto.Read($buffer,0,$buffer.Length)) -gt 0) { $plainOut.Write($buffer,0,$read) }
     } finally { $crypto.Dispose(); $plainOut.Dispose(); $aes.Dispose() }
+    $success = $true
     return $OutputPath
   } finally {
     $stream.Dispose()
     if (Test-Path -LiteralPath $cipherTemp) { Remove-Item -LiteralPath $cipherTemp -Force }
+    if (-not $success -and (Test-Path -LiteralPath $OutputPath)) { Remove-Item -LiteralPath $OutputPath -Force }
   }
 }
 
