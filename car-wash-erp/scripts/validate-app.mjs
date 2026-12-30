@@ -739,7 +739,10 @@ if(staffAdvanceHelperStart<0||staffAdvanceHelperEnd<0)throw new Error('Date-awar
 const staffAdvanceHelper=html.slice(staffAdvanceHelperStart,staffAdvanceHelperEnd);
 const dailyMoneyHelpers="const moneyToPaise=value=>Math.round((Number(value)||0)*100); const moneyFromPaise=value=>Math.round(Number(value)||0)/100; const sumMoney=(rows,fn)=>moneyFromPaise((rows||[]).reduce((total,row)=>total+moneyToPaise(fn?fn(row):row),0));";
 const activeExpensesHelper="function expenseIsVoided(expense){return !!(expense?.voidedAt||expense?.status==='voided');} function activeExpenses(){return (db.expenses||[]).filter(expense=>!expenseIsVoided(expense));}";
-const dailyReport=vm.runInNewContext(dailyMoneyHelpers+activeExpensesHelper+staffAdvanceHelper+String.fromCharCode(10)+dailyReportFn+String.fromCharCode(10)+"buildDateWiseBusinessReport('2026-11-16')",{
+const stockQuantityHelperStart=html.indexOf('const STOCK_QUANTITY_SCALE=1000000;'),stockQuantityHelperEnd=html.indexOf('const blank=',stockQuantityHelperStart);
+if(stockQuantityHelperStart<0||stockQuantityHelperEnd<0)throw new Error('Decimal-safe stock quantity helpers were not found.');
+const stockQuantityHelpers=html.slice(stockQuantityHelperStart,stockQuantityHelperEnd);
+const dailyReport=vm.runInNewContext(dailyMoneyHelpers+stockQuantityHelpers+activeExpensesHelper+staffAdvanceHelper+String.fromCharCode(10)+dailyReportFn+String.fromCharCode(10)+"buildDateWiseBusinessReport('2026-11-16')",{
   db:{
     invoices:[
       {id:'inv-day',date:'2026-11-16',number:'PAC-TEST-01',customerId:'c1',vehicleNumber:'GJ05AB1234',staffId:'s1',grandTotal:500,paidAmount:200,paymentMode:'Cash',notes:'Same-day invoice'},
