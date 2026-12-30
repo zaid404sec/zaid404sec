@@ -97,10 +97,10 @@ jobs:
             if ($raw -match 'evolution-api|baileys|x-pac-agent-token|PAC_AGENT_WEBHOOK_TOKEN') { throw "Workflow contains an unsafe sender or secret: $($file.Name)" }
           }
           $envExample = Get-Content ai-marketing-automation/.env.example -Raw
-          if ($envExample -notmatch 'yhoontzxjndajxxyljxa\\.supabase\\.co' -or $envExample -match 'jkjudmkqaebrgllemris') { throw "Local package must default to isolated staging, never production." }
+          if (-not $envExample.Contains('https://yhoontzxjndajxxyljxa.supabase.co') -or $envExample.Contains('jkjudmkqaebrgllemris')) { throw "Local package must default to isolated staging, never production." }
           $setup = Get-Content ai-marketing-automation/Setup-Prime-Auto-Care-AI.ps1 -Raw
           $pair = Get-Content ai-marketing-automation/Pair-Prime-Auto-Care-AI.ps1 -Raw
-          if ($setup -notmatch 'Virtualization' -or $setup -notmatch 'estimated download') { throw "Hardware-aware setup checks and model size estimate are missing." }
+          if ($setup -notmatch 'reported GPU memory' -or $setup -notmatch 'estimated download') { throw "Hardware-aware setup checks and model size estimate are missing." }
           if ($pair -notmatch 'staging-only' -or $pair -match 'jkjudmkqaebrgllemris') { throw "Local pairing must be staging-only." }
           $backup = Get-Content ai-marketing-automation/Backup-Prime-Auto-Care-AI.ps1 -Raw
           $restore = Get-Content ai-marketing-automation/Restore-Prime-Auto-Care-AI.ps1 -Raw
