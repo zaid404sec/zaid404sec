@@ -46,3 +46,15 @@
 - PAC-507/546/547: physical test hardware and later UAT window after stable signed candidates.
 
 No private key, password or service-role secret is requested in chat. Work continues on all other requirements.
+
+## Owner follow-on: combined customer collections and invoice balances — 30 December 2026
+
+This implementation slice is source/test/build-complete on `6e1e2aa6306264ca550c257df22816d3995c8acc`; its requirement acceptance is still separate from physical Owner UAT and production activation. Do not change outstanding PAC/LEG/Owner checklist NO rows to YES solely from CI.
+
+- Customer lookup results, customer mobile/desktop lists, customer profile and payment history now expose total collections across the customer's invoices/vehicles as distinct from current outstanding.
+- FIFO collection preview displays per-invoice prior due, applied receipt and remaining due. ₹250 receipt against an oldest ₹500 invoice leaves ₹250 due on that same invoice; newer invoices receive nothing until older due is cleared. Manual allocation remains with per-invoice limits and exact total checks; server RPC is authoritative.
+- New Bill shows previous outstanding + current invoice total + current invoice initial receipt + current invoice balance + projected combined customer due. Old debt remains separate from new invoice grandTotal. New bill initial payment is not used to settle old bills.
+- Stored issue-time balance snapshot is rendered in invoice HTML/recovery renderer/PDF/TXT. Total collection aggregation counts posted allocation rows once to avoid duplicate transaction header counting.
+- Evidence: installer #1684, website #738, local AI/PostgreSQL #350 all pass on the same source SHA. Full details/hashes in `PR129_CUSTOMER_COLLECTION_BALANCE_CHECKPOINT_2026-12-30.md`.
+- Production payment schema/RPCs remain absent; do not apply the existing gated payment migration until the verified complete Owner backup, isolated restore, migration/RLS review and explicit Owner approval exist. No production write occurred.
+- Required remaining: secure signing, production backup/restore/security/approval, then approved live synthetic collection / FIFO partial / reversal / retry / cross-device confirmation and physical Owner/staff UAT. This slice does not mark the 667-control audit complete.
