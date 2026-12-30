@@ -53,6 +53,19 @@ values('dddddddd-dddd-4ddd-8ddd-dddddddddddd','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaa
 ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Second Regression Lead','+919900000002','Vercel_Booking',false,null,null,'Your booking enquiry has been received.','awaiting_approval',now());
 insert into public.agent_activity_logs(workspace_id,action_type,lead_id,description)
 values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','LEAD_CREATED','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Isolated migration test lead.');
+insert into public.agent_activity_logs(workspace_id,action_type,status,lead_id,description,details)
+values
+ ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','CAMPAIGN_DRAFTED','awaiting_approval','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Draft 1 awaiting Owner review.',jsonb_build_object('draft_version',1)),
+ ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','CAMPAIGN_DRAFTED','awaiting_approval','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','Draft 1 awaiting Owner review.',jsonb_build_object('draft_version',1));
+do $draft_dedupe$
+begin
+  insert into public.agent_activity_logs(workspace_id,action_type,status,lead_id,description,details)
+  values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','CAMPAIGN_DRAFTED','awaiting_approval','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Duplicate draft retry.',jsonb_build_object('draft_version',1));
+  raise exception 'TEST_FAILED: duplicate draft activity was accepted.';
+exception when unique_violation then
+  null;
+end;
+$draft_dedupe$;
 
 set role authenticated;
 set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
@@ -79,7 +92,7 @@ begin
   if v_status <> 'Booked' then raise exception 'Owner status RPC failed.'; end if;
   if v_opt_in is distinct from false then raise exception 'Owner opt-out RPC failed.'; end if;
   select count(*) into v_count from public.agent_activity_logs;
-  if v_count <> 5 then raise exception 'Owner activity visibility failed: expected five logs, got %',v_count; end if;
+  if v_count <> 7 then raise exception 'Owner activity visibility failed: expected seven logs, got %',v_count; end if;
   if (select ai_draft_status from public.marketing_leads where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd') <> 'approved' then raise exception 'Owner approval RPC failed.'; end if;
   if (select ai_draft_status from public.marketing_leads where id='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee') <> 'rejected' then raise exception 'Owner rejection RPC failed.'; end if;
 end;
