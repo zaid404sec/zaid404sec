@@ -70,6 +70,13 @@ create table if not exists public.marketing_leads (
     check (whatsapp_opt_out_at is null or whatsapp_opt_in = false)
 );
 
+alter table public.marketing_leads add column if not exists ai_draft_text text;
+alter table public.marketing_leads add column if not exists ai_draft_status text not null default 'none';
+alter table public.marketing_leads add column if not exists ai_draft_created_at timestamptz;
+alter table public.marketing_leads add column if not exists ai_draft_reviewed_at timestamptz;
+alter table public.marketing_leads add column if not exists ai_draft_reviewed_by uuid references auth.users(id) on delete set null;
+alter table public.marketing_leads add column if not exists ai_draft_review_note text;
+
 -- A workspace/phone pair is the canonical deduplication key for website enquiries.
 create unique index if not exists marketing_leads_workspace_phone_uq
   on public.marketing_leads(workspace_id, phone);
@@ -319,7 +326,7 @@ declare
   v_rows integer := 0;
   v_action text;
 begin
-  if v_actor is null or p_decision not in ('approved','rejected') then
+  if v_actor is null or p_decision is null or p_decision not in ('approved','rejected') then
     raise exception 'A signed-in Workspace Owner and an approved/rejected decision are required.';
   end if;
   if not exists (
