@@ -1,0 +1,187 @@
+\set ON_ERROR_STOP on
+create extension if not exists pgcrypto;
+
+do $roles$
+begin
+  if not exists (select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
+end;
+$roles$;
+
+create schema if not exists auth;
+create table auth.users(id uuid primary key);
+create or replace function auth.uid()
+returns uuid language sql stable
+as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+grant usage on schema auth to anon,authenticated;
+grant execute on function auth.uid() to anon,authenticated;
+
+create table public.washdesk_workspaces(
+  id uuid primary key,
+  owner_auth_user_id uuid not null references auth.users(id)
+);
+create table public.washdesk_workspace_members(
+  workspace_id uuid not null references public.washdesk_workspaces(id),
+  auth_user_id uuid not null references auth.users(id),
+  role text not null,
+  primary key(workspace_id,auth_user_id)
+);
+create table public.washdesk_sync(
+  user_id uuid primary key references auth.users(id),
+  payload jsonb not null
+);
+
+create or replace function public.washdesk_safe_number(p_value text)
+returns numeric language plpgsql immutable
+as $$
+begin
+  if p_value is null or btrim(p_value)='' then return 0; end if;
+  return p_value::numeric;
+exception when others then return 0;
+end;
+$$;
+
+create or replace function public.washdesk_merge_sync_owner_internal(p_payload jsonb)
+returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare v_owner uuid := auth.uid(); v_result jsonb;
+begin
+  update public.washdesk_sync set payload=p_payload where user_id=v_owner returning payload into v_result;
+  if not found then raise exception 'Canonical Owner sync row is missing.'; end if;
+  return v_result;
+end;
+$$;
+
+insert into auth.users(id) values
+ ('11111111-1111-4111-8111-111111111111'),
+ ('22222222-2222-4222-8222-222222222222');
+insert into public.washdesk_workspaces(id,owner_auth_user_id)
+values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111');
+insert into public.washdesk_workspace_members(workspace_id,auth_user_id,role) values
+ ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','owner'),
+ ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','22222222-2222-4222-8222-222222222222','staff');
+
+insert into public.washdesk_sync(user_id,payload) values(
+ '11111111-1111-4111-8111-111111111111',
+ jsonb_build_object(
+  'customers',jsonb_build_array(jsonb_build_object('id','customer-1','name','Regression Customer')),
+  'invoices',jsonb_build_array(
+    jsonb_build_object('id','invoice-1','number','INV-001','date','2026-01-01','createdAt',100,'grandTotal',100,'customerId','customer-1','cancelled',false,'complimentary',false),
+    jsonb_build_object('id','invoice-2','number','INV-002','date','2026-01-02','createdAt',200,'grandTotal',200,'customerId','customer-1','cancelled',false,'complimentary',false),
+    jsonb_build_object('id','invoice-3','number','INV-003','date','2026-01-03','createdAt',300,'grandTotal',100,'customerId','customer-1','cancelled',false,'complimentary',false)
+  ),
+  'payments','[]'::jsonb,
+  'paymentEvents','[]'::jsonb
+ )
+);
+
+set app.pac_verified_backup_sha256 = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+set app.pac_staging_validation_sha256 = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+set app.pac_backup_restore_verified = 'YES';
+set app.pac_owner_approval_reference = 'ISOLATED-CI-APPROVAL';
+
+\ir ../supabase/migrations/20261227000200_customer_level_outstanding_collections.sql
+
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+
+select public.washdesk_collect_customer_payment(
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1','customer-1',150,'Cash',current_date,null,'FIFO test','Owner','customer-payment-idem-0001',null
+);
+do $fifo_check$
+declare v_payload jsonb; v_alloc jsonb; v_total numeric;
+begin
+ select payload into v_payload from public.washdesk_sync where user_id='11111111-1111-4111-8111-111111111111';
+ select allocation_details into v_alloc from public.washdesk_customer_payment_transactions where payment_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc1';
+ if jsonb_array_length(v_alloc)<>2 then raise exception 'FIFO did not allocate across two invoices.'; end if;
+ if (v_alloc->0->>'amount')::numeric<>100 or (v_alloc->1->>'amount')::numeric<>50 then raise exception 'FIFO oldest-first allocation amounts are incorrect.'; end if;
+ select sum((item->>'amount')::numeric) into v_total from jsonb_array_elements(v_payload->'payments') as rows(item)
+ where item->>'customerPaymentId'='cccccccc-cccc-4ccc-8ccc-ccccccccccc1' and item->>'status'='posted';
+ if v_total<>150 then raise exception 'Invoice child payment rows do not equal the collection header.'; end if;
+end;
+$fifo_check$;
+
+select public.washdesk_collect_customer_payment(
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1','customer-1',150,'Cash',current_date,null,'Retry test','Owner','customer-payment-idem-0001',null
+);
+do $idempotency_check$
+declare v_count integer; v_payload jsonb;
+begin
+ select count(*) into v_count from public.washdesk_customer_payment_transactions;
+ select payload into v_payload from public.washdesk_sync where user_id='11111111-1111-4111-8111-111111111111';
+ if v_count<>1 then raise exception 'Idempotent retry created a duplicate transaction header.'; end if;
+ if (select count(*) from jsonb_array_elements(v_payload->'payments') as rows(item))<>2 then raise exception 'Idempotent retry duplicated child payment rows.'; end if;
+end;
+$idempotency_check$;
+
+select public.washdesk_collect_customer_payment(
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2','customer-1',75,'Online / UPI',current_date,'UPI-TEST-2','Partial test','Owner','customer-payment-idem-0002',null
+);
+select public.washdesk_collect_customer_payment(
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc3','customer-1',40,'Bank Transfer',current_date,'BANK-TEST-3','Manual allocation test','Owner','customer-payment-idem-0003',
+ jsonb_build_array(jsonb_build_object('invoice_id','invoice-3','amount',40))
+);
+
+do $overpayment_check$
+begin
+  perform public.washdesk_collect_customer_payment(
+   'cccccccc-cccc-4ccc-8ccc-ccccccccccc4','customer-1',9999,'Cash',current_date,null,'Overpayment test','Owner','customer-payment-idem-0004',null
+  );
+  raise exception 'TEST_FAILED: overpayment was accepted.';
+exception when others then
+  if sqlerrm='TEST_FAILED: overpayment was accepted.' then raise; end if;
+  if sqlerrm<>'Payment exceeds the customer outstanding balance.' then raise; end if;
+end;
+$overpayment_check$;
+
+select public.washdesk_reverse_customer_payment('cccccccc-cccc-4ccc-8ccc-ccccccccccc1','Regression reversal reason');
+select public.washdesk_reverse_customer_payment('cccccccc-cccc-4ccc-8ccc-ccccccccccc1','Regression reversal reason');
+do $reversal_check$
+declare v_payload jsonb; v_voided integer; v_status text; v_due numeric;
+begin
+ select payload into v_payload from public.washdesk_sync where user_id='11111111-1111-4111-8111-111111111111';
+ select count(*) into v_voided from jsonb_array_elements(v_payload->'payments') as rows(item)
+ where item->>'customerPaymentId'='cccccccc-cccc-4ccc-8ccc-ccccccccccc1' and item->>'status'='voided';
+ if v_voided<>2 then raise exception 'Reversal did not void every child invoice payment row.'; end if;
+ select status into v_status from public.washdesk_customer_payment_transactions where payment_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc1';
+ if v_status<>'reversed' then raise exception 'Collection header was not marked reversed.'; end if;
+ select sum(public.washdesk_safe_number(inv.item->>'grandTotal')-coalesce((
+   select sum(public.washdesk_safe_number(pay.item->>'amount')) from jsonb_array_elements(v_payload->'payments') as pay(item)
+   where pay.item->>'invoiceId'=inv.item->>'id' and coalesce(pay.item->>'status','posted')<>'voided'
+ ),0)) into v_due
+ from jsonb_array_elements(v_payload->'invoices') as inv(item)
+ where inv.item->>'customerId'='customer-1';
+ if v_due<>285 then raise exception 'Reversal did not restore the correct outstanding balance; got %',v_due; end if;
+end;
+$reversal_check$;
+
+do $owner_visibility$
+declare v_count integer;
+begin
+ select count(*) into v_count from public.washdesk_customer_payment_transactions;
+ if v_count<>3 then raise exception 'Owner could not read all payment transaction headers.'; end if;
+end;
+$owner_visibility$;
+reset role;
+
+set role authenticated;
+set request.jwt.claim.sub = '22222222-2222-4222-8222-222222222222';
+do $staff_denied$
+declare v_count integer;
+begin
+ select count(*) into v_count from public.washdesk_customer_payment_transactions;
+ if v_count<>0 then raise exception 'Staff unexpectedly read customer payment transactions.'; end if;
+ begin
+   perform public.washdesk_collect_customer_payment(
+    'cccccccc-cccc-4ccc-8ccc-ccccccccccc5','customer-1',10,'Cash',current_date,null,'Staff test','Staff','customer-payment-idem-0005',null
+   );
+   raise exception 'TEST_FAILED: staff payment collection was accepted.';
+ exception when others then
+   if sqlerrm='TEST_FAILED: staff payment collection was accepted.' then raise; end if;
+   if sqlerrm not like 'OWNER_ACCESS_REQUIRED:%' then raise; end if;
+ end;
+end;
+$staff_denied$;
+reset role;
+
+select 'PASS: customer collection migration, exact RPC signatures, FIFO, partial/manual allocations, idempotency, overpayment rejection, reversal, child rows, and Owner-only RLS.' as result;
