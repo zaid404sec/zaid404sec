@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
 
-const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,connector,compose,setup,serviceMigration,serviceRollback] = await Promise.all([
+const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,pairFunction,crmMigration,connector,compose,setup,pairSetup,gateway,serviceMigration,serviceRollback] = await Promise.all([
   read('index.html'),
   read('src/marketing-crm.js'),
   read('src/cloud-sync.js'),
@@ -15,9 +15,13 @@ const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,con
   read('docs/AI-MARKETING-CRM-SECURITY-REVIEW.md'),
   read('supabase/functions/agent-webhook/index.ts'),
   read('supabase/functions/lead-capture/index.ts'),
+  read('supabase/functions/local-runner-pair/index.ts'),
+  read('supabase/migrations/20261230000100_ai_marketing_crm.sql'),
   read('../ai-marketing-automation/vercel_website_connector.js'),
   read('../ai-marketing-automation/docker-compose.yml'),
   read('../ai-marketing-automation/Setup-Prime-Auto-Care-AI.ps1'),
+  read('../ai-marketing-automation/Pair-Prime-Auto-Care-AI.ps1'),
+  read('../ai-marketing-automation/runner-gateway/server.mjs'),
   read('supabase/migrations/20261227000100_pac_owner_service_display_names.sql'),
   read('supabase/migrations/20261227000100_pac_owner_service_display_names.rollback.sql')
 ]);
@@ -88,7 +92,10 @@ assert.match(sql,/revoke all on table public\.agent_activity_logs from anon/,'an
 assert.match(security,/Exact database-access conflict/,'security conflict is documented');
 assert.match(security,/Request Review/,'Google Review/Request Review overlap is documented');
 
-assert.match(agent,/x-pac-agent-secret/,'agent webhook requires its own shared secret');
+assert.match(agent,/x-pac-agent-token/,'agent webhook requires the paired local PC token');
+assert.match(agent,/pac_local_runner_pairs/,'agent webhook checks the revocable local PC pairing record');
+assert.match(agent,/hashRunnerToken/,'agent webhook hashes the presented token before lookup');
+assert.doesNotMatch(agent,/PAC_AGENT_WEBHOOK_SECRET|x-pac-agent-secret/,'agent webhook has no legacy static shared secret');
 assert.match(agent,/SUPABASE_SERVICE_ROLE_KEY/,'service role is read only inside the server-side webhook');
 assert.match(agent,/list_due_followups/,'agent webhook can return due follow-ups');
 assert.match(agent,/list_completed_bookings/,'agent webhook reads real completed booking records');
@@ -102,8 +109,20 @@ assert.doesNotMatch(leadCapture,/action_type:'AD_REACHED'/,'lead capture never f
 assert.match(leadCapture,/SUPABASE_SERVICE_ROLE_KEY/,'public lead insertion uses a server-only service credential');
 assert.match(leadCapture,/new Set\(\['Vercel_Main','Vercel_Booking'\]\)/,'public browser capture accepts only the two verified Vercel website source values');
 assert.doesNotMatch(leadCapture,/new Set\(\[[^\]]*Instagram_DM|new Set\(\[[^\]]*Local_Scraper/,'public browser capture cannot spoof Instagram or Local_Scraper integration sources');
-assert.match(agent,/Instagram_DM/,'Instagram lead insertion is routed through the secret-authenticated server agent webhook');
-assert.match(agent,/Local_Scraper/,'Local scraper insertion is routed through the secret-authenticated server agent webhook');
+assert.match(agent,/Instagram_DM/,'Instagram lead insertion is routed through the paired server agent webhook');
+assert.match(agent,/Local_Scraper/,'Local scraper insertion is routed through the paired server agent webhook');
+assert.match(agent,/runner_heartbeat/,'agent webhook exposes an authenticated runner heartbeat');
+assert.match(pairFunction,/auth\.getUser/,'local PC pairing verifies the signed-in Owner session');
+assert.match(pairFunction,/owner_auth_user_id/,'local PC pairing verifies the registered workspace Owner');
+assert.match(pairFunction,/crypto\.getRandomValues/,'local PC pairing tokens use cryptographically secure random bytes');
+assert.match(pairFunction,/token_hash/,'only the token hash is persisted server-side');
+assert.match(pairFunction,/revoked_at/,'local PC pairing supports immediate revocation');
+assert.match(crmMigration,/PAC_RELEASE_GATE_BLOCKED/,'CRM migration fails closed without release evidence');
+assert.match(crmMigration,/pac_local_runner_pairs/,'CRM migration creates the local runner pairing table');
+assert.match(crmMigration,/revoke all on table public\.pac_local_runner_pairs from public,anon,authenticated/,'pairing token hashes are not readable by client roles');
+assert.match(crm,/Create PC pairing token/,'Owner CRM can create a one-time PC pairing token');
+assert.match(crm,/Revoke PC/,'Owner CRM can revoke the paired PC');
+assert.match(crm,/token_shown_once/,'Owner CRM only displays the one-time token after creation');
 assert.doesNotMatch(connector,/SUPABASE_SERVICE_ROLE_KEY|service_role/i,'public website connector contains no service-role key');
 assert.match(connector,/turnstile_token/,'public connector forwards the Turnstile verification token');
 assert.match(connector,/captureBookingAfterSuccess/,'booking lead capture helper is designed for post-success use');
@@ -117,6 +136,14 @@ assert.doesNotMatch(compose,/ollama\/ollama:/,'Ollama is not packaged as a Docke
 assert.doesNotMatch(compose,/evolution-api|baileys/i,'unofficial WhatsApp Web automation is not packaged');
 assert.doesNotMatch(compose,/redis:7-alpine/,'unused Redis service is not packaged');
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
+assert.match(compose,/runner-gateway:/,'local paired-token gateway is included');
+assert.match(compose,/node:22\.17\.1-alpine3\.22/,'runner gateway runtime is pinned');
+assert.match(compose,/PAC_AGENT_WEBHOOK_TOKEN:/,'paired token is injected only into the internal gateway');
+assert.match(compose,/expose: \["8787"\]/,'runner gateway is internal-only and has no published host port');
+assert.match(gateway,/x-pac-agent-token/,'internal gateway adds the pairing token only on the server-side request');
+assert.match(gateway,/maxBytes/,'internal gateway enforces a request size limit');
+assert.match(pairSetup,/Read-Host .*AsSecureString/,'pairing wizard accepts the token through hidden input');
+assert.match(pairSetup,/runner_heartbeat/,'pairing wizard validates the token against the backend before restarting the gateway');
 assert.match(setup,/n8n import:workflow --separate --input=\/opt\/pac\/workflows\//,'first setup imports the bundled workflow templates automatically');
 assert.match(setup,/workflows-imported\.txt/,'workflow import runs once and preserves Owner edits on subsequent setup');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
@@ -145,9 +172,11 @@ for (const file of [
   const workflowData=JSON.parse(await read(file));
   assert.equal(workflowData.active,false,file+' remains inactive by default');
   assert.doesNotMatch(JSON.stringify(workflowData),/evolution-api|baileys/i,file+' contains no unofficial WhatsApp Web sender');
+  assert.doesNotMatch(JSON.stringify(workflowData),/x-pac-agent-token|PAC_AGENT_WEBHOOK_TOKEN/,'workflow JSON never stores or reads the paired token');
   for (const node of workflowData.nodes) {
     const nodeUrl=String(node.parameters?.url||'');
     if (nodeUrl.includes('host.docker.internal:11434')) assert.ok(nodeUrl.startsWith('http://host.docker.internal:11434/'),file+' uses Windows-native Ollama through the host gateway');
+    if (nodeUrl.includes('/agent-webhook')) assert.equal(nodeUrl,'http://runner-gateway:8787/agent-webhook',file+' routes backend calls through the private runner gateway');
     if (/wa\.me/i.test(nodeUrl)) assert.equal(node.disabled,true,file+' keeps manual WhatsApp handoff nodes disabled from automated execution');
   }
   const names=workflowData.nodes.map(n=>n.name);
