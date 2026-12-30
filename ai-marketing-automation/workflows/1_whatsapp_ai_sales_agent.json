@@ -220,7 +220,7 @@
         "sendBody": true,
         "contentType": "raw",
         "rawContentType": "application/json",
-        "body": "={{ JSON.stringify({operation:'update_lead',lead_id:$node[\"Parse AI Draft and Consent\"].json.lead_id,ai_summary:$node[\"Parse AI Draft and Consent\"].json.summary}) }}",
+        "body": "={{ JSON.stringify({operation:'update_lead',lead_id:$node[\"Parse AI Draft and Consent\"].json.lead_id,status:'AI_Explained',ai_summary:$node[\"Parse AI Draft and Consent\"].json.summary,ai_draft_text:$node[\"Parse AI Draft and Consent\"].json.reply,ai_draft_status:'awaiting_approval'}) }}",
         "options": {
           "timeout": 60000
         }
