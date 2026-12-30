@@ -12,7 +12,7 @@ Your Android APK and Windows app remain the dashboards. Supabase remains the sha
 ## Setup
 1. Extract this folder to a stable path such as C:\PrimeAutoCare-AI.
 2. Double-click **Setup-Prime-Auto-Care-AI.bat**. The matching PowerShell script runs automatically.
-3. The setup checks Docker and Ollama, creates local-only passwords, validates Compose and starts n8n/Postgres.
+3. The setup checks Docker and Ollama, creates local-only passwords, validates Compose, starts n8n/Postgres, waits for the n8n health endpoint and imports the included inactive workflow templates once. Re-running setup preserves existing n8n workflow edits.
 4. If no Ollama model exists, it suggests a small model based on installed RAM. It downloads only after you type YES. Model size is shown by Ollama during pull.
 5. Open http://localhost:5678 on this PC only and create the first n8n Owner account.
 
@@ -29,7 +29,7 @@ Your Android APK and Windows app remain the dashboards. Supabase remains the sha
 - Ollama is native to Windows; the n8n container reaches it through host.docker.internal.
 - Local .env is generated on this PC and ignored by Git. Never email or upload it.
 - Never put a Supabase service-role key, Meta token, signing key or worker secret in this package.
-- The local backend worker is deliberately not activated by this setup alone. The repository still needs the secure Owner pairing gateway and live marketing schema/function deployment before it can read/write leads. Do not import unofficial WhatsApp Web/Evolution workflows.
+- The local backend worker is deliberately not activated by this setup alone. The secure Owner pairing gateway and live marketing schema/function deployment are still required before workflows can read/write leads. Imported workflows remain inactive; WhatsApp and Instagram sending nodes are disabled. No Evolution/Baileys sender is included.
 - First acceptance test must use a test lead and stop at an AI draft awaiting Owner approval.
 
 ## Honest limitations at this checkpoint
