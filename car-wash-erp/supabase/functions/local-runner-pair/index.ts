@@ -34,7 +34,7 @@ function cleanLabel(value:unknown) {
 }
 
 Deno.serve(async req=>{
-  if(req.method==='OPTIONS') return json({ok:true},204);
+  if(req.method==='OPTIONS') return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS'}});
   if(req.method!=='POST') return json({error:'Method not allowed.'},405);
   try {
     const authorization=req.headers.get('Authorization')||'';
