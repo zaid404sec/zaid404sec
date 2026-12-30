@@ -1,90 +1,136 @@
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
-Write-Host "Prime Auto Care AI setup" -ForegroundColor Cyan
-Write-Host "This creates local n8n storage and secrets. It does not change Supabase or send messages."
-$wsl = Get-Command wsl.exe -ErrorAction SilentlyContinue
-if($wsl){ $wslStatus = (& wsl.exe --status 2>$null | Out-String); if($LASTEXITCODE -eq 0 -and $wslStatus -match 'Default Version:\s*2'){ Write-Host 'WSL2 readiness: confirmed.' } else { Write-Warning 'WSL2 default version 2 is not confirmed. Docker Desktop must still report a healthy engine before setup continues.' } }
-else { Write-Warning 'WSL2 was not detected. Docker Desktop may need WSL2 installation or an approved Hyper-V backend.' }
-if(-not (Get-Command docker -ErrorAction SilentlyContinue)){ throw "Docker Desktop is not installed. Install it from https://www.docker.com/products/docker-desktop/ then restart Windows." }
-docker info | Out-Null
-if($LASTEXITCODE -ne 0){ throw "Docker Desktop is installed but its engine is not ready. Open Docker Desktop and wait for Engine Running." }
-if(-not (Get-Command ollama -ErrorAction SilentlyContinue)){ throw "Ollama is not installed. Install it from https://ollama.com/download/windows and reopen this setup." }
-try { Invoke-RestMethod http://127.0.0.1:11434/api/tags -TimeoutSec 5 | Out-Null } catch { throw "Ollama is installed but its local API is not responding. Start Ollama and retry." }
-if(Test-Path ".env"){ Write-Host "Existing .env found. Existing secrets will be preserved." -ForegroundColor Yellow }
-else {
+Write-Host "Prime Auto Care AI setup — free-first offline-demo" -ForegroundColor Cyan
+Write-Host "This setup creates local worker state only. It does not connect to Supabase or send messages."
+
+function New-PacSecret {
+  $bytes = New-Object byte[] 32
   $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-  $bytesA = New-Object byte[] 32
-  $bytesB = New-Object byte[] 32
-  $rng.GetBytes($bytesA)
-  $rng.GetBytes($bytesB)
-  $postgres = ([BitConverter]::ToString($bytesA) -replace '-', '').ToLowerInvariant()
-  $encryption = ([BitConverter]::ToString($bytesB) -replace '-', '').ToLowerInvariant()
-  $rng.Dispose()
-  @"
-POSTGRES_USER=pac_automation
-POSTGRES_PASSWORD=$postgres
-N8N_ENCRYPTION_KEY=$encryption
-N8N_PORT=5678
-SUPABASE_URL=https://yhoontzxjndajxxyljxa.supabase.co
-PAC_AGENT_WEBHOOK_URL=https://yhoontzxjndajxxyljxa.supabase.co/functions/v1/agent-webhook
-PAC_AGENT_WEBHOOK_TOKEN=
-OLLAMA_BASE_URL=http://host.docker.internal:11434
-"@ | Set-Content -Path ".env" -Encoding ascii
+  try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+  return ([BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant()
 }
+if (Test-Path '.env') {
+  $script:envLines = @(Get-Content '.env')
+  Write-Host "Existing .env found. Existing n8n database password and encryption key will be preserved." -ForegroundColor Yellow
+} else {
+  $script:envLines = @(
+    'POSTGRES_USER=pac_automation',
+    'POSTGRES_PASSWORD=' + (New-PacSecret),
+    'PAC_AGENT_WORKER_PASSWORD=' + (New-PacSecret),
+    'N8N_ENCRYPTION_KEY=' + (New-PacSecret),
+    'N8N_PORT=5678',
+    'PAC_BACKEND_MODE=offline-demo',
+    'SUPABASE_URL=',
+    'PAC_AGENT_WEBHOOK_URL=',
+    'PAC_AGENT_WEBHOOK_TOKEN=',
+    'OLLAMA_BASE_URL=http://host.docker.internal:11434'
+  )
+}
+function Get-PacEnvValue([string]$Name) {
+  $pattern = '^' + [regex]::Escape($Name) + '='
+  $line = $script:envLines | Where-Object { $_ -match $pattern } | Select-Object -Last 1
+  if ($line) { return $line.Substring($Name.Length + 1) }
+  return ''
+}
+function Set-PacEnvValue([string]$Name,[string]$Value) {
+  $pattern = '^' + [regex]::Escape($Name) + '='
+  $script:envLines = @($script:envLines | Where-Object { $_ -notmatch $pattern })
+  $script:envLines += ($Name + '=' + $Value)
+}
+foreach ($name in @('POSTGRES_PASSWORD','PAC_AGENT_WORKER_PASSWORD','N8N_ENCRYPTION_KEY')) {
+  if (-not (Get-PacEnvValue $name)) { Set-PacEnvValue $name (New-PacSecret) }
+}
+if (-not (Get-PacEnvValue 'POSTGRES_USER')) { Set-PacEnvValue 'POSTGRES_USER' 'pac_automation' }
+if (-not (Get-PacEnvValue 'N8N_PORT')) { Set-PacEnvValue 'N8N_PORT' '5678' }
+if (-not (Get-PacEnvValue 'OLLAMA_BASE_URL')) { Set-PacEnvValue 'OLLAMA_BASE_URL' 'http://host.docker.internal:11434' }
+
+$mode = Get-PacEnvValue 'PAC_BACKEND_MODE'
+$webhook = Get-PacEnvValue 'PAC_AGENT_WEBHOOK_URL'
+$token = Get-PacEnvValue 'PAC_AGENT_WEBHOOK_TOKEN'
+$pairIsValid = ($mode -eq 'paired') -and
+  ($webhook -match '^https://[a-z0-9-]+\.supabase\.co/functions/v1/agent-webhook$') -and
+  ($token -match '^[a-fA-F0-9]{64}$')
+if (-not $pairIsValid) {
+  Set-PacEnvValue 'PAC_BACKEND_MODE' 'offline-demo'
+  Set-PacEnvValue 'SUPABASE_URL' ''
+  Set-PacEnvValue 'PAC_AGENT_WEBHOOK_URL' ''
+  Set-PacEnvValue 'PAC_AGENT_WEBHOOK_TOKEN' ''
+}
+$script:envLines | Set-Content -Path '.env' -Encoding ascii
 $localEnv = Get-Content '.env' -Raw
-if ($localEnv.Contains('https://jkjudmkqaebrgllemris.supabase.co')) { throw 'This local setup is staging-only and will not start against the production Supabase project.' }
-if (-not $localEnv.Contains('SUPABASE_URL=https://yhoontzxjndajxxyljxa.supabase.co') -or -not $localEnv.Contains('PAC_AGENT_WEBHOOK_URL=https://yhoontzxjndajxxyljxa.supabase.co/functions/v1/agent-webhook')) { throw 'Local .env must point to the isolated NOVA staging project. Restore from .env.example and retry.' }
+if ($localEnv -match 'yhoontzxjndajxxyljxa|jkjudmkqaebrgllemris') {
+  throw 'A hard-coded staging/production project URL remains in .env. Remove it before starting local services.'
+}
+if ((Get-PacEnvValue 'PAC_BACKEND_MODE') -notin @('offline-demo','paired')) {
+  throw 'PAC_BACKEND_MODE must be offline-demo or a verified paired configuration.'
+}
+
+$wsl = Get-Command wsl.exe -ErrorAction SilentlyContinue
+if ($wsl) {
+  $wslStatus = (& wsl.exe --status 2>$null | Out-String)
+  if ($LASTEXITCODE -eq 0 -and $wslStatus -match 'Default Version:\s*2') { Write-Host 'WSL2 readiness: confirmed.' }
+  else { Write-Warning 'WSL2 default version 2 is not confirmed. Docker Desktop must report a healthy engine before setup continues.' }
+} else { Write-Warning 'WSL2 was not detected. Docker Desktop may need WSL2 installation or an approved Hyper-V backend.' }
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Docker CLI is not available. Local services were not started.' }
+docker info | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop engine is not ready. Local services were not started.' }
+
+$ollamaReady = $false
+$models = $null
+if (Get-Command ollama -ErrorAction SilentlyContinue) {
+  try { $models = Invoke-RestMethod http://127.0.0.1:11434/api/tags -TimeoutSec 5; $ollamaReady = $true }
+  catch { Write-Warning 'Ollama is installed but not responding. Local DB/n8n remain available; AI drafting is not ready.' }
+} else {
+  Write-Host 'Ollama is not installed. Setup will not install or download it; local AI drafting remains disabled.' -ForegroundColor Yellow
+}
 $osInfo = Get-CimInstance Win32_OperatingSystem
 $mem = [math]::Round($osInfo.TotalVisibleMemorySize / 1MB,0)
 $gpuInfo = Get-CimInstance Win32_VideoController | Where-Object { $_.AdapterRAM } | Sort-Object AdapterRAM -Descending | Select-Object -First 1
-$gpuGB = if($gpuInfo -and $gpuInfo.AdapterRAM){[math]::Round($gpuInfo.AdapterRAM / 1GB,1)}else{0}
+$gpuGB = if ($gpuInfo -and $gpuInfo.AdapterRAM) { [math]::Round($gpuInfo.AdapterRAM / 1GB,1) } else { 0 }
 $freeGB = [math]::Round((Get-PSDrive -Name $env:SystemDrive.TrimEnd(':')).Free / 1GB,1)
-$models = Invoke-RestMethod http://127.0.0.1:11434/api/tags -TimeoutSec 5
-if(-not $models.models -or $models.models.Count -eq 0){
-  if($mem -lt 8){$suggest='qwen2.5:1.5b';$modelGB=1.0}
-  elseif($mem -lt 16){$suggest='qwen2.5:3b';$modelGB=2.0}
-  elseif($gpuGB -ge 8){$suggest='qwen2.5:7b';$modelGB=4.7}
-  else{$suggest='qwen2.5:3b';$modelGB=2.0}
+if ($ollamaReady -and (-not $models.models -or $models.models.Count -eq 0)) {
+  if ($mem -lt 8) { $suggest='qwen2.5:1.5b'; $modelGB=1.0 }
+  elseif ($mem -lt 16) { $suggest='qwen2.5:3b'; $modelGB=2.0 }
+  elseif ($gpuGB -ge 8) { $suggest='qwen2.5:7b'; $modelGB=4.7 }
+  else { $suggest='qwen2.5:3b'; $modelGB=2.0 }
   $requiredFreeGB = $modelGB + 3
   Write-Host ("Detected RAM: {0} GB | reported GPU memory: {1} GB | free system disk: {2} GB" -f $mem,$gpuGB,$freeGB)
   Write-Host ("Suggested starter model: {0} | estimated download: about {1} GB | keep at least {2} GB free." -f $suggest,$modelGB,$requiredFreeGB) -ForegroundColor Yellow
-  if($freeGB -lt $requiredFreeGB){throw "Not enough free disk space for the suggested model and runtime. Free at least $requiredFreeGB GB and retry."}
-  Write-Host "The size is an estimate; Ollama shows the actual download progress. No model is downloaded automatically."
+  if ($freeGB -lt $requiredFreeGB) { throw "Not enough free disk space for the suggested model and runtime. Free at least $requiredFreeGB GB and retry." }
+  Write-Host "Model downloads are optional and require a separate explicit YES."
   $answer = Read-Host "Download this model now? Type YES to approve"
-  if($answer -ceq "YES"){ ollama pull $suggest; if($LASTEXITCODE -ne 0){throw "Ollama model download failed."} }
-  else { Write-Host "Skipped model download. Core app remains unaffected; AI drafting stays unavailable." }
+  if ($answer -ceq "YES") { ollama pull $suggest; if ($LASTEXITCODE -ne 0) { throw "Ollama model download failed." } }
+  else { Write-Host "Skipped model download. Core ERP remains unaffected; AI drafting stays unavailable." }
 }
+
 docker compose config | Out-Null
-if($LASTEXITCODE -ne 0){throw "Docker Compose configuration validation failed."}
+if ($LASTEXITCODE -ne 0) { throw "Docker Compose configuration validation failed." }
 docker compose pull
-if($LASTEXITCODE -ne 0){throw "Could not download the pinned n8n/Postgres images."}
+if ($LASTEXITCODE -ne 0) { throw "Could not download the pinned local images." }
 docker compose up -d
-if($LASTEXITCODE -ne 0){throw "Docker services did not start. Run Diagnose-Prime-Auto-Care-AI.ps1."}
-Write-Host "Local services started. Complete n8n first-run Owner account at http://localhost:5678." -ForegroundColor Green
+if ($LASTEXITCODE -ne 0) { throw "Local services did not start. Existing named volumes were not deleted." }
+Write-Host "Local PostgreSQL/n8n services started in $((Get-PacEnvValue 'PAC_BACKEND_MODE')) mode." -ForegroundColor Green
 $workflowMarker = Join-Path $Root '.local-state/workflows-imported.txt'
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $workflowMarker) | Out-Null
 if (-not (Test-Path $workflowMarker)) {
-  Write-Host "Waiting for the local n8n service to become ready..." -ForegroundColor Cyan
+  Write-Host "Waiting for local n8n health..."
   $ready = $false
   for ($attempt = 0; $attempt -lt 45; $attempt++) {
     try {
-      $n8nPort = '5678'
-      $portLine = Get-Content '.env' | Where-Object { $_ -match '^N8N_PORT=' } | Select-Object -First 1
-      if ($portLine) { $n8nPort = $portLine.Split('=',2)[1].Trim() }
+      $n8nPort = Get-PacEnvValue 'N8N_PORT'
+      if (-not $n8nPort) { $n8nPort = '5678' }
       Invoke-RestMethod "http://127.0.0.1:$n8nPort/healthz" -TimeoutSec 3 | Out-Null
       $ready = $true
       break
     } catch { Start-Sleep -Seconds 2 }
   }
-  if (-not $ready) { throw "n8n did not become healthy. Run Diagnose-Prime-Auto-Care-AI.bat and retry." }
-  Write-Host "Importing the included inactive Prime Auto Care workflows..." -ForegroundColor Cyan
+  if (-not $ready) { throw "n8n did not become healthy. Run Diagnose-Prime-Auto-Care-AI.bat." }
+  Write-Host "Importing inactive workflow templates once..."
   docker compose exec -T n8n n8n import:workflow --separate --input=/opt/pac/workflows/
-  if ($LASTEXITCODE -ne 0) { throw "Workflow import failed. Existing n8n data was preserved; run Diagnose-Prime-Auto-Care-AI.bat." }
+  if ($LASTEXITCODE -ne 0) { throw "Workflow import failed. Existing n8n state was preserved." }
   "Imported $(Get-Date -Format o)" | Set-Content -Path $workflowMarker -Encoding ascii
-  Write-Host "Included workflows imported. They remain inactive and no customer messages are sent." -ForegroundColor Green
-} else {
-  Write-Host "Workflows were already imported on this PC. Existing n8n edits were preserved." -ForegroundColor Yellow
-}
-Write-Host "Backend pairing is not enabled until the secure Owner pairing step is completed. No customer messages are sent."
+  Write-Host "Workflow templates imported and remain inactive. No customer message is sent." -ForegroundColor Green
+} else { Write-Host "Workflow templates were already imported; local n8n edits were preserved." -ForegroundColor Yellow }
+Write-Host "Pairing and production CRM remain unavailable until the real backend tables/functions are approved and deployed."
 Read-Host "Press Enter to close"
