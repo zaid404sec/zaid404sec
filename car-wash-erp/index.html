@@ -4654,8 +4654,8 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     }
     const oldProduct=db.products.find(p=>String(p.id)===String(existing.productId));
     const oldBaseQty=purchaseBaseQuantity(existing);
+    const oldBaseUnit=String(oldProduct?.unit||purchaseUnitLabel(existing,oldProduct)||'base units');
     if(String(existing.productId)!==String(nextProduct?.id)){
-      const oldBaseUnit=String(oldProduct?.unit||'base units');
       const oldName=String(oldProduct?.name||'original item');
       const nextName=String(nextProduct?.name||'replacement item');
       return 'Stock transfer: remove '+stockQuantityText(oldBaseQty)+' '+oldBaseUnit+' base units from '+oldName+'; add '+stockQuantityText(nextBaseQty)+' '+nextBaseUnit+' base units to '+nextName+' ('+quantityText+' '+purchaseUnit+' × '+factorText+').';
@@ -4666,10 +4666,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const warning=oldUnit.toLowerCase()!==purchaseUnit.toLowerCase()&&oldFactor!==null&&Math.abs(oldFactor-Number(factor))<0.0000001
       ? ' UNIT LABEL CHANGE BLOCKED: enter a verified conversion factor.'
       : '';
-    return 'Stock change: '+(delta>0?'+':'')+stockQuantityText(delta)+' '+nextBaseUnit+' base units ('+quantityText+' '+purchaseUnit+' × '+factorText+'); old purchase '+stockQuantityText(oldBaseQty)+' '+oldBaseUnitText(existing,oldProduct)+' base units.'+warning;
-  }
-  function oldBaseUnitText(existing,product){
-    return String(product?.unit||purchaseUnitLabel(existing,product)||'base units');
+    return 'Stock change: '+(delta>0?'+':'')+stockQuantityText(delta)+' '+nextBaseUnit+' base units ('+quantityText+' '+purchaseUnit+' × '+factorText+'); old purchase '+stockQuantityText(oldBaseQty)+' '+oldBaseUnit+' base units.'+warning;
   }
   function addPurchaseForm(existing=null){
     const activeProducts=db.products.filter(p=>!p.archivedAt||p.id===existing?.productId);
