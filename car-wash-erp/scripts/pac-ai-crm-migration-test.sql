@@ -48,9 +48,9 @@ set app.pac_owner_approval_reference = 'ISOLATED-CI-APPROVAL';
 
 \ir ../supabase/migrations/20261230000100_ai_marketing_crm.sql
 
-insert into public.marketing_leads(id,workspace_id,name,phone,source,whatsapp_opt_in,whatsapp_opt_in_at,whatsapp_opt_in_source,ai_draft_text,ai_draft_status,ai_draft_created_at)
-values('dddddddd-dddd-4ddd-8ddd-dddddddddddd','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Regression Lead','+919900000001','Vercel_Main',true,now(),'Regression consent','Please visit us for your service enquiry.','awaiting_approval',now()),
-('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Second Regression Lead','+919900000002','Vercel_Booking',false,null,null,'Your booking enquiry has been received.','awaiting_approval',now());
+insert into public.marketing_leads(id,workspace_id,name,phone,source,whatsapp_opt_in,whatsapp_opt_in_at,whatsapp_opt_in_source,ai_draft_text,ai_draft_status,ai_draft_version,ai_draft_created_at)
+values('dddddddd-dddd-4ddd-8ddd-dddddddddddd','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Regression Lead','+919900000001','Vercel_Main',true,now(),'Regression consent','Please visit us for your service enquiry.','awaiting_approval',1,now()),
+('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Second Regression Lead','+919900000002','Vercel_Booking',false,null,null,'Your booking enquiry has been received.','awaiting_approval',1,now());
 insert into public.agent_activity_logs(workspace_id,action_type,lead_id,description)
 values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','LEAD_CREATED','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Isolated migration test lead.');
 insert into public.agent_activity_logs(workspace_id,action_type,status,lead_id,description,details)
