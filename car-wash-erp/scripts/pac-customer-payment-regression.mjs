@@ -75,6 +75,7 @@ assert.match(invoicePaymentForm,/result\.duplicate/,'the UI reports duplicate-sa
 assert.match(invoicePaymentForm,/production customer-payment RPC is not installed yet/,'a missing production RPC is clearly reported as an uninstalled backend migration');
 assert.match(cloud,/The production customer-payment RPC is not installed/,'cloud sync translates a missing RPC/schema-cache error into a no-receipt explanation');
 assert.ok(invoicePaymentForm.includes("if(!result?.ok){") && invoicePaymentForm.includes("form.dataset.submitting='false'"), 'unconfirmed cloud invoice receipts retain their form and allow safe retry');
+assert.match(invoicePaymentForm,/catch\(error\)\s*\{\s*result=\{ok:false,error:String\(error\?\.message/,'unexpected payment-service rejections are converted into a visible failure and do not strand the submit lock');
 
 const countLine=(source,value)=>source.split('\n').filter(line=>line.trim()===value).length;
 const countText=(source,value)=>source.split(value).length-1;
