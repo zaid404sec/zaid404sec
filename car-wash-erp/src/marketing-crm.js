@@ -13,7 +13,8 @@
     realtime: 'Disconnected',
     unsubscribe: [],
     busy: new Set(),
-    lastLoadedAt: null
+    lastLoadedAt: null,
+    runner: { pair: null, token: '', busy: false, error: '' }
   };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -247,6 +248,12 @@
         '<div class="stat"><div class="stat-top"><span>Delivered</span></div><div class="stat-value">' + esc(state.kpis.delivered) + '</div></div>' +
         '<div class="stat"><div class="stat-top"><span>Failed</span></div><div class="stat-value">' + esc(state.kpis.failed) + '</div></div>' +
       '</div></div>' +
+      '<div class="card"><div class="card-head"><div><h3>Local Windows AI runner</h3><span class="help">Owner-only pairing · token hash stored server-side · revocable</span></div><span class="badge">' + (state.runner.pair ? 'Paired' : 'Not paired') + '</span></div>' +
+      (state.runner.error ? '<div class="help">' + esc(state.runner.error) + '</div>' : '') +
+      (state.runner.pair ? '<p class="help">Device: ' + esc(state.runner.pair.device_label || 'Windows PC') + ' · Expires: ' + esc(formatIST(state.runner.pair.expires_at)) + ' · Last heartbeat: ' + esc(formatIST(state.runner.pair.last_seen_at)) + '</p>' : '<p class="help">No active Windows PC is paired. Create a one-time token after the backend pairing migration and function are approved and deployed.</p>') +
+      (state.runner.token ? '<div class="notice"><b>One-time token — shown only now</b><textarea id="pac-ai-runner-token" readonly rows="2" style="width:100%;margin-top:8px">' + esc(state.runner.token) + '</textarea><button type="button" class="btn small primary" data-pac-ai-runner-copy>Copy token</button><p class="help">Paste this into Pair-Prime-Auto-Care-AI.bat on the Windows PC. Refreshing this screen will hide it; create a new token if it is lost.</p></div>' : '') +
+      '<div class="actions"><button type="button" class="btn small primary" data-pac-ai-runner-pair ' + (state.runner.busy ? 'disabled' : '') + '>' + (state.runner.pair ? 'Rotate PC token' : 'Create PC pairing token') + '</button>' +
+      (state.runner.pair ? '<button type="button" class="btn small danger" data-pac-ai-runner-revoke ' + (state.runner.busy ? 'disabled' : '') + '>Revoke PC</button>' : '') + '</div></div>' +
       (state.error ? '<div class="notice" role="alert">' + esc(state.error) + '</div>' : '') +
       '<div class="card"><div class="card-head"><div><h3>Interested Leads CRM</h3><span class="help">Owner-only · latest customer enquiries</span></div><div class="actions"><button type="button" class="btn small" data-pac-ai-refresh>Refresh</button><span id="pac-ai-crm-realtime-status">' + statusPill() + '</span></div></div>' +
       '<div class="toolbar"><label>Lead view<select id="pac-ai-crm-filter"><option value="Interested" ' + (state.filter==='Interested'?'selected':'') + '>Interested</option><option value="All" ' + (state.filter==='All'?'selected':'') + '>All Leads</option><option value="Booked" ' + (state.filter==='Booked'?'selected':'') + '>Booked</option></select></label><span class="help" id="pac-ai-crm-refreshed">' + (state.lastLoadedAt?'Updated '+esc(formatIST(state.lastLoadedAt))+' IST':'') + '</span></div>' +
@@ -254,6 +261,77 @@
       '<div class="card"><div class="card-head"><div><h3>Live Agent Activity</h3><span class="help">Latest events from agent_activity_logs</span></div><span class="badge">Realtime</span></div>' +
       '<div class="pac-ai-log-feed" aria-live="polite">' + renderLogs() + '</div></div>';
     renderStatus();
+  }
+  async function pairingRequest(payload) {
+    const ctx = await context();
+    const response = await fetch(ctx.url + '/functions/v1/local-runner-pair', {
+      method:'POST',
+      headers:{ apikey:ctx.anonKey, Authorization:'Bearer '+ctx.accessToken, 'Content-Type':'application/json' },
+      body:JSON.stringify(payload),
+      cache:'no-store'
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data?.ok !== true) throw new Error(data?.error || 'The secure local PC pairing service is not available yet.');
+    return data;
+  }
+  async function loadRunnerStatus() {
+    try {
+      const result = await pairingRequest({operation:'status'});
+      state.runner.pair = result.pair || null;
+      state.runner.error = '';
+    } catch (error) {
+      state.runner.pair = null;
+      state.runner.error = String(error?.message || 'Owner pairing service is not deployed yet.');
+    }
+    render();
+  }
+  async function createRunnerPair() {
+    if (state.runner.busy) return;
+    if (state.runner.pair && typeof window.confirm === 'function' && !window.confirm('Create a new local PC token? The existing PC token will be revoked immediately.')) return;
+    state.runner.busy = true;
+    state.runner.error = '';
+    state.runner.token = '';
+    render();
+    try {
+      const result = await pairingRequest({operation:'create',device_label:'Prime Auto Care Windows PC'});
+      state.runner.pair = result.pair || null;
+      state.runner.token = String(result.token || '');
+      if (!/^[a-f0-9]{64}$/i.test(state.runner.token)) throw new Error('The backend returned an invalid one-time token. Do not continue.');
+    } catch (error) {
+      state.runner.error = String(error?.message || 'A one-time local PC token could not be created.');
+    } finally {
+      state.runner.busy = false;
+      render();
+    }
+  }
+  async function revokeRunnerPair() {
+    if (state.runner.busy || !state.runner.pair?.id) return;
+    if (typeof window.confirm === 'function' && !window.confirm('Revoke this local PC immediately? Its automation gateway will stop authenticating.')) return;
+    state.runner.busy = true;
+    state.runner.error = '';
+    try {
+      await pairingRequest({operation:'revoke',pair_id:state.runner.pair.id});
+      state.runner.pair = null;
+      state.runner.token = '';
+    } catch (error) {
+      state.runner.error = String(error?.message || 'The local PC token could not be revoked.');
+    } finally {
+      state.runner.busy = false;
+      render();
+    }
+  }
+  async function copyRunnerToken() {
+    const field = document.getElementById('pac-ai-runner-token');
+    if (!field || !state.runner.token) return;
+    field.focus(); field.select();
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(state.runner.token);
+      else if (!document.execCommand('copy')) throw new Error('Copy is unavailable. Select the token and copy it manually.');
+      state.runner.error = 'One-time token copied. Paste it into Pair-Prime-Auto-Care-AI.bat on the Windows PC.';
+    } catch (error) {
+      state.runner.error = String(error?.message || 'Select the token and copy it manually.');
+    }
+    render();
   }
   async function updateStatus(id, status) {
     if (!['Booked','Review_Requested'].includes(status)) throw new Error('Unsupported lead status.');
@@ -326,6 +404,7 @@
     initialized = true;
     subscribe();
     await loadData();
+    void loadRunnerStatus();
   }
   function leave() {
     closeSubscriptions();
@@ -349,6 +428,18 @@
     const status = event.target.closest('[data-pac-ai-status]');
     if (status) {
       void updateStatus(String(status.dataset.pacAiId || ''), String(status.dataset.pacAiStatus || ''));
+      return;
+    }
+    if (event.target.closest('[data-pac-ai-runner-pair]')) {
+      void createRunnerPair();
+      return;
+    }
+    if (event.target.closest('[data-pac-ai-runner-revoke]')) {
+      void revokeRunnerPair();
+      return;
+    }
+    if (event.target.closest('[data-pac-ai-runner-copy]')) {
+      void copyRunnerToken();
       return;
     }
     if (event.target.closest('[data-pac-ai-refresh]')) {
