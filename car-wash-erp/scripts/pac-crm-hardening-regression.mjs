@@ -91,13 +91,15 @@ assert.match(ollama.parameters.body, /Do not state any numeric price/i);
 
 // Consent must be re-fetched immediately after both timed waits.
 assert.equal(sales.connections['Wait 30-90 Seconds'].main[0][0].node, 'Recheck WhatsApp Consent Before Send');
-assert.equal(sales.connections['Consent Still Active Immediately Before Send?'].main[0][0].node, 'Send WhatsApp Message (Opt-In Only)');
+assert.equal(sales.connections['Consent Still Active Immediately Before Send?'].main[0][0].node, 'Owner Approval Required - No Automatic Message');
 assert.equal(sales.connections['Consent Still Active Immediately Before Send?'].main[1][0].node, 'Consent Revoked During Wait - Do Not Send');
 assert.equal(followup.connections['Wait 30-90 Seconds'].main[0][0].node, 'Recheck Follow-up Consent Before Send');
-assert.equal(followup.connections['Consent Still Active Immediately Before Follow-up?'].main[0][0].node, 'Send Approved Follow-up');
+assert.equal(followup.connections['Consent Still Active Immediately Before Follow-up?'].main[0][0].node, 'Save Follow-up Draft for Owner Approval');
 assert.equal(followup.connections['Consent Still Active Immediately Before Follow-up?'].main[1][0].node, 'Consent Revoked During Wait - Skip Follow-up');
-const followupSend = followup.nodes.find(n => n.name === 'Send Approved Follow-up');
-assert.match(followupSend.parameters.body, /Parse Follow-up and Delay/);
+const followupDraft = followup.nodes.find(n => n.name === 'Save Follow-up Draft for Owner Approval');
+assert.match(followupDraft.parameters.body, /ai_draft_status:'awaiting_approval'/);
+assert.equal(followup.nodes.find(n => n.name === 'Retired direct WhatsApp follow-up sender - use approved draft queue').disabled,true);
+assert.equal(followup.nodes.find(n => n.name === 'Disabled review invitation sender - waiting for separate Owner approval').type,'n8n-nodes-base.noOp');
 
 // Owner CRM controls: buttons only call Owner-scoped RPCs; status changes are
 // confirmed and the database functions atomically append activity events.
