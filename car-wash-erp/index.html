@@ -1550,6 +1550,29 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     const paid=purchasePaidAmount(p);if(paid===null)return null;
     return Math.max(0,Math.round((Number(p.total||0)-paid+Number.EPSILON)*100)/100);
   }
+  function purchaseUnitFactor(purchase){
+    const raw=purchase?.unitConversionFactor;
+    if(raw===undefined||raw===null||raw==='')return 1;
+    const factor=Number(raw);
+    return Number.isFinite(factor)&&factor>0?factor:null;
+  }
+  function purchaseBaseQuantity(purchase){
+    const stored=Number(purchase?.baseQty);
+    if(purchase?.baseQty!==undefined&&purchase?.baseQty!==null&&Number.isFinite(stored)&&stored>=0)return stored;
+    const factor=purchaseUnitFactor(purchase);
+    if(factor===null)return null;
+    const qty=Number(purchase?.qty);
+    return Number.isFinite(qty)&&qty>=0?qty*factor:null;
+  }
+  function purchaseValueAmount(purchase){
+    const stored=Number(purchase?.total);
+    if(purchase?.total!==undefined&&purchase?.total!==null&&Number.isFinite(stored)&&stored>=0)return Math.round((stored+Number.EPSILON)*100)/100;
+    const qty=Number(purchase?.qty)||0,cost=Number(purchase?.unitCost)||0;
+    return Math.round((qty*cost+Number.EPSILON)*100)/100;
+  }
+  function purchaseUnitLabel(purchase,product){
+    return String(purchase?.unit||product?.unit||'unit');
+  }
   function purchasePaymentStatus(p){
     if(p?.cancelledAt)return 'Cancelled';
     const paid=purchasePaidAmount(p);if(paid===null)return 'Legacy · verify';
@@ -4395,7 +4418,8 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const delta=Number(quantityDelta)||0,value=Math.round(((Number(valueDelta)||0)+Number.EPSILON)*100)/100;
     if(!product)return false;if(!delta&&!value)return true;
     db.stockMovements=Array.isArray(db.stockMovements)?db.stockMovements:[];
-    if(db.stockMovements.some(m=>m.id===movementId))return false;
+    const prior=db.stockMovements.find(m=>m.id===movementId);
+    if(prior)return String(prior.productId)===String(productId)&&Math.abs(Number(prior.delta||0)-delta)<0.000001&&Math.abs(Number(prior.valueDelta||0)-value)<0.01&&String(prior.sourceId||'')===String(sourceId||'');
     const now=Date.now();
     db.stockMovements.push({id:movementId,productId:String(productId),delta,valueDelta:value,reason:String(reason||'purchase-correction'),sourceId:String(sourceId||''),createdAt:now,updatedAt:now});
     product.qty=(Number(product.qty)||0)+delta;
