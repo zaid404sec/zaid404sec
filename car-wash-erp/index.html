@@ -855,6 +855,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       return false;
     }
     try{
+      cloud.cancelPendingPush?.();
       const confirmed=await cloud.syncNow(db);
       if(confirmed!==true)throw new Error('The shared Owner cloud did not confirm the update.');
       return true;
@@ -1690,7 +1691,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     form?.elements.amount?.addEventListener('input',updatePreview);updatePreview();
     form?.addEventListener('submit',async e=>{
       e.preventDefault();const values=new FormData(form);
-      const result=applyPurchasePaymentCorrection(purchaseId,paymentId,{amount:values.get('amount'),date:values.get('date'),method:values.get('method'),reference:values.get('reference'),note:values.get('note'),reason:values.get('reason')});
+      const result=await applyPurchasePaymentCorrection(purchaseId,paymentId,{amount:values.get('amount'),date:values.get('date'),method:values.get('method'),reference:values.get('reference'),note:values.get('note'),reason:values.get('reason')});
       if(!result.ok){notify(result.error);return}
       closeModal();showPurchasePaymentHistory(purchaseId);notify('Supplier payment corrected. Original and replacement transactions are linked in the permanent history.');
     });
