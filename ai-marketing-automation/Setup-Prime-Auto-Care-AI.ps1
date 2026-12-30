@@ -3,8 +3,12 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
 Write-Host "Prime Auto Care AI setup" -ForegroundColor Cyan
 Write-Host "This creates local n8n storage and secrets. It does not change Supabase or send messages."
+$wsl = Get-Command wsl.exe -ErrorAction SilentlyContinue
+if($wsl){ $wslStatus = (& wsl.exe --status 2>$null | Out-String); if($LASTEXITCODE -eq 0 -and $wslStatus -match 'Default Version:\\s*2'){ Write-Host 'WSL2 readiness: confirmed.' } else { Write-Warning 'WSL2 default version 2 is not confirmed. Docker Desktop must still report a healthy engine before setup continues.' } }
+else { Write-Warning 'WSL2 was not detected. Docker Desktop may need WSL2 installation or an approved Hyper-V backend.' }
 if(-not (Get-Command docker -ErrorAction SilentlyContinue)){ throw "Docker Desktop is not installed. Install it from https://www.docker.com/products/docker-desktop/ then restart Windows." }
-try { docker info | Out-Null } catch { throw "Docker Desktop is installed but its engine is not ready. Open Docker Desktop and wait for Engine Running." }
+docker info | Out-Null
+if($LASTEXITCODE -ne 0){ throw "Docker Desktop is installed but its engine is not ready. Open Docker Desktop and wait for Engine Running." }
 if(-not (Get-Command ollama -ErrorAction SilentlyContinue)){ throw "Ollama is not installed. Install it from https://ollama.com/download/windows and reopen this setup." }
 try { Invoke-RestMethod http://127.0.0.1:11434/api/tags -TimeoutSec 5 | Out-Null } catch { throw "Ollama is installed but its local API is not responding. Start Ollama and retry." }
 if(Test-Path ".env"){ Write-Host "Existing .env found. Existing secrets will be preserved." -ForegroundColor Yellow }
@@ -31,11 +35,22 @@ OLLAMA_BASE_URL=http://host.docker.internal:11434
 $localEnv = Get-Content '.env' -Raw
 if ($localEnv.Contains('https://jkjudmkqaebrgllemris.supabase.co')) { throw 'This local setup is staging-only and will not start against the production Supabase project.' }
 if (-not $localEnv.Contains('SUPABASE_URL=https://yhoontzxjndajxxyljxa.supabase.co') -or -not $localEnv.Contains('PAC_AGENT_WEBHOOK_URL=https://yhoontzxjndajxxyljxa.supabase.co/functions/v1/agent-webhook')) { throw 'Local .env must point to the isolated NOVA staging project. Restore from .env.example and retry.' }
-$mem = [math]::Round((Get-CimInstance Win32_OperatingSystem).TotalVisibleMemorySize / 1MB,0)
+$osInfo = Get-CimInstance Win32_OperatingSystem
+$mem = [math]::Round($osInfo.TotalVisibleMemorySize / 1MB,0)
+$gpuInfo = Get-CimInstance Win32_VideoController | Where-Object { $_.AdapterRAM } | Sort-Object AdapterRAM -Descending | Select-Object -First 1
+$gpuGB = if($gpuInfo -and $gpuInfo.AdapterRAM){[math]::Round($gpuInfo.AdapterRAM / 1GB,1)}else{0}
+$freeGB = [math]::Round((Get-PSDrive -Name $env:SystemDrive.TrimEnd(':')).Free / 1GB,1)
 $models = Invoke-RestMethod http://127.0.0.1:11434/api/tags -TimeoutSec 5
 if(-not $models.models -or $models.models.Count -eq 0){
-  $suggest = if($mem -lt 8){"qwen2.5:1.5b"}elseif($mem -lt 16){"qwen2.5:3b"}else{"qwen2.5:7b"}
-  Write-Host "Suggested starter model: $suggest (download size varies). No model is downloaded automatically." -ForegroundColor Yellow
+  if($mem -lt 8){$suggest='qwen2.5:1.5b';$modelGB=1.0}
+  elseif($mem -lt 16){$suggest='qwen2.5:3b';$modelGB=2.0}
+  elseif($gpuGB -ge 8){$suggest='qwen2.5:7b';$modelGB=4.7}
+  else{$suggest='qwen2.5:3b';$modelGB=2.0}
+  $requiredFreeGB = $modelGB + 3
+  Write-Host ("Detected RAM: {0} GB | reported GPU memory: {1} GB | free system disk: {2} GB" -f $mem,$gpuGB,$freeGB)
+  Write-Host ("Suggested starter model: {0} | estimated download: about {1} GB | keep at least {2} GB free." -f $suggest,$modelGB,$requiredFreeGB) -ForegroundColor Yellow
+  if($freeGB -lt $requiredFreeGB){throw "Not enough free disk space for the suggested model and runtime. Free at least $requiredFreeGB GB and retry."}
+  Write-Host "The size is an estimate; Ollama shows the actual download progress. No model is downloaded automatically."
   $answer = Read-Host "Download this model now? Type YES to approve"
   if($answer -ceq "YES"){ ollama pull $suggest; if($LASTEXITCODE -ne 0){throw "Ollama model download failed."} }
   else { Write-Host "Skipped model download. Core app remains unaffected; AI drafting stays unavailable." }
