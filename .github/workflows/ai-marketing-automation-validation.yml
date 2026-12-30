@@ -114,7 +114,7 @@ jobs:
           if ($workerMigration -notmatch 'pac_agent_worker' -or $workerMigration -notmatch 'pac_agent_runtime' -or $workerMigration -notmatch 'NOCREATEDB' -or $workerMigration -notmatch 'NOCREATEROLE') { throw "Least-privilege worker database is incomplete." }
           foreach ($token in @('schema_migrations','agent_jobs','agent_job_attempts','agent_run_events','agent_draft_cache')) { if ($workerMigration -notmatch $token) { throw "Local worker schema is missing $token." } }
           if ($workerTest -notmatch 'has_database_privilege' -or $workerTest -notmatch 'offline-demo') { throw "Local worker privilege and synthetic tests are incomplete." }
-          if ($compose -notmatch 'agent-db-migrate:' -or $compose -notmatch 'pac_agent_runtime') { throw "Compose must provision the isolated worker database." }
+          if ($compose -notmatch 'agent-db-migrate:' -or $compose -notmatch 'upgrade-agent-runtime.sql') { throw "Compose must run the idempotent local worker database migration." }
           if ($compose -match '(?m)^\s*-\s*(?:127\.0\.0\.1:|0\.0\.0\.0:)?5432:5432\s*$') { throw "PostgreSQL port 5432 must not be published." }
           $readiness = Get-Content ai-marketing-automation/Check-Prime-Auto-Care-PC.ps1 -Raw
           if ($readiness -notmatch 'wsl.exe --status') { throw "WSL2 readiness detection is missing." }
