@@ -306,6 +306,11 @@ function makePurchaseScope({paid=0,later=false,stock=3,saveResult=true}={}) {
     'purchaseValueAmount',
     scope
   );
+  scope.purchaseUnitLabel=executeActualFunction(
+    functionSource('function purchaseUnitLabel(purchase,product){'),
+    'purchaseUnitLabel',
+    scope
+  );
   // Inject the exact application helper so the extracted cancellation handler
   // exercises the production append-only stock/valuation correction implementation.
   scope.recordStockCorrectionMovement=executeActualFunction(
