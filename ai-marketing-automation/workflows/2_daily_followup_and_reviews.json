@@ -216,38 +216,6 @@
       }
     },
     {
-      "id": "w2-log",
-      "name": "Log FOLLOWUP_SENT",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2160,
-        -120
-      ],
-      "parameters": {
-        "method": "POST",
-        "url": "http://runner-gateway:8787/agent-webhook",
-        "authentication": "none",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "contentType": "raw",
-        "rawContentType": "application/json",
-        "body": "={{ JSON.stringify({operation:'log_activity',action_type:'FOLLOWUP_SENT',lead_id:$node[\"Parse Follow-up and Delay\"].json.lead_id,description:'Consent-approved WhatsApp follow-up sent by local n8n automation.'}) }}",
-        "options": {
-          "timeout": 60000
-        }
-      },
-      "disabled": true
-    },
-    {
       "id": "w2-completed",
       "name": "Load Completed Bookings",
       "type": "n8n-nodes-base.httpRequest",
