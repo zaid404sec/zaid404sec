@@ -54,6 +54,20 @@ set app.pac_owner_approval_reference = 'ISOLATED-CI-APPROVAL';
 insert into public.marketing_leads(id,workspace_id,name,phone,source,whatsapp_opt_in,whatsapp_opt_in_at,whatsapp_opt_in_source,ai_draft_text,ai_draft_status,ai_draft_version,ai_draft_created_at)
 values('dddddddd-dddd-4ddd-8ddd-dddddddddddd','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Regression Lead','+919900000001','Vercel_Main',true,now(),'Regression consent','Please visit us for your service enquiry.','awaiting_approval',1,now()),
 ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Second Regression Lead','+919900000002','Vercel_Booking',false,null,null,'Your booking enquiry has been received.','awaiting_approval',1,now());
+insert into public.marketing_campaigns(
+  id,workspace_id,title,channel,objective,target_audience,draft_content,content_hash,status,requires_manual_publish
+) values (
+  'ffffffff-ffff-4fff-8fff-ffffffffffff','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'Regression Campaign Draft','instagram_reel','Local awareness','Surat car owners',
+  'A draft caption for Owner review.','cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+  'awaiting_owner_approval',true
+);
+insert into public.agent_activity_logs(workspace_id,action_type,status,campaign_id,description,details)
+values(
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','CAMPAIGN_DRAFTED','awaiting_approval',
+  'ffffffff-ffff-4fff-8fff-ffffffffffff','Campaign draft awaiting Owner review.',
+  jsonb_build_object('channel','instagram_reel','status','awaiting_owner_approval')
+);
 insert into public.agent_activity_logs(workspace_id,action_type,lead_id,description)
 values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','LEAD_CREATED','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Isolated migration test lead.');
 insert into public.agent_activity_logs(workspace_id,action_type,status,lead_id,description,details)
@@ -77,6 +91,9 @@ declare v_count integer;
 begin
   select count(*) into v_count from public.marketing_leads;
   if v_count <> 2 then raise exception 'Owner RLS read failed: expected two leads, got %',v_count; end if;
+  select count(*) into v_count from public.marketing_campaigns;
+  if v_count <> 1 then raise exception 'Owner campaign draft RLS read failed: expected one campaign, got %',v_count; end if;
+  if (select status from public.marketing_campaigns where id='ffffffff-ffff-4fff-8fff-ffffffffffff') <> 'awaiting_owner_approval' then raise exception 'Campaign draft was not kept in Owner review state.'; end if;
 end;
 $owner_read$;
 select public.washdesk_owner_update_crm_lead_status(
@@ -111,6 +128,8 @@ begin
   if v_count <> 0 then raise exception 'Staff unexpectedly read Owner CRM leads.'; end if;
   select count(*) into v_count from public.agent_activity_logs;
   if v_count <> 0 then raise exception 'Staff unexpectedly read Owner CRM activity.'; end if;
+  select count(*) into v_count from public.marketing_campaigns;
+  if v_count <> 0 then raise exception 'Staff unexpectedly read Owner campaign drafts.'; end if;
   if has_table_privilege(current_user,'public.pac_local_runner_pairs','SELECT') then
     raise exception 'Authenticated staff can read local runner token hashes.';
   end if;
