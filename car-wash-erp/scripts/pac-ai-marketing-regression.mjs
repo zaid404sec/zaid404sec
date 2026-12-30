@@ -190,7 +190,7 @@ assert.doesNotMatch(compose,/evolution-api|baileys/i,'unofficial WhatsApp Web au
 assert.doesNotMatch(compose,/redis:7-alpine/,'unused Redis service is not packaged');
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
 assert.match(compose,/agent-db-migrate:/,'idempotent local worker database migration service is included');
-assert.match(compose,/pac_agent_runtime/,'worker execution state is stored separately from n8n');
+assert.match(compose,/upgrade-agent-runtime\.sql/,'Compose mounts the idempotent migration that provisions the separate worker execution database');
 assert.match(compose,/PAC_AGENT_WORKER_PASSWORD/,'worker credential is separate from the n8n credential');
 assert.match(compose,/service_completed_successfully/,'n8n waits for the worker database migration');
 assert.doesNotMatch(compose,/127\\.0\\.0\\.1:.*5432:5432|0\\.0\\.0\\.0:.*5432:5432/,'PostgreSQL has no published host port');
