@@ -130,6 +130,14 @@ assert.match(crmMigration,/grant execute on function public\.washdesk_owner_upda
 assert.match(crmMigration,/grant execute on function public\.washdesk_owner_opt_out_whatsapp/,'only authenticated Owner sessions can call the opt-out RPC');
 assert.match(crmMigration,/revoke all on table public\.pac_local_runner_pairs from public,\s*anon,\s*authenticated/,'pairing token hashes are not readable by client roles');
 assert.match(crm,/Create PC pairing token/,'Owner CRM can create a one-time PC pairing token');
+assert.match(crm,/AI Draft Approval Queue/,'CRM displays the pending AI draft Owner approval queue');
+assert.match(crm,/rpc\\/washdesk_owner_review_crm_draft/,'CRM uses the Owner-only draft review RPC');
+assert.match(crm,/ai_draft_status:'eq\\.awaiting_approval'/,'CRM loads all pending drafts independently of the lead status filter');
+assert.match(agent,/ai_draft_status/,'paired local runner can submit drafts but cannot approve or reject them');
+assert.match(agent,/CAMPAIGN_DRAFTED/,'agent records a draft event separately from a sent message');
+assert.match(crmMigration,/ai_draft_status text/,'CRM migration persists the draft approval state');
+assert.match(crmMigration,/washdesk_owner_review_crm_draft/,'CRM migration includes the Owner-only approval/rejection RPC');
+assert.match(crmMigration,/OWNER_REJECTED/,'draft rejection is separately recorded in the activity log');
 assert.match(crm,/Revoke PC/,'Owner CRM can revoke the paired PC');
 assert.match(pairFunction,/token_shown_once/,'pairing endpoint returns the token only once');
 assert.doesNotMatch(connector,/SUPABASE_SERVICE_ROLE_KEY|service_role/i,'public website connector contains no service-role key');
@@ -201,6 +209,8 @@ for (const file of [
   assert.ok(workflowData.nodes.every(n=>!(n.credentials&&JSON.stringify(n.credentials).includes('service_role'))),file+' contains no Supabase service-role credential');
 }
 const salesWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/1_whatsapp_ai_sales_agent.json'));
+const saveDraftNode=salesWorkflow.nodes.find(n=>n.name==='Save AI Summary');
+assert.ok(saveDraftNode?.parameters?.body?.includes('ai_draft_text')&&saveDraftNode.parameters.body.includes("ai_draft_status:'awaiting_approval'"),'lead workflow stores the customer response draft in the Owner approval queue');
 assert.ok(salesWorkflow.nodes.some(n=>n.type==='n8n-nodes-base.wait'&&n.parameters.amount==='={{ $json.waitSeconds }}'),'WhatsApp workflow includes variable 30-90 second wait');
 assert.ok(salesWorkflow.nodes.some(n=>n.name==='Send WhatsApp Message (Opt-In Only)'&&n.disabled===true),'automated WhatsApp send remains disabled until an approved official provider path exists');
 assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recorded WhatsApp Opt-In?'),'WhatsApp sales workflow checks explicit consent before sending');
