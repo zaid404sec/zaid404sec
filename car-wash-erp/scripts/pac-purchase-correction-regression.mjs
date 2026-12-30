@@ -7,22 +7,29 @@ const prepareAssets = await readFile(new URL('./prepare-assets.mjs', import.meta
 const electronBuilder = await readFile(new URL('../electron-builder.yml', import.meta.url), 'utf8');
 const buildWorkflow = await readFile(new URL('../../.github/workflows/build-installers.yml', import.meta.url), 'utf8');
 
-function section(startMarker, endMarker) {
-  const start = app.indexOf(startMarker);
-  const end = app.indexOf(endMarker, start);
-  assert.ok(start >= 0 && end > start, 'source section exists: ' + startMarker);
-  return app.slice(start, end);
+function functionSource(name) {
+  const asyncMarker='  async function '+name+'(';
+  const syncMarker='  function '+name+'(';
+  let start=app.indexOf(asyncMarker);
+  if(start<0)start=app.indexOf(syncMarker);
+  assert.ok(start>=0,'source function exists: '+name);
+  const candidates=[app.indexOf('\n  function ',start+10),app.indexOf('\n  async function ',start+10)].filter(x=>x>start);
+  const end=candidates.length?Math.min(...candidates):app.length;
+  return app.slice(start,end);
 }
 const source = [
-  section('  async function commitPurchaseMutation(', '  function notify('),
-  section('  function purchaseUnitFactor(', '  function recordStockCorrectionMovement('),
-  section('  function recordStockCorrectionMovement(', '  function canPermanentlyDeletePurchase('),
-  section('  function canPermanentlyDeletePurchase(', '  async function deletePurchasePermanently('),
-  section('  async function deletePurchasePermanently(', '  async function cancelPurchase('),
-  section('  async function cancelPurchase(', '  async function savePurchaseEdit('),
-  section('  async function savePurchaseEdit(', '  function addPurchaseForm('),
-  section('  function addPurchasePaymentRecord(', '  function showPurchasePaymentHistory('),
-  section('  async function applyPurchasePaymentCorrection(', '  function correctPurchasePayment(')
+  functionSource('commitPurchaseMutation'),
+  functionSource('purchaseUnitFactor'),
+  functionSource('purchaseBaseQuantity'),
+  functionSource('purchaseValueAmount'),
+  functionSource('purchaseUnitLabel'),
+  functionSource('recordStockCorrectionMovement'),
+  functionSource('canPermanentlyDeletePurchase'),
+  functionSource('deletePurchasePermanently'),
+  functionSource('cancelPurchase'),
+  functionSource('savePurchaseEdit'),
+  functionSource('addPurchasePaymentRecord'),
+  functionSource('applyPurchasePaymentCorrection')
 ].join('\n');
 
 function harness(db) {
