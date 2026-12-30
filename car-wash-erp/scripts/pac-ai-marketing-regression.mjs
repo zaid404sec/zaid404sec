@@ -122,7 +122,7 @@ assert.match(crmMigration,/pac_local_runner_pairs/,'CRM migration creates the lo
 assert.match(crmMigration,/revoke all on table public\.pac_local_runner_pairs from public,anon,authenticated/,'pairing token hashes are not readable by client roles');
 assert.match(crm,/Create PC pairing token/,'Owner CRM can create a one-time PC pairing token');
 assert.match(crm,/Revoke PC/,'Owner CRM can revoke the paired PC');
-assert.match(crm,/token_shown_once/,'Owner CRM only displays the one-time token after creation');
+assert.match(pairFunction,/token_shown_once/,'pairing endpoint returns the token only once');
 assert.doesNotMatch(connector,/SUPABASE_SERVICE_ROLE_KEY|service_role/i,'public website connector contains no service-role key');
 assert.match(connector,/turnstile_token/,'public connector forwards the Turnstile verification token');
 assert.match(connector,/captureBookingAfterSuccess/,'booking lead capture helper is designed for post-success use');
