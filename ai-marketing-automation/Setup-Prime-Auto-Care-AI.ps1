@@ -50,7 +50,10 @@ if (-not (Test-Path $workflowMarker)) {
   $ready = $false
   for ($attempt = 0; $attempt -lt 45; $attempt++) {
     try {
-      Invoke-RestMethod "http://127.0.0.1:$($env:N8N_PORT ?? '5678')/healthz" -TimeoutSec 3 | Out-Null
+      $n8nPort = '5678'
+      $portLine = Get-Content '.env' | Where-Object { $_ -match '^N8N_PORT=' } | Select-Object -First 1
+      if ($portLine) { $n8nPort = $portLine.Split('=',2)[1].Trim() }
+      Invoke-RestMethod "http://127.0.0.1:$n8nPort/healthz" -TimeoutSec 3 | Out-Null
       $ready = $true
       break
     } catch { Start-Sleep -Seconds 2 }
