@@ -267,6 +267,11 @@ assert.match(cloudSync,/function cancelPendingPush\(\)/,'failed purchase sync ca
 assert.match(cloudSync,/async function syncNow/,'Owner device sync path is available');
 assert.match(app,/String\(next\.productId\)===String\(purchase\.productId\)&&oldUnit/,'unit-label-only correction guard compares conversion factors only within the same inventory product');
 assert.match(app,/stockQuantityText\(stockDelta\)/,'purchase preview formats stock quantities without binary floating-point tails');
+const supplierPaymentForm=functionSource('openPurchasePaymentForm');
+assert.match(supplierPaymentForm,/addEventListener\('submit',async e/,'supplier record/verify form awaits its commit');
+assert.match(supplierPaymentForm,/await commitPurchaseMutation\(before,legacy\?'Legacy purchase payment verification':'Supplier payment record'\)/,'supplier payment and legacy verification are committed through the canonical Owner sync path');
+assert.doesNotMatch(supplierPaymentForm,/if\(!save\(\)\)/,'supplier payment form cannot report success after local-only storage');
+
 
 // P12: Android and Windows installers package the same application HTML and marketing bundle.
 assert.match(prepareAssets,/marketing-crm\.js/,'shared source bundle build includes AI CRM');
