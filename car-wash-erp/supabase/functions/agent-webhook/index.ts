@@ -251,6 +251,7 @@ async function queueApprovedWhatsAppDraft(db: any, workspace: string, body: any)
       language:String(settings.whatsapp_language||'en'),
       message,
       draft_version:version,
+      marketing_lead_id:id,
       source:'marketing_crm_owner_approved_draft'
     },
     idempotency_key:idempotencyKey,
