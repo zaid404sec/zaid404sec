@@ -8,7 +8,7 @@
 - PR: [#129](https://github.com/zaid404sec/zaid404sec/pull/129) — Open / Draft / Unmerged
 - Branch: `work/pac-complete-implementation-20261227`
 - Base branch: `work/prime-auto-care-2.22.3-release`
-- Source HEAD verified before this checkpoint: `c59c06af9a2e3f5e801837e90501c5640e0fc1c4`
+- Source HEAD verified at the start of this follow-on checkpoint: `e172a505527f69dfc842d951ede5a9e24f689caa`
 - App version: `2.22.20`
 - Android application ID: `com.washdesk.carwash.v53`
 - Production Supabase project: `jkjudmkqaebrgllemris`
@@ -140,3 +140,16 @@ Before each continuation, fetch PR #129 and its branch HEAD, read this file, rea
 - The new pure `purchaseStockImpactPreview()` helper now states separate old-product removal and replacement-product addition in the preview; same-product edits continue to show the single base-unit delta and unit-label-only warning. The focused purchase test includes the Litre → Packet preview, same-product reduction and new purchase addition examples.
 - Validation status for this follow-on correction: **PENDING** a fresh current-HEAD installer and local-AI run. Earlier #1671 was built before this purchase-preview change and must not be used as its test evidence.
 - No Owner business data, production schema, payment, migration or deployment was changed.
+
+## Invoice Add Payment exception recovery — 30 December 2026
+
+- Recovered the exact PR #129 source artifact for e172a505527f69dfc842d951ede5a9e24f689caa; confirmed the current invoice-level Add payment handler calls the canonical Owner-only WashDeskCloud.collectCustomerPayment() RPC and allocates the receipt only to the invoice being viewed.
+- Source inspection confirmed that an unconfirmed result resets the form submit lock and preserves the same payment ID/idempotency key for a safe retry. The shared cloud service also translates missing-RPC/schema-cache errors into a clear no-receipt message.
+- Found one additional failure-path gap: if the payment service unexpectedly rejects its Promise instead of returning its documented {ok:false} result, the invoice form's async submit handler could exit before resetting its submit lock. Added a defensive catch that converts the rejection into an explicit failed result; the existing retry branch then re-enables the button and retains the same idempotency identifiers. No local receipt or success message is created.
+- Focused test updated: node scripts/pac-customer-payment-regression.mjs — PASS locally against the exact e172 source plus this patch. It now asserts the rejection recovery branch as well as the Owner/RPC/allocation/idempotency rules.
+- Commit 1 (handler): 53b0dbd35916e0629418c3f6cbacd63d98e282cc.
+- Commit 2 (regression assertion): 58398ef577d78245ad556f586d3dcd54cf54b199.
+- Local full npm run validate was attempted but could not complete in this sandbox: the source archive does not include installed npm dependencies, and offline npm ci cannot retrieve the uncached esbuild package. Earlier dependency-free scripts passed up to validate-app.mjs; a later standalone UIUX test also needs the generated additional-work.bundle.js asset. This is an environment limitation, not a passing full validation result.
+- Fresh GitHub Actions validation for 58398ef577d78245ad556f586d3dcd54cf54b199 is not yet confirmed. Do not reuse run #1675 as evidence for these two new commits.
+- Production activation remains BLOCKED: the payment RPC/migration is not to be deployed until the verified Owner backup, isolated restore rehearsal, security review and explicit Owner approval are complete. No live payment or production database write was attempted. No physical Android/Windows payment test was performed.
+- Exact resume point: check fresh CI for 58398ef577d78245ad556f586d3dcd54cf54b199; if it passes, continue the P0-A integration/release gate review. If it fails, fix the failing test on this same branch. Do not claim Bill payment is live until the approved production RPC exists and a controlled end-to-end acceptance test confirms the canonical receipt and invoice balance refresh.
