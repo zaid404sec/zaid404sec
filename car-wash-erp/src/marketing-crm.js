@@ -6,6 +6,7 @@
     workspace: null,
     filter: 'Interested',
     leads: [],
+    drafts: [],
     logs: [],
     kpis: { enquiries: 0, drafts: 0, interested: 0, bookings: 0, queued: 0, accepted: 0, delivered: 0, failed: 0 },
     loading: false,
@@ -108,13 +109,20 @@
       state.workspace = ctx.workspace;
       const today = localDayRange();
       const leadQuery = new URLSearchParams({
-        select:'id,name,phone,email,source,status,ai_summary,last_contacted_at,next_followup_at,created_at,whatsapp_opt_in,whatsapp_opt_out_at',
+        select:'id,name,phone,email,source,status,ai_summary,ai_draft_text,ai_draft_status,ai_draft_created_at,ai_draft_reviewed_at,ai_draft_review_note,last_contacted_at,next_followup_at,created_at,whatsapp_opt_in,whatsapp_opt_out_at',
         workspace_id:'eq.' + ctx.workspace.workspace_id,
         order:'created_at.desc',
         limit:'1000'
       });
       if (state.filter === 'Interested') leadQuery.set('status','eq.Interested');
       else if (state.filter === 'Booked') leadQuery.set('status','eq.Booked');
+      const draftQuery = new URLSearchParams({
+        select:'id,name,phone,source,ai_summary,ai_draft_text,ai_draft_status,ai_draft_created_at,created_at,whatsapp_opt_in,whatsapp_opt_out_at',
+        workspace_id:'eq.' + ctx.workspace.workspace_id,
+        ai_draft_status:'eq.awaiting_approval',
+        order:'ai_draft_created_at.desc',
+        limit:'100'
+      });
       const logsQuery = new URLSearchParams({
         select:'id,action_type,lead_id,description,created_at',
         workspace_id:'eq.' + ctx.workspace.workspace_id,
@@ -122,9 +130,10 @@
         limit:'60'
       });
       const dayFilters = [['created_at','gte.'+today.start],['created_at','lt.'+today.nextDay]];
-      const [leads,logs,enquiries,aiExplained,aiDrafted,interested,bookings,queued,accepted,delivered,failed] = await Promise.all([
+      const [leads,logs,drafts,enquiries,aiExplained,aiDrafted,interested,bookings,queued,accepted,delivered,failed] = await Promise.all([
         rest(TABLE_LEADS, leadQuery.toString(), { ctx }),
         rest(TABLE_LOGS, logsQuery.toString(), { ctx }),
+        rest(TABLE_LEADS, draftQuery.toString(), { ctx }),
         fetchCount(ctx,TABLE_LEADS,dayFilters),
         fetchCount(ctx,TABLE_LOGS,[['action_type','eq.AI_EXPLAINED'],...dayFilters]),
         fetchCount(ctx,TABLE_LOGS,[['action_type','eq.CAMPAIGN_DRAFTED'],...dayFilters]),
@@ -136,6 +145,7 @@
         fetchCount(ctx,'pac_communication_jobs',[['status','eq.failed'],...dayFilters])
       ]);
       state.leads = Array.isArray(leads.data) ? leads.data : [];
+      state.drafts = Array.isArray(drafts.data) ? drafts.data : [];
       state.logs = Array.isArray(logs.data) ? logs.data : [];
       state.kpis = { enquiries, drafts:aiExplained+aiDrafted, interested, bookings, queued, accepted, delivered, failed };
       state.lastLoadedAt = new Date();
@@ -208,7 +218,8 @@
         '<div class="pac-ai-lead-meta"><span class="badge">' + esc(lead.status || 'New') + '</span>' +
         '<span class="help">Added ' + esc(formatIST(lead.created_at)) + '</span>' +
         (lead.next_followup_at ? '<span class="help">Next follow-up ' + esc(formatIST(lead.next_followup_at)) + '</span>' : '') + '</div>' +
-        '<div class="pac-ai-summary"><b>AI conversation summary</b><p>' + esc(lead.ai_summary || 'No AI summary recorded for this lead.') + '</p></div>' +
+        '<div class="pac-ai-summary"><b>AI conversation summary</b><p>' + esc(lead.ai_summary || 'No AI summary recorded for this lead.') + '</p>' +
+        (lead.ai_draft_text ? '<p><b>AI response draft · ' + esc(lead.ai_draft_status || 'none') + '</b><br>' + esc(lead.ai_draft_text) + '</p>' : '') + '</div>' +
         '<div class="pac-ai-actions">' +
         (whatsapp ? '<button type="button" class="btn small" data-pac-ai-open="' + esc(whatsapp) + '" title="' + (optOut?'Manual customer conversation only; marketing opt-in is not recorded.':'Open WhatsApp chat') + '">WhatsApp</button>' : '<button type="button" class="btn small" disabled>WhatsApp unavailable</button>') +
         (call ? '<button type="button" class="btn small" data-pac-ai-open="' + esc(call) + '">Call</button>' : '<button type="button" class="btn small" disabled>Call unavailable</button>') +
@@ -221,6 +232,21 @@
           : '<span class="help pac-ai-consent-note">WhatsApp marketing opt-out / no opt-in is recorded.</span>') +
         (optOut ? '<div class="help pac-ai-consent-note">Opening chat is manual; automated marketing messages must stay disabled.</div>' : '') +
         '</article>';
+    }).join('');
+  }
+  function renderDraftQueue() {
+    if (!state.drafts.length) return '<div class="empty">No AI response drafts are waiting for Owner approval.</div>';
+    return state.drafts.map(lead => {
+      const id = esc(lead.id);
+      const busy = state.busy.has(lead.id);
+      return '<article class="card pac-ai-lead" data-lead-id="' + id + '">' +
+        '<div class="pac-ai-lead-head"><div><h3>' + esc(lead.name || 'Customer') + '</h3><div class="help">' + esc(lead.phone || 'No phone number') + '</div></div><span class="badge">Awaiting Owner approval</span></div>' +
+        '<div class="pac-ai-lead-meta"><span class="help">Source: ' + esc(lead.source || 'Unknown') + '</span><span class="help">Drafted ' + esc(formatIST(lead.ai_draft_created_at || lead.created_at)) + '</span></div>' +
+        '<div class="pac-ai-summary"><b>Customer response draft</b><p>' + esc(lead.ai_draft_text || 'Draft text is missing. Reject this record and review the local AI runner.') + '</p></div>' +
+        '<div class="help">Approval records Owner review only. It does not send or queue a message. Any WhatsApp conversation remains a manual handoff and requires valid customer consent.</div>' +
+        '<div class="pac-ai-actions"><button type="button" class="btn small primary" data-pac-ai-draft-review="approved" data-pac-ai-draft-id="' + id + '" ' + (busy ? 'disabled' : '') + '>Approve draft</button>' +
+        '<button type="button" class="btn small danger" data-pac-ai-draft-review="rejected" data-pac-ai-draft-id="' + id + '" ' + (busy ? 'disabled' : '') + '>Reject draft</button></div>' +
+      '</article>';
     }).join('');
   }
   function renderLogs() {
@@ -242,6 +268,7 @@
         '<div class="stat"><div class="stat-top"><span>New customer records today</span></div><div class="stat-value">Not connected</div><div class="stat-foot">Customer master is in the shared sync snapshot; no dedicated daily count API is available yet.</div></div>' +
         '<div class="stat"><div class="stat-top"><span>Verified ad reach</span></div><div class="stat-value">Not connected</div><div class="stat-foot">No verified Meta reach feed is configured.</div></div>' +
       '</div>' +
+      '<div class="card"><div class="card-head"><div><h3>AI Draft Approval Queue</h3><span class="help">Owner review only · no messages are sent from this queue</span></div><span class="badge">' + esc(state.drafts.length) + ' pending</span></div><div class="pac-ai-leads">' + renderDraftQueue() + '</div></div>' +
       '<div class="card"><div class="card-head"><h3>Communication queue today</h3><span class="help">Provider state, not AI draft count</span></div><div class="pac-ai-kpis">' +
         '<div class="stat"><div class="stat-top"><span>Queued</span></div><div class="stat-value">' + esc(state.kpis.queued) + '</div></div>' +
         '<div class="stat"><div class="stat-top"><span>Accepted</span></div><div class="stat-value">' + esc(state.kpis.accepted) + '</div></div>' +
@@ -333,6 +360,39 @@
     }
     render();
   }
+  async function reviewDraft(id, decision) {
+    if (!['approved','rejected'].includes(decision)) throw new Error('Unsupported AI draft decision.');
+    if (state.busy.has(id)) return;
+    const lead = state.drafts.find(item => String(item.id) === String(id));
+    if (!lead || lead.ai_draft_status !== 'awaiting_approval') {
+      state.error = 'This draft is no longer awaiting Owner approval. Refresh the CRM and retry.';
+      render();
+      return;
+    }
+    const action = decision === 'approved' ? 'approve' : 'reject';
+    if (typeof window.confirm === 'function' && !window.confirm('Confirm that you want to ' + action + ' this AI response draft? This records Owner review only; no message will be sent.')) return;
+    state.busy.add(id);
+    state.error = '';
+    render();
+    try {
+      const ctx = await context();
+      const result = await rest('rpc/washdesk_owner_review_crm_draft', '', {
+        ctx, method:'POST',
+        body:{p_workspace_id:ctx.workspace.workspace_id,p_lead_id:id,p_decision:decision,p_note:null}
+      });
+      const data = Array.isArray(result.data) ? result.data[0] : result.data;
+      if (!data?.updated || data.decision !== decision || data.message_sent !== false) {
+        throw new Error('The AI draft review was not saved. Refresh the CRM and retry.');
+      }
+      await loadData();
+    } catch (error) {
+      state.error = String(error?.message || error || 'The AI draft review could not be saved.');
+      render();
+    } finally {
+      state.busy.delete(id);
+      render();
+    }
+  }
   async function updateStatus(id, status) {
     if (!['Booked','Review_Requested'].includes(status)) throw new Error('Unsupported lead status.');
     if (state.busy.has(id)) return;
@@ -418,6 +478,11 @@
         state.error = error?.message || 'The selected contact app could not be opened.';
         render();
       });
+      return;
+    }
+    const draftReview = event.target.closest('[data-pac-ai-draft-review]');
+    if (draftReview) {
+      void reviewDraft(String(draftReview.dataset.pacAiDraftId || ''), String(draftReview.dataset.pacAiDraftReview || ''));
       return;
     }
     const optOut = event.target.closest('[data-pac-ai-opt-out]');
