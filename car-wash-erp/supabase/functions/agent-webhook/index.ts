@@ -198,6 +198,76 @@ async function listCompletedBookings(db: any, workspace: string) {
   const allowed=new Set((leads||[]).map((l:any)=>phoneDigits(l.phone)));
   return bookings.filter((b:any)=>allowed.has(phoneDigits(b.customer_phone)));
 }
+async function listApprovedDrafts(db: any, workspace: string) {
+  const {data,error}=await db.from('marketing_leads')
+    .select('id,name,phone,customer_id,ai_draft_text,ai_draft_version,whatsapp_opt_in,whatsapp_opt_out_at')
+    .eq('workspace_id',workspace).eq('ai_draft_status','approved')
+    .eq('whatsapp_opt_in',true).is('whatsapp_opt_out_at',null)
+    .order('ai_draft_reviewed_at',{ascending:true}).limit(100);
+  if(error) throw new Error('Owner-approved WhatsApp drafts could not be loaded.');
+  return (data||[]).filter((lead:any)=>String(lead.ai_draft_text||'').trim().length>0);
+}
+
+async function queueApprovedWhatsAppDraft(db: any, workspace: string, body: any) {
+  const id=cleanText(body.lead_id,64,true);
+  const version=Number(body.draft_version);
+  if(!Number.isSafeInteger(version)||version<1) throw new Error('A valid approved draft version is required.');
+  const {data:lead,error:leadError}=await db.from('marketing_leads')
+    .select('id,name,phone,customer_id,ai_draft_text,ai_draft_status,ai_draft_version,whatsapp_opt_in,whatsapp_opt_out_at')
+    .eq('workspace_id',workspace).eq('id',id).maybeSingle();
+  if(leadError||!lead) throw new Error('The target marketing lead could not be loaded.');
+  if(lead.ai_draft_status!=='approved'||Number(lead.ai_draft_version)!==version) {
+    throw new Error('This exact AI draft version has not been approved by the Owner or has since changed.');
+  }
+  if(lead.whatsapp_opt_in!==true||lead.whatsapp_opt_out_at) {
+    throw new Error('WhatsApp delivery is blocked because recorded customer opt-in is missing or has been withdrawn.');
+  }
+  const message=cleanText(lead.ai_draft_text,1200,true);
+  const {data:settings,error:settingsError}=await db.from('pac_communication_settings')
+    .select('whatsapp_phone_number_id,whatsapp_marketing_template,whatsapp_language')
+    .eq('workspace_id',workspace).maybeSingle();
+  if(settingsError||!settings?.whatsapp_phone_number_id||!settings?.whatsapp_marketing_template) {
+    throw new Error('Owner-approved WhatsApp Cloud API phone number and approved template are not configured.');
+  }
+  if(!env('META_ACCESS_TOKEN')||!env('META_GRAPH_API_VERSION')) {
+    throw new Error('The official Meta WhatsApp Cloud API credentials are not configured on the server.');
+  }
+  if(!env('PAC_WORKER_SECRET')||env('PAC_CRON_SETUP_COMPLETE')!=='true') {
+    throw new Error('The secure server-side communication worker is not scheduled and ready.');
+  }
+  const phone=normalisePhone(lead.phone);
+  const idempotencyKey='crm-approved-draft:'+id+':'+version+':whatsapp';
+  const {data:queued,error:queueError}=await db.from('pac_communication_jobs').upsert({
+    workspace_id:workspace,
+    campaign_id:null,
+    customer_id:lead.customer_id?String(lead.customer_id):null,
+    channel:'whatsapp',
+    purpose:'marketing',
+    recipient_e164:phone,
+    recipient_name:cleanText(lead.name,100)||'Customer',
+    status:'queued',
+    payload:{
+      template_name:String(settings.whatsapp_marketing_template),
+      language:String(settings.whatsapp_language||'en'),
+      message,
+      draft_version:version,
+      source:'marketing_crm_owner_approved_draft'
+    },
+    idempotency_key:idempotencyKey,
+    max_attempts:5
+  },{onConflict:'workspace_id,idempotency_key',ignoreDuplicates:true}).select('id');
+  if(queueError) throw new Error('The approved WhatsApp message could not be queued safely.');
+  const duplicate=!queued?.length;
+  let jobId=queued?.[0]?.id||null;
+  if(!jobId) {
+    const {data:existing,error:existingError}=await db.from('pac_communication_jobs')
+      .select('id,status').eq('workspace_id',workspace).eq('idempotency_key',idempotencyKey).maybeSingle();
+    if(existingError||!existing?.id) throw new Error('The existing idempotent communication job could not be reconciled.');
+    jobId=existing.id;
+  }
+  return {queued:!duplicate,duplicate,job_id:jobId,job_status:'queued',delivery:'official_meta_graph_worker',draft_version:version};
+}
+
 async function runOperation(db: any, workspace: string, body: any) {
   const op=cleanText(body.operation,50,true);
   if(op==='create_lead') return {lead:await createLead(db,workspace,body.lead||{})};
@@ -223,6 +293,8 @@ async function runOperation(db: any, workspace: string, body: any) {
     return {lead};
   }
   if(op==='list_due_followups') return {leads:await listDueFollowups(db,workspace)};
+  if(op==='list_approved_drafts') return {leads:await listApprovedDrafts(db,workspace)};
+  if(op==='queue_approved_whatsapp_draft') return await queueApprovedWhatsAppDraft(db,workspace,body);
   if(op==='list_completed_bookings') return {bookings:await listCompletedBookings(db,workspace),review_automation_approved:false,review_note:'Review sending remains disabled until Owner approval of the AI prompt / Google Review Center scope overlap.'};
   if(op==='update_lead') {
     const id=cleanText(body.lead_id,64,true);
