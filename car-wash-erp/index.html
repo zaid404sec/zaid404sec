@@ -4393,7 +4393,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   function recordStockCorrectionMovement(productId,quantityDelta,valueDelta,reason,sourceId,movementId){
     const product=db.products.find(p=>p.id===productId);
     const delta=Number(quantityDelta)||0,value=Math.round(((Number(valueDelta)||0)+Number.EPSILON)*100)/100;
-    if(!product||(!delta&&!value))return false;
+    if(!product)return false;if(!delta&&!value)return true;
     db.stockMovements=Array.isArray(db.stockMovements)?db.stockMovements:[];
     if(db.stockMovements.some(m=>m.id===movementId))return false;
     const now=Date.now();
