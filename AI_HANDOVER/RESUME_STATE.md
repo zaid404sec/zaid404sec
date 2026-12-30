@@ -1,3 +1,23 @@
+# LATEST RESUME OVERRIDE — 30 December 2026
+
+Use this block as the current continuation state. Older version/SHA notes below are historical and must not override this section.
+
+- Repository: zaid404sec/zaid404sec
+- PR: #129 — Open / Draft / Unmerged; https://github.com/zaid404sec/zaid404sec/pull/129
+- Branch: work/pac-complete-implementation-20261227
+- Base: work/prime-auto-care-2.22.3-release
+- Source commit tested for the current customer collections / FIFO / invoice balance slice: 6e1e2aa6306264ca550c257df22816d3995c8acc
+- App: 2.22.20; Android package com.washdesk.carwash.v53
+- Installer #1684 PASS, Website #738 PASS, Local AI/PostgreSQL #350 PASS. Detailed evidence, binaries and SHA-256 values are recorded in AI_HANDOVER/PR129_CUSTOMER_COLLECTION_BALANCE_CHECKPOINT_2026-12-30.md.
+- Customer search and customer list/profile show total collections and outstanding across the customer's invoices/vehicles. The customer collection modal previews FIFO/manual allocation per invoice. ₹250 against an oldest ₹500 due leaves ₹250 on that same bill.
+- New Bill shows prior due + new invoice total + payment applied only to the new invoice + new invoice due + projected combined customer due. Previous debt is not added to new invoice grandTotal. Invoice HTML/PDF/TXT carry issue-time snapshots.
+- Production customer payment remains blocked: public.washdesk_customer_payment_transactions and both washdesk_collect_customer_payment / washdesk_reverse_customer_payment RPCs are still absent in production. No production write/deploy/migration. Do not bypass complete verified Owner backup, isolated restore, security review and explicit approval gates.
+- Android artifact is debug-signed and Windows EXE unsigned; do not install over the existing APK or clear data. Original Android keystore and Authenticode publisher certificate remain outstanding.
+- Physical device acceptance, full Owner/staff UAT and 667-control audit remain incomplete. CI is not physical acceptance.
+
+**Next action:** continue on this same PR/branch. Complete secure signing setup and Owner backup/restore/security/approval gates; then install the approved production payment objects and run controlled synthetic partial/FIFO/retry/reversal and cross-device acceptance. Do not merge/deploy or claim production payment active before evidence and Owner approval.
+
+---
 # PRIME AUTO CARE — RESUME STATE
 
 **Repository:** https://github.com/zaid404sec/zaid404sec  
