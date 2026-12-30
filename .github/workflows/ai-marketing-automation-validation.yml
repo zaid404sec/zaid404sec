@@ -101,7 +101,7 @@ jobs:
           $setup = Get-Content ai-marketing-automation/Setup-Prime-Auto-Care-AI.ps1 -Raw
           $pair = Get-Content ai-marketing-automation/Pair-Prime-Auto-Care-AI.ps1 -Raw
           if ($setup -notmatch 'reported GPU memory' -or $setup -notmatch 'estimated download') { throw "Hardware-aware setup checks and model size estimate are missing." }
-          if ($pair -notmatch 'staging-only' -or $pair -match 'jkjudmkqaebrgllemris') { throw "Local pairing must be staging-only." }
+          if ($pair -notmatch 'isolated staging only' -or $pair -match 'jkjudmkqaebrgllemris') { throw "Local pairing must be staging-only." }
           $backup = Get-Content ai-marketing-automation/Backup-Prime-Auto-Care-AI.ps1 -Raw
           $restore = Get-Content ai-marketing-automation/Restore-Prime-Auto-Care-AI.ps1 -Raw
           if ($backup -notmatch 'Protect-PacBackupArchive' -or $restore -notmatch 'Unprotect-PacBackupArchive') { throw "Encrypted backup/restore functions are not wired." }
