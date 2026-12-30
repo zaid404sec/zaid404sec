@@ -88,6 +88,7 @@ set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 select public.washdesk_collect_customer_payment(
  'cccccccc-cccc-4ccc-8ccc-ccccccccccc1','customer-1',150,'Cash',current_date,null,'FIFO test','Owner','customer-payment-idem-0001',null
 );
+reset role;
 do $fifo_check$
 declare v_payload jsonb; v_alloc jsonb; v_total numeric;
 begin
@@ -101,9 +102,12 @@ begin
 end;
 $fifo_check$;
 
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 select public.washdesk_collect_customer_payment(
  'cccccccc-cccc-4ccc-8ccc-ccccccccccc1','customer-1',150,'Cash',current_date,null,'Retry test','Owner','customer-payment-idem-0001',null
 );
+reset role;
 do $idempotency_check$
 declare v_count integer; v_payload jsonb;
 begin
@@ -114,6 +118,8 @@ begin
 end;
 $idempotency_check$;
 
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 select public.washdesk_collect_customer_payment(
  'cccccccc-cccc-4ccc-8ccc-ccccccccccc2','customer-1',75,'Online / UPI',current_date,'UPI-TEST-2','Partial test','Owner','customer-payment-idem-0002',null
 );
@@ -136,6 +142,7 @@ $overpayment_check$;
 
 select public.washdesk_reverse_customer_payment('cccccccc-cccc-4ccc-8ccc-ccccccccccc1','Regression reversal reason');
 select public.washdesk_reverse_customer_payment('cccccccc-cccc-4ccc-8ccc-ccccccccccc1','Regression reversal reason');
+reset role;
 do $reversal_check$
 declare v_payload jsonb; v_voided integer; v_status text; v_due numeric;
 begin
@@ -155,6 +162,8 @@ begin
 end;
 $reversal_check$;
 
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 do $owner_visibility$
 declare v_count integer;
 begin
