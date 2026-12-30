@@ -284,6 +284,22 @@ function makePurchaseScope({paid=0,later=false,stock=3,saveResult=true}={}) {
   scope.notify=message=>{scope.notice=String(message);};
   scope.snapshotDatabase=()=>structuredClone(scope.db);scope.restoreDatabase=value=>{scope.db=value;};
   scope.save=()=>scope.saveResult;scope.render=()=>{scope.rendered=true;};
+  // Inject the exact production unit/value helpers required by cancellation.
+  scope.purchaseUnitFactor=executeActualFunction(
+    functionSource('function purchaseUnitFactor(purchase){'),
+    'purchaseUnitFactor',
+    scope
+  );
+  scope.purchaseBaseQuantity=executeActualFunction(
+    functionSource('function purchaseBaseQuantity(purchase){'),
+    'purchaseBaseQuantity',
+    scope
+  );
+  scope.purchaseValueAmount=executeActualFunction(
+    functionSource('function purchaseValueAmount(purchase){'),
+    'purchaseValueAmount',
+    scope
+  );
   // Inject the exact application helper so the extracted cancellation handler
   // exercises the production append-only stock/valuation correction implementation.
   scope.recordStockCorrectionMovement=executeActualFunction(
