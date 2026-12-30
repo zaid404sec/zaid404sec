@@ -80,7 +80,7 @@ Deno.serve(async req=>{
     rateLimit(ip);
     const body=await req.json();
     // Silent honeypot drop: bots receive a normal-looking success without creating a lead.
-    if(clean(body.website,200)) return json(req,{ok:true,lead_id:'',status:'ignored',duplicate:true},200);
+    if(clean(body.website||body.honeypot,200)) return json(req,{ok:true,lead_id:'',status:'ignored',duplicate:true},200);
     await verifyTurnstile(clean(body.turnstile_token,2048,true),ip);
     const name=clean(body.name,120,true),mobile=phone(body.phone),email=clean(body.email,254);
     if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('The email address is invalid.');
