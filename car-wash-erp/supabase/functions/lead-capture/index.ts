@@ -79,18 +79,22 @@ Deno.serve(async req=>{
     const ip=req.headers.get('cf-connecting-ip')||req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown';
     rateLimit(ip);
     const body=await req.json();
+    // Silent honeypot drop: bots receive a normal-looking success without creating a lead.
+    if(clean(body.website,200)) return json(req,{ok:true,lead_id:'',status:'ignored',duplicate:true},200);
     await verifyTurnstile(clean(body.turnstile_token,2048,true),ip);
     const name=clean(body.name,120,true),mobile=phone(body.phone),email=clean(body.email,254);
     if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('The email address is invalid.');
     const source=clean(body.source,40,true);
     if(!allowedSources.has(source))throw new Error('The enquiry source is not allowed.');
+    const sourceReference=clean(body.source_reference||body.campaign_id||body.booking_reference,120);
+    const landingPage=clean(body.landing_page||body.page_url||origin,500);
     const db=serviceRoleClient();
     const {data:workspace,error:workspaceError}=await db.from('washdesk_workspaces')
       .select('id').eq('singleton_key',true).single();
     if(workspaceError||!workspace?.id)throw new Error('The Prime Auto Care workspace is unavailable.');
     const optIn=body.whatsapp_opt_in===true;
     const now=new Date().toISOString();
-    const baseRecord:Record<string,unknown>={name,phone:mobile,source,updated_at:now};
+    const baseRecord:Record<string,unknown>={name,phone:mobile,source,source_reference:sourceReference||null,landing_page:landingPage||null,updated_at:now};
     if(email)baseRecord.email=email;
     if(optIn){
       baseRecord.whatsapp_opt_in=true;
