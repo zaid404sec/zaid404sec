@@ -296,7 +296,7 @@ function makePurchaseScope({paid=0,later=false,stock=3,saveResult=true}={}) {
   const source=functionSource('function cancelPurchase(purchaseId){');
   const scope=makePurchaseScope();
   executeActualFunction(source,'cancelPurchase',scope)('purchase-1');
-  assert.equal(scope.notice,'Purchase cancelled with a linked stock reversal.', 'the actual handler must complete its cancellation path');
+  assert.equal(scope.notice,'Purchase cancelled with a linked stock reversal. Original purchase history was retained.', 'the actual handler must complete its cancellation path');
   assert.ok(scope.db.purchases[0].cancelledAt>0);
   assert.equal(scope.db.purchases[0].cancellationReason,'Supplier duplicate');
   assert.equal(scope.db.products[0].qty,0);
