@@ -227,7 +227,7 @@ async function runOperation(db: any, workspace: string, body: any) {
   if(op==='update_lead') {
     const id=cleanText(body.lead_id,64,true);
     const {data:prior,error:priorError}=await db.from('marketing_leads')
-      .select('ai_draft_status,ai_draft_text').eq('workspace_id',workspace).eq('id',id).maybeSingle();
+      .select('ai_draft_status,ai_draft_text,ai_draft_version').eq('workspace_id',workspace).eq('id',id).maybeSingle();
     if(priorError||!prior) throw new Error('The target lead could not be checked before update.');
     const update:any={updated_at:new Date().toISOString()};
     if(body.status!==undefined) {
@@ -241,26 +241,40 @@ async function runOperation(db: any, workspace: string, body: any) {
       if(!['awaiting_approval','none'].includes(draftStatus)) throw new Error('The local runner cannot approve or reject an Owner AI draft.');
       update.ai_draft_status=draftStatus;
       if(draftStatus==='awaiting_approval') {
-        if(!String(update.ai_draft_text??prior.ai_draft_text??'').trim()) throw new Error('An AI response draft is required before it can enter the Owner approval queue.');
-        update.ai_draft_created_at=new Date().toISOString();
-        update.ai_draft_reviewed_at=null;
-        update.ai_draft_reviewed_by=null;
-        update.ai_draft_review_note=null;
+        const draftText=String(update.ai_draft_text??prior.ai_draft_text??'').trim();
+        if(!draftText) throw new Error('An AI response draft is required before it can enter the Owner approval queue.');
+        update.ai_draft_text=draftText;
+        const isNewDraft=prior.ai_draft_status!=='awaiting_approval'||prior.ai_draft_text!==draftText;
+        update.ai_draft_version=(Number(prior.ai_draft_version)||0)+(isNewDraft?1:0);
+        if(isNewDraft) {
+          update.ai_draft_created_at=new Date().toISOString();
+          update.ai_draft_reviewed_at=null;
+          update.ai_draft_reviewed_by=null;
+          update.ai_draft_review_note=null;
+        }
       }
     }
     if(body.last_contacted_at!==undefined) update.last_contacted_at=body.last_contacted_at?new Date(body.last_contacted_at).toISOString():null;
     if(body.next_followup_at!==undefined) update.next_followup_at=body.next_followup_at?new Date(body.next_followup_at).toISOString():null;
     const {data,error}=await db.from('marketing_leads').update(update)
       .eq('workspace_id',workspace).eq('id',id)
-      .select('id,name,phone,status,ai_summary,ai_draft_text,ai_draft_status,ai_draft_created_at,next_followup_at,whatsapp_opt_in').single();
+      .select('id,name,phone,status,ai_summary,ai_draft_text,ai_draft_status,ai_draft_version,ai_draft_created_at,next_followup_at,whatsapp_opt_in').single();
     if(error || !data) throw new Error('The requested lead update was not saved.');
-    if(update.ai_draft_status==='awaiting_approval'&&(prior.ai_draft_status!=='awaiting_approval'||prior.ai_draft_text!==data.ai_draft_text)) {
-      const {error:logError}=await db.from('agent_activity_logs').insert({
-        workspace_id:workspace,action_type:'CAMPAIGN_DRAFTED',actor_type:'local_agent',
-        status:'awaiting_approval',lead_id:id,
-        description:'AI customer response draft created and is awaiting Owner approval.'
-      });
-      if(logError) throw new Error('The AI draft was saved but its Owner approval activity could not be recorded.');
+    if(update.ai_draft_status==='awaiting_approval') {
+      const draftVersion=Number(data.ai_draft_version)||0;
+      const {data:existingDraftLog,error:existingDraftLogError}=await db.from('agent_activity_logs')
+        .select('id').eq('workspace_id',workspace).eq('lead_id',id)
+        .eq('action_type','CAMPAIGN_DRAFTED').contains('details',{draft_version:draftVersion}).limit(1);
+      if(existingDraftLogError) throw new Error('The Owner draft activity could not be checked safely.');
+      if(!existingDraftLog?.length) {
+        const {error:logError}=await db.from('agent_activity_logs').insert({
+          workspace_id:workspace,action_type:'CAMPAIGN_DRAFTED',actor_type:'local_agent',
+          status:'awaiting_approval',lead_id:id,
+          description:'AI customer response draft created and is awaiting Owner approval.',
+          details:{draft_version:draftVersion}
+        });
+        if(logError&&logError.code!=='23505') throw new Error('The AI draft was saved but its Owner approval activity could not be recorded.');
+      }
     }
     return {lead:data};
   }
