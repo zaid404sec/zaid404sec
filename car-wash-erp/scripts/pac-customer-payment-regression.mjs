@@ -41,7 +41,7 @@ assert.match(app, /host\.dataset\.ready='true'/, 'collection unlocks only after 
 assert.match(app, /owner-approved payment migration must be installed after a verified backup/, 'missing migration fails closed without disrupting existing receipts');
 assert.match(app, /Total originally billed/, 'customer profile shows total billed');
 assert.match(app, /Total collections received/, 'customer profile shows combined total collections');
-assert.ok(app.includes('Total collections ${INR(account.totalPaid)} · Outstanding ${INR(account.outstanding)}'), 'customer search result shows total collections and total outstanding');
+assert.match(app, /Total collections '\+INR\(account\.totalPaid\)\+' · Outstanding '\+INR\(account\.outstanding\)/, 'customer search result shows total collections and total outstanding');
 assert.match(app, /Total collections/, 'customer mobile/desktop lists display total collections');
 assert.match(app, /Previous outstanding/, 'customer profile shows previous outstanding');
 assert.match(app, /Outstanding invoices/, 'customer profile shows outstanding invoice count');
