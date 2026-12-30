@@ -37,8 +37,29 @@ jobs:
         run: |
           $compose = Get-Content ai-marketing-automation/docker-compose.yml -Raw
           if ($compose -match 'evolution-api|baileys') { throw "Unofficial WhatsApp Web stack must not be packaged." }
-          if ($compose -notmatch '127\\.0\\.0\\.1:\\$\\{N8N_PORT') { throw "n8n must bind to loopback only." }
-          if ($compose -match 'ports:\\s*\\n\\s*-\\s*["'']?11434') { throw "Ollama must not be exposed by Docker." }
+          if ($compose -notmatch '127\.0\.0\.1:\$\{N8N_PORT') { throw "n8n must bind to loopback only." }
+          if ($compose -match '(?m)^\s*-\s*["'']?(?:127\.0\.0\.1:|0\.0\.0\.0:)?11434:11434["'']?\s*
+          if ($compose -notmatch 'runner-gateway:' -or $compose -notmatch 'PAC_AGENT_WEBHOOK_TOKEN:') { throw "The internal paired-token gateway is missing." }
+          if ($compose -match '(?s)n8n:.*?PAC_AGENT_WEBHOOK_TOKEN') { throw "The paired token must never be exposed to n8n workflows." }
+          if ($compose -notmatch 'N8N_BLOCK_ENV_ACCESS_IN_NODE:\s*["'']true["'']') { throw "n8n environment access must remain blocked." }
+          node --check ai-marketing-automation/runner-gateway/server.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Runner gateway JavaScript syntax check failed." }
+          $workflowFiles = Get-ChildItem ai-marketing-automation/workflows -Filter '*.json'
+          if ($workflowFiles.Count -lt 3) { throw "Expected all three bundled workflow templates." }
+          foreach ($file in $workflowFiles) {
+            $data = Get-Content $file.FullName -Raw | ConvertFrom-Json
+            if ($data.active -ne $false) { throw "Workflow must remain inactive: $($file.Name)" }
+            $raw = Get-Content $file.FullName -Raw
+            if ($raw -match 'evolution-api|baileys|x-pac-agent-token|PAC_AGENT_WEBHOOK_TOKEN') { throw "Workflow contains an unsafe sender or secret: $($file.Name)" }
+          }
+          $stop = Get-Content ai-marketing-automation/Stop-Prime-Auto-Care-AI.ps1 -Raw
+          if ($stop -match 'down\s+-v') { throw "Normal Stop must preserve persistent volumes." }
+          $ignore = Get-Content ai-marketing-automation/.gitignore -Raw
+          if ($ignore -notmatch '(?m)^\.env$') { throw "Local secrets file must be gitignored." }
+          $all = Get-ChildItem ai-marketing-automation -Recurse -File | Where-Object { $_.Extension -in '.ps1','.yml','.md','.json','.example' } | Get-Content -Raw
+          if ($all -match 'SUPABASE_SERVICE_ROLE_KEY\s*=\s*eyJ') { throw "Service-role secret must not appear in package." }
+          Write-Host "Local-only package safety checks passed."
+) { throw "Ollama must not be exposed by Docker." }
           if ($compose -notmatch 'runner-gateway:' -or $compose -notmatch 'PAC_AGENT_WEBHOOK_TOKEN:') { throw "The internal paired-token gateway is missing." }
           if ($compose -match '(?s)n8n:.*?PAC_AGENT_WEBHOOK_TOKEN') { throw "The paired token must never be exposed to n8n workflows." }
           if ($compose -notmatch 'N8N_BLOCK_ENV_ACCESS_IN_NODE:\\s*["'']true["'']') { throw "n8n environment access must remain blocked." }
