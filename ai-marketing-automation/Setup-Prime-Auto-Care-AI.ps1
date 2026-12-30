@@ -9,8 +9,14 @@ if(-not (Get-Command ollama -ErrorAction SilentlyContinue)){ throw "Ollama is no
 try { Invoke-RestMethod http://127.0.0.1:11434/api/tags -TimeoutSec 5 | Out-Null } catch { throw "Ollama is installed but its local API is not responding. Start Ollama and retry." }
 if(Test-Path ".env"){ Write-Host "Existing .env found. Existing secrets will be preserved." -ForegroundColor Yellow }
 else {
-  $postgres = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLower()
-  $encryption = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLower()
+  $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+  $bytesA = New-Object byte[] 32
+  $bytesB = New-Object byte[] 32
+  $rng.GetBytes($bytesA)
+  $rng.GetBytes($bytesB)
+  $postgres = ([BitConverter]::ToString($bytesA) -replace '-', '').ToLowerInvariant()
+  $encryption = ([BitConverter]::ToString($bytesB) -replace '-', '').ToLowerInvariant()
+  $rng.Dispose()
   @"
 POSTGRES_USER=pac_automation
 POSTGRES_PASSWORD=$postgres
