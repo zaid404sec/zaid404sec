@@ -401,7 +401,7 @@
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data?.ok !== true) throw new Error(data?.error || 'The secure local PC pairing service is not available yet.');
-    return { ...data, agent_webhook_url: ctx.url.replace(/\\/$/, '') + '/functions/v1/agent-webhook' };
+    return { ...data, agent_webhook_url: ctx.url.replace(/\/$/, '') + '/functions/v1/agent-webhook' };
   }
   async function loadRunnerStatus() {
     try {
