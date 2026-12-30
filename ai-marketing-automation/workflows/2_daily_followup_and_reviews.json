@@ -562,17 +562,6 @@
         ]
       ]
     },
-    "Send Approved Follow-up": {
-      "main": [
-        [
-          {
-            "node": "Save Follow-up Draft for Owner Approval",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Load Completed Bookings": {
       "main": [
         [
@@ -635,22 +624,11 @@
         ]
       ]
     },
-    "Send Owner-Approved Review Invitation": {
-      "main": [
-        [
-          {
-            "node": "Log REVIEW_SENT",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Wait Before Review Invitation": {
       "main": [
         [
           {
-            "node": "Send Owner-Approved Review Invitation",
+            "node": "Disabled review invitation sender - waiting for separate Owner approval",
             "type": "main",
             "index": 0
           }
