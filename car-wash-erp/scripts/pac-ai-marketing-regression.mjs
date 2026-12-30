@@ -87,8 +87,8 @@ assert.match(sql,/workspace_id uuid not null/,'AI Marketing tables are isolated 
 assert.match(sql,/enable row level security/i,'AI Marketing tables enable RLS');
 assert.match(sql,/alter publication supabase_realtime add table public\.marketing_leads/,'marketing leads are configured for Realtime');
 assert.match(sql,/alter publication supabase_realtime add table public\.agent_activity_logs/,'agent activity is configured for Realtime');
-assert.match(sql,/revoke all on table public\.marketing_leads from anon/,'anonymous table access is explicitly revoked');
-assert.match(sql,/revoke all on table public\.agent_activity_logs from anon/,'anonymous activity-log access is explicitly revoked');
+assert.match(sql,/revoke all on table public\.marketing_leads from public,\s*anon/,'anonymous table access is explicitly revoked');
+assert.match(sql,/revoke all on table public\.agent_activity_logs from public,\s*anon/,'anonymous activity-log access is explicitly revoked');
 assert.match(security,/Exact database-access conflict/,'security conflict is documented');
 assert.match(security,/Request Review/,'Google Review/Request Review overlap is documented');
 
@@ -119,7 +119,16 @@ assert.match(pairFunction,/token_hash/,'only the token hash is persisted server-
 assert.match(pairFunction,/revoked_at/,'local PC pairing supports immediate revocation');
 assert.match(crmMigration,/PAC_RELEASE_GATE_BLOCKED/,'CRM migration fails closed without release evidence');
 assert.match(crmMigration,/pac_local_runner_pairs/,'CRM migration creates the local runner pairing table');
-assert.match(crmMigration,/revoke all on table public\.pac_local_runner_pairs from public,anon,authenticated/,'pairing token hashes are not readable by client roles');
+assert.equal((crmMigration.match(/create table if not exists public\.marketing_leads/gi)||[]).length,1,'CRM migration contains one canonical marketing_leads definition');
+assert.equal((crmMigration.match(/create table if not exists public\.agent_activity_logs/gi)||[]).length,1,'CRM migration contains one canonical agent_activity_logs definition');
+assert.equal((crmMigration.match(/\bcommit;/gi)||[]).length,1,'CRM migration has one complete transaction boundary');
+assert.match(crmMigration,/create or replace function public\.washdesk_owner_update_crm_lead_status/,'Owner CRM status update RPC is included');
+assert.match(crmMigration,/create or replace function public\.washdesk_owner_opt_out_whatsapp/,'Owner CRM WhatsApp opt-out RPC is included');
+assert.match(crmMigration,/LEAD_BOOKED/,'CRM booking status is logged accurately');
+assert.match(crmMigration,/REVIEW_REQUESTED/,'review request is recorded without claiming a message was sent');
+assert.match(crmMigration,/grant execute on function public\.washdesk_owner_update_crm_lead_status/,'only authenticated Owner sessions can call the CRM status RPC');
+assert.match(crmMigration,/grant execute on function public\.washdesk_owner_opt_out_whatsapp/,'only authenticated Owner sessions can call the opt-out RPC');
+assert.match(crmMigration,/revoke all on table public\.pac_local_runner_pairs from public,\s*anon,\s*authenticated/,'pairing token hashes are not readable by client roles');
 assert.match(crm,/Create PC pairing token/,'Owner CRM can create a one-time PC pairing token');
 assert.match(crm,/Revoke PC/,'Owner CRM can revoke the paired PC');
 assert.match(pairFunction,/token_shown_once/,'pairing endpoint returns the token only once');
@@ -131,6 +140,7 @@ assert.match(compose,/n8nio\/n8n:3\.7\.5/,'local n8n stack pins the selected sta
 assert.match(compose,/N8N_HOST: localhost/,'n8n advertises the loopback host name');
 assert.match(compose,/N8N_LISTEN_ADDRESS: 0\.0\.0\.0/,'n8n listens on all interfaces inside its isolated container');
 assert.match(compose,/127\.0\.0\.1:\$\{N8N_PORT/,'n8n UI is published only on the Windows loopback interface');
+assert.doesNotMatch(compose,/^\s*-\s*(?:127\.0\.0\.1:|0\.0\.0\.0:)?11434:11434\s*$/m,'native Windows Ollama has no published Docker host port');
 assert.match(compose,/OLLAMA_BASE_URL: http:\/\/host\.docker\.internal:11434/,'n8n connects to native Windows Ollama through the Docker host gateway');
 assert.doesNotMatch(compose,/ollama\/ollama:/,'Ollama is not packaged as a Docker service');
 assert.doesNotMatch(compose,/evolution-api|baileys/i,'unofficial WhatsApp Web automation is not packaged');
