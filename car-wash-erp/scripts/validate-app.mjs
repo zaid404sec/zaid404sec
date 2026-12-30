@@ -1589,8 +1589,8 @@ if (!cloudSource.includes('Number(canonical?.meta?.serverStockLedgerVersion) !==
     !cloudSource.includes("if (!stockLedgerSchemaReady || schemaBlocked)")) {
   throw new Error('Cloud sync must require server-side stock-ledger confirmation and surface blocked inventory sync.');
 }
-const stockHelperStart=html.indexOf('function reconcileStockLedger(data){');
-const stockHelperEnd=html.indexOf('let db=load()',stockHelperStart);
+const stockHelperStart=html.indexOf('const STOCK_QUANTITY_SCALE=1000000;');
+const stockHelperEnd=html.indexOf('const DEVICE_REMINDER_KEY=',stockHelperStart);
 if(stockHelperStart<0||stockHelperEnd<0)throw new Error('Stock ledger helpers are not available for testing.');
 const stockHelperSource=html.slice(stockHelperStart,stockHelperEnd);
 const stockLedgerResult=vm.runInNewContext(stockHelperSource+String.fromCharCode(10)+`const first=recordStockMovement('soap',-3,'invoice','bill-1','movement-1');const duplicate=recordStockMovement('soap',-3,'invoice','bill-1','movement-1');const second=recordStockMovement('soap',-2,'invoice','bill-2','movement-2');const purchased=recordStockMovement('soap',4,'purchase','purchase-1','movement-3');const returned=recordStockMovement('soap',3,'invoice-cancellation','bill-1','movement-4');reconcileStockLedger(db);({first,duplicate,second,purchased,returned,qty:db.products[0].qty,movements:db.stockMovements.length})`,{
