@@ -299,8 +299,7 @@ jobs:
       - name: Package complete project source (preserve repository layout; exclude secrets and generated files)
         run: |
           VERSION="$(python -c "import json; print(json.load(open('car-wash-erp/package.json'))['version'])")"
-          zip -r "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" . \\
-            -x '.git/*' '*/.git/*' '*/node_modules/*' '*/.gradle/*' '*/android/app/build/*' '*/release/*' '*/www/*' '*/data/*' '*/backups/*' '*/logs/*' '.env' '*/.env' '*.jks' '*.keystore' '*.p12' '*.pfx' '*.apk' '*.aab' '*.exe' '*.zip'
+          zip -r "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" . -x '.git/*' '*/.git/*' '*/node_modules/*' '*/.gradle/*' '*/android/app/build/*' '*/release/*' '*/www/*' '*/data/*' '*/backups/*' '*/logs/*' '.env' '*/.env' '*.jks' '*.keystore' '*.p12' '*.pfx' '*.apk' '*.aab' '*.exe' '*.zip''.git/*' '*/.git/*' '*/node_modules/*' '*/.gradle/*' '*/android/app/build/*' '*/release/*' '*/www/*' '*/data/*' '*/backups/*' '*/logs/*' '.env' '*/.env' '*.jks' '*.keystore' '*.p12' '*.pfx' '*.apk' '*.aab' '*.exe' '*.zip'
           test -f ai-marketing-automation/.env.example
           unzip -l "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" | grep -F 'car-wash-erp/scripts/pac-functional-audit-regression.mjs'
           unzip -l "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" | grep -F 'docs/functional-audit/button-inventory.csv'
