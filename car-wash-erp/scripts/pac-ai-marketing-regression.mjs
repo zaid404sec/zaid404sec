@@ -267,8 +267,8 @@ assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date cha
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
 assert.equal(salesWorkflow.active,false,'sales workflow remains inactive until Owner explicitly activates it');
-assert.equal(followupWorkflow.active,false,'daily follow-up/review workflow remains inactive until Owner explicitly activates it');
-assert.equal(instagramWorkflow.active,false,'Instagram workflow remains inactive until Owner explicitly activates it');
+assert.equal(dailyWorkflow.active,false,'daily follow-up/review workflow remains inactive until Owner explicitly activates it');
+assert.equal(instagramQueue.active,false,'Instagram workflow remains inactive until Owner explicitly activates it');
 for (const [name,raw] of [['sales',workflowSales],['follow-up',workflowFollowup],['Instagram',workflowInstagram]]) {
   assert.equal(raw.includes('https://wa.me/'),false,name+' workflow never posts directly to wa.me');
   assert.doesNotMatch(raw,/evolution-api|baileys/i,name+' workflow does not use unofficial WhatsApp Web automation');
