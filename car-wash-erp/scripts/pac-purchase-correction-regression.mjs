@@ -17,12 +17,12 @@ const source = [
   section('  async function commitPurchaseMutation(', '  function notify('),
   section('  function purchaseUnitFactor(', '  function recordStockCorrectionMovement('),
   section('  function recordStockCorrectionMovement(', '  function canPermanentlyDeletePurchase('),
-  section('  function canPermanentlyDeletePurchase(', '  function deletePurchasePermanently('),
-  section('  function deletePurchasePermanently(', '  function cancelPurchase('),
-  section('  function cancelPurchase(', '  function savePurchaseEdit('),
-  section('  function savePurchaseEdit(', '  function addPurchaseForm('),
+  section('  function canPermanentlyDeletePurchase(', '  async function deletePurchasePermanently('),
+  section('  async function deletePurchasePermanently(', '  async function cancelPurchase('),
+  section('  async function cancelPurchase(', '  async function savePurchaseEdit('),
+  section('  async function savePurchaseEdit(', '  function addPurchaseForm('),
   section('  function addPurchasePaymentRecord(', '  function showPurchasePaymentHistory('),
-  section('  function applyPurchasePaymentCorrection(', '  function correctPurchasePayment(')
+  section('  async function applyPurchasePaymentCorrection(', '  function correctPurchasePayment(')
 ].join('\n');
 
 function harness(db) {
