@@ -69,9 +69,13 @@
     if(!name)throw new Error('Please enter your name.');
     if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Please enter a valid email address.');
     const optIn=value.whatsappOptIn===true;
+    const honeypot=clean(value.honeypot||form?.querySelector('input[name="website"]')?.value||'',200);
+    const sourceReference=clean(value.sourceReference||value.bookingReference||'',120);
+    const landingPage=clean(value.landingPage||(root.location&&root.location.href)||'',500);
     try{
       const response=await fetch(ENDPOINT,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-        name,phone:mobile,email,source,turnstile_token:token,whatsapp_opt_in:optIn,
+        name,phone:mobile,email,source,source_reference:sourceReference||null,landing_page:landingPage||null,
+        honeypot,turnstile_token:token,whatsapp_opt_in:optIn,
         whatsapp_opt_in_source:optIn?source:null
       })});
       const result=await response.json().catch(()=>({}));
@@ -86,7 +90,7 @@
   async function captureBookingAfterSuccess(booking,details){
     const value=booking||{},input=details||{};
     if(!value.booking_id&&!value.id&&!value.booking_code)throw new Error('A successfully received booking request reference is required before lead capture.');
-    return captureLead({form:input.form,name:input.name||value.customer_name,phone:input.phone||value.customer_phone,email:input.email||'',source:'Vercel_Booking',whatsappOptIn:input.whatsappOptIn===true});
+    return captureLead({form:input.form,name:input.name||value.customer_name,phone:input.phone||value.customer_phone,email:input.email||'',source:'Vercel_Booking',sourceReference:value.booking_id||value.id||value.booking_code,landingPage:root.location&&root.location.href,honeypot:input.honeypot,whatsappOptIn:input.whatsappOptIn===true});
   }
   const api={captureLead,captureBookingAfterSuccess,mount};
   root.PrimeAutoCareLeadCapture=api;
