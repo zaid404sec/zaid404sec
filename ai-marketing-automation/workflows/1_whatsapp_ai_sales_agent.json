@@ -750,17 +750,6 @@
         ]
       ]
     },
-    "Evolution WhatsApp Inbound Webhook": {
-      "main": [
-        [
-          {
-            "node": "Normalize Lead or WhatsApp Event",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Normalize Lead or WhatsApp Event": {
       "main": [
         [
