@@ -862,6 +862,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     }catch(error){
       cloud.cancelPendingPush?.();
       restoreDatabase(snapshot);save({scheduleCloudSync:false});
+      cloud.schedulePush?.(db);
       notify(label+' was rolled back because shared cloud sync was not confirmed. Refresh the workspace before retrying. '+String(error?.message||error||''));
       return false;
     }
@@ -1638,7 +1639,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     const outstanding=legacy?'Purchase total: '+INR(p.total)+' · enter verified historical payments first.':'Verified outstanding before this payment: '+INR(due);
     openModal('Record supplier payment · '+esc(p.supplier||'Supplier'),'<p class="help">'+esc(outstanding)+'</p><form id="purchase-payment-form"><div class="field-grid">'+opening+'<div class="field"><label>Additional payment received now (₹)</label><input name="amount" type="number" min="0" max="'+Number(due||0)+'" step=".01" required value="0" /></div><div class="field"><label>Payment date</label><input name="date" type="date" required value="'+today()+'" /></div><div class="field"><label>Payment method</label><select name="method"><option>Cash</option><option>Online / UPI</option><option>Bank Transfer</option><option>Card</option><option>Other</option></select></div><div class="field"><label>Transaction reference</label><input name="reference" /></div><div class="field full"><label>Payment note</label><input name="note" maxlength="240" /></div></div><div class="notice" id="purchase-payment-preview">Remaining balance will be checked against verified payments before save.</div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary">Save payment record</button></div></form>');
     const form=document.getElementById('purchase-payment-form');
-    form?.addEventListener('submit',async e=>{
+    form?.addEventListener('submit',e=>{
       e.preventDefault();const values=new FormData(form),amount=Math.round((Number(values.get('amount'))||0)*100)/100;
       const before=snapshotDatabase();
       try{
@@ -1654,7 +1655,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
         if(amount>remaining+0.001){notify('The additional payment exceeds the verified remaining amount of '+INR(remaining)+'.');restoreDatabase(before);return}
         if(amount>0)addPurchasePaymentRecord(p,{amount,date:values.get('date'),method:values.get('method'),reference:values.get('reference'),note:values.get('note')});
         else p.updatedAt=Date.now();
-        if(!(await commitPurchaseMutation(before,'Supplier payment')))return
+        if(!save()){restoreDatabase(before);notify('Supplier payment was not saved. The previous purchase and payment records were restored.');return}
         closeModal();render();notify(legacy?'Legacy purchase settlement verified and saved.':'Supplier payment saved.');
       }catch(error){restoreDatabase(before);notify(error?.message||'Supplier payment could not be saved.')}
     });
@@ -4704,7 +4705,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       if(initialPaid>0)addPurchasePaymentRecord(purchase,{amount:initialPaid,date:String(values.get('paidDate')||today()),method:values.get('paymentMethod'),reference:values.get('paymentReference'),note:values.get('note')});
       db.purchases.push(purchase);
       if(!recordStockCorrectionMovement(product.id,baseQty,total,'purchase',purchaseId,'stock_purchase_'+purchaseId+'_'+product.id)){restoreDatabase(before);notify('Purchase stock movement could not be recorded. Inventory and purchase records were restored.');return}
-      if(!(await commitPurchaseMutation(before,'New supplier purchase')))return
+      if(!save()){restoreDatabase(before);notify('Purchase was not saved. Inventory and purchase records were restored.');return}
       closeModal();render();notify('Purchase saved. Supplier balance is '+INR(purchaseDueAmount(purchase))+'.');
     });
   }
