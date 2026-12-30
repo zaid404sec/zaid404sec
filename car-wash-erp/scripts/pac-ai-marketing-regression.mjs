@@ -17,7 +17,7 @@ const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,pai
   read('supabase/functions/lead-capture/index.ts'),
   read('supabase/functions/local-runner-pair/index.ts'),
   read('supabase/migrations/20261230000100_ai_marketing_crm.sql'),
-  read('../ai-marketing-automation/vercel_website_connector.js'),
+  read('../website/pac-lead-capture.js'),
   read('../ai-marketing-automation/docker-compose.yml'),
   read('../ai-marketing-automation/Setup-Prime-Auto-Care-AI.ps1'),
   read('../ai-marketing-automation/Pair-Prime-Auto-Care-AI.ps1'),
@@ -143,6 +143,9 @@ assert.match(pairFunction,/token_shown_once/,'pairing endpoint returns the token
 assert.doesNotMatch(connector,/SUPABASE_SERVICE_ROLE_KEY|service_role/i,'public website connector contains no service-role key');
 assert.match(connector,/turnstile_token/,'public connector forwards the Turnstile verification token');
 assert.match(connector,/captureBookingAfterSuccess/,'booking lead capture helper is designed for post-success use');
+assert.match(connector,/honeypot/,'published website lead capture forwards its existing honeypot field');
+assert.match(connector,/source_reference/,'published website lead capture retains booking and campaign attribution');
+assert.match(leadCapture,/body\\.website\\|\\|body\\.honeypot/,'Edge Function accepts the published website honeypot field and silently drops bots');
 
 assert.match(compose,/n8nio\/n8n:3\.7\.5/,'local n8n stack pins the selected stable release');
 assert.match(compose,/N8N_HOST: localhost/,'n8n advertises the loopback host name');
