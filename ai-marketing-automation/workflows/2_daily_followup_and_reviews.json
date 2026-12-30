@@ -78,7 +78,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "http://ollama:11434/api/chat",
+        "url": "http://host.docker.internal:11434/api/chat",
         "authentication": "none",
         "sendBody": true,
         "contentType": "raw",
@@ -162,7 +162,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "http://evolution-api:8080/message/sendText/prime-auto-care-test",
+        "url": "https://wa.me/",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
@@ -182,7 +182,8 @@
           "timeout": 60000
         }
       },
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "disabled": true
     },
     {
       "id": "w2-update",
@@ -246,7 +247,8 @@
         "options": {
           "timeout": 60000
         }
-      }
+      },
+      "disabled": true
     },
     {
       "id": "w2-completed",
@@ -351,7 +353,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "http://ollama:11434/api/chat",
+        "url": "http://host.docker.internal:11434/api/chat",
         "authentication": "none",
         "sendBody": true,
         "contentType": "raw",
@@ -388,7 +390,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "http://evolution-api:8080/message/sendText/prime-auto-care-test",
+        "url": "https://wa.me/",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
@@ -408,7 +410,8 @@
           "timeout": 60000
         }
       },
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "disabled": true
     },
     {
       "id": "w2-review-log",
@@ -440,7 +443,8 @@
         "options": {
           "timeout": 60000
         }
-      }
+      },
+      "disabled": true
     },
     {
       "id": "w2-review-wait2",
