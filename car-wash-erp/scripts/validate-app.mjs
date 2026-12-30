@@ -1550,7 +1550,7 @@ if (!html.includes('function reconcileStockLedger(data)') ||
     !html.includes("collections=['customers','vehicles','services','invoices','products','stockMovements','purchases','expenses','staff','staffAdvances','attendance','payments','messageRecipients']") ||
     !html.includes("recordStockMovement(productId,-qty,'invoice',invoiceId") ||
     !html.includes("recordStockMovement(productId,qty,'invoice-cancellation',i.id") ||
-    !html.includes("recordStockMovement(product.id,qty,'purchase',purchaseId") ||
+    !html.includes("recordStockCorrectionMovement(product.id,baseQty,total,'purchase',purchaseId") ||
     !html.includes("function recordStockCorrectionMovement(productId,quantityDelta,valueDelta,reason,sourceId,movementId)") ||
     !html.includes("recordStockCorrectionMovement(oldProduct.id,delta,valueDelta,'purchase-edit-correction',purchase.id") ||
     !html.includes("recordStockCorrectionMovement(oldProduct.id,-oldBaseQty,-oldContribution,'purchase-edit-remove-old-item',purchase.id") ||
