@@ -123,3 +123,14 @@ No production SQL migration, Edge Function deployment, customer/payment write, m
 ## Next exact action
 
 Obtain the Owner-approved backup/restore/staging evidence and approval reference through the secure project process. Until then, keep production migrations/functions untouched. Continue safe source-level work and Owner UAT preparation on PR #129; do not call the product production-ready or 100% complete.
+
+## Follow-on Owner customer collection / invoice balance slice — 30 December 2026
+
+Implementation and current evidence are recorded in `AI_HANDOVER/PR129_CUSTOMER_COLLECTION_BALANCE_CHECKPOINT_2026-12-30.md` and `AI_HANDOVER/WORK_CHECKPOINTS.md`. Source SHA used by the successful current build is `6e1e2aa6306264ca550c257df22816d3995c8acc`.
+
+- Customer search/list/profile now display aggregate total collections distinct from current outstanding. Collection preview shows FIFO/manual amount applied and remaining balance per invoice; the ₹500 due / ₹250 receipt example leaves ₹250 on the oldest bill.
+- New Bill shows previous outstanding, its new invoice amount and own due, and the projected total customer debt. Previous debt does not affect the new invoice grand total or the new invoice's initial payment allocation. Saved invoice issue-time snapshots flow into HTML/PDF/TXT.
+- Automated evidence: installer #1684 PASS, website #738 PASS, local AI/PostgreSQL #350 PASS. These are source/build/disposable DB checks, not live production payment acceptance or physical Owner UAT.
+- Production read-only state: customer payment table + collect/reverse RPCs absent; CRM tables and lead/local-runner functions also absent. No production migration/function/write/deployment occurred.
+- APK and EXE hashes and download details are in the customer collection checkpoint. APK is debug-signed; EXE unsigned. Preserve installed application and user data.
+- Keep PR #129 Open/Draft/Unmerged; no release sign-off until verified Owner backup, isolated restore, security/approval, production synthetic collection test, signed packages and physical Owner UAT.
