@@ -258,8 +258,13 @@ assert.match(app,/function paid\(i\)\{return sumMoney\(db\.payments\.filter\(p=>
 assert.match(app,/function editInvoicePayment\(paymentId\)[\s\S]*?Correction reason \*/,'payment correction requires an explicit reason');
 assert.match(app,/type:'payment-correction'/,'payment correction records before/after values in the audit history');
 assert.match(app,/function deleteInvoicePayment\(paymentId\)[\s\S]*?type:'payment-void'/,'payment Delete action is a reasoned void/reversal rather than physical deletion');
-assert.match(app,/type:'payment-received'/,'new payment receipts are captured in the audit history');
-assert.match(app,/receivedBy,payerSource,remarks,status:'posted'/,'payment records include receiver, payer/source, remarks and status');
+assert.match(app,/name="receivedBy"/,'invoice payment form captures the Owner-selected receiver label');
+assert.match(app,/name="payerSource"/,'invoice payment form captures the optional payer/source');
+assert.match(app,/recordedBy:receivedBy/,'receiver label is sent to the canonical payment RPC');
+assert.match(app,/notes:\[payerSource\?'Source: '/,'payer/source and remarks are retained in the canonical payment notes');
+assert.match(cloud,/washdesk_collect_customer_payment/,'customer receipts are persisted through the canonical transaction RPC');
+assert.match(cloud,/p_recorded_by_label: String\(input\.recordedBy/,'canonical payment record preserves the received-by label');
+assert.match(cloud,/p_transaction_reference: String\(input\.reference/,'canonical payment record preserves the transaction reference');
 assert.match(app,/id="bill-due-date"/,'New Bill supports an optional promised payment due date');
 assert.match(app,/dueDate:dueDate\|\|null/,'invoice creation persists its due date');
 assert.match(app,/function statusBadge\(due,total,invoice=null\)[\s\S]*?Overdue/,'invoice status shows Overdue from an unpaid balance past its due date');
