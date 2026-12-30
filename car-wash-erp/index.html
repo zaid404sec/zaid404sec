@@ -1634,33 +1634,41 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       }catch(error){restoreDatabase(before);notify(error?.message||'Supplier payment could not be saved.')}
     });
   }
+  function applyPurchasePaymentCorrection(purchaseId,paymentId,details){
+    const p=db.purchases.find(x=>x.id===purchaseId),payment=p?.paymentHistory?.find(x=>x.id===paymentId);
+    if(!p||!payment||payment.status==='reversed')return {ok:false,error:'Only an active supplier payment can be corrected.'};
+    if(payment.correctionGroupId||payment.replacementPaymentId||payment.correctionOfPaymentId||p.paymentHistory.some(x=>String(x.correctionOfPaymentId||'')===String(payment.id)))return {ok:false,error:'This supplier payment already has a linked correction. Duplicate corrections are blocked.'};
+    const paid=purchasePaidAmount(p),amount=Math.round((Number(details.amount)||0)*100)/100,reason=String(details.reason||'').trim();
+    if(paid===null)return {ok:false,error:'Verify historical supplier payments before correcting this transaction.'};
+    if(!Number.isFinite(amount)||amount<=0||!reason)return {ok:false,error:'Enter a positive corrected amount and a correction reason.'};
+    const available=Number(p.total||0)-(paid-Number(payment.amount||0));
+    if(amount>available+0.001)return {ok:false,error:'The corrected payment exceeds the outstanding amount available after reversing the original payment.'};
+    const before=snapshotDatabase(),groupId='purchase-payment-correction-'+payment.id,replacementId='purchase-payment-replacement-'+payment.id;
+    if(p.paymentHistory.some(x=>String(x.id)===replacementId))return {ok:false,error:'A replacement transaction already exists for this payment. Duplicate correction was prevented.'};
+    try{
+      payment.status='reversed';payment.reversedAt=Date.now();payment.reversedBy=String(db.business?.name||'Prime Auto Care Owner');payment.reversalReason=reason;payment.correctionGroupId=groupId;payment.replacementPaymentId=replacementId;
+      const replacement=addPurchasePaymentRecord(p,{id:replacementId,amount,date:details.date,method:details.method,reference:details.reference,note:details.note,correctionGroupId:groupId,correctionOfPaymentId:payment.id});
+      if(!replacement)throw new Error('The linked replacement payment could not be recorded.');
+      p.paymentCorrectionHistory=Array.isArray(p.paymentCorrectionHistory)?p.paymentCorrectionHistory:[];
+      p.paymentCorrectionHistory.push({correctionGroupId:groupId,originalPaymentId:payment.id,replacementPaymentId:replacementId,originalAmount:Number(payment.amount)||0,replacementAmount:amount,reason,createdAt:Date.now(),createdBy:String(db.business?.name||'Prime Auto Care Owner')});
+      p.updatedAt=Date.now();
+      if(!save())throw new Error('Supplier payment correction could not be saved.');
+      return {ok:true,replacementId,paidAfter:purchasePaidAmount(p),dueAfter:purchaseDueAmount(p)};
+    }catch(error){restoreDatabase(before);return {ok:false,error:error?.message||'Supplier payment correction failed. No changes were saved.'};}
+  }
   function correctPurchasePayment(purchaseId,paymentId){
     const p=db.purchases.find(x=>x.id===purchaseId),payment=p?.paymentHistory?.find(x=>x.id===paymentId);
     if(!p||!payment||payment.status==='reversed'){notify('Only an active supplier payment can be corrected.');return}
     if(payment.correctionGroupId||payment.replacementPaymentId||payment.correctionOfPaymentId||p.paymentHistory.some(x=>String(x.correctionOfPaymentId||'')===String(payment.id))){notify('This supplier payment already has a linked correction. Duplicate corrections are blocked.');return}
     openModal('Correct supplier payment · '+esc(p.supplier||'Supplier'),'<div class="notice">The original payment will remain in history as reversed. The corrected payment will be created as a new linked transaction. No payment record is overwritten.</div><form id="purchase-payment-correction-form"><div class="field-grid"><div class="field"><label>Correct amount (₹) *</label><input name="amount" type="number" min=".01" step=".01" required value="'+Number(payment.amount||0)+'" /></div><div class="field"><label>Correct payment date *</label><input name="date" type="date" required value="'+esc(payment.date||today())+'" /></div><div class="field"><label>Correct payment method *</label><select name="method"><option '+(payment.method==='Cash'?'selected':'')+'>Cash</option><option '+(payment.method==='Online / UPI'?'selected':'')+'>Online / UPI</option><option '+(payment.method==='Bank Transfer'?'selected':'')+'>Bank Transfer</option><option '+(payment.method==='Card'?'selected':'')+'>Card</option><option '+(payment.method==='Other'?'selected':'')+'>Other</option></select></div><div class="field"><label>Correct transaction reference</label><input name="reference" value="'+esc(payment.reference||'')+'" /></div><div class="field full"><label>Correct payment note</label><input name="note" maxlength="240" value="'+esc(payment.note||'')+'" /></div><div class="field full"><label>Correction reason *</label><input name="reason" required maxlength="240" placeholder="Explain the wrong amount, date, method or reference" /></div></div><div class="notice" id="purchase-payment-correction-preview">Outstanding balance will be recalculated after the reversal and replacement.</div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary">Save linked payment correction</button></div></form>');
-    const form=document.getElementById('purchase-payment-correction-form');
-    const preview=document.getElementById('purchase-payment-correction-preview');
+    const form=document.getElementById('purchase-payment-correction-form'),preview=document.getElementById('purchase-payment-correction-preview');
     const updatePreview=()=>{if(!form||!preview)return;const paid=purchasePaidAmount(p),amount=Number(form.elements.amount?.value||0),afterPaid=paid===null?null:paid-Number(payment.amount||0)+amount;preview.textContent=afterPaid===null?'Historical paid-to-date must be verified first.':'Verified paid after correction: '+INR(afterPaid)+' · New outstanding: '+INR(Math.max(0,Number(p.total||0)-afterPaid));};
     form?.elements.amount?.addEventListener('input',updatePreview);updatePreview();
     form?.addEventListener('submit',e=>{
-      e.preventDefault();
-      const values=new FormData(form),amount=Math.round((Number(values.get('amount'))||0)*100)/100,reason=String(values.get('reason')||'').trim(),paid=purchasePaidAmount(p);
-      if(paid===null){notify('Verify historical supplier payments before correcting this transaction.');return}
-      if(!Number.isFinite(amount)||amount<=0||!reason){notify('Enter a positive corrected amount and a correction reason.');return}
-      const available=Number(p.total||0)-(paid-Number(payment.amount||0));
-      if(amount>available+0.001){notify('The corrected payment exceeds the outstanding amount available after reversing the original payment.');return}
-      const before=snapshotDatabase(),groupId='purchase-payment-correction-'+payment.id,replacementId='purchase-payment-replacement-'+payment.id;
-      if(p.paymentHistory.some(x=>String(x.id)===replacementId)){notify('A replacement transaction already exists for this payment. Duplicate correction was prevented.');return}
-      try{
-        payment.status='reversed';payment.reversedAt=Date.now();payment.reversedBy=String(db.business?.name||'Prime Auto Care Owner');payment.reversalReason=reason;payment.correctionGroupId=groupId;payment.replacementPaymentId=replacementId;
-        addPurchasePaymentRecord(p,{id:replacementId,amount,date:values.get('date'),method:values.get('method'),reference:values.get('reference'),note:values.get('note'),correctionGroupId:groupId,correctionOfPaymentId:payment.id});
-        p.paymentCorrectionHistory=Array.isArray(p.paymentCorrectionHistory)?p.paymentCorrectionHistory:[];
-        p.paymentCorrectionHistory.push({correctionGroupId:groupId,originalPaymentId:payment.id,replacementPaymentId:replacementId,originalAmount:Number(payment.amount)||0,replacementAmount:amount,reason,createdAt:Date.now(),createdBy:String(db.business?.name||'Prime Auto Care Owner')});
-        p.updatedAt=Date.now();
-        if(!save()){restoreDatabase(before);notify('Supplier payment correction was not saved. Original payment and balance were restored.');return}
-        closeModal();showPurchasePaymentHistory(p.id);notify('Supplier payment corrected. Original and replacement transactions are linked in the permanent history.');
-      }catch(error){restoreDatabase(before);notify(error?.message||'Supplier payment correction failed. No changes were saved.')}
+      e.preventDefault();const values=new FormData(form);
+      const result=applyPurchasePaymentCorrection(purchaseId,paymentId,{amount:values.get('amount'),date:values.get('date'),method:values.get('method'),reference:values.get('reference'),note:values.get('note'),reason:values.get('reason')});
+      if(!result.ok){notify(result.error);return}
+      closeModal();showPurchasePaymentHistory(purchaseId);notify('Supplier payment corrected. Original and replacement transactions are linked in the permanent history.');
     });
   }
   function reversePurchasePayment(purchaseId,paymentId){
