@@ -132,7 +132,7 @@ assert.match(crmMigration,/revoke all on table public\.pac_local_runner_pairs fr
 assert.match(crm,/Create PC pairing token/,'Owner CRM can create a one-time PC pairing token');
 assert.match(crm,/AI Draft Approval Queue/,'CRM displays the pending AI draft Owner approval queue');
 assert.match(crm,/rpc\/washdesk_owner_review_crm_draft/,'CRM uses the Owner-only draft review RPC');
-assert.match(crm,/ai_draft_status:'eq\\.awaiting_approval'/,'CRM loads all pending drafts independently of the lead status filter');
+assert.match(crm,/ai_draft_status:'eq\.awaiting_approval'/,'CRM loads all pending drafts independently of the lead status filter');
 assert.match(agent,/ai_draft_status/,'paired local runner can submit drafts but cannot approve or reject them');
 assert.match(agent,/ai_draft_version/,'AI draft versions remain stable across runner retries');
 assert.match(agent,/contains\('details'/,'draft activity is checked before insert to prevent duplicate retry logs');
@@ -151,7 +151,7 @@ assert.match(connector,/turnstile_token/,'public connector forwards the Turnstil
 assert.match(connector,/captureBookingAfterSuccess/,'booking lead capture helper is designed for post-success use');
 assert.match(connector,/honeypot/,'published website lead capture forwards its existing honeypot field');
 assert.match(connector,/source_reference/,'published website lead capture retains booking and campaign attribution');
-assert.match(leadCapture,/body\\.website\\|\\|body\\.honeypot/,'Edge Function accepts the published website honeypot field and silently drops bots');
+assert.match(leadCapture,/body\.website\|\|body\.honeypot/,'Edge Function accepts the published website honeypot field and silently drops bots');
 
 assert.match(compose,/n8nio\/n8n:3\.7\.5/,'local n8n stack pins the selected stable release');
 assert.match(compose,/N8N_HOST: localhost/,'n8n advertises the loopback host name');
