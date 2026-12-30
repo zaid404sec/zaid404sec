@@ -59,10 +59,12 @@ if (-not $pairIsValid) {
 }
 $script:envLines | Set-Content -Path '.env' -Encoding ascii
 $localEnv = Get-Content '.env' -Raw
-if ($localEnv -match 'yhoontzxjndajxxyljxa|jkjudmkqaebrgllemris') {
-  throw 'A hard-coded staging/production project URL remains in .env. Remove it before starting local services.'
+$backendMode = Get-PacEnvValue 'PAC_BACKEND_MODE'
+$remoteUrl = Get-PacEnvValue 'SUPABASE_URL'
+if ($backendMode -eq 'offline-demo' -and $remoteUrl) {
+  throw 'offline-demo mode must have an empty SUPABASE_URL; no remote business data may be connected.'
 }
-if ((Get-PacEnvValue 'PAC_BACKEND_MODE') -notin @('offline-demo','paired')) {
+if ($backendMode -notin @('offline-demo','paired')) {
   throw 'PAC_BACKEND_MODE must be offline-demo or a verified paired configuration.'
 }
 
