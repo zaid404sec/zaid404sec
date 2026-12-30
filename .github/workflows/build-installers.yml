@@ -299,15 +299,12 @@ jobs:
       - name: Package application source (exclude credentials and generated builds)
         run: |
           VERSION="$(python -c "import json; print(json.load(open('car-wash-erp/package.json'))['version'])")"
-          cd car-wash-erp
-          zip -r "../WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" . \
-            -x 'node_modules/*' 'android/.gradle/*' 'android/app/build/*' 'release/*' 'www/*' '.env*' '**/.env*' '**/*.jks' '**/*.keystore' '**/*.p12' '**/*.pfx'
-          cd ..
-          cd ..
-          # The app validation scripts resolve repository-level docs/functional-audit.
-          # Include those required inputs so the source archive can run npm run validate after extraction.
-          zip -r "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" docs/functional-audit
+          # Keep the original repository layout: validation scripts in car-wash-erp/scripts
+          # resolve required functional-audit inputs from the repository-level docs/ folder.
+          zip -r "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" car-wash-erp docs/functional-audit \
+            -x 'car-wash-erp/node_modules/*' 'car-wash-erp/android/.gradle/*' 'car-wash-erp/android/app/build/*' 'car-wash-erp/release/*' 'car-wash-erp/www/*' 'car-wash-erp/.env*' 'car-wash-erp/**/.env*' 'car-wash-erp/**/*.jks' 'car-wash-erp/**/*.keystore' 'car-wash-erp/**/*.p12' 'car-wash-erp/**/*.pfx'
           test -f docs/functional-audit/button-inventory.csv
+          unzip -l "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" | grep -F 'car-wash-erp/scripts/pac-functional-audit-regression.mjs'
           unzip -l "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" | grep -F 'docs/functional-audit/button-inventory.csv'
           sha256sum "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip"
       - uses: actions/upload-artifact@v4
