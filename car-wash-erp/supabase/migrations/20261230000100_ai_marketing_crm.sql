@@ -131,6 +131,17 @@ create table if not exists public.marketing_campaigns (
   finished_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table public.agent_activity_logs
+  add column if not exists campaign_id uuid references public.marketing_campaigns(id) on delete set null;
+alter table public.agent_activity_logs
+  drop constraint if exists agent_activity_logs_action_type_check;
+alter table public.agent_activity_logs
+  add constraint agent_activity_logs_action_type_check check (action_type in (
+    'AD_REACHED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT',
+    'IG_POSTED','WHATSAPP_OPT_OUT','LEAD_CREATED','CAMPAIGN_DRAFTED',
+    'OWNER_APPROVED','OWNER_REJECTED','JOB_FAILED','RUNNER_HEARTBEAT',
+    'LEAD_BOOKED','REVIEW_REQUESTED','CAMPAIGN_PUBLISHED'
+  ));
 create index if not exists agent_activity_logs_workspace_created_idx
   on public.agent_activity_logs(workspace_id, created_at desc);
 create index if not exists agent_activity_logs_workspace_action_idx
