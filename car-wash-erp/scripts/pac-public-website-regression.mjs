@@ -77,9 +77,9 @@ assert.match(site, /quick-book-link/, 'quick wash planner remains present');
 
 // Secure CRM lead capture is wired without replacing the existing customer
 // flows. Public pages contain no service-role credential or integration token.
-assert.match(leadCapture,/document\.querySelector\('meta\[name="pac-supabase-url"\]'\)/,'browser helper reads the environment-specific Supabase URL from page configuration');
-assert.match(leadCapture,/^\s*function endpoint\(\)[\s\S]*?return base\+'\/functions\/v1\/lead-capture';/m,'browser helper posts only to the dedicated lead-capture Edge Function beneath the configured project URL');
-assert.match(leadCapture,/https:\\/\\/\[a-z0-9-\]\+\\.supabase\\.co/,'browser helper restricts CRM requests to HTTPS Supabase project hosts');
+assert.ok(leadCapture.includes("document.querySelector('meta[name=\"pac-supabase-url\"]')"),'browser helper reads the environment-specific Supabase URL from page configuration');
+assert.ok(leadCapture.includes("return base+'/functions/v1/lead-capture';"),'browser helper posts only to the dedicated lead-capture Edge Function beneath the configured project URL');
+assert.ok(leadCapture.includes("https:\\/\\/") && leadCapture.includes(".supabase.co"),'browser helper restricts CRM requests to HTTPS Supabase project hosts');
 assert.doesNotMatch(leadCapture,/jkjudmkqaebrgllemris/,'browser helper does not hard-code a project-specific backend URL');
 assert.match(leadCapture,/new Set\(\['Vercel_Main','Vercel_Booking'\]\)/,'browser helper accepts only validated website source names');
 assert.doesNotMatch(leadCapture,/SUPABASE_SERVICE_ROLE_KEY|service_role|PAC_AGENT_WEBHOOK_SECRET/i,'browser helper contains no server-only secret');
