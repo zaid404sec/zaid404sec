@@ -8,6 +8,9 @@
     leads: [],
     drafts: [],
     draftSchemaReady: false,
+    campaigns: [],
+    campaignSchemaReady: false,
+    campaignCopyStatus: '',
     logs: [],
     kpis: { enquiries: 0, drafts: 0, interested: 0, bookings: 0, queued: 0, accepted: 0, delivered: 0, failed: 0 },
     loading: false,
@@ -124,6 +127,13 @@
         order:'ai_draft_created_at.desc',
         limit:'100'
       });
+      const campaignQuery = new URLSearchParams({
+        select:'id,title,channel,objective,target_audience,draft_content,media_references,status,requires_manual_publish,created_at',
+        workspace_id:'eq.' + ctx.workspace.workspace_id,
+        status:'eq.awaiting_owner_approval',
+        order:'created_at.desc',
+        limit:'50'
+      });
       const logsQuery = new URLSearchParams({
         select:'id,action_type,lead_id,description,created_at',
         workspace_id:'eq.' + ctx.workspace.workspace_id,
@@ -131,10 +141,11 @@
         limit:'60'
       });
       const dayFilters = [['created_at','gte.'+today.start],['created_at','lt.'+today.nextDay]];
-      const [leads,logs,drafts,enquiries,aiExplained,aiDrafted,interested,bookings,queued,accepted,delivered,failed] = await Promise.all([
+      const [leads,logs,drafts,campaigns,enquiries,aiExplained,aiDrafted,interested,bookings,queued,accepted,delivered,failed] = await Promise.all([
         rest(TABLE_LEADS, leadQuery.toString(), { ctx }),
         rest(TABLE_LOGS, logsQuery.toString(), { ctx }),
         rest(TABLE_LEADS, draftQuery.toString(), { ctx }).catch(error => ({data:[],error})),
+        rest('marketing_campaigns', campaignQuery.toString(), { ctx }).catch(error => ({data:[],error})),
         fetchCount(ctx,TABLE_LEADS,dayFilters),
         fetchCount(ctx,TABLE_LOGS,[['action_type','eq.AI_EXPLAINED'],...dayFilters]),
         fetchCount(ctx,TABLE_LOGS,[['action_type','eq.CAMPAIGN_DRAFTED'],...dayFilters]),
@@ -155,6 +166,16 @@
       } else {
         state.drafts = Array.isArray(drafts.data) ? drafts.data : [];
         state.draftSchemaReady = true;
+      }
+      if (campaigns.error) {
+        const campaignMessage = String(campaigns.error?.message || campaigns.error || '');
+        if (/PGRST|schema cache|marketing_campaigns|42P01/i.test(campaignMessage)) {
+          state.campaigns = [];
+          state.campaignSchemaReady = false;
+        } else { throw campaigns.error; }
+      } else {
+        state.campaigns = Array.isArray(campaigns.data) ? campaigns.data : [];
+        state.campaignSchemaReady = true;
       }
       state.logs = Array.isArray(logs.data) ? logs.data : [];
       state.kpis = { enquiries, drafts:aiExplained+aiDrafted, interested, bookings, queued, accepted, delivered, failed };
@@ -182,7 +203,7 @@
       render();
       return;
     }
-    for (const table of [TABLE_LEADS,TABLE_LOGS]) {
+    for (const table of [TABLE_LEADS,TABLE_LOGS,'marketing_campaigns']) {
       try {
         const stop = api.subscribeWorkspaceChanges(table, () => {
           if (document.visibilityState === 'visible') void loadData();
@@ -260,6 +281,52 @@
       '</article>';
     }).join('');
   }
+  function renderCampaignDrafts() {
+    if (!state.campaignSchemaReady) return '<div class="empty">Campaign draft storage is waiting for the approved CRM migration. No content has been published.</div>';
+    if (!state.campaigns.length) return '<div class="empty">No Instagram, Facebook or website campaign drafts are waiting for Owner review.</div>';
+    return state.campaigns.map(campaign => {
+      const id = esc(campaign.id);
+      const busy = state.busy.has('campaign:' + campaign.id);
+      return '<article class="card pac-ai-lead" data-campaign-id="' + id + '">' +
+        '<div class="pac-ai-lead-head"><div><h3>' + esc(campaign.title || 'Campaign draft') + '</h3><div class="help">' + esc(String(campaign.channel || '').replaceAll('_',' ')) + ' · ' + esc(formatIST(campaign.created_at)) + '</div></div><span class="badge">Awaiting Owner review</span></div>' +
+        (campaign.objective ? '<p class="help"><b>Objective:</b> ' + esc(campaign.objective) + '</p>' : '') +
+        (campaign.target_audience ? '<p class="help"><b>Audience:</b> ' + esc(campaign.target_audience) + '</p>' : '') +
+        '<div class="pac-ai-summary"><b>AI content draft</b><p>' + esc(campaign.draft_content || '') + '</p></div>' +
+        '<div class="help">This is a draft only. Copy and review it, then publish manually in the selected platform. The local runner cannot publish campaign content.</div>' +
+        '<div class="pac-ai-actions"><button type="button" class="btn small primary" data-pac-campaign-copy="' + id + '" ' + (busy ? 'disabled' : '') + '>Copy campaign draft</button></div>' +
+      '</article>';
+    }).join('');
+  }
+  async function copyCampaignDraft(id) {
+    const campaign = state.campaigns.find(item => String(item.id) === String(id));
+    if (!campaign) return;
+    state.busy.add('campaign:' + id);
+    state.campaignCopyStatus = '';
+    render();
+    try {
+      const content = String(campaign.draft_content || '');
+      if (!content) throw new Error('This campaign draft is empty.');
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(content);
+      else {
+        const field = document.createElement('textarea');
+        field.value = content;
+        field.setAttribute('readonly','');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        if (!copied) throw new Error('Clipboard access is unavailable. Open the draft and copy its text manually.');
+      }
+      state.campaignCopyStatus = 'Campaign draft copied. It remains unpublished until you publish it manually.';
+    } catch (error) {
+      state.campaignCopyStatus = String(error?.message || 'The campaign draft could not be copied.');
+    } finally {
+      state.busy.delete('campaign:' + id);
+      render();
+    }
+  }
   function renderLogs() {
     if (!state.logs.length) return '<div class="empty">No agent activity has been recorded yet.</div>';
     return state.logs.map(log => '<div class="pac-ai-log-row">' +
@@ -280,6 +347,9 @@
         '<div class="stat"><div class="stat-top"><span>Verified ad reach</span></div><div class="stat-value">Not connected</div><div class="stat-foot">No verified Meta reach feed is configured.</div></div>' +
       '</div>' +
       '<div class="card"><div class="card-head"><div><h3>AI Draft Approval Queue</h3><span class="help">Owner review only · no messages are sent from this queue</span></div><span class="badge">' + esc(state.drafts.length) + ' pending</span></div><div class="pac-ai-leads">' + renderDraftQueue() + '</div></div>' +
+      '<div class="card"><div class="card-head"><div><h3>Campaign Content Drafts</h3><span class="help">Instagram, Facebook and website ideas · manual publication only</span></div><span class="badge">' + esc(state.campaigns.length) + ' pending</span></div>' +
+      (state.campaignCopyStatus ? '<div class="notice" role="status">' + esc(state.campaignCopyStatus) + '</div>' : '') +
+      '<div class="pac-ai-leads">' + renderCampaignDrafts() + '</div></div>' +
       '<div class="card"><div class="card-head"><h3>Communication queue today</h3><span class="help">Provider state, not AI draft count</span></div><div class="pac-ai-kpis">' +
         '<div class="stat"><div class="stat-top"><span>Queued</span></div><div class="stat-value">' + esc(state.kpis.queued) + '</div></div>' +
         '<div class="stat"><div class="stat-top"><span>Accepted</span></div><div class="stat-value">' + esc(state.kpis.accepted) + '</div></div>' +
@@ -495,6 +565,11 @@
     const draftReview = event.target.closest('[data-pac-ai-draft-review]');
     if (draftReview) {
       void reviewDraft(String(draftReview.dataset.pacAiDraftId || ''), String(draftReview.dataset.pacAiDraftReview || ''));
+      return;
+    }
+    const campaignCopy = event.target.closest('[data-pac-campaign-copy]');
+    if (campaignCopy) {
+      void copyCampaignDraft(String(campaignCopy.dataset.pacCampaignCopy || ''));
       return;
     }
     const optOut = event.target.closest('[data-pac-ai-opt-out]');
