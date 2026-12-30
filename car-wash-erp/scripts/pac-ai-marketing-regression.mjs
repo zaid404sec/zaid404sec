@@ -268,6 +268,7 @@ for (const [name,raw] of [['sales',workflowSales],['follow-up',workflowFollowup]
 }
 assert.match(agent,/async function listApprovedDrafts/,'paired agent can list Owner-approved drafts for the local runner');
 assert.match(agent,/async function queueApprovedWhatsAppDraft/,'paired agent routes approved drafts to the official communication queue');
+assert.match(agent,/in\('idempotency_key',keys\)/,'scheduled polling skips drafts that already have a communication job');
 assert.match(agent,/ai_draft_status!=='approved'/,'message queue rejects drafts that the Owner has not approved');
 assert.match(agent,/Number\(lead\.ai_draft_version\)!==version/,'message queue rejects stale or changed draft versions');
 assert.match(agent,/lead\.whatsapp_opt_in!==true/,'message queue requires recorded explicit WhatsApp consent');
