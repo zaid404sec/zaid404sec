@@ -36,7 +36,7 @@ function admin() {
 }
 const allowedSources = new Set(['Vercel_Main','Vercel_Booking','Instagram_DM','Local_Scraper','WhatsApp_Inbound']);
 const allowedStatuses = new Set(['New','AI_Explained','Interested','Booked','Review_Requested']);
-const allowedActions = new Set(['AD_REACHED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED','WHATSAPP_OPT_OUT']);
+const allowedActions = new Set(['LEAD_CREATED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED','WHATSAPP_OPT_OUT','CAMPAIGN_DRAFTED','OWNER_APPROVED','JOB_FAILED','RUNNER_HEARTBEAT']);
 
 async function workspaceId(db: any) {
   const {data,error} = await db.from('washdesk_workspaces')
@@ -99,7 +99,7 @@ async function createLead(db: any, workspace: string, body: any) {
       data=insert.data;created=true;
     }
   }
-  await logEvent(db,workspace,'AD_REACHED',(created?'New':'Repeat')+' lead received from '+source+'.',data.id);
+  if(created) await logEvent(db,workspace,'LEAD_CREATED','New lead received from '+source+'.',data.id);
   return {...data,duplicate:!created};
 }
 async function findLeadByPhone(db: any, workspace: string, phone: string) {
