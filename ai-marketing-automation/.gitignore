@@ -6,3 +6,5 @@ backups/
 *.zip
 *.bak
 *.log
+
+.local-state/
