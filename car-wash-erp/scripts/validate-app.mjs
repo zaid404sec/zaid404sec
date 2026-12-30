@@ -773,6 +773,7 @@ const dailyReport=vm.runInNewContext(dailyMoneyHelpers+activeExpensesHelper+staf
   invoicePaymentModeLabel:i=>i?.paymentMode||'Cash',
   staffAdvanceRecoveredAmount:a=>Number(a.recoveredAmount)||0,
   today:()=> '2026-12-27',
+  purchaseUnitLabel:(purchase,product)=>String(purchase?.unit||product?.unit||'unit'),
   productName:id=>id==='prod1'?'Car Shampoo':'Item',
   sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
 });
