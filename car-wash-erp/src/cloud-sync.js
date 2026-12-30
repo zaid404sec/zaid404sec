@@ -588,6 +588,11 @@ function queueQueuedPush(delay = 700) {
     await publishPayload(snapshot);
   }, delay);
 }
+function cancelPendingPush() {
+  clearTimeout(pushTimer);
+  queuedPayload = null;
+  return true;
+}
 function schedulePush(payload) {
   if (!user || !workspace || !supabase || workspace.role !== 'owner') return;
   // Keep the local snapshot queued, but do not send it until the new SQL version is verified.
@@ -1015,6 +1020,7 @@ window.WashDeskCloud = {
   pairBookingDevice,
   resume,
   schedulePush,
+  cancelPendingPush,
   syncNow,
   syncInvoicePayload,
   collectCustomerPayment,
