@@ -282,6 +282,7 @@ jobs:
           deno check car-wash-erp/supabase/functions/owner-cloud-backup/index.ts
           deno check car-wash-erp/supabase/functions/agent-webhook/index.ts
           deno check car-wash-erp/supabase/functions/lead-capture/index.ts
+          deno check car-wash-erp/supabase/functions/local-runner-pair/index.ts
           deno check car-wash-erp/supabase/functions/communication-api/index.ts
           deno check car-wash-erp/supabase/functions/communication-worker/index.ts
           deno check car-wash-erp/supabase/functions/communication-webhook/index.ts
