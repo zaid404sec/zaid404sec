@@ -325,10 +325,14 @@ jobs:
           PACKAGE="Prime-Auto-Care-Local-AI-Automation-Setup"
           mkdir -p "$PACKAGE/backend/migrations" "$PACKAGE/backend/functions" "$PACKAGE/backend/tests" "$PACKAGE/backend/docs" "$PACKAGE/owner-handover"
           cp -a ai-marketing-automation/. "$PACKAGE/"
+          cp car-wash-erp/supabase/migrations/20261112000100_communications_automation.sql "$PACKAGE/backend/migrations/"
           cp car-wash-erp/supabase/migrations/20261230000100_ai_marketing_crm.sql "$PACKAGE/backend/migrations/"
           cp -a car-wash-erp/supabase/functions/lead-capture "$PACKAGE/backend/functions/"
           cp -a car-wash-erp/supabase/functions/agent-webhook "$PACKAGE/backend/functions/"
           cp -a car-wash-erp/supabase/functions/local-runner-pair "$PACKAGE/backend/functions/"
+          cp -a car-wash-erp/supabase/functions/communication-api "$PACKAGE/backend/functions/"
+          cp -a car-wash-erp/supabase/functions/communication-worker "$PACKAGE/backend/functions/"
+          cp -a car-wash-erp/supabase/functions/communication-webhook "$PACKAGE/backend/functions/"
           cp car-wash-erp/scripts/pac-ai-marketing-regression.mjs "$PACKAGE/backend/tests/"
           cp car-wash-erp/scripts/pac-ai-crm-migration-test.sql "$PACKAGE/backend/tests/"
           cp car-wash-erp/docs/AI-MARKETING-CRM-SECURITY-REVIEW.md "$PACKAGE/backend/docs/"
@@ -340,12 +344,21 @@ jobs:
           This standalone package contains the local Windows automation runner,
           native-Windows Ollama connection configuration, private runner gateway,
           PostgreSQL/n8n Compose stack, exported inactive n8n workflows, and the
-          matching Supabase CRM migration and Edge Function source.
+          matching Supabase CRM and communications migrations, lead intake,
+          secure runner pairing, approval-gated marketing gateway and official
+          Meta Cloud API worker source.
 
           Do not run this package until the Owner has reviewed the supplied
           continuation/handover and receives the guided installation instructions.
           Docker Desktop and Ollama installation are intentionally not part of this
           build. No workflows are activated and no customer messages are sent.
+
+          WhatsApp marketing drafts are queued only for an exact Owner-approved
+          version with recorded customer opt-in and no opt-out. The server-side
+          worker rechecks approval and consent immediately before calling Meta
+          Graph API. It requires Meta credentials, a registered Phone Number ID,
+          an approved template and the scheduled worker. Review invitations stay
+          disabled until a separate Owner review gate is available.
 
           Production database migrations and function deployment are NOT performed
           by this package. The Section 18 verified-backup, restore-rehearsal,
@@ -378,8 +391,12 @@ jobs:
           test -f "$PACKAGE/workflows/1_whatsapp_ai_sales_agent.json"
           test -f "$PACKAGE/workflows/2_daily_followup_and_reviews.json"
           test -f "$PACKAGE/workflows/3_instagram_content_and_autodm.json"
+          test -f "$PACKAGE/backend/migrations/20261112000100_communications_automation.sql"
           test -f "$PACKAGE/backend/migrations/20261230000100_ai_marketing_crm.sql"
           test -f "$PACKAGE/backend/functions/local-runner-pair/index.ts"
+          test -f "$PACKAGE/backend/functions/communication-api/index.ts"
+          test -f "$PACKAGE/backend/functions/communication-worker/index.ts"
+          test -f "$PACKAGE/backend/functions/communication-webhook/index.ts"
           if find "$PACKAGE" -type f \( -name '.env' -o -name '*.jks' -o -name '*.keystore' -o -name '*.p12' -o -name '*.pfx' \) | grep -q .; then
             echo "Secret or signing credential file found in local AI package."
             exit 1
