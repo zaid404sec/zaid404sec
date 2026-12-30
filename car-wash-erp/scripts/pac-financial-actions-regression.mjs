@@ -284,6 +284,12 @@ function makePurchaseScope({paid=0,later=false,stock=3,saveResult=true}={}) {
   scope.notify=message=>{scope.notice=String(message);};
   scope.snapshotDatabase=()=>structuredClone(scope.db);scope.restoreDatabase=value=>{scope.db=value;};
   scope.save=()=>scope.saveResult;scope.render=()=>{scope.rendered=true;};
+  // Isolate the production cloud-commit boundary while exercising the real async
+  // cancellation handler. The failure branch must restore the pre-correction snapshot.
+  scope.commitPurchaseMutation=async (snapshot,label)=>{
+    if(!scope.save()){scope.restoreDatabase(snapshot);scope.notify(label+' could not be saved locally. Purchase, supplier balance and stock were restored.');return false;}
+    return true;
+  };
   // Inject the exact production unit/value helpers required by cancellation.
   scope.purchaseUnitFactor=executeActualFunction(
     functionSource('function purchaseUnitFactor(purchase){'),
@@ -310,9 +316,9 @@ function makePurchaseScope({paid=0,later=false,stock=3,saveResult=true}={}) {
   return scope;
 }
 {
-  const source=functionSource('function cancelPurchase(purchaseId){');
+  const source=functionSource('async function cancelPurchase(purchaseId){');
   const scope=makePurchaseScope();
-  executeActualFunction(source,'cancelPurchase',scope)('purchase-1');
+  await executeActualFunction(source,'cancelPurchase',scope)('purchase-1');
   assert.equal(scope.notice,'Purchase cancelled with an append-only stock and valuation compensation. Later stock movements were preserved.', 'the actual handler must complete its append-only cancellation path');
   assert.ok(scope.db.purchases[0].cancelledAt>0);
   assert.equal(scope.db.purchases[0].cancellationReason,'Supplier duplicate');
@@ -324,7 +330,7 @@ function makePurchaseScope({paid=0,later=false,stock=3,saveResult=true}={}) {
   // Later movements alone must not block cancellation when current stock and value
   // safely cover the original purchase reversal. The later receipt remains in the ledger.
   const later=makePurchaseScope({later:true});
-  executeActualFunction(source,'cancelPurchase',later)('purchase-1');
+  await executeActualFunction(source,'cancelPurchase',later)('purchase-1');
   assert.ok(later.db.purchases[0].cancelledAt,'safe cancellation is allowed after a later stock movement');
   assert.equal(later.db.products[0].qty,0,'only the original purchase quantity is reversed');
   assert.equal(later.db.stockMovements.filter(row=>row.id==='later-move').length,1,'later stock movement is retained');
@@ -332,13 +338,13 @@ function makePurchaseScope({paid=0,later=false,stock=3,saveResult=true}={}) {
 
   for(const options of [{paid:50},{paid:null},{stock:2}]){
     const blocked=makePurchaseScope(options);
-    executeActualFunction(source,'cancelPurchase',blocked)('purchase-1');
+    await executeActualFunction(source,'cancelPurchase',blocked)('purchase-1');
     assert.equal(blocked.db.purchases[0].cancelledAt,null,'unverified or unsafe purchase cancellation stays blocked');
     assert.equal(blocked.db.products[0].qty,options.stock??3,'blocked cancellation does not alter stock');
   }
   const failed=makePurchaseScope({saveResult:false});
   const failedBefore=structuredClone(failed.db);
-  executeActualFunction(source,'cancelPurchase',failed)('purchase-1');
+  await executeActualFunction(source,'cancelPurchase',failed)('purchase-1');
   assert.deepEqual(failed.db,failedBefore,'failed purchase cancellation restores purchase and stock records');
 }
 
