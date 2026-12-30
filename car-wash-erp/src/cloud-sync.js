@@ -193,7 +193,8 @@ function normalizeWorkspace(data) {
   return {
     workspace_id: value.workspace_id,
     owner_user_id: value.owner_user_id,
-    role: value.role || 'member',
+    // The immutable workspace owner id is authoritative. Historical membership rows may still say 'member' after an old pairing migration; never demote the registered Owner because of that stale role value.
+    role: user?.id && String(value.owner_user_id) === String(user.id) ? 'owner' : (value.role || 'member'),
     business_name: value.business_name || 'Prime Auto Care'
   };
 }
