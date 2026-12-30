@@ -11,17 +11,18 @@ Your Android APK and Windows app remain the dashboards. Supabase remains the sha
 
 ## Setup
 1. Extract this folder to a stable path such as C:\PrimeAutoCare-AI.
-2. Right-click **Setup-Prime-Auto-Care-AI.ps1** and choose Run with PowerShell.
+2. Double-click **Setup-Prime-Auto-Care-AI.bat**. The matching PowerShell script runs automatically.
 3. The setup checks Docker and Ollama, creates local-only passwords, validates Compose and starts n8n/Postgres.
 4. If no Ollama model exists, it suggests a small model based on installed RAM. It downloads only after you type YES. Model size is shown by Ollama during pull.
 5. Open http://localhost:5678 on this PC only and create the first n8n Owner account.
 
 ## Daily buttons
-- Start: Start-Prime-Auto-Care-AI.ps1
-- Stop: Stop-Prime-Auto-Care-AI.ps1 (keeps persistent data)
-- Status: Status-Prime-Auto-Care-AI.ps1
-- Diagnose: Diagnose-Prime-Auto-Care-AI.ps1
-- Backup: Backup-Prime-Auto-Care-AI.ps1
+- PC check: double-click Check-Prime-Auto-Care-PC.bat
+- Start: double-click Start-Prime-Auto-Care-AI.bat
+- Stop: double-click Stop-Prime-Auto-Care-AI.bat (keeps persistent data)
+- Status: double-click Status-Prime-Auto-Care-AI.bat
+- Diagnose: double-click Diagnose-Prime-Auto-Care-AI.bat
+- Backup: double-click Backup-Prime-Auto-Care-AI.bat
 
 ## Security
 - n8n is bound to 127.0.0.1; do not expose port 5678 publicly or through router forwarding.
