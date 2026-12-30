@@ -1,4 +1,5 @@
 $ErrorActionPreference='Stop'
+$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location (Split-Path -Parent $MyInvocation.MyCommand.Path)
 if(-not (Test-Path ".env")){throw "Setup has not been run."}
 $stamp=Get-Date -Format "yyyyMMdd-HHmmss"
