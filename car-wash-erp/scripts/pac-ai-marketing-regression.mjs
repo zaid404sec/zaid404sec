@@ -287,9 +287,9 @@ assert.match(salesWorkflow.nodes.find(n=>n.name==='Queue Approved Draft Through 
 assert.match(salesWorkflow.nodes.find(n=>n.name==='Queue Approved Draft Through Official Meta Worker').parameters.body,/queue_approved_whatsapp_draft/,'sales workflow sends only an approval-checked queue request');
 assert.match(salesWorkflow.nodes.find(n=>n.name==='Load Owner-Approved Consented Drafts').parameters.body,/list_approved_drafts/,'sales workflow polls only approved, opted-in drafts');
 assert.equal(salesWorkflow.nodes.find(n=>n.name==='Retired direct WhatsApp sender - use approved draft queue').disabled,true,'legacy direct sender remains disabled');
-assert.equal(followupWorkflow.nodes.find(n=>n.name==='Save Follow-up Draft for Owner Approval').parameters.body.includes("ai_draft_status:'awaiting_approval'"),true,'daily follow-up saves a draft for Owner review rather than claiming a message was sent');
-assert.equal(followupWorkflow.nodes.find(n=>n.name==='Retired direct WhatsApp follow-up sender - use approved draft queue').disabled,true,'legacy direct follow-up sender remains disabled');
-assert.equal(followupWorkflow.nodes.find(n=>n.name==='Disabled review invitation sender - waiting for separate Owner approval').type,'n8n-nodes-base.noOp','review sending remains disabled until its separate Owner approval gate is resolved');
+assert.equal(dailyWorkflow.nodes.find(n=>n.name==='Save Follow-up Draft for Owner Approval').parameters.body.includes("ai_draft_status:'awaiting_approval'"),true,'daily follow-up saves a draft for Owner review rather than claiming a message was sent');
+assert.equal(dailyWorkflow.nodes.find(n=>n.name==='Retired direct WhatsApp follow-up sender - use approved draft queue').disabled,true,'legacy direct follow-up sender remains disabled');
+assert.equal(dailyWorkflow.nodes.find(n=>n.name==='Disabled review invitation sender - waiting for separate Owner approval').type,'n8n-nodes-base.noOp','review sending remains disabled until its separate Owner approval gate is resolved');
 
 
 assert.match(agent,/marketing_lead_id:id/,'queued marketing draft jobs retain the CRM lead reference for send-time checks');
