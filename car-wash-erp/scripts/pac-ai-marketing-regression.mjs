@@ -244,8 +244,10 @@ assert.ok(salesWorkflow.nodes.some(n=>n.name==='Retired direct WhatsApp sender -
 assert.ok(salesWorkflow.nodes.some(n=>n.name==='Recorded WhatsApp Opt-In?'),'WhatsApp sales workflow checks explicit consent before sending');
 const dailyWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/2_daily_followup_and_reviews.json'));
 assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Owner Review Automation Approval?'),'daily review workflow has the Owner approval gate');
-assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Send Approved Follow-up'&&n.disabled===true),'automated follow-up send remains disabled pending official provider approval');
-assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Send Owner-Approved Review Invitation'&&n.disabled===true),'review invitation send remains disabled pending provider approval');
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Retired direct WhatsApp follow-up sender - use approved draft queue'&&n.disabled===true),'automated follow-up send remains disabled pending Owner approval and official provider readiness');
+assert.ok(dailyWorkflow.nodes.some(n=>n.name==='Disabled review invitation sender - waiting for separate Owner approval'&&n.disabled===true),'review invitation remains a no-op until separate Owner approval is available');
+assert.equal(dailyWorkflow.nodes.some(n=>n.name==='Log FOLLOWUP_SENT'),false,'draft-only follow-up never records a false sent event');
+assert.equal(dailyWorkflow.nodes.find(n=>n.name==='Log REVIEW_SENT')?.disabled,true,'review draft does not report a sent message');
 const instagramWorkflow=JSON.parse(await read('../ai-marketing-automation/workflows/3_instagram_content_and_autodm.json'));
 assert.ok(instagramWorkflow.nodes.some(n=>n.name.includes('Disabled - Configure and Approve First')&&n.disabled===true),'Instagram Graph message node remains disabled pending Meta setup');
 
@@ -264,9 +266,6 @@ assert.match(app,/function statusBadge\(due,total,invoice=null\)[\s\S]*?Overdue/
 assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date change reason');
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
-const salesWorkflow = JSON.parse(workflowSales);
-const followupWorkflow = JSON.parse(workflowFollowup);
-const instagramWorkflow = JSON.parse(workflowInstagram);
 assert.equal(salesWorkflow.active,false,'sales workflow remains inactive until Owner explicitly activates it');
 assert.equal(followupWorkflow.active,false,'daily follow-up/review workflow remains inactive until Owner explicitly activates it');
 assert.equal(instagramWorkflow.active,false,'Instagram workflow remains inactive until Owner explicitly activates it');
