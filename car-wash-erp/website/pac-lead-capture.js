@@ -1,7 +1,6 @@
 /* Prime Auto Care browser-side lead capture. No service-role credentials are shipped. */
 (function(root){
   'use strict';
-  const ENDPOINT='https://jkjudmkqaebrgllemris.supabase.co/functions/v1/lead-capture';
   const SOURCES=new Set(['Vercel_Main','Vercel_Booking']);
   let turnstileLoad=null;
   const ids=new WeakMap();
@@ -17,6 +16,11 @@
   }
   function siteKey(){
     return clean(document.querySelector('meta[name="pac-turnstile-site-key"]')?.content||root.PAC_TURNSTILE_SITE_KEY||'',200);
+  }
+  function endpoint(){
+    const base=clean(document.querySelector('meta[name="pac-supabase-url"]')?.content||root.PAC_SUPABASE_URL||'',200).replace(/\\/+$/,'');
+    if(!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(base))return '';
+    return base+'/functions/v1/lead-capture';
   }
   function setStatus(form,message,error=false){
     const element=form?.querySelector('[data-pac-lead-status]');
@@ -65,6 +69,8 @@
     if(!SOURCES.has(source))throw new Error('This browser lead source is not enabled.');
     const token=clean(value.turnstileToken||tokenFor(form),2048);
     if(!token)throw new Error('Secure lead capture is not enabled until the Turnstile site key is configured and verified.');
+    const endpointUrl=endpoint();
+    if(!endpointUrl)throw new Error('Secure CRM lead capture is waiting for the environment-specific Supabase URL.');
     const name=clean(value.name,120),mobile=phone(value.phone),email=clean(value.email,254);
     if(!name)throw new Error('Please enter your name.');
     if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Please enter a valid email address.');
@@ -73,7 +79,7 @@
     const sourceReference=clean(value.sourceReference||value.bookingReference||'',120);
     const landingPage=clean(value.landingPage||(root.location&&root.location.href)||'',500);
     try{
-      const response=await fetch(ENDPOINT,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      const response=await fetch(endpointUrl,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({
         name,phone:mobile,email,source,source_reference:sourceReference||null,landing_page:landingPage||null,
         honeypot,turnstile_token:token,whatsapp_opt_in:optIn,
         whatsapp_opt_in_source:optIn?source:null
