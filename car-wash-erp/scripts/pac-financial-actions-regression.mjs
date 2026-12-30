@@ -305,10 +305,19 @@ function makePurchaseScope({paid=0,later=false,stock=3,saveResult=true}={}) {
   assert.equal(scope.db.stockMovements.at(-1).reason,'purchase-cancellation');
   assert.ok(scope.rendered);
 
-  for(const options of [{paid:50},{paid:null},{later:true},{stock:2}]){
+  // Later movements alone must not block cancellation when current stock and value
+  // safely cover the original purchase reversal. The later receipt remains in the ledger.
+  const later=makePurchaseScope({later:true});
+  executeActualFunction(source,'cancelPurchase',later)('purchase-1');
+  assert.ok(later.db.purchases[0].cancelledAt,'safe cancellation is allowed after a later stock movement');
+  assert.equal(later.db.products[0].qty,0,'only the original purchase quantity is reversed');
+  assert.equal(later.db.stockMovements.filter(row=>row.id==='later-move').length,1,'later stock movement is retained');
+  assert.equal(later.db.stockMovements.at(-1).reason,'purchase-cancellation','append-only purchase compensation is recorded');
+
+  for(const options of [{paid:50},{paid:null},{stock:2}]){
     const blocked=makePurchaseScope(options);
     executeActualFunction(source,'cancelPurchase',blocked)('purchase-1');
-    assert.equal(blocked.db.purchases[0].cancelledAt,null,'unsafe purchase cancellation stays blocked');
+    assert.equal(blocked.db.purchases[0].cancelledAt,null,'unverified or unsafe purchase cancellation stays blocked');
     assert.equal(blocked.db.products[0].qty,options.stock??3,'blocked cancellation does not alter stock');
   }
   const failed=makePurchaseScope({saveResult:false});
