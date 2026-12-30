@@ -41,7 +41,7 @@ function admin() {
 }
 const allowedSources = new Set(['Vercel_Main','Vercel_Booking','Instagram_DM','Local_Scraper','WhatsApp_Inbound']);
 const allowedStatuses = new Set(['New','AI_Explained','Interested','Booked','Review_Requested']);
-const allowedActions = new Set(['LEAD_CREATED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED','WHATSAPP_OPT_OUT','CAMPAIGN_DRAFTED','OWNER_APPROVED','JOB_FAILED','RUNNER_HEARTBEAT']);
+const allowedActions = new Set(['LEAD_CREATED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED','WHATSAPP_OPT_OUT','CAMPAIGN_DRAFTED','OWNER_APPROVED','OWNER_REJECTED','JOB_FAILED','RUNNER_HEARTBEAT']);
 
 async function workspaceId(db: any) {
   const {data,error} = await db.from('washdesk_workspaces')
@@ -226,18 +226,42 @@ async function runOperation(db: any, workspace: string, body: any) {
   if(op==='list_completed_bookings') return {bookings:await listCompletedBookings(db,workspace),review_automation_approved:false,review_note:'Review sending remains disabled until Owner approval of the AI prompt / Google Review Center scope overlap.'};
   if(op==='update_lead') {
     const id=cleanText(body.lead_id,64,true);
+    const {data:prior,error:priorError}=await db.from('marketing_leads')
+      .select('ai_draft_status,ai_draft_text').eq('workspace_id',workspace).eq('id',id).maybeSingle();
+    if(priorError||!prior) throw new Error('The target lead could not be checked before update.');
     const update:any={updated_at:new Date().toISOString()};
     if(body.status!==undefined) {
       if(!allowedStatuses.has(String(body.status))) throw new Error('The lead status is not allowed.');
       update.status=String(body.status);
     }
     if(body.ai_summary!==undefined) update.ai_summary=cleanText(body.ai_summary,3000);
+    if(body.ai_draft_text!==undefined) update.ai_draft_text=cleanText(body.ai_draft_text,1200);
+    if(body.ai_draft_status!==undefined) {
+      const draftStatus=String(body.ai_draft_status);
+      if(!['awaiting_approval','none'].includes(draftStatus)) throw new Error('The local runner cannot approve or reject an Owner AI draft.');
+      update.ai_draft_status=draftStatus;
+      if(draftStatus==='awaiting_approval') {
+        if(!String(update.ai_draft_text??prior.ai_draft_text??'').trim()) throw new Error('An AI response draft is required before it can enter the Owner approval queue.');
+        update.ai_draft_created_at=new Date().toISOString();
+        update.ai_draft_reviewed_at=null;
+        update.ai_draft_reviewed_by=null;
+        update.ai_draft_review_note=null;
+      }
+    }
     if(body.last_contacted_at!==undefined) update.last_contacted_at=body.last_contacted_at?new Date(body.last_contacted_at).toISOString():null;
     if(body.next_followup_at!==undefined) update.next_followup_at=body.next_followup_at?new Date(body.next_followup_at).toISOString():null;
     const {data,error}=await db.from('marketing_leads').update(update)
       .eq('workspace_id',workspace).eq('id',id)
-      .select('id,name,phone,status,ai_summary,next_followup_at,whatsapp_opt_in').single();
+      .select('id,name,phone,status,ai_summary,ai_draft_text,ai_draft_status,ai_draft_created_at,next_followup_at,whatsapp_opt_in').single();
     if(error || !data) throw new Error('The requested lead update was not saved.');
+    if(update.ai_draft_status==='awaiting_approval'&&(prior.ai_draft_status!=='awaiting_approval'||prior.ai_draft_text!==data.ai_draft_text)) {
+      const {error:logError}=await db.from('agent_activity_logs').insert({
+        workspace_id:workspace,action_type:'CAMPAIGN_DRAFTED',actor_type:'local_agent',
+        status:'awaiting_approval',lead_id:id,
+        description:'AI customer response draft created and is awaiting Owner approval.'
+      });
+      if(logError) throw new Error('The AI draft was saved but its Owner approval activity could not be recorded.');
+    }
     return {lead:data};
   }
   if(op==='runner_heartbeat') {
