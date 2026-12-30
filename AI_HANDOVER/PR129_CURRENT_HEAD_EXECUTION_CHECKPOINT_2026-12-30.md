@@ -89,7 +89,7 @@ All binaries below are from the same successful workflow run and application sou
 |---|---:|---|---|
 | APK `Prime-Auto-Care-2.22.20.apk` | 57,857,139 bytes | `2a15490f7e4552a3fb2acb8c42d665db1f6def073aababa017c45206240f8395` | Debug-signed; not verified as an update to production signer |
 | Windows `Prime-Auto-Care-Setup-2.22.20-x64.exe` | 107,746,565 bytes | `f89a7ce2418eaf33e5f97e6a130b5a60d87057445796e4ad1a4cec8a03b9ed50` | x64 NSIS installer; unsigned |
-| Local AI setup ZIP | 116,968 bytes | `5d09446209a0055025b8ddfbe7704aaa4df20a9b39971c03c94d1d423fdd7348` | Contains n8n/Ollama local setup, private gateway, inactive workflows, migration/function source and backup/restore scripts |
+| Local AI setup ZIP | 113,853 bytes | See separate current artifact manifest | Contains n8n/Ollama local setup, private gateway, inactive workflows, migration/function source and backup/restore scripts |
 | Full release package ZIP | 139,959,096 bytes | `cf409bc081b992c68aac6f7f5eaef0e0cd6e2a55dabb1e1088c65f6d8740ec7f` | Includes APK, EXE, manifest, checksums and release handover |
 | CI complete-handover artifact ZIP | 2,142,420 bytes | `3a521cc17b11f5b1126c765dabc648d8e78842914141b21212d03917977a3235` | CI artifact wrapper containing the complete handover archive |
 
