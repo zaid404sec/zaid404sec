@@ -47,6 +47,7 @@ create table if not exists public.marketing_leads (
   ai_summary text,
   ai_draft_text text,
   ai_draft_status text not null default 'none' check (ai_draft_status in ('none','awaiting_approval','approved','rejected')),
+  ai_draft_version integer not null default 0 check (ai_draft_version >= 0),
   ai_draft_created_at timestamptz,
   ai_draft_reviewed_at timestamptz,
   ai_draft_reviewed_by uuid references auth.users(id) on delete set null,
@@ -72,6 +73,7 @@ create table if not exists public.marketing_leads (
 
 alter table public.marketing_leads add column if not exists ai_draft_text text;
 alter table public.marketing_leads add column if not exists ai_draft_status text not null default 'none';
+alter table public.marketing_leads add column if not exists ai_draft_version integer not null default 0;
 alter table public.marketing_leads add column if not exists ai_draft_created_at timestamptz;
 alter table public.marketing_leads add column if not exists ai_draft_reviewed_at timestamptz;
 alter table public.marketing_leads add column if not exists ai_draft_reviewed_by uuid references auth.users(id) on delete set null;
@@ -121,6 +123,9 @@ create index if not exists agent_activity_logs_workspace_action_idx
   on public.agent_activity_logs(workspace_id, action_type, created_at desc);
 create index if not exists agent_activity_logs_lead_idx
   on public.agent_activity_logs(workspace_id, lead_id, created_at desc);
+create unique index if not exists agent_activity_draft_version_uq
+  on public.agent_activity_logs(workspace_id, lead_id, action_type, (details->>'draft_version'))
+  where action_type = 'CAMPAIGN_DRAFTED' and lead_id is not null and details ? 'draft_version';
 
 -- Only a SHA-256 token hash is stored in Supabase. Plaintext is shown once by the Owner pairing function.
 create table if not exists public.pac_local_runner_pairs (
