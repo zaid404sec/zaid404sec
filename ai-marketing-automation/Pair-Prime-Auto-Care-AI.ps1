@@ -24,7 +24,7 @@ if ($webhookUrl -notmatch '^https://[a-z0-9-]+\.supabase\.co/functions/v1/agent-
   throw 'The configured backend URL is not a valid HTTPS Supabase agent-webhook endpoint.'
 }
 if ($webhookUrl -notmatch '^https://yhoontzxjndajxxyljxa\.supabase\.co/functions/v1/agent-webhook$') {
-  throw 'This package is configured for isolated staging-only environment. Production pairing is blocked until the Owner approves the production release.'
+  throw 'This package is configured for isolated staging only (staging-only) environment. Production pairing is blocked until the Owner approves the production release.'
 }
 
 Write-Host 'Prime Auto Care secure local PC pairing' -ForegroundColor Cyan
