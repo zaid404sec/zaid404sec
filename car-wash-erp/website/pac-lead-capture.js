@@ -2,6 +2,7 @@
 (function(root){
   'use strict';
   const SOURCES=new Set(['Vercel_Main','Vercel_Booking']);
+  const doc=root.document||(typeof document!=='undefined'?document:{});
   let turnstileLoad=null;
   const ids=new WeakMap();
 
@@ -15,10 +16,12 @@
     return '+'+digits;
   }
   function siteKey(){
-    return clean(document.querySelector('meta[name="pac-turnstile-site-key"]')?.content||root.PAC_TURNSTILE_SITE_KEY||'',200);
+    const meta=typeof doc.querySelector==='function'?doc.querySelector('meta[name="pac-turnstile-site-key"]'):null;
+    return clean(meta?.content||root.PAC_TURNSTILE_SITE_KEY||'',200);
   }
   function endpoint(){
-    const base=clean(document.querySelector('meta[name="pac-supabase-url"]')?.content||root.PAC_SUPABASE_URL||'',200).replace(/\/+$/,'');
+    const meta=typeof doc.querySelector==='function'?doc.querySelector('meta[name="pac-supabase-url"]'):null;
+    const base=clean(meta?.content||root.PAC_SUPABASE_URL||'',200).replace(/\/+$/,'');
     if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base))return '';
     return base+'/functions/v1/lead-capture';
   }
@@ -30,18 +33,18 @@
     if(root.turnstile?.render)return Promise.resolve(root.turnstile);
     if(turnstileLoad)return turnstileLoad;
     turnstileLoad=new Promise((resolve,reject)=>{
-      const existing=document.querySelector('script[data-pac-turnstile-loader]');
-      const script=existing||document.createElement('script');
+      const existing=doc.querySelector('script[data-pac-turnstile-loader]');
+      const script=existing||doc.createElement('script');
       const timeout=setTimeout(()=>reject(new Error('Cloudflare Turnstile did not finish loading.')),15000);
       script.addEventListener('load',()=>{clearTimeout(timeout);if(root.turnstile?.render)resolve(root.turnstile);else reject(new Error('Cloudflare Turnstile is unavailable.'))},{once:true});
       script.addEventListener('error',()=>{clearTimeout(timeout);reject(new Error('Cloudflare Turnstile could not be loaded.'))},{once:true});
-      if(!existing){script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.defer=true;script.dataset.pacTurnstileLoader='true';document.head.appendChild(script)}
+      if(!existing){script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.defer=true;script.dataset.pacTurnstileLoader='true';doc.head.appendChild(script)}
     });
     return turnstileLoad;
   }
   async function mount(){
     const key=siteKey();
-    const forms=[...document.querySelectorAll('form[data-pac-lead-form]')];
+    const forms=[...doc.querySelectorAll('form[data-pac-lead-form]')];
     if(!forms.length)return;
     if(!key){forms.forEach(form=>setStatus(form,'Secure CRM lead capture is waiting for the Cloudflare Turnstile public site key. Your existing WhatsApp/booking flow remains available.'));return}
     try{
@@ -100,6 +103,6 @@
   }
   const api={captureLead,captureBookingAfterSuccess,mount};
   root.PrimeAutoCareLeadCapture=api;
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>void mount(),{once:true});
+  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',()=>void mount(),{once:true});
   else void mount();
 })(window);
