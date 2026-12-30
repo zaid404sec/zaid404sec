@@ -7,7 +7,7 @@
     filter: 'Interested',
     leads: [],
     logs: [],
-    kpis: { reached: 0, explained: 0, interested: 0 },
+    kpis: { enquiries: 0, drafts: 0, interested: 0, bookings: 0, queued: 0, accepted: 0, delivered: 0, failed: 0 },
     loading: false,
     error: '',
     realtime: 'Disconnected',
@@ -120,16 +120,23 @@
         order:'created_at.desc',
         limit:'60'
       });
-      const [leads,logs,reached,explained,interested] = await Promise.all([
+      const dayFilters = [['created_at','gte.'+today.start],['created_at','lt.'+today.nextDay]];
+      const [leads,logs,enquiries,aiExplained,aiDrafted,interested,bookings,queued,accepted,delivered,failed] = await Promise.all([
         rest(TABLE_LEADS, leadQuery.toString(), { ctx }),
         rest(TABLE_LOGS, logsQuery.toString(), { ctx }),
-        fetchCount(ctx,TABLE_LOGS,[['action_type','eq.AD_REACHED'],['created_at','gte.'+today.start],['created_at','lt.'+today.nextDay]]),
-        fetchCount(ctx,TABLE_LOGS,[['action_type','eq.AI_EXPLAINED'],['created_at','gte.'+today.start],['created_at','lt.'+today.nextDay]]),
-        fetchCount(ctx,TABLE_LEADS,[['status','eq.Interested']])
+        fetchCount(ctx,TABLE_LEADS,dayFilters),
+        fetchCount(ctx,TABLE_LOGS,[['action_type','eq.AI_EXPLAINED'],...dayFilters]),
+        fetchCount(ctx,TABLE_LOGS,[['action_type','eq.CAMPAIGN_DRAFTED'],...dayFilters]),
+        fetchCount(ctx,TABLE_LEADS,[['status','eq.Interested']]),
+        fetchCount(ctx,'pac_bookings',dayFilters),
+        fetchCount(ctx,'pac_communication_jobs',[['status','eq.queued'],...dayFilters]),
+        fetchCount(ctx,'pac_communication_jobs',[['status','eq.accepted'],...dayFilters]),
+        fetchCount(ctx,'pac_communication_jobs',[['status','eq.delivered'],...dayFilters]),
+        fetchCount(ctx,'pac_communication_jobs',[['status','eq.failed'],...dayFilters])
       ]);
       state.leads = Array.isArray(leads.data) ? leads.data : [];
       state.logs = Array.isArray(logs.data) ? logs.data : [];
-      state.kpis = { reached, explained, interested };
+      state.kpis = { enquiries, drafts:aiExplained+aiDrafted, interested, bookings, queued, accepted, delivered, failed };
       state.lastLoadedAt = new Date();
     } catch (error) {
       state.error = String(error?.message || error || 'AI Marketing & CRM data could not be loaded.');
@@ -227,10 +234,19 @@
     if (!root) return;
     root.innerHTML =
       '<div class="pac-ai-kpis">' +
-        '<div class="stat"><div class="stat-top"><span>Reached Today</span></div><div class="stat-value">' + esc(state.kpis.reached) + '</div><div class="stat-foot">AD_REACHED activity events</div></div>' +
-        '<div class="stat"><div class="stat-top"><span>Explained by AI Today</span></div><div class="stat-value">' + esc(state.kpis.explained) + '</div><div class="stat-foot">AI_EXPLAINED activity events</div></div>' +
-        '<div class="stat"><div class="stat-top"><span>Interested Leads</span></div><div class="stat-value">' + esc(state.kpis.interested) + '</div><div class="stat-foot">Live lead status count</div></div>' +
+        '<div class="stat"><div class="stat-top"><span>New enquiries today</span></div><div class="stat-value">' + esc(state.kpis.enquiries) + '</div><div class="stat-foot">Real lead rows created today · Asia/Kolkata</div></div>' +
+        '<div class="stat"><div class="stat-top"><span>AI drafts / explanations today</span></div><div class="stat-value">' + esc(state.kpis.drafts) + '</div><div class="stat-foot">Draft activity only · not messages sent</div></div>' +
+        '<div class="stat"><div class="stat-top"><span>Interested leads</span></div><div class="stat-value">' + esc(state.kpis.interested) + '</div><div class="stat-foot">Current live lead status count</div></div>' +
+        '<div class="stat"><div class="stat-top"><span>Bookings created today</span></div><div class="stat-value">' + esc(state.kpis.bookings) + '</div><div class="stat-foot">Existing shared booking records</div></div>' +
+        '<div class="stat"><div class="stat-top"><span>New customer records today</span></div><div class="stat-value">Not connected</div><div class="stat-foot">Customer master is in the shared sync snapshot; no dedicated daily count API is available yet.</div></div>' +
+        '<div class="stat"><div class="stat-top"><span>Verified ad reach</span></div><div class="stat-value">Not connected</div><div class="stat-foot">No verified Meta reach feed is configured.</div></div>' +
       '</div>' +
+      '<div class="card"><div class="card-head"><h3>Communication queue today</h3><span class="help">Provider state, not AI draft count</span></div><div class="pac-ai-kpis">' +
+        '<div class="stat"><div class="stat-top"><span>Queued</span></div><div class="stat-value">' + esc(state.kpis.queued) + '</div></div>' +
+        '<div class="stat"><div class="stat-top"><span>Accepted</span></div><div class="stat-value">' + esc(state.kpis.accepted) + '</div></div>' +
+        '<div class="stat"><div class="stat-top"><span>Delivered</span></div><div class="stat-value">' + esc(state.kpis.delivered) + '</div></div>' +
+        '<div class="stat"><div class="stat-top"><span>Failed</span></div><div class="stat-value">' + esc(state.kpis.failed) + '</div></div>' +
+      '</div></div>' +
       (state.error ? '<div class="notice" role="alert">' + esc(state.error) + '</div>' : '') +
       '<div class="card"><div class="card-head"><div><h3>Interested Leads CRM</h3><span class="help">Owner-only · latest customer enquiries</span></div><div class="actions"><button type="button" class="btn small" data-pac-ai-refresh>Refresh</button><span id="pac-ai-crm-realtime-status">' + statusPill() + '</span></div></div>' +
       '<div class="toolbar"><label>Lead view<select id="pac-ai-crm-filter"><option value="Interested" ' + (state.filter==='Interested'?'selected':'') + '>Interested</option><option value="All" ' + (state.filter==='All'?'selected':'') + '>All Leads</option><option value="Booked" ' + (state.filter==='Booked'?'selected':'') + '>Booked</option></select></label><span class="help" id="pac-ai-crm-refreshed">' + (state.lastLoadedAt?'Updated '+esc(formatIST(state.lastLoadedAt))+' IST':'') + '</span></div>' +
