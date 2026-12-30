@@ -64,10 +64,17 @@ assert.match(cloud, /supabase\.rpc\('washdesk_reverse_customer_payment'/, 'rever
 assert.match(cloud, /async function getCustomerPaymentHistory/, 'cloud sync loads transaction audit history');
 assert.match(cloud, /workspace\.role !== 'owner'/, 'financial collection is Owner-only');
 assert.match(cloud, /applyRemote\(canonical\)/, 'Android and Windows refresh from the canonical server snapshot');
-assert.ok(app.includes('function addPaymentForm(invId)') && app.includes('collectCustomerPayment({') && app.includes('allocations:[{invoice_id:String(invId),amount}]'), 'saved-invoice cloud receipts use the atomic payment RPC and allocate only to the selected invoice');
-assert.ok(app.includes("paymentId:String(f.get('paymentId')||paymentId)") && app.includes("idempotencyKey:String(f.get('idempotencyKey')||idempotencyKey)"), 'saved-invoice receipt retries reuse their payment ID and idempotency key');
-assert.ok(app.includes("if(cloudLinked)") && app.includes("no local-only receipt was created"), 'cloud-linked walk-in invoices fail closed instead of silently creating an unsynchronised receipt');
-assert.ok(app.includes("if(!result?.ok){") && app.includes("form.dataset.submitting='false'"), 'unconfirmed cloud invoice receipts retain their form and allow safe retry');
+const invoicePaymentForm = app.slice(app.indexOf('  function addPaymentForm(invId){'), app.indexOf("  window.addEventListener('focus'", app.indexOf('  function addPaymentForm(invId){')));
+assert.ok(invoicePaymentForm.includes('collectCustomerPayment({') && invoicePaymentForm.includes('allocations:[{invoice_id:String(invId),amount}]'), 'saved-invoice receipts use the atomic payment RPC and allocate only to the selected invoice');
+assert.ok(invoicePaymentForm.includes("paymentId:String(f.get('paymentId')||paymentId)") && invoicePaymentForm.includes("idempotencyKey:String(f.get('idempotencyKey')||idempotencyKey)"), 'saved-invoice receipt retries reuse their payment ID and idempotency key');
+assert.match(invoicePaymentForm,/workspace\.role!=='owner'/,'invoice payment form requires an authenticated Owner role before opening');
+assert.match(invoicePaymentForm,/navigator\.onLine/,'invoice payment form fails closed while offline');
+assert.match(invoicePaymentForm,/!i\.customerId/,'an invoice without a linked customer cannot create an unallocated shared receipt');
+assert.doesNotMatch(invoicePaymentForm,/db\.payments\.push|paymentEvents\(\)\.push|save\(\)/,'invoice payment UI never creates a local-only financial receipt');
+assert.match(invoicePaymentForm,/result\.duplicate/,'the UI reports duplicate-safe receipts only after backend confirmation');
+assert.match(invoicePaymentForm,/production customer-payment RPC is not installed yet/,'a missing production RPC is clearly reported as an uninstalled backend migration');
+assert.match(cloud,/The production customer-payment RPC is not installed/,'cloud sync translates a missing RPC/schema-cache error into a no-receipt explanation');
+assert.ok(invoicePaymentForm.includes("if(!result?.ok){") && invoicePaymentForm.includes("form.dataset.submitting='false'"), 'unconfirmed cloud invoice receipts retain their form and allow safe retry');
 
 const countLine=(source,value)=>source.split('\n').filter(line=>line.trim()===value).length;
 const countText=(source,value)=>source.split(value).length-1;

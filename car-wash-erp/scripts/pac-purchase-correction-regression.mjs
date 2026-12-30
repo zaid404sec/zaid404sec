@@ -18,6 +18,10 @@ function functionSource(name) {
   return app.slice(start,end);
 }
 const source = [
+  functionSource('roundStockQuantity'),
+  functionSource('stockQuantityText'),
+  functionSource('reconcileStockLedger'),
+  functionSource('recordStockMovement'),
   functionSource('commitPurchaseMutation'),
   functionSource('purchaseUnitFactor'),
   functionSource('purchaseBaseQuantity'),
@@ -36,7 +40,7 @@ function harness(db) {
   const notices = [];
   let sequence = 0;
   const scope = {
-    db, notices, failSave: false, failCloudSync: false, cancelledPendingPush: false,
+    db, notices, failSave: false, failCloudSync: false, cancelledPendingPush: false, STOCK_QUANTITY_SCALE: 1000000,
     structuredClone: value => JSON.parse(JSON.stringify(value)),
     window: { WashDeskCloud: { getWorkspace: () => ({role:'owner'}), syncNow: async () => !scope.failCloudSync, cancelPendingPush: () => { scope.cancelledPendingPush = true; return true; } } },
     navigator: { onLine: true },
@@ -63,7 +67,7 @@ function harness(db) {
     }
   };
   const functions = new Function('scope', 'with(scope) {\n' + source +
-    '\nreturn { commitPurchaseMutation, purchaseBaseQuantity, purchaseValueAmount, recordStockCorrectionMovement, canPermanentlyDeletePurchase, deletePurchasePermanently, cancelPurchase, savePurchaseEdit, applyPurchasePaymentCorrection };\n}')(scope);
+    '\nreturn { roundStockQuantity, stockQuantityText, reconcileStockLedger, recordStockMovement, commitPurchaseMutation, purchaseBaseQuantity, purchaseValueAmount, recordStockCorrectionMovement, canPermanentlyDeletePurchase, deletePurchasePermanently, cancelPurchase, savePurchaseEdit, applyPurchasePaymentCorrection };\n}')(scope);
   return { scope, functions, notices };
 }
 function baseDb({purchaseQty=5,unitCost=10,stockQty=5,stockCost=10,unit='litre',later=[]}={}) {
@@ -71,6 +75,34 @@ function baseDb({purchaseQty=5,unitCost=10,stockQty=5,stockCost=10,unit='litre',
   const product = {id:'product-1',name:'Test Item',unit,qty:stockQty,cost:stockCost};
   const stockMovements = [{id:'stock_purchase_purchase-1_product-1',productId:'product-1',delta:purchaseQty,reason:'purchase',sourceId:'purchase-1',createdAt:100},...later];
   return {business:{name:'Prime Auto Care Owner'},products:[product],purchases:[purchase],stockMovements,invoices:[],payments:[],_deletedIds:{}};
+}
+
+// P0 precision: decimal stock values are rounded to six base-unit places in the ledger and UI.
+{
+  const h=harness(baseDb({purchaseQty:54.14999999999978,unitCost:10,stockQty:54.14999999999978,stockCost:10}));
+  assert.equal(h.functions.roundStockQuantity(54.14999999999978),54.15);
+  assert.equal(h.functions.stockQuantityText(54.14999999999978),'54.15');
+  const data={products:[{id:'float-product',qty:54.14999999999978}],stockMovements:[]};
+  h.functions.reconcileStockLedger(data);
+  assert.equal(data.products[0].qty,54.15);
+  assert.equal(h.functions.recordStockMovement('product-1',0.1,'test-move','test-source','test-move-id'),true);
+  assert.equal(h.scope.db.products[0].qty,54.25);
+  assert.equal(h.scope.db.stockMovements.at(-1).delta,0.1);
+}
+
+// P0 unit preview: switching to a different stock item uses the new item's base-unit context.
+{
+  const db=baseDb({purchaseQty:5,unitCost:10,stockQty:5,stockCost:10,unit:'Litre'});
+  db.products.push({id:'product-2',name:'Packet Item',unit:'Packet',qty:2,cost:10});
+  const h=harness(db);
+  const result=await h.functions.savePurchaseEdit('purchase-1',{date:'2026-12-02',supplier:'Corrected Supplier',productId:'product-2',qty:1,unit:'Packet',unitConversionFactor:1,unitCost:10,dueDate:'2027-01-11',paymentTerms:'40days',ref:'UNIT-SWITCH',note:'Changed item',correctionReason:'Correct product from supplier invoice'});
+  assert.equal(result,true,h.notices.at(-1));
+  assert.equal(h.scope.db.purchases[0].productId,'product-2');
+  assert.equal(h.scope.db.purchases[0].unit,'Packet');
+  assert.equal(h.scope.db.products.find(p=>p.id==='product-1').qty,0);
+  assert.equal(h.scope.db.products.find(p=>p.id==='product-2').qty,3);
+  assert.ok(h.scope.db.stockMovements.some(m=>m.reason==='purchase-edit-remove-old-item'&&m.delta===-5));
+  assert.ok(h.scope.db.stockMovements.some(m=>m.reason==='purchase-edit-add-new-item'&&m.delta===1));
 }
 
 // P1: edit a purchase while the original stock is still available.
@@ -233,6 +265,8 @@ assert.match(cloudSync,/washdesk_merge_sync/,'cloud sync uses the Owner-only ato
 assert.match(cloudSync,/p_payload:\s*body/,'purchase and stock corrections are sent in the shared snapshot');
 assert.match(cloudSync,/function cancelPendingPush\(\)/,'failed purchase sync can cancel the queued retry');
 assert.match(cloudSync,/async function syncNow/,'Owner device sync path is available');
+assert.match(app,/String\(next\.productId\)===String\(purchase\.productId\)&&oldUnit/,'unit-label-only correction guard compares conversion factors only within the same inventory product');
+assert.match(app,/stockQuantityText\(stockDelta\)/,'purchase preview formats stock quantities without binary floating-point tails');
 
 // P12: Android and Windows installers package the same application HTML and marketing bundle.
 assert.match(prepareAssets,/marketing-crm\.js/,'shared source bundle build includes AI CRM');

@@ -893,7 +893,12 @@ async function collectCustomerPayment(input = {}) {
       return result;
     }).finally(() => { syncing = false; });
   } catch (error) {
-    const message = String(error && error.message || error || 'Customer payment could not be confirmed.');
+    const rawMessage = String(error && error.message || error || 'Customer payment could not be confirmed.');
+    const code = String(error && error.code || '');
+    const schemaMissing = code === 'PGRST202' || code === '42883' || /schema cache|could not find the function|function .* does not exist/i.test(rawMessage);
+    const message = schemaMissing
+      ? 'The production customer-payment RPC is not installed. No receipt was recorded; the approved customer-collection migration must be installed before retrying.'
+      : rawMessage;
     lastSyncError = message;
     setStatus('Customer payment was not confirmed in the shared workspace · retry with the same open form');
     return { ok: false, error: message };
