@@ -199,13 +199,113 @@ begin
 end;
 $two_hundred_invoice_check$;
 
+-- Reversal of a partial receipt must restore exactly that invoice's remaining due,
+-- require a meaningful reason, and preserve the original receipt in the audit ledger.
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+do $required_reversal_reason$
+begin
+  perform public.washdesk_reverse_customer_payment('cccccccc-cccc-4ccc-8ccc-ccccccccccc7','');
+  raise exception 'TEST_FAILED: a reversal without a reason was accepted.';
+exception when others then
+  if sqlerrm='TEST_FAILED: a reversal without a reason was accepted.' then raise; end if;
+  if sqlerrm<>'A reversal reason of at least five characters is required.' then raise; end if;
+end;
+$required_reversal_reason$;
+select public.washdesk_reverse_customer_payment(
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc6',
+ 'Customer bank transfer correction'
+);
+reset role;
+do $partial_reversal_balance_check$
+declare v_payload jsonb; v_invoice_due numeric; v_customer_due numeric; v_status text;
+begin
+  select payload into v_payload from public.washdesk_sync
+  where user_id='11111111-1111-4111-8111-111111111111';
+  select coalesce(sum(public.washdesk_safe_number(item->>'amount')),0) into v_customer_due
+  from jsonb_array_elements(v_payload->'invoices') as inv(item)
+  cross join lateral (select inv.item as invoice) source
+  where inv.item->>'customerId'='customer-1';
+  -- Recompute invoice-level due from all non-voided canonical payment rows.
+  select public.washdesk_safe_number(invoice.item->>'grandTotal')-coalesce((
+    select sum(public.washdesk_safe_number(pay.item->>'amount'))
+    from jsonb_array_elements(v_payload->'payments') as pay(item)
+    where pay.item->>'invoiceId'='invoice-4'
+      and coalesce(pay.item->>'status','posted')<>'voided'
+      and nullif(pay.item->>'voidedAt','') is null
+  ),0) into v_invoice_due
+  from jsonb_array_elements(v_payload->'invoices') as invoice(item)
+  where invoice.item->>'id'='invoice-4';
+  select status into v_status
+  from public.washdesk_customer_payment_transactions
+  where payment_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc6';
+  if v_status<>'reversed' then raise exception 'Partial receipt reversal was not recorded in payment history.'; end if;
+  if v_invoice_due<>50 then raise exception 'Reversing the first ₹50 receipt must restore ₹50 on invoice-4; got %',v_invoice_due; end if;
+  select coalesce(sum(public.washdesk_safe_number(invoice.item->>'grandTotal')-coalesce((
+    select sum(public.washdesk_safe_number(pay.item->>'amount'))
+    from jsonb_array_elements(v_payload->'payments') as pay(item)
+    where pay.item->>'invoiceId'=invoice.item->>'id'
+      and coalesce(pay.item->>'status','posted')<>'voided'
+      and nullif(pay.item->>'voidedAt','') is null
+  ),0)),0) into v_customer_due
+  from jsonb_array_elements(v_payload->'invoices') as invoice(item)
+  where invoice.item->>'customerId'='customer-1'
+    and coalesce((invoice.item->>'cancelled')::boolean,false)=false
+    and coalesce((invoice.item->>'complimentary')::boolean,false)=false;
+  if v_customer_due<>335 then raise exception 'Customer outstanding must recover by exactly ₹50 after partial reversal; got %',v_customer_due; end if;
+end;
+$partial_reversal_balance_check$;
+
+-- The restored ₹50 must be collectable again against the same invoice.
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+select public.washdesk_collect_customer_payment(
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc9','customer-1',50,'Cash',current_date,null,'Recollect restored invoice balance','Owner','customer-payment-idem-0200-04',
+ jsonb_build_array(jsonb_build_object('invoice_id','invoice-4','amount',50))
+);
+reset role;
+do $recollected_invoice_balance_check$
+declare v_payload jsonb; v_invoice_due numeric; v_customer_due numeric; v_posted integer; v_voided integer;
+begin
+  select payload into v_payload from public.washdesk_sync
+  where user_id='11111111-1111-4111-8111-111111111111';
+  select public.washdesk_safe_number(invoice.item->>'grandTotal')-coalesce((
+    select sum(public.washdesk_safe_number(pay.item->>'amount'))
+    from jsonb_array_elements(v_payload->'payments') as pay(item)
+    where pay.item->>'invoiceId'='invoice-4'
+      and coalesce(pay.item->>'status','posted')<>'voided'
+      and nullif(pay.item->>'voidedAt','') is null
+  ),0) into v_invoice_due
+  from jsonb_array_elements(v_payload->'invoices') as invoice(item)
+  where invoice.item->>'id'='invoice-4';
+  select coalesce(sum(public.washdesk_safe_number(invoice.item->>'grandTotal')-coalesce((
+    select sum(public.washdesk_safe_number(pay.item->>'amount'))
+    from jsonb_array_elements(v_payload->'payments') as pay(item)
+    where pay.item->>'invoiceId'=invoice.item->>'id'
+      and coalesce(pay.item->>'status','posted')<>'voided'
+      and nullif(pay.item->>'voidedAt','') is null
+  ),0)),0) into v_customer_due
+  from jsonb_array_elements(v_payload->'invoices') as invoice(item)
+  where invoice.item->>'customerId'='customer-1'
+    and coalesce((invoice.item->>'cancelled')::boolean,false)=false
+    and coalesce((invoice.item->>'complimentary')::boolean,false)=false;
+  select count(*) into v_posted from jsonb_array_elements(v_payload->'payments') as pay(item)
+  where pay.item->>'invoiceId'='invoice-4' and coalesce(pay.item->>'status','posted')='posted'
+    and nullif(pay.item->>'voidedAt','') is null;
+  select count(*) into v_voided from jsonb_array_elements(v_payload->'payments') as pay(item)
+  where pay.item->>'invoiceId'='invoice-4' and coalesce(pay.item->>'status','')='voided';
+  if v_invoice_due<>0 or v_customer_due<>285 then raise exception 'Recollection did not settle the invoice/customer balance: invoice due %, customer due %',v_invoice_due,v_customer_due; end if;
+  if v_posted<>3 or v_voided<>1 then raise exception 'Payment history did not preserve one reversed receipt and three active receipts.'; end if;
+end;
+$recollected_invoice_balance_check$;
+
 set role authenticated;
 set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 do $owner_visibility$
 declare v_count integer;
 begin
  select count(*) into v_count from public.washdesk_customer_payment_transactions;
- if v_count<>6 then raise exception 'Owner could not read all six payment transaction headers.'; end if;
+ if v_count<>7 then raise exception 'Owner could not read all seven payment transaction headers.'; end if;
 end;
 $owner_visibility$;
 reset role;
