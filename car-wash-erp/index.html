@@ -4498,51 +4498,68 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
 
   function savePurchaseEdit(purchaseId,next){
     const purchase=db.purchases.find(p=>p.id===purchaseId);
-    if(!purchase||purchase.cancelledAt){notify('This purchase cannot be edited.');return}
+    if(!purchase||purchase.cancelledAt){notify('This purchase cannot be edited.');return false}
     const nextQty=Number(next.qty),nextCost=Number(next.unitCost);
-    if(!Number.isFinite(nextQty)||nextQty<=0||!Number.isFinite(nextCost)||nextCost<0){notify('Enter a valid positive quantity and non-negative unit cost.');return}
+    if(!Number.isFinite(nextQty)||nextQty<=0||!Number.isFinite(nextCost)||nextCost<0){notify('Enter a valid positive quantity and non-negative unit cost.');return false}
     const total=Math.round((nextQty*nextCost+Number.EPSILON)*100)/100,existingPaid=purchasePaidAmount(purchase);
-    const stockChanged=String(next.productId)!==String(purchase.productId)||nextQty!==Number(purchase.qty)||nextCost!==Number(purchase.unitCost);
-    if(stockChanged&&existingPaid===null){notify('Verify the historical supplier paid-to-date amount before changing the total of this legacy purchase.');return}
-    if(existingPaid!==null&&existingPaid>total+0.001){notify('The corrected purchase total cannot be lower than its verified payment history. Reverse or correct a payment first.');return}
     const oldProduct=db.products.find(p=>p.id===purchase.productId),newProduct=db.products.find(p=>p.id===next.productId);
-    if(!oldProduct||!newProduct||newProduct.archivedAt){notify('Choose an active inventory item.');return}
-    const movementId='stock_purchase_'+purchase.id+'_'+purchase.productId,originalMovement=db.stockMovements.find(m=>m.id===movementId);
-    if(stockChanged&&!originalMovement){notify('The original purchase stock movement is missing. Stock correction is blocked to protect inventory history.');return}
-    if(oldProduct.id!==newProduct.id&&String(oldProduct.unit||'unit').trim().toLowerCase()!==String(newProduct.unit||'unit').trim().toLowerCase()){
-      notify('The selected inventory items use different units. No approved conversion factor is configured, so this edit is blocked rather than changing quantity or price by label alone.');return;
+    if(!oldProduct||!newProduct||newProduct.archivedAt){notify('The original and replacement inventory items must both be active.');return false}
+    const oldUnit=purchaseUnitLabel(purchase,oldProduct),newUnit=String(next.unit||newProduct.unit||'unit').trim();
+    const oldFactor=purchaseUnitFactor(purchase),newFactor=Number(next.unitConversionFactor??1);
+    if(oldFactor===null||!Number.isFinite(newFactor)||newFactor<=0||!newUnit){notify('Enter a valid purchase unit and an explicit positive base-unit conversion factor.');return false}
+    if(oldUnit.trim().toLowerCase()!==newUnit.toLowerCase()&&Math.abs(oldFactor-newFactor)<0.0000001){
+      notify('Changing a unit label alone is not a conversion. Enter the verified number of base units in one purchase unit.');
+      return false;
     }
+    const oldBaseQty=purchaseBaseQuantity(purchase),newBaseQty=Math.round((nextQty*newFactor+Number.EPSILON)*1000000)/1000000;
+    if(oldBaseQty===null||!Number.isFinite(newBaseQty)||newBaseQty<=0){notify('The original or corrected base-unit quantity is invalid.');return false}
+    const oldContribution=purchaseValueAmount(purchase),newContribution=total;
+    const stockChanged=String(next.productId)!==String(purchase.productId)||Math.abs(newBaseQty-oldBaseQty)>0.000001||Math.abs(newContribution-oldContribution)>0.009;
+    if(stockChanged&&existingPaid===null){notify('Verify the historical supplier paid-to-date amount before changing the total of this legacy purchase.');return false}
+    if(existingPaid!==null&&existingPaid>total+0.001){notify('The corrected purchase total is below the verified amount already paid. Correct or reverse the supplier payment first; payment history will not be overwritten.');return false}
     const reason=String(next.correctionReason||'').trim();
-    if(!reason){notify('A correction reason is required.');return}
+    if(!reason){notify('A correction reason is required.');return false}
     const before=snapshotDatabase();
     try{
-      const oldQty=Number(purchase.qty)||0,oldCost=Number(purchase.unitCost)||0,oldContribution=oldQty*oldCost,newContribution=nextQty*nextCost,correctionId=id();
+      const correctionVersion=Math.max(0,Number(purchase.correctionVersion)||0)+1;
+      const correctionId='purchase-correction-'+purchase.id+'-'+correctionVersion;
+      const movementIds=[];
       if(stockChanged){
         if(oldProduct.id===newProduct.id){
-          const currentQty=Number(oldProduct.qty)||0,currentValue=currentQty*(Number(oldProduct.cost)||0),qtyDelta=nextQty-oldQty,valueDelta=Math.round((newContribution-oldContribution+Number.EPSILON)*100)/100;
-          const afterQty=currentQty+qtyDelta,afterValue=currentValue+valueDelta;
-          if(afterQty<-.000001)throw new Error('Purchase edit would make '+String(oldProduct.name||'stock')+' negative. Current on-hand: '+currentQty+'; proposed quantity change: '+qtyDelta+'; shortfall: '+Math.max(0,-afterQty)+'.');
-          if(afterValue<-.01)throw new Error('Purchase edit cannot be valued safely. Current inventory value: '+INR(currentValue)+'; value adjustment: '+INR(valueDelta)+'; resulting value would be '+INR(afterValue)+'.');
-          if(afterQty<=0.000001&&afterValue>0.01)throw new Error('The corrected stock quantity would be zero while inventory value remains positive. Use guided valuation reconciliation.');
-          if(!recordStockCorrectionMovement(oldProduct.id,qtyDelta,valueDelta,'purchase-edit-correction',purchase.id,'stock_purchase_edit_'+purchase.id+'_'+correctionId))throw new Error('The append-only purchase stock correction could not be recorded.');
+          const currentQty=Number(oldProduct.qty)||0,currentValue=currentQty*(Number(oldProduct.cost)||0);
+          const afterQty=currentQty-oldBaseQty+newBaseQty,afterValue=currentValue-oldContribution+newContribution;
+          if(afterQty<-.000001)throw new Error('The corrected quantity would make current stock negative. Current on-hand '+currentQty+'; old purchase base quantity '+oldBaseQty+'; corrected base quantity '+newBaseQty+'.');
+          if(afterValue<-.01)throw new Error('The corrected purchase value cannot be reconciled against current inventory value.');
+          const delta=Math.round(((newBaseQty-oldBaseQty)+Number.EPSILON)*1000000)/1000000,valueDelta=Math.round((newContribution-oldContribution+Number.EPSILON)*100)/100;
+          const movementId='stock_purchase_correction_'+purchase.id+'_'+correctionVersion;
+          if(!recordStockCorrectionMovement(oldProduct.id,delta,valueDelta,'purchase-edit-correction',purchase.id,movementId))throw new Error('The append-only stock/valuation correction could not be recorded.');
+          movementIds.push(movementId);
           oldProduct.cost=afterQty>0?Math.round((Math.max(0,afterValue)/afterQty+Number.EPSILON)*100)/100:0;
         }else{
-          const currentOldQty=Number(oldProduct.qty)||0,currentOldValue=currentOldQty*(Number(oldProduct.cost)||0),oldAfterQty=currentOldQty-oldQty,oldAfterValue=currentOldValue-oldContribution;
-          if(oldAfterQty<-.000001)throw new Error('Cannot change the inventory item because '+String(oldProduct.name||'the original item')+' has insufficient on-hand stock. Current: '+currentOldQty+'; reversal: '+oldQty+'; shortfall: '+Math.max(0,oldQty-currentOldQty)+'.');
-          if(oldAfterValue<-.01)throw new Error('The original item valuation is insufficient for this product change. Current value: '+INR(currentOldValue)+'; original purchase value: '+INR(oldContribution)+'.');
-          const currentNewQty=Number(newProduct.qty)||0,currentNewValue=currentNewQty*(Number(newProduct.cost)||0),newAfterQty=currentNewQty+nextQty,newAfterValue=currentNewValue+newContribution;
-          if(!recordStockCorrectionMovement(oldProduct.id,-oldQty,-oldContribution,'purchase-edit-item-reversal',purchase.id,'stock_purchase_edit_'+purchase.id+'_'+correctionId+'_old'))throw new Error('Could not compensate the original product stock movement.');
-          if(!recordStockCorrectionMovement(newProduct.id,nextQty,newContribution,'purchase-edit-item-apply',purchase.id,'stock_purchase_edit_'+purchase.id+'_'+correctionId+'_new'))throw new Error('Could not apply the corrected product stock movement.');
+          const oldCurrentQty=Number(oldProduct.qty)||0,oldCurrentValue=oldCurrentQty*(Number(oldProduct.cost)||0),oldAfterQty=oldCurrentQty-oldBaseQty,oldAfterValue=oldCurrentValue-oldContribution;
+          if(oldAfterQty<-.000001)throw new Error('The original item does not have enough current stock to remove the old purchase quantity. Reconcile stock before changing the item.');
+          if(oldAfterValue<-.01)throw new Error('The original item inventory value is insufficient to remove the old purchase value.');
+          const newCurrentQty=Number(newProduct.qty)||0,newCurrentValue=newCurrentQty*(Number(newProduct.cost)||0),newAfterQty=newCurrentQty+newBaseQty,newAfterValue=newCurrentValue+newContribution;
+          const oldMovementId='stock_purchase_correction_'+purchase.id+'_'+correctionVersion+'_old';
+          const newMovementId='stock_purchase_correction_'+purchase.id+'_'+correctionVersion+'_new';
+          if(!recordStockCorrectionMovement(oldProduct.id,-oldBaseQty,-oldContribution,'purchase-edit-remove-old-item',purchase.id,oldMovementId))throw new Error('Could not append the old-item stock/valuation compensation.');
+          if(!recordStockCorrectionMovement(newProduct.id,newBaseQty,newContribution,'purchase-edit-add-new-item',purchase.id,newMovementId))throw new Error('Could not append the replacement-item stock/valuation movement.');
+          movementIds.push(oldMovementId,newMovementId);
           oldProduct.cost=oldAfterQty>0?Math.round((Math.max(0,oldAfterValue)/oldAfterQty+Number.EPSILON)*100)/100:0;
           newProduct.cost=newAfterQty>0?Math.round((newAfterValue/newAfterQty+Number.EPSILON)*100)/100:0;
         }
       }
       purchase.editHistory=Array.isArray(purchase.editHistory)?purchase.editHistory:[];
-      purchase.editHistory.push({changedAt:Date.now(),recordedBy:String(db.business?.name||'Prime Auto Care Owner'),reason,stockCorrectionId:correctionId,before:{date:purchase.date,supplier:purchase.supplier,productId:purchase.productId,qty:purchase.qty,unitCost:purchase.unitCost,total:purchase.total,ref:purchase.ref,dueDate:purchase.dueDate,paymentTerms:purchase.paymentTerms,note:purchase.note},after:{date:next.date,supplier:next.supplier,productId:next.productId,qty:nextQty,unitCost:nextCost,total,dueDate:next.dueDate,paymentTerms:next.paymentTerms,ref:next.ref,note:next.note||''}});
-      Object.assign(purchase,{date:next.date,supplier:next.supplier,productId:next.productId,qty:nextQty,unitCost:nextCost,total,dueDate:next.dueDate,paymentTerms:next.paymentTerms,ref:next.ref,note:next.note||'',updatedAt:Date.now(),stockCorrectionId:correctionId});
-      if(!save()){restoreDatabase(before);notify('Purchase correction was not saved. The purchase and stock values were restored.');return}
-      closeModal();render();notify('Purchase updated. Supplier payments were preserved; stock quantity and valuation were compensated in the append-only ledger.');
-    }catch(error){restoreDatabase(before);notify(error?.message||'Purchase correction failed. No changes were saved.')}
+      purchase.editHistory.push({
+        editedAt:Date.now(),editedBy:String(db.business?.name||'Prime Auto Care Owner'),reason,stockCorrectionId:correctionId,stockMovementIds:movementIds,
+        before:{date:purchase.date,supplier:purchase.supplier,productId:purchase.productId,qty:purchase.qty,unit:oldUnit,unitConversionFactor:oldFactor,baseQty:oldBaseQty,unitCost:purchase.unitCost,total:oldContribution,ref:purchase.ref,dueDate:purchase.dueDate,paymentTerms:purchase.paymentTerms,note:purchase.note},
+        after:{date:next.date,supplier:next.supplier,productId:next.productId,qty:nextQty,unit:newUnit,unitConversionFactor:newFactor,baseQty:newBaseQty,unitCost:nextCost,total,dueDate:next.dueDate,paymentTerms:next.paymentTerms,ref:next.ref,note:next.note||''}
+      });
+      Object.assign(purchase,{date:next.date,supplier:next.supplier,productId:next.productId,qty:nextQty,unit:newUnit,unitConversionFactor:newFactor,baseQty:newBaseQty,baseUnitCost:newBaseQty>0?Math.round((total/newBaseQty+Number.EPSILON)*10000)/10000:0,unitCost:nextCost,total,dueDate:next.dueDate,paymentTerms:next.paymentTerms,ref:next.ref,note:next.note||'',updatedAt:Date.now(),stockCorrectionId:correctionId,correctionVersion});
+      if(!save()){restoreDatabase(before);notify('Purchase correction was not saved. The purchase, supplier balance, stock and valuation were restored.');return false}
+      render();notify('Purchase corrected. Supplier outstanding and stock valuation were recalculated; original history and compensating movements were retained.');
+      return true;
+    }catch(error){restoreDatabase(before);notify(error?.message||'Purchase correction failed. No changes were saved.');return false}
   }
   function addPurchaseForm(existing=null){
     const activeProducts=db.products.filter(p=>!p.archivedAt||p.id===existing?.productId);
