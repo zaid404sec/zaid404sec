@@ -296,16 +296,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Package application source (exclude credentials and generated builds)
+      - name: Package complete project source (preserve repository layout; exclude secrets and generated files)
         run: |
           VERSION="$(python -c "import json; print(json.load(open('car-wash-erp/package.json'))['version'])")"
-          # Keep the original repository layout: validation scripts in car-wash-erp/scripts
-          # resolve required functional-audit inputs from the repository-level docs/ folder.
-          zip -r "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" car-wash-erp docs/functional-audit \
-            -x 'car-wash-erp/node_modules/*' 'car-wash-erp/android/.gradle/*' 'car-wash-erp/android/app/build/*' 'car-wash-erp/release/*' 'car-wash-erp/www/*' 'car-wash-erp/.env*' 'car-wash-erp/**/.env*' 'car-wash-erp/**/*.jks' 'car-wash-erp/**/*.keystore' 'car-wash-erp/**/*.p12' 'car-wash-erp/**/*.pfx'
-          test -f docs/functional-audit/button-inventory.csv
+          zip -r "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" . \\
+            -x '.git/*' '*/.git/*' '*/node_modules/*' '*/.gradle/*' '*/android/app/build/*' '*/release/*' '*/www/*' '*/data/*' '*/backups/*' '*/logs/*' '.env' '*/.env' '*.jks' '*.keystore' '*.p12' '*.pfx' '*.apk' '*.aab' '*.exe'
+          test -f ai-marketing-automation/.env.example
           unzip -l "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" | grep -F 'car-wash-erp/scripts/pac-functional-audit-regression.mjs'
           unzip -l "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" | grep -F 'docs/functional-audit/button-inventory.csv'
+          unzip -l "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" | grep -F 'ai-marketing-automation/.env.example'
+          unzip -l "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip" | grep -F 'AI_HANDOVER/PR129_CURRENT_HEAD_EXECUTION_CHECKPOINT_2026-12-30.md'
           sha256sum "WashDesk-Prime-Auto-Care-${VERSION}-Project-Source.zip"
       - uses: actions/upload-artifact@v4
         with:
