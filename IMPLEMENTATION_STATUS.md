@@ -2,43 +2,66 @@
 
 **Updated:** 30 December 2026 (Asia/Kolkata)  
 **Project ID:** PAC-PR129-20261229  
+**Latest completed batch:** BATCH-005 — financial action regression and current-head CI  
+**Next batch:** BATCH-006 — runtime Android/Windows functional audit and booking acceptance  
 **Repository:** [zaid404sec/zaid404sec](https://github.com/zaid404sec/zaid404sec)  
 **PR:** [#129 — Open / Draft / Unmerged](https://github.com/zaid404sec/zaid404sec/pull/129)  
 **Branch:** `work/pac-complete-implementation-20261227`  
 **Base:** `work/prime-auto-care-2.22.3-release`  
-**Current PR HEAD:** `9a0f8d0b96c1527f541ee065de987a465147dfa9`  
+**Current PR HEAD before this checkpoint-only commit:** `6fbeafba74d8f3563ba969086c9429907932c8b4`  
 **Application:** 2.22.20 · Android package `com.washdesk.carwash.v53`
 
-## P0 status: OPEN — application-wide functional failure not yet resolved
+## P0 status: OPEN — application-wide functional failure not yet accepted
 
-The owner reports approximately 98% of Android buttons are not working or are unreliable. That percentage is an owner estimate, not a measured test result. The broad shared root cause has not yet been proven. The BATCH-003 event-delegation/form-submit repairs are confirmed source defects, but they do not explain the full owner-reported failure.
+The owner reports approximately 98% of Android buttons are not working or are unreliable. This is an owner estimate, not a measured failure rate. The broader shared root cause has not yet been proven. BATCH-003 fixed two confirmed shared interaction defects (duplicate per-render navigation binding and unintended native form submission), but these narrower fixes do not explain the entire reported failure.
 
-**Current control inventory:** 645 source declarations (288 buttons, 37 forms, 244 inputs, 60 selects, 16 textareas). **0 / 645 controls have been accepted through physical Android/Windows functional testing. All 645 inventory statuses remain NOT TESTED.** Source harnesses and static dispatcher coverage are recorded separately and are not promoted to control-level PASS.
+**Control inventory:** 645 source declarations: 288 buttons, 37 forms, 244 inputs, 60 selects and 16 textareas. All 645 control rows remain **NOT TESTED** for platform-level end-to-end acceptance; **0 / 645 physically accepted**. Source harnesses and static action mappings are tracked separately and do not promote individual controls to PASS.
 
-## Current execution — BATCH-005 IN PROGRESS
+## BATCH-005 — COMPLETE (source regression/CI scope only)
 
-- Financial action test coverage is being extended against the actual application handlers using isolated in-memory fixtures. No production purchase, inventory, invoice, payment or expense records were changed.
-- The actual expense-void regression passed in workflow #1476: required reason, duplicate protection, salary/staff-advance exclusion, save rollback, and active-total exclusion.
-- The purchase-cancellation harness initially omitted the real handler's `id()` dependency. The fixture now injects a deterministic ID in commit `946f2c74aa9aed9a1f8cb1e0ecac6c361f721699`.
-- The next run exposed an overly short expected success message in the test (the application reports that the original purchase history was retained). The expected message was corrected in commit `9a0f8d0b96c1527f541ee065de987a465147dfa9`.
-- Workflow #1476 used the earlier source commit `946f2c74...`; its Android validation therefore failed on the old assertion. The booking Edge Function type-check and read-only booking availability smoke test passed. A new latest-head validation is required before BATCH-005 can be marked complete.
-- The APK/EXE artifacts from BATCH-004 are not current-head builds. The Android candidate is debug-signed; the Windows installer is unsigned. Neither is approved for in-place installation or production release.
+- Corrected the isolated purchase-cancellation test fixture to supply the same `id()` dependency the application handler uses to create its compensating stock movement (commit `946f2c74aa9aed9a1f8cb1e0ecac6c361f721699`).
+- Corrected the assertion to match the actual handler's full success notice, including retained purchase history (commit `9a0f8d0b96c1527f541ee065de987a465147dfa9`).
+- Corrected the payroll validator's VM context to include the actual `expenseIsVoided()` and `activeExpenses()` helpers used by the production payroll calculation (commit `6fbeafba74d8f3563ba969086c9429907932c8b4`).
+- These fixes corrected test fixture dependencies and did not weaken assertions or alter financial business logic. No production financial or inventory data was written.
+- Current-head workflow [#1479](https://github.com/zaid404sec/zaid404sec/actions/runs/52679287565) completed SUCCESS on `6fbeafba74d8f3563ba969086c9429907932c8b4`: Android APK job PASS, Windows installer job PASS, Booking Edge Function type-check/read-only availability smoke PASS, and source/handover/release-package job PASS.
+- The full `npm run validate` sequence passed on the current source head. Extracted-source tests for expense void, invoice cancellation, ordinary receipt reversal, supplier purchase cancellation and inventory archive/restore passed against isolated fixtures, with rollback/history safeguards.
+- This is source/CI evidence only. It is not a physical device test, real booking create-to-client test, live Supabase financial-ledger reconciliation or Owner UAT.
 
-## Release and external acceptance blockers
+## Current candidate builds from CI #1479
 
-- Android physical tap/hit-testing, overlays, WebView state, app installation/update, background/locked/closed-app push and notification deep-link remain NOT TESTED.
-- The current production read-only snapshot recorded zero active booking push tokens and zero active booking devices. FCM remains BLOCKED until secure Firebase configuration and an authorized device/token are available.
-- Real website booking creation -> authoritative backend -> APK/EXE display and persisted Accept/Decline remain NOT TESTED.
-- Windows physical installation, native notifications, action handling and upgrade/data preservation remain NOT TESTED.
-- Financial ledger reconciliation against isolated staging records, Owner UAT, backup/restore rehearsal, signing compatibility and Android/Windows parity remain pending.
-- No production database migration/write, Vercel promotion, outbound customer message or PR merge was performed.
+| Item | Android | Windows |
+|---|---|---|
+| Candidate | `Prime-Auto-Care-2.22.20-debug-test.apk` | `Prime-Auto-Care-Setup-2.22.20-x64.exe` |
+| Version | 2.22.20 · versionCode 22220 | 2.22.20 · x64 |
+| Package | `com.washdesk.carwash.v53` | Electron/NSIS x64 |
+| Binary size | 57,846,907 bytes | 107,741,324 bytes |
+| SHA-256 | `294753516ff02dce4f452a45a3f4c09cf9b62dba3eabadba911c3545e7411c13` | `e1ed011f585e52e48f21b3eb9e52c654e869fdaaf5ed592772ccf2dacc61449b` |
+| Signing | Debug-signed; release signing secrets absent | Unsigned; no Authenticode certificate table |
 
-## Exact next action
+- Android GitHub artifact: [WashDesk-Android-APK](https://github.com/zaid404sec/zaid404sec/actions/runs/52679287565/artifacts/18209964728).
+- Windows GitHub artifact: [WashDesk-Windows-Installer](https://github.com/zaid404sec/zaid404sec/actions/runs/52679287565/artifacts/18211062971).
+- Full release package workflow artifact, source and handover package were also uploaded by run #1479.
+- The APK is a debug candidate; do not treat it as an in-place update unless the installed certificate is independently confirmed. The EXE is unsigned and Windows may show an unknown publisher warning. Neither build has physical installation/upgrade acceptance.
 
-1. Run and inspect fresh Android + Windows + booking checks for the current PR head `9a0f8d0b96c1527f541ee065de987a465147dfa9`.
-2. Fix any next failing test against the real handler without weakening the assertion or editing production business logic merely to satisfy a test.
-3. Verify the complete financial regression suite, then continue the remaining Add/Edit/Save/Delete/Cancel/Restore and ledger-recalculation audit by module.
-4. Keep all 645 control rows NOT TESTED until actual platform-level behavior and persistence evidence is recorded.
+## Remaining release blockers
+
+- 645 Android/Windows control rows remain NOT TESTED; 0 / 645 physically accepted.
+- The reported application-wide Android touch/hit-testing failure has not been reproduced against a known build on a physical device. Runtime overlays, WebView target delivery, disabled states and navigation/render consistency require device diagnostics.
+- The booking Edge Function check was type-check plus **read-only** public booking-configuration/availability smoke. A real website booking persisted once and appearing in both clients remains NOT TESTED.
+- Booking Accept/Decline status persistence on real client/backend records remains NOT TESTED.
+- FCM Android configuration is absent in CI (`FIREBASE_GOOGLE_SERVICES_JSON_BASE64` was blank). Workflow skipped FCM config and explicitly warned that closed-app push cannot be tested. Last recorded production read-only snapshot had zero active booking push tokens and zero active booking devices. Remote push, locked/closed-app delivery and notification deep-link remain BLOCKED/NOT TESTED; local notifications are not equivalent to remote push.
+- Android release signing secrets and Windows publisher certificate are not configured. Owner must add these through the repository's secure secrets/certificate settings, never in chat.
+- Physical Windows install/upgrade, notifications and data preservation; physical Android install, touch, notification and update; staging ledger reconciliation; backup/restore rehearsal; and Owner UAT remain pending.
+- No production database migration/write, Vercel production promotion, external customer message, PR merge or production-data change was performed.
+
+## Exact next action — BATCH-006
+
+1. Establish a physical-device test session for the current v53 Android candidate and Windows x64 candidate without replacing the existing production installation or touching production business records.
+2. Instrument and test navigation/hit-testing with tap target, event path, requested page, rendered `#app.dataset.page`, visible heading and JavaScript error evidence. Start with side navigation, all Android dock entries and the full Bookings workflow.
+3. Execute each booking filter/detail/action and then create one clearly identified test booking through the current booking flow against an approved isolated environment; verify backend persistence, client visibility, status persistence and deduplication.
+4. Continue the 645-control matrix module by module; only record PASS after observed action/result/persistence and refresh on the relevant platform.
+5. Keep remote FCM acceptance BLOCKED until the exact v53 Firebase config, secure server-side sender, authorized target device/token and physical background tests are in place.
+6. Keep all production-affecting migrations/messages/deployments and PR merge approval-gated.
 
 ## Completed implementation batches
 

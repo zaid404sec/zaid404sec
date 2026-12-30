@@ -182,9 +182,37 @@ New inventory items PAC-BUTTON-HTML-0272/0273, PAC-FORM-HTML-0037 and PAC-TEXTAR
 | Part 1 billing/customer/payment baseline suite | PASS in run #1476 | NOT TESTED | NOT TESTED |
 | Expense void with required reason, audit retention and recalculation | PASS in run #1476 using actual handler and isolated fixture | NOT TESTED | NOT TESTED |
 | Duplicate void, Salary/Staff Advance guard and failed-save rollback | PASS in run #1476 using actual handler and isolated fixture | NOT TESTED | NOT TESTED |
-| Purchase cancellation + compensating stock movement | NOT YET VERIFIED — run #1476 reached the handler success path but failed on a test expected-message mismatch; assertion corrected in current HEAD `9a0f8d0b96c1527f541ee065de987a465147dfa9` | NOT TESTED | NOT TESTED |
-| Inventory archive/restore and complete finance regression sequence | PENDING fresh current-head validation | NOT TESTED | NOT TESTED |
+| Purchase cancellation + compensating stock movement | PASS — actual handler source/isolated fixture in CI #1479; the fixture supplies deterministic `id()` and validates the actual success notice | NOT TESTED | NOT TESTED |
+| Inventory archive/restore and complete finance regression sequence | PASS — actual handler source/isolated fixture in CI #1479, including rollback/history safeguards | NOT TESTED | NOT TESTED |
 | Booking Edge Function type-check + read-only availability smoke | PASS in run #1476 | NOT TESTED | NOT TESTED |
 | Entire 645-control inventory | NOT TESTED | NOT TESTED | NOT TESTED |
 
 **Important:** these Node harness results exercise extracted application source with controlled/in-memory dependencies. They do not constitute real Supabase transaction tests, platform UI acceptance or production ledger reconciliation. No control-level status is promoted to PASS from these harness results.
+
+
+## BATCH-005 — current-head CI evidence
+
+**Source:** `6fbeafba74d8f3563ba969086c9429907932c8b4` · **CI run #1479:** https://github.com/zaid404sec/zaid404sec/actions/runs/52679287565 — overall SUCCESS.
+
+| Scenario | Source harness / CI | Android physical device | Windows physical app |
+|---|---|---|---|
+| Full `npm run validate` sequence | PASS on `6fbeafba74d8f3563ba969086c9429907932c8b4` in CI #1479 | NOT TESTED | NOT TESTED |
+| Expense void: reason, duplicate guard, salary/staff-advance protection, failed-save rollback, active-total exclusion | PASS — actual application handler with isolated fixture | NOT TESTED | NOT TESTED |
+| Invoice cancellation and ordinary receipt reversal | PASS — actual application handlers with isolated fixtures | NOT TESTED | NOT TESTED |
+| Supplier purchase cancellation and compensating stock reversal | PASS — actual application handler with deterministic fixture `id()`; actual success message asserted | NOT TESTED | NOT TESTED |
+| Inventory archive/restore and rollback/history safeguards | PASS — actual application handlers with isolated fixtures | NOT TESTED | NOT TESTED |
+| Staff salary aggregation / payroll VM tests | PASS after validator included the actual `expenseIsVoided()` and `activeExpenses()` helper source | NOT TESTED | NOT TESTED |
+| Booking Edge Function type-check | PASS in CI #1479 | NOT TESTED | NOT TESTED |
+| Public booking configuration/availability smoke | PASS — read-only check only; no booking created | NOT TESTED | NOT TESTED |
+| Android APK package/version/WhatsApp plugin validation | PASS — package `com.washdesk.carwash.v53`, version 2.22.20, versionCode 22220 | NOT TESTED | N/A |
+| Windows NSIS x64 installer build | PASS — packaging only; installer unsigned | N/A | NOT TESTED |
+| Full 645-control functional inventory | NOT TESTED; all rows retain NOT TESTED status | NOT TESTED | NOT TESTED |
+
+**Important:** these source regressions execute application functions with controlled/in-memory dependencies. They do not prove live Supabase transactions, production ledger reconciliation, actual Android touch/mouse events, physical Windows behavior, real booking creation/synchronization or remote push delivery.
+
+### BATCH-005 artifact metadata
+
+- APK: 57,846,907 bytes; SHA-256 `294753516ff02dce4f452a45a3f4c09cf9b62dba3eabadba911c3545e7411c13`; debug-signed; not an in-place update candidate absent certificate compatibility verification.
+- Windows x64 NSIS: 107,741,324 bytes; SHA-256 `e1ed011f585e52e48f21b3eb9e52c654e869fdaaf5ed592772ccf2dacc61449b`; unsigned.
+- Both artifacts are from the same source commit `6fbeafba74d8f3563ba969086c9429907932c8b4` / workflow #1479.
+- All 645 control rows remain NOT TESTED; 0 / 645 physically accepted.

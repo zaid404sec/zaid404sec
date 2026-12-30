@@ -1,45 +1,60 @@
 # IMPLEMENTATION CHECKPOINT
 
 **Project ID:** PAC-PR129-20261229  
-**Batch state:** BATCH-005 IN PROGRESS (not completed)  
+**Batch state:** BATCH-005 COMPLETE (source regression and CI scope only); BATCH-006 is next  
 **PR:** https://github.com/zaid404sec/zaid404sec/pull/129 — Open / Draft / Unmerged  
 **Branch:** `work/pac-complete-implementation-20261227`  
 **Base branch:** `work/prime-auto-care-2.22.3-release`  
-**Current PR HEAD:** `9a0f8d0b96c1527f541ee065de987a465147dfa9`  
-**Last completed functional batch:** BATCH-004  
-**Last fully passing Android/Windows source checkpoint:** `b6abfcb2fb38a2cbc630a9332e2f044be9f9f27d` — CI #1459  
-**BATCH-005 validation attempt:** run #1476, based on prior commit `946f2c74aa9aed9a1f8cb1e0ecac6c361f721699`; Android validation failed on an expected-message assertion subsequently corrected at current HEAD.  
+**Verified application source commit:** `6fbeafba74d8f3563ba969086c9429907932c8b4`  
+**Latest CI:** run #1479 — https://github.com/zaid404sec/zaid404sec/actions/runs/52679287565 — SUCCESS  
 **Application:** 2.22.20 · Android package `com.washdesk.carwash.v53`
 
-## Latest verified test observations
+## BATCH-005 completed evidence
 
-- `pac-part1-financial-regression.mjs`: PASS in run #1476.
-- `pac-financial-actions-regression.mjs`: expense-void assertions PASS in run #1476. Purchase cancellation reached the real handler's successful stock-reversal notification, but that run failed because the test expected a truncated success message. The message assertion has been corrected in current HEAD `9a0f8d0b96c1527f541ee065de987a465147dfa9`; the complete test suite is still awaiting fresh validation.
-- Booking Edge Function type-check and read-only booking availability smoke: PASS in run #1476.
-- Windows packaging from run #1476: not accepted as a build result because the shared validation gate had not passed.
-- Public website check #530 passed; no deployment or production promotion was performed.
-- Current control inventory: 645 declarations; 0 / 645 physically accepted; all status cells remain NOT TESTED.
+- `npm run validate`: PASS on the exact application source commit `6fbeafba74d8f3563ba969086c9429907932c8b4` in CI #1479.
+- Android job: PASS; compiled manifest reports `com.washdesk.carwash.v53`, version 2.22.20; compiled DEX verifies early WhatsApp Business plugin registration; debug APK artifact uploaded.
+- Windows job: PASS; x64 NSIS installer built and uploaded.
+- Booking Edge Function type-check and public booking configuration/availability smoke: PASS, **read-only only**.
+- Full source/handover/release-package job: PASS.
+- Financial handler source regression: PASS for expense void, invoice cancellation, ordinary receipt reversal, supplier purchase cancellation and inventory archive/restore, using controlled isolated/in-memory fixtures.
+- Test harness corrections are on commits:
+  - `946f2c74aa9aed9a1f8cb1e0ecac6c361f721699` — deterministic application `id()` helper injected into purchase cancellation fixture.
+  - `9a0f8d0b96c1527f541ee065de987a465147dfa9` — expected purchase cancellation message aligned with actual handler.
+  - `6fbeafba74d8f3563ba969086c9429907932c8b4` — actual active expense filter helpers injected into payroll validator VM.
+- No production DB writes, financial writes, Supabase migrations, Vercel promotion, outbound messages or PR merge.
 
-## BATCH-005 source correction commits
+## Candidate build manifest
 
-- `946f2c74aa9aed9a1f8cb1e0ecac6c361f721699` — inject deterministic `id()` into the isolated purchase-cancellation test fixture.
-- `9a0f8d0b96c1527f541ee065de987a465147dfa9` — assert the exact success notice emitted by the actual application handler, including retained purchase-history wording.
-- These commits change regression test code only; no production data was written or changed.
+- Source commit: `6fbeafba74d8f3563ba969086c9429907932c8b4` (same verified source SHA used by CI #1479).
+- APK: `Prime-Auto-Care-2.22.20-debug-test.apk`, 57,846,907 bytes, SHA-256 `294753516ff02dce4f452a45a3f4c09cf9b62dba3eabadba911c3545e7411c13`; package `com.washdesk.carwash.v53`, versionCode 22220; debug-signed only.
+- EXE: `Prime-Auto-Care-Setup-2.22.20-x64.exe`, 107,741,324 bytes, SHA-256 `e1ed011f585e52e48f21b3eb9e52c654e869fdaaf5ed592772ccf2dacc61449b`; unsigned x64 NSIS installer.
+- Android artifact ID 18209964728: https://github.com/zaid404sec/zaid404sec/actions/runs/52679287565/artifacts/18209964728
+- Windows artifact ID 18211062971: https://github.com/zaid404sec/zaid404sec/actions/runs/52679287565/artifacts/18211062971
+- Local artifact manifest: `PAC-PR129-BATCH005-Artifact-Manifest.json`; SHA256 sums: `PAC-PR129-BATCH005-SHA256SUMS.txt`.
+- These are **test candidates, not release-ready installers**. Do not overwrite the existing production installation until signing compatibility/update behavior is verified.
 
-## Exact next task
+## Not accepted / still blocked
 
-1. Obtain a fresh completed Android validation and Windows installer workflow on current PR HEAD `9a0f8d0b96c1527f541ee065de987a465147dfa9`.
-2. Inspect all job logs, then fix any remaining test or source defects using real handler semantics.
-3. Complete the remaining financial CRUD regression fixtures and only then checkpoint BATCH-005 as complete.
-4. Continue Android/Windows physical test requirements with Owner-controlled device access and secure credentials; do not treat source tests or CI builds as device acceptance.
+- All 645 rows in `docs/functional-audit/button-inventory.csv` remain NOT TESTED; 0 / 645 physically accepted.
+- No physical Android or Windows interaction/installation test was performed.
+- A true booking creation -> backend persist once -> APK/EXE display test was not performed.
+- Booking Accept/Decline persistence on physical clients remains NOT TESTED.
+- CI logs state `FIREBASE_GOOGLE_SERVICES_JSON_BASE64` is blank. FCM config was skipped; closed-app push cannot be tested in this run. Last recorded production read-only snapshot showed 0 active booking push tokens and 0 active booking devices.
+- Android release signing key/password and Windows code-signing certificate are not configured.
+- Finance tests are isolated source harnesses, not live Supabase ledger reconciliation or Owner UAT.
+- Owner physical acceptance, backup/restore rehearsal and staged-production controls remain pending.
+
+## Exact next task — BATCH-006
+
+Start with Android physical tap/hit-testing and full booking acceptance, using a safe test environment and without uninstalling/replacing the existing app. Record each control's platform, selector/identifier, action result, persistence result, refresh result and evidence. Continue the audit module-by-module; never mark controls PASS from source inspection or CI compile alone.
 
 ## Resume protocol
 
-1. Read this file, `IMPLEMENTATION_STATUS.md`, `RELEASE_CHECKLIST.md`, and both functional-audit files.
-2. Fetch live PR #129 metadata and use its actual current branch HEAD.
-3. Inspect all commits after this checkpoint and reconcile any newer CI results before editing.
-4. Never reset, overwrite, force-push, discard or recreate existing work.
-5. Continue only on `work/pac-complete-implementation-20261227`; do not merge PR #129 or perform production-affecting operations without Owner approval.
+1. Read this checkpoint, `IMPLEMENTATION_STATUS.md`, `RELEASE_CHECKLIST.md`, `docs/functional-audit/button-inventory.csv` and `docs/functional-audit/module-test-matrix.md`.
+2. Fetch live PR #129 metadata and reconcile the exact current branch HEAD; this checkpoint is a source-of-truth record, not permission to assume the ref has not moved.
+3. Inspect newer commits, CI results and uncommitted/local changes before editing.
+4. Continue only on `work/pac-complete-implementation-20261227`; never reset, overwrite, force-push, discard or recreate existing work.
+5. Do not merge PR #129 or perform production-affecting operations without the required owner approval.
 
 ## BATCH-001 — permanent audit and continuity files
 

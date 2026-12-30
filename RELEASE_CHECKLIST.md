@@ -163,3 +163,36 @@ Status: PASS = tested end-to-end; FAIL = tested and failed; BLOCKED = external p
 **CI note:** run #1476 (`946f2c74...`) failed Android validation because the test expected an incomplete purchase-cancellation success message. The assertion is corrected in current PR HEAD `9a0f8d0b96c1527f541ee065de987a465147dfa9`; a new completed workflow is required. Do not reuse the BATCH-004 binaries as current-head builds.
 
 **Release decision remains NOT RELEASE READY.** All 645 controls remain NOT TESTED for platform-level acceptance; 0 / 645 physically accepted. APK signing compatibility, Windows Authenticode, FCM credentials/device registration, actual booking sync, and Owner UAT remain blockers.
+
+
+## BATCH-005 — current-head candidate verification (completed source/CI scope only)
+
+**Source commit:** `6fbeafba74d8f3563ba969086c9429907932c8b4`  
+**CI run #1479:** https://github.com/zaid404sec/zaid404sec/actions/runs/52679287565 — SUCCESS
+
+- [x] Full `npm run validate` on the current application source commit.
+- [x] Android APK job and compiled application ID/version verification.
+- [x] Windows x64 NSIS installer build.
+- [x] Booking Edge Function type-check and read-only public booking configuration/availability smoke.
+- [x] Source/handover/full release-package CI job.
+- [x] Financial action source regression suite: expense void, invoice cancellation, ordinary receipt reversal, supplier purchase cancellation and inventory archive/restore handlers passed using isolated fixtures.
+- [ ] 645-control end-to-end audit: still NOT TESTED; 0 / 645 physically accepted.
+- [ ] Physical Android install, tap/hit-testing, all controls, booking lifecycle and notifications.
+- [ ] Real booking created through the website and persisted once, then shown in APK/EXE.
+- [ ] Booking Accept/Decline persistence on physical clients.
+- [ ] FCM remote background/locked/closed-app push and notification deep-link. FCM configuration was absent in CI; only local notification support can be packaged.
+- [ ] Physical Windows install/upgrade, app interactions, notifications and local-data preservation.
+- [ ] Live/isolated staging financial-ledger reconciliation and Owner UAT.
+- [ ] Original Android release-signing compatibility and Windows Authenticode signing.
+
+### BATCH-005 candidate artifacts
+
+| Candidate | Version / package | Bytes | SHA-256 | Signing |
+|---|---|---:|---|---|
+| `Prime-Auto-Care-2.22.20-debug-test.apk` | 2.22.20 / `com.washdesk.carwash.v53` / code 22220 | 57,846,907 | `294753516ff02dce4f452a45a3f4c09cf9b62dba3eabadba911c3545e7411c13` | Debug-signed |
+| `Prime-Auto-Care-Setup-2.22.20-x64.exe` | 2.22.20 / Windows x64 NSIS | 107,741,324 | `e1ed011f585e52e48f21b3eb9e52c654e869fdaaf5ed592772ccf2dacc61449b` | Unsigned |
+
+GitHub artifacts: [Android APK](https://github.com/zaid404sec/zaid404sec/actions/runs/52679287565/artifacts/18209964728) · [Windows installer](https://github.com/zaid404sec/zaid404sec/actions/runs/52679287565/artifacts/18211062971).
+
+**Release decision: NOT RELEASE READY.** These are current-source test candidates, not safe in-place production updates. The Android build log says release signing secrets are absent and `assembleDebug` is used. The Windows build log explicitly says no code-signing certificate is configured.
+
