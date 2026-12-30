@@ -284,19 +284,20 @@ function makePurchaseScope({paid=0,later=false,stock=3,saveResult=true}={}) {
   scope.notify=message=>{scope.notice=String(message);};
   scope.snapshotDatabase=()=>structuredClone(scope.db);scope.restoreDatabase=value=>{scope.db=value;};
   scope.save=()=>scope.saveResult;scope.render=()=>{scope.rendered=true;};
-  scope.recordStockMovement=(productId,qty,reason,sourceId,movementKey)=>{
-    const product=scope.db.products.find(p=>p.id===productId);
-    product.qty+=qty;
-    scope.db.stockMovements.push({id:movementKey,productId,qty,reason,sourceId,createdAt:300});
-    return true;
-  };
+  // Inject the exact application helper so the extracted cancellation handler
+  // exercises the production append-only stock/valuation correction implementation.
+  scope.recordStockCorrectionMovement=executeActualFunction(
+    functionSource('function recordStockCorrectionMovement('),
+    'recordStockCorrectionMovement',
+    scope
+  );
   return scope;
 }
 {
   const source=functionSource('function cancelPurchase(purchaseId){');
   const scope=makePurchaseScope();
   executeActualFunction(source,'cancelPurchase',scope)('purchase-1');
-  assert.equal(scope.notice,'Purchase cancelled with a linked stock reversal. Original purchase history was retained.', 'the actual handler must complete its cancellation path');
+  assert.equal(scope.notice,'Purchase cancelled with an append-only stock and valuation compensation. Later stock movements were preserved.', 'the actual handler must complete its append-only cancellation path');
   assert.ok(scope.db.purchases[0].cancelledAt>0);
   assert.equal(scope.db.purchases[0].cancellationReason,'Supplier duplicate');
   assert.equal(scope.db.products[0].qty,0);
