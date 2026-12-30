@@ -320,6 +320,79 @@ jobs:
           name: WashDesk-Complete-Project-Handover
           path: WashDesk-Prime-Auto-Care-*-Complete-Handover.zip
           if-no-files-found: error
+      - name: Package standalone local AI automation setup with backend source
+        run: |
+          PACKAGE="Prime-Auto-Care-Local-AI-Automation-Setup"
+          mkdir -p "$PACKAGE/backend/migrations" "$PACKAGE/backend/functions" "$PACKAGE/backend/tests" "$PACKAGE/backend/docs" "$PACKAGE/owner-handover"
+          cp -a ai-marketing-automation/. "$PACKAGE/"
+          cp car-wash-erp/supabase/migrations/20261230000100_ai_marketing_crm.sql "$PACKAGE/backend/migrations/"
+          cp -a car-wash-erp/supabase/functions/lead-capture "$PACKAGE/backend/functions/"
+          cp -a car-wash-erp/supabase/functions/agent-webhook "$PACKAGE/backend/functions/"
+          cp -a car-wash-erp/supabase/functions/local-runner-pair "$PACKAGE/backend/functions/"
+          cp car-wash-erp/scripts/pac-ai-marketing-regression.mjs "$PACKAGE/backend/tests/"
+          cp car-wash-erp/scripts/pac-ai-crm-migration-test.sql "$PACKAGE/backend/tests/"
+          cp car-wash-erp/docs/AI-MARKETING-CRM-SECURITY-REVIEW.md "$PACKAGE/backend/docs/"
+          cp AI_HANDOVER/ORIGINAL_AI_MARKETING_DIRECTIVE.md "$PACKAGE/owner-handover/"
+          cp AI_HANDOVER/PR129_SECTION18_19_EXECUTION_CHECKPOINT_2026-12-30.md "$PACKAGE/owner-handover/"
+          cat > "$PACKAGE/README-FIRST.txt" <<'EOF'
+          PRIME AUTO CARE — LOCAL AI AUTOMATION SETUP PACKAGE
+
+          This standalone package contains the local Windows automation runner,
+          native-Windows Ollama connection configuration, private runner gateway,
+          PostgreSQL/n8n Compose stack, exported inactive n8n workflows, and the
+          matching Supabase CRM migration and Edge Function source.
+
+          Do not run this package until the Owner has reviewed the supplied
+          continuation/handover and receives the guided installation instructions.
+          Docker Desktop and Ollama installation are intentionally not part of this
+          build. No workflows are activated and no customer messages are sent.
+
+          Production database migrations and function deployment are NOT performed
+          by this package. The Section 18 verified-backup, restore-rehearsal,
+          isolated-staging and explicit Owner-approval gates remain mandatory.
+          The included .env.example contains placeholders only. Never add a
+          service-role key, provider secret, personal token, signing key or production
+          credential to this archive.
+          EOF
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          event_path=os.environ.get('GITHUB_EVENT_PATH','')
+          event=json.load(open(event_path)) if event_path and os.path.isfile(event_path) else {}
+          pr=event.get('pull_request') or {}
+          head=pr.get('head') or {}
+          base=pr.get('base') or {}
+          text=(
+            'Repository: '+os.environ.get('GITHUB_REPOSITORY','')+'\n'
+            'PR: '+str(pr.get('number') or event.get('number') or '')+'\n'
+            'PR head branch: '+str(head.get('ref') or '')+'\n'
+            'PR head SHA: '+str(head.get('sha') or '')+'\n'
+            'PR base branch: '+str(base.get('ref') or '')+'\n'
+            'Workflow checkout SHA: '+os.environ.get('GITHUB_SHA','')+'\n'
+            'Workflow run ID: '+os.environ.get('GITHUB_RUN_ID','')+'\n'
+            'This package contains source/configuration only; production activation is not approved.\n'
+          )
+          Path('Prime-Auto-Care-Local-AI-Automation-Setup/SOURCE-CHECKPOINT.txt').write_text(text)
+          PY
+          test -f "$PACKAGE/Setup-Prime-Auto-Care-AI.bat"
+          test -f "$PACKAGE/workflows/1_whatsapp_ai_sales_agent.json"
+          test -f "$PACKAGE/workflows/2_daily_followup_and_reviews.json"
+          test -f "$PACKAGE/workflows/3_instagram_content_and_autodm.json"
+          test -f "$PACKAGE/backend/migrations/20261230000100_ai_marketing_crm.sql"
+          test -f "$PACKAGE/backend/functions/local-runner-pair/index.ts"
+          if find "$PACKAGE" -type f \( -name '.env' -o -name '*.jks' -o -name '*.keystore' -o -name '*.p12' -o -name '*.pfx' \) | grep -q .; then
+            echo "Secret or signing credential file found in local AI package."
+            exit 1
+          fi
+          zip -r "Prime-Auto-Care-Local-AI-Automation-Setup.zip" "$PACKAGE" \
+            -x '*/.env' '*/data/*' '*/backups/*' '*/logs/*' '*/node_modules/*' '*/.git/*' '*/.DS_Store'
+          sha256sum "Prime-Auto-Care-Local-AI-Automation-Setup.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Prime-Auto-Care-Local-AI-Automation-Setup
+          path: Prime-Auto-Care-Local-AI-Automation-Setup.zip
+          if-no-files-found: error
+
       - name: Download verified Android APK from this workflow run
         uses: actions/download-artifact@v4
         with:
@@ -342,7 +415,7 @@ jobs:
           exe="$(find build-artifacts/windows -type f -name '*.exe' -print -quit)"
           test -n "$apk" || { echo 'Android APK artifact was not found.'; exit 1; }
           test -n "$exe" || { echo 'Windows EXE artifact was not found.'; exit 1; }
-          mkdir -p release-package/Android release-package/Windows
+          mkdir -p release-package/Android release-package/Windows release-package/Automation
           cat > release-package/WINDOWS-OWNER-ACCESS-RECOVERY.txt <<EOF
           PRIME AUTO CARE / WASHDESK ${VERSION} — WINDOWS OWNER ACCESS RECOVERY
 
@@ -386,6 +459,7 @@ jobs:
 
           cp "$apk" release-package/Android/Prime-Auto-Care-${VERSION}.apk
           cp "$exe" release-package/Windows/Prime-Auto-Care-Setup-${VERSION}-x64.exe
+          cp "Prime-Auto-Care-Local-AI-Automation-Setup.zip" release-package/Automation/
           cp IMPLEMENTATION_STATUS.md release-package/IMPLEMENTATION_STATUS.md
           cp AI_HANDOVER/RELEASE_HANDOVER_2.22.8.md release-package/RELEASE_HANDOVER_2.22.8.md
           cp AI_HANDOVER/PAC_IMPLEMENTATION_AUDIT_2026-12-28.md release-package/PAC_IMPLEMENTATION_AUDIT_2026-12-28.md
