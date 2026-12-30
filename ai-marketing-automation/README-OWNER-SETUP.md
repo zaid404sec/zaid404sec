@@ -2,7 +2,7 @@
 
 ## What this installs
 
-**Safety default:** this package is pinned to the isolated NOVA staging Supabase project. It does not connect to the production Supabase project. Production pairing/deployment is blocked in this setup until the Owner approves a separate release.
+**Safety default:** this package is pinned to the isolated NOVA staging Supabase project and does not connect to production. The NOVA staging project currently reports **INACTIVE**. Do not install or pair this package yet; first the staging project must be restored, its schema/functions deployed and verified, and a separate production release approved by the Owner.
 Your Android APK and Windows app remain the dashboards. Supabase remains the shared online database. Docker runs n8n on this PC; Ollama is installed natively on Windows. The phone never connects to PC localhost. When this PC is off, local drafting stops; hosted website enquiries must remain in Supabase and wait for the runner.
 
 ## Before you start
@@ -45,8 +45,8 @@ Your Android APK and Windows app remain the dashboards. Supabase remains the sha
 - Ollama is native to Windows; the n8n container reaches it through host.docker.internal.
 - Local .env is generated on this PC and ignored by Git. Never email or upload it.
 - Never put a Supabase service-role key, Meta token, signing key or worker secret in this package.
-- The local backend worker is deliberately not activated by this setup alone. The secure Owner pairing gateway source exists, but the staging marketing schema and Edge Functions are not deployed yet. The production database is not touched by this package. Imported workflows remain inactive; WhatsApp and Instagram sending nodes are disabled. No Evolution/Baileys sender is included.
+- The local backend worker is deliberately not activated by this setup alone. The secure Owner pairing gateway source exists, but the NOVA staging project is currently INACTIVE, so live staging schema/function activation is not verified. The production database is not touched by this package. Imported workflows remain inactive; WhatsApp and Instagram sending nodes are disabled. No Evolution/Baileys sender is included.
 - First acceptance test must use a test lead and stop at an AI draft awaiting Owner approval.
 
 ## Honest limitations at this checkpoint
-This package contains the local n8n/Ollama runtime, private token gateway, Owner pairing UI/function source and three inactive workflow templates. It is not yet an end-to-end production integration: the live Supabase marketing tables and local-runner pair table are absent, the public lead-capture, agent webhook and pairing Edge Functions are not deployed, and no isolated database/RLS test or real Windows end-to-end test has passed. Do not treat a running n8n container as proof of working marketing automation.
+This package contains the local n8n/Ollama runtime, private token gateway, Owner pairing UI/function source and three inactive workflow templates. Disposable PostgreSQL CRM/Owner-RLS and customer-payment/RLS suites passed in Local AI validation run #285; these are isolated CI databases, not the live NOVA staging or production project. The NOVA staging project currently reports INACTIVE, live staging schema/function activation is not verified, and production marketing/payment tables and functions remain absent. No real Windows end-to-end test has passed. Do not install this package yet or treat a running n8n container as proof of working marketing automation.
