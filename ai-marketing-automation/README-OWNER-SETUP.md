@@ -12,9 +12,15 @@ Your Android APK and Windows app remain the dashboards. Supabase remains the sha
 ## Setup
 1. Extract this folder to a stable path such as C:\PrimeAutoCare-AI.
 2. Double-click **Setup-Prime-Auto-Care-AI.bat**. The matching PowerShell script runs automatically.
-3. The setup checks Docker and Ollama, creates local-only passwords, validates Compose, starts n8n/Postgres, waits for the n8n health endpoint and imports the included inactive workflow templates once. Re-running setup preserves existing n8n workflow edits.
+3. The setup checks Docker and Ollama, creates local-only passwords, validates Compose, starts n8n/Postgres plus a private internal runner gateway, waits for n8n and imports the included inactive workflow templates once. Re-running setup preserves existing n8n workflow edits.
 4. If no Ollama model exists, it suggests a small model based on installed RAM. It downloads only after you type YES. Model size is shown by Ollama during pull.
-5. Open http://localhost:5678 on this PC only and create the first n8n Owner account.
+5. Open http://localhost:5678 on this PC only and create the first n8n Owner account. The setup imports all three workflow templates but leaves them inactive.
+
+## Pair the Windows PC
+1. After the Owner-approved CRM backend and pairing function have been deployed, open AI Marketing & CRM in the Owner app and choose **Create PC pairing token**.
+2. On this Windows PC, double-click **Pair-Prime-Auto-Care-AI.bat** and paste the one-time token. Input is hidden; the script verifies it with the backend before restarting the private gateway.
+3. The token is saved only in the ignored local `.env` file. Only the internal gateway receives it; it is not placed in workflow JSON or exposed to the n8n editor. The Owner can revoke or rotate it from the CRM screen.
+4. If the pairing function has not been deployed yet, skip pairing. Local n8n/Ollama setup can be installed later, but CRM integration will remain unavailable.
 
 ## Daily buttons
 - PC check: double-click Check-Prime-Auto-Care-PC.bat
@@ -22,15 +28,16 @@ Your Android APK and Windows app remain the dashboards. Supabase remains the sha
 - Stop: double-click Stop-Prime-Auto-Care-AI.bat (keeps persistent data)
 - Status: double-click Status-Prime-Auto-Care-AI.bat
 - Diagnose: double-click Diagnose-Prime-Auto-Care-AI.bat
+- Pair / rotate: double-click Pair-Prime-Auto-Care-AI.bat
 - Backup: double-click Backup-Prime-Auto-Care-AI.bat
 
 ## Security
-- n8n is bound to 127.0.0.1; do not expose port 5678 publicly or through router forwarding.
+- n8n is bound to 127.0.0.1; do not expose port 5678 publicly or through router forwarding. The runner gateway has no published host port and is reachable only on the private Docker network.
 - Ollama is native to Windows; the n8n container reaches it through host.docker.internal.
 - Local .env is generated on this PC and ignored by Git. Never email or upload it.
 - Never put a Supabase service-role key, Meta token, signing key or worker secret in this package.
-- The local backend worker is deliberately not activated by this setup alone. The secure Owner pairing gateway and live marketing schema/function deployment are still required before workflows can read/write leads. Imported workflows remain inactive; WhatsApp and Instagram sending nodes are disabled. No Evolution/Baileys sender is included.
+- The local backend worker is deliberately not activated by this setup alone. The secure Owner pairing gateway source exists, but the live marketing schema and Edge Functions still require the release-gated, Owner-approved deployment before workflows can read/write leads. Imported workflows remain inactive; WhatsApp and Instagram sending nodes are disabled. No Evolution/Baileys sender is included.
 - First acceptance test must use a test lead and stop at an AI draft awaiting Owner approval.
 
 ## Honest limitations at this checkpoint
-This package installs the local n8n/Ollama runtime foundation. It is not yet the completed marketing integration: the live Supabase marketing tables are absent, the public lead-capture Edge Function and agent webhook are not deployed, and the secure local-runner pairing/approval path must be completed and tested. Do not treat a running n8n container as proof of working marketing automation.
+This package contains the local n8n/Ollama runtime, private token gateway, Owner pairing UI/function source and three inactive workflow templates. It is not yet an end-to-end production integration: the live Supabase marketing tables and local-runner pair table are absent, the public lead-capture, agent webhook and pairing Edge Functions are not deployed, and no isolated database/RLS test or real Windows end-to-end test has passed. Do not treat a running n8n container as proof of working marketing automation.
