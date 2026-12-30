@@ -5695,18 +5695,23 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         notify('Enter a valid positive amount within the balance, receipt date and received-by name.');return;
       }
       form.dataset.submitting='true';if(button){button.disabled=true;button.textContent='Saving receipt…'}
-      const result=await window.WashDeskCloud.collectCustomerPayment({
-        paymentId:String(f.get('paymentId')||paymentId),
-        customerId:String(i.customerId),
-        amount,
-        paymentMethod:mode,
-        paymentDate:date,
-        reference,
-        notes:[payerSource?'Source: '+payerSource:'',remarks].filter(Boolean).join(' · ').slice(0,500),
-        recordedBy:receivedBy,
-        idempotencyKey:String(f.get('idempotencyKey')||idempotencyKey),
-        allocations:[{invoice_id:String(invId),amount}]
-      });
+      let result;
+      try{
+        result=await window.WashDeskCloud.collectCustomerPayment({
+          paymentId:String(f.get('paymentId')||paymentId),
+          customerId:String(i.customerId),
+          amount,
+          paymentMethod:mode,
+          paymentDate:date,
+          reference,
+          notes:[payerSource?'Source: '+payerSource:'',remarks].filter(Boolean).join(' · ').slice(0,500),
+          recordedBy:receivedBy,
+          idempotencyKey:String(f.get('idempotencyKey')||idempotencyKey),
+          allocations:[{invoice_id:String(invId),amount}]
+        });
+      }catch(error){
+        result={ok:false,error:String(error?.message||error||'Shared payment request failed unexpectedly.')};
+      }
       if(!result?.ok){
         form.dataset.submitting='false';if(button){button.disabled=false;button.textContent='Save payment receipt'}
         const error=String(result?.error||'Retry this same form; the payment ID and idempotency key are retained.');
