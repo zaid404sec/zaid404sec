@@ -240,6 +240,10 @@ async function runOperation(db: any, workspace: string, body: any) {
     if(error || !data) throw new Error('The requested lead update was not saved.');
     return {lead:data};
   }
+  if(op==='runner_heartbeat') {
+    await logEvent(db,workspace,'RUNNER_HEARTBEAT','Local Windows runner authenticated successfully.',null);
+    return {heartbeat:true,workspace_id:workspace};
+  }
   if(op==='log_activity') {
     const action=cleanText(body.action_type,40,true);
     const leadId=body.lead_id?cleanText(body.lead_id,64):null;
