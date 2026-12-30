@@ -45,7 +45,7 @@ function harness(db) {
     id: () => 'test-correction-' + (++sequence),
     INR: value => '₹' + Number(value || 0).toFixed(2),
     today: () => '2026-12-30',
-    snapshotDatabase: () => structuredClone(scope.db),
+    snapshotDatabase: () => JSON.parse(JSON.stringify(scope.db)),
     restoreDatabase: snapshot => { scope.db = snapshot; },
     save: () => !scope.failSave,
     render: () => {},
