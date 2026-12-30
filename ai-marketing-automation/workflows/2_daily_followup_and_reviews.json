@@ -33,14 +33,17 @@
       "parameters": {
         "method": "POST",
         "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Content-Type",
               "value": "application/json"
+            },
+            {
+              "name": "x-pac-agent-token",
+              "value": "={{ $env.PAC_AGENT_WEBHOOK_TOKEN }}"
             }
           ]
         },
@@ -197,14 +200,17 @@
       "parameters": {
         "method": "POST",
         "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Content-Type",
               "value": "application/json"
+            },
+            {
+              "name": "x-pac-agent-token",
+              "value": "={{ $env.PAC_AGENT_WEBHOOK_TOKEN }}"
             }
           ]
         },
@@ -229,14 +235,17 @@
       "parameters": {
         "method": "POST",
         "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Content-Type",
               "value": "application/json"
+            },
+            {
+              "name": "x-pac-agent-token",
+              "value": "={{ $env.PAC_AGENT_WEBHOOK_TOKEN }}"
             }
           ]
         },
@@ -262,14 +271,17 @@
       "parameters": {
         "method": "POST",
         "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Content-Type",
               "value": "application/json"
+            },
+            {
+              "name": "x-pac-agent-token",
+              "value": "={{ $env.PAC_AGENT_WEBHOOK_TOKEN }}"
             }
           ]
         },
@@ -425,14 +437,17 @@
       "parameters": {
         "method": "POST",
         "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Content-Type",
               "value": "application/json"
+            },
+            {
+              "name": "x-pac-agent-token",
+              "value": "={{ $env.PAC_AGENT_WEBHOOK_TOKEN }}"
             }
           ]
         },
@@ -473,14 +488,17 @@
       "parameters": {
         "method": "POST",
         "url": "https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Content-Type",
               "value": "application/json"
+            },
+            {
+              "name": "x-pac-agent-token",
+              "value": "={{ $env.PAC_AGENT_WEBHOOK_TOKEN }}"
             }
           ]
         },
