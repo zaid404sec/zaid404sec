@@ -124,11 +124,13 @@ Deno.serve(async req=>{
       if(inserted.error||!inserted.data)throw new Error('The enquiry could not be saved. Please use the existing booking or WhatsApp option.');
       lead=inserted.data;
     }
-    const {error:logError}=await db.from('agent_activity_logs').insert({
-      workspace_id:workspace.id,action_type:'AD_REACHED',lead_id:lead.id,
-      description:(created?'New':'Repeat')+' website enquiry received from '+source+'.'
-    });
-    if(logError)console.warn('Lead saved; activity log write failed:',logError.message);
+    if(created){
+      const {error:logError}=await db.from('agent_activity_logs').insert({
+        workspace_id:workspace.id,action_type:'LEAD_CREATED',lead_id:lead.id,
+        description:'New website enquiry received from '+source+'.'
+      });
+      if(logError)console.warn('Lead saved; activity log write failed:',logError.message);
+    }
     return json(req,{ok:true,lead_id:lead.id,status:lead.status,duplicate:!created},created?201:200);
   }catch(error){
     return json(req,{error:String((error as any)?.message||error||'Lead capture failed.')},400);
