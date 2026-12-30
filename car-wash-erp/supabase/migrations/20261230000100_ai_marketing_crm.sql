@@ -45,6 +45,12 @@ create table if not exists public.marketing_leads (
   vehicle_number text,
   status text not null default 'New' check (status in ('New','AI_Explained','Interested','Booked','Converted','Review_Requested','Not_Interested','Invalid','Do_Not_Contact')),
   ai_summary text,
+  ai_draft_text text,
+  ai_draft_status text not null default 'none' check (ai_draft_status in ('none','awaiting_approval','approved','rejected')),
+  ai_draft_created_at timestamptz,
+  ai_draft_reviewed_at timestamptz,
+  ai_draft_reviewed_by uuid references auth.users(id) on delete set null,
+  ai_draft_review_note text,
   whatsapp_opt_in boolean not null default false,
   whatsapp_opt_in_at timestamptz,
   whatsapp_opt_in_source text,
@@ -76,6 +82,9 @@ create index if not exists marketing_leads_workspace_source_idx
 create index if not exists marketing_leads_due_followup_idx
   on public.marketing_leads(workspace_id, next_followup_at)
   where next_followup_at is not null and whatsapp_opt_in = true and whatsapp_opt_out_at is null;
+create index if not exists marketing_leads_draft_queue_idx
+  on public.marketing_leads(workspace_id, ai_draft_created_at desc)
+  where ai_draft_status = 'awaiting_approval';
 
 create table if not exists public.agent_activity_logs (
   id uuid primary key default gen_random_uuid(),
@@ -86,7 +95,7 @@ create table if not exists public.agent_activity_logs (
   action_type text not null check (action_type in (
     'AD_REACHED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT',
     'IG_POSTED','WHATSAPP_OPT_OUT','LEAD_CREATED','CAMPAIGN_DRAFTED',
-    'OWNER_APPROVED','JOB_FAILED','RUNNER_HEARTBEAT','LEAD_BOOKED','REVIEW_REQUESTED'
+    'OWNER_APPROVED','OWNER_REJECTED','JOB_FAILED','RUNNER_HEARTBEAT','LEAD_BOOKED','REVIEW_REQUESTED'
   )),
   status text not null default 'succeeded' check (status in ('queued','started','succeeded','failed','skipped','awaiting_approval')),
   lead_id uuid references public.marketing_leads(id) on delete set null,
@@ -295,10 +304,69 @@ begin
 end;
 $function$;
 
+create or replace function public.washdesk_owner_review_crm_draft(
+  p_workspace_id uuid,
+  p_lead_id uuid,
+  p_decision text,
+  p_note text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth, pg_temp
+as $function$
+declare
+  v_actor uuid := auth.uid();
+  v_rows integer := 0;
+  v_action text;
+begin
+  if v_actor is null or p_decision not in ('approved','rejected') then
+    raise exception 'A signed-in Workspace Owner and an approved/rejected decision are required.';
+  end if;
+  if not exists (
+    select 1 from public.washdesk_workspaces w
+    where w.id = p_workspace_id
+      and (w.owner_auth_user_id = v_actor or exists (
+        select 1 from public.washdesk_workspace_members m
+        where m.workspace_id = w.id and m.auth_user_id = v_actor and m.role = 'owner'
+      ))
+  ) then
+    raise exception 'Workspace Owner access is required.';
+  end if;
+  update public.marketing_leads
+    set ai_draft_status = p_decision,
+        ai_draft_reviewed_at = now(),
+        ai_draft_reviewed_by = v_actor,
+        ai_draft_review_note = nullif(left(btrim(coalesce(p_note,'')),500),''),
+        updated_at = now()
+    where workspace_id = p_workspace_id
+      and id = p_lead_id
+      and ai_draft_status = 'awaiting_approval'
+      and nullif(btrim(coalesce(ai_draft_text,'')),'') is not null;
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    return jsonb_build_object('updated',false,'lead_found',exists(select 1 from public.marketing_leads where workspace_id=p_workspace_id and id=p_lead_id),'decision',p_decision);
+  end if;
+  v_action := case when p_decision = 'approved' then 'OWNER_APPROVED' else 'OWNER_REJECTED' end;
+  insert into public.agent_activity_logs(
+    workspace_id, action_type, actor_type, status, lead_id, description, details, finished_at
+  ) values (
+    p_workspace_id, v_action, 'owner', 'succeeded', p_lead_id,
+    case when p_decision = 'approved'
+      then 'Owner approved the AI response draft. No message was sent.'
+      else 'Owner rejected the AI response draft. No message was sent.'
+    end,
+    jsonb_build_object('decision',p_decision,'note',nullif(left(btrim(coalesce(p_note,'')),500),'')), now()
+  );
+  return jsonb_build_object('updated',true,'decision',p_decision,'message_sent',false);
+end;
+$function$;
+
 revoke all on function public.washdesk_owner_update_crm_lead_status(uuid,uuid,text) from public, anon;
 revoke all on function public.washdesk_owner_opt_out_whatsapp(uuid,text) from public, anon;
 grant execute on function public.washdesk_owner_update_crm_lead_status(uuid,uuid,text) to authenticated;
 grant execute on function public.washdesk_owner_opt_out_whatsapp(uuid,text) to authenticated;
+revoke all on function public.washdesk_owner_review_crm_draft(uuid,uuid,text,text) from public, anon;
+grant execute on function public.washdesk_owner_review_crm_draft(uuid,uuid,text,text) to authenticated;
 
 do $realtime$
 begin
