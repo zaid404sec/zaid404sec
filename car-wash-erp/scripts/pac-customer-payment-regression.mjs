@@ -54,9 +54,11 @@ assert.match(app, /Oldest outstanding invoices are allocated first \(FIFO\)/, 'c
 assert.match(app, /function customerPaymentFifoPreview\(invoiceRows,amount\)/, 'application provides a per-invoice FIFO preview helper');
 assert.match(app, /Remaining on bill/, 'collection preview shows remaining balance per invoice');
 assert.match(app, /₹250 collection against a ₹500 oldest bill leaves ₹250 due on that same bill/, 'collection UI explains the expected ₹500 to ₹250 result');
-const fifoHelper=app.match(/function customerPaymentFifoPreview\(invoiceRows,amount\)\{([\s\S]*?)\n  \}\n  function invoiceOutstandingSnapshot/);
-assert.ok(fifoHelper, 'application FIFO helper is available for a behavioral test');
-const applicationFifo=new Function('moneyToPaise','moneyFromPaise',`return function customerPaymentFifoPreview(invoiceRows,amount){${fifoHelper[1]}\n}`)(value=>Math.round(Number(value||0)*100),paise=>Math.round(paise)/100);
+const fifoStart=app.indexOf('function customerPaymentFifoPreview(invoiceRows,amount){');
+const fifoEnd=app.indexOf('function invoiceOutstandingSnapshot(',fifoStart);
+assert.ok(fifoStart>=0&&fifoEnd>fifoStart, 'application FIFO helper is available for a behavioral test');
+const fifoFunctionSource=app.slice(fifoStart,fifoEnd).trim();
+const applicationFifo=new Function('moneyToPaise','moneyFromPaise',`return (${fifoFunctionSource});`)(value=>Math.round(Number(value||0)*100),paise=>Math.round(paise)/100);
 assert.deepEqual(applicationFifo([{id:'old',number:'OLD-1',date:'2026-11-01',createdAt:1,due:500},{id:'new',number:'NEW-1',date:'2026-12-01',createdAt:2,due:300}],250).map(row=>({invoiceId:row.invoiceId,allocated:row.allocated,remaining:row.remaining})),[{invoiceId:'old',allocated:250,remaining:250},{invoiceId:'new',allocated:0,remaining:300}],'Application FIFO: ₹250 against ₹500 leaves ₹250 on oldest bill, newer bill untouched');
 assert.match(app, /customerPaymentId/, 'allocated invoice receipts are grouped under one customer payment ID');
 assert.match(app, /Reverse the complete collection from the Customer profile/, 'invoice-level correction cannot silently break a grouped customer collection');
@@ -76,9 +78,11 @@ assert.match(app, /customerInvoiceDueAtIssue/, 'invoice stores the new invoice d
 assert.match(app, /customerOutstandingAfterInvoice/, 'invoice stores the combined outstanding snapshot');
 assert.match(app, /CUSTOMER ACCOUNT SUMMARY AT INVOICE TIME/, 'HTML, PDF and TXT invoices display the saved account summary');
 assert.match(app, /grandTotal:invoiceCalc\.grand/, 'previous debt is not added to the new invoice grand total');
-const snapshotMatch=app.match(/function invoiceOutstandingSnapshot\(i\)\{([\s\S]*?)\n  \}\n  function billSummary/);
-assert.ok(snapshotMatch, 'issue-time customer snapshot helper exists');
-const snapshotHelper=new Function('moneyToPaise','moneyFromPaise',`return function invoiceOutstandingSnapshot(i){${snapshotMatch[1]}\n}`)(value=>Math.round(Number(value||0)*100),paise=>Math.round(paise)/100);
+const snapshotStart=app.indexOf('function invoiceOutstandingSnapshot(i){');
+const snapshotEnd=app.indexOf('function billSummary(',snapshotStart);
+assert.ok(snapshotStart>=0&&snapshotEnd>snapshotStart, 'issue-time customer snapshot helper exists');
+const snapshotFunctionSource=app.slice(snapshotStart,snapshotEnd).trim();
+const snapshotHelper=new Function('moneyToPaise','moneyFromPaise',`return (${snapshotFunctionSource});`)(value=>Math.round(Number(value||0)*100),paise=>Math.round(paise)/100);
 assert.equal(snapshotHelper({customerOutstandingBeforeInvoice:null,customerInvoiceDueAtIssue:null,customerOutstandingAfterInvoice:null}),null,'walk-in invoice does not show a fake customer balance');
 assert.deepEqual(snapshotHelper({customerOutstandingBeforeInvoice:500,customerInvoiceDueAtIssue:250,customerOutstandingAfterInvoice:750}),{previous:500,invoiceDue:250,total:750,capturedAt:null},'invoice displays ₹500 previous + ₹250 current = ₹750 total');
 
