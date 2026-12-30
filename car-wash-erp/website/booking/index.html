@@ -333,5 +333,10 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
 </script>
 <script src="../pac-lead-capture.js"></script>
 <script type="module" src="../pac-3d-scene.js"></script>
+
+<script type="module">
+  window.PAC_SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
+  window.PAC_TURNSTILE_SITE_KEY = import.meta.env.VITE_PAC_TURNSTILE_SITE_KEY || '';
+</script>
 </body>
 </html>
