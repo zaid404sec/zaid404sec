@@ -45,8 +45,13 @@ assert.match(app,/data-action="copy-group-invite-link"/,'ordinary WhatsApp group
 assert.match(app,/function customerMarketingCampaignHtml\(/,'customer marketing campaigns remain available');
 assert.match(app,/workspace\?\.role==='member'&&p!=='bookings'/,'existing Member / staff bookings-only permission remains intact');
 
-assert.match(crm,/Reached Today/,'AI CRM shows Reached Today KPI');
-assert.match(crm,/Explained by AI Today/,'AI CRM shows Explained by AI Today KPI');
+assert.match(crm,/New enquiries today/,'AI CRM shows real new enquiry count');
+assert.match(crm,/AI drafts \/ explanations today/,'AI CRM distinguishes draft creation from message delivery');
+assert.doesNotMatch(crm,/Reached Today|AD_REACHED activity events/,'AI CRM does not present lead intake as verified ad reach');
+assert.match(crm,/New customer records today/,'AI CRM explicitly reports customer-record count availability');
+assert.match(crm,/Verified ad reach/,'AI CRM explicitly reports verified ad-reach availability');
+assert.match(crm,/pac_bookings/,'AI CRM reads real booking records');
+assert.match(crm,/pac_communication_jobs/,'AI CRM reads real communication queue statuses');
 assert.match(crm,/Interested Leads/,'AI CRM shows Interested Leads KPI');
 assert.match(crm,/leadQuery\.set\('status','eq\.Interested'\)/,'AI CRM loads Interested leads through the PostgREST status filter');
 assert.match(crm,/state\.filter==='All'/,'AI CRM supports All Leads filter');
@@ -92,6 +97,8 @@ assert.match(agent,/review_automation_approved:false/,'review automation stays d
 assert.match(leadCapture,/TURNSTILE_SECRET_KEY/,'public lead capture requires server-side Turnstile verification');
 assert.match(leadCapture,/cf-connecting-ip/,'public lead capture uses request IP for rate limiting');
 assert.match(leadCapture,/whatsapp_opt_in:optIn/,'lead capture stores explicit consent rather than inferring it');
+assert.match(leadCapture,/action_type:'LEAD_CREATED'/,'lead capture records a lead event rather than an ad impression');
+assert.doesNotMatch(leadCapture,/action_type:'AD_REACHED'/,'lead capture never fabricates ad reach');
 assert.match(leadCapture,/SUPABASE_SERVICE_ROLE_KEY/,'public lead insertion uses a server-only service credential');
 assert.match(leadCapture,/new Set\(\['Vercel_Main','Vercel_Booking'\]\)/,'public browser capture accepts only the two verified Vercel website source values');
 assert.doesNotMatch(leadCapture,/new Set\(\[[^\]]*Instagram_DM|new Set\(\[[^\]]*Local_Scraper/,'public browser capture cannot spoof Instagram or Local_Scraper integration sources');
