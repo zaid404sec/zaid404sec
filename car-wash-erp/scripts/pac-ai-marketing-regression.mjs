@@ -134,6 +134,12 @@ assert.match(crm,/AI Draft Approval Queue/,'CRM displays the pending AI draft Ow
 assert.match(crm,/rpc\/washdesk_owner_review_crm_draft/,'CRM uses the Owner-only draft review RPC');
 assert.match(crm,/ai_draft_status:'eq\\.awaiting_approval'/,'CRM loads all pending drafts independently of the lead status filter');
 assert.match(agent,/ai_draft_status/,'paired local runner can submit drafts but cannot approve or reject them');
+assert.match(agent,/ai_draft_version/,'AI draft versions remain stable across runner retries');
+assert.match(agent,/contains\('details'/,'draft activity is checked before insert to prevent duplicate retry logs');
+assert.match(crmMigration,/ai_draft_version integer/,'CRM migration stores a monotonic AI draft version');
+assert.match(crmMigration,/agent_activity_draft_version_uq/,'CRM migration prevents duplicate draft activity for the same version');
+assert.match(crm,/Approve draft/,'Owner can approve a pending AI draft');
+assert.match(crm,/Reject draft/,'Owner can reject a pending AI draft');
 assert.match(agent,/CAMPAIGN_DRAFTED/,'agent records a draft event separately from a sent message');
 assert.match(crmMigration,/ai_draft_status text/,'CRM migration persists the draft approval state');
 assert.match(crmMigration,/washdesk_owner_review_crm_draft/,'CRM migration includes the Owner-only approval/rejection RPC');
