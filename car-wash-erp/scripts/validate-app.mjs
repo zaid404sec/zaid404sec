@@ -1613,8 +1613,8 @@ const rollbackWorkflows=[
   ['function cancelInvoice(', 'function invoiceEditLineRows', 'if(!save()){restoreDatabase(dbBefore)'],
   ['function saveInvoiceEdits(', 'function invoiceTaxLines', 'if(!save()){restoreDatabase(dbBefore)'],
   ['function addPurchaseForm(', 'function saveStaffAttendance', 'if(!save()){restoreDatabase(before)'],
-  ['function savePurchaseEdit(', 'function addPurchaseForm(', 'if(!save()){restoreDatabase(before)'],
-  ['function cancelPurchase(', 'function savePurchaseEdit(', 'if(!save()){restoreDatabase(before)'],
+  ['async function savePurchaseEdit(', 'function addPurchaseForm(', "if(!(await commitPurchaseMutation(before,'Purchase correction')))return false"],
+  ['async function cancelPurchase(', 'async function savePurchaseEdit(', "if(!(await commitPurchaseMutation(before,'Purchase cancellation')))return"],
   ['function stockAdjustForm(', 'function addVehicleForm', 'if(!save()){restoreDatabase(dbBefore)']
 ];
 for (const [startToken,endToken,guard] of rollbackWorkflows) {
@@ -1622,6 +1622,16 @@ for (const [startToken,endToken,guard] of rollbackWorkflows) {
   if(start<0||end<0||!html.slice(start,end).includes(guard)) {
     throw new Error('Failed local storage writes must rollback the corresponding invoice or inventory operation: '+startToken);
   }
+}
+const purchaseCommitStart=html.indexOf('async function commitPurchaseMutation(snapshot,label){');
+const purchaseCommitEnd=html.indexOf('function notify(',purchaseCommitStart);
+const purchaseCommitSource=html.slice(purchaseCommitStart,purchaseCommitEnd);
+if(purchaseCommitStart<0||purchaseCommitEnd<0||
+   !purchaseCommitSource.includes("workspace?.role!=='owner'")||
+   !purchaseCommitSource.includes("await cloud.syncNow(db)")||
+   !purchaseCommitSource.includes("confirmed!==true")||
+   !purchaseCommitSource.includes("restoreDatabase(snapshot)")) {
+  throw new Error('Purchase corrections must require an online Owner session and rollback unless shared cloud sync is explicitly confirmed.');
 }
 console.log('PASS: failed local storage writes rollback invoices, cancellations, edits, purchases and stock adjustments');
 
