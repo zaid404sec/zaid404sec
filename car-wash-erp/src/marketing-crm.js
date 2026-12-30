@@ -7,6 +7,7 @@
     filter: 'Interested',
     leads: [],
     drafts: [],
+    draftSchemaReady: false,
     logs: [],
     kpis: { enquiries: 0, drafts: 0, interested: 0, bookings: 0, queued: 0, accepted: 0, delivered: 0, failed: 0 },
     loading: false,
@@ -109,7 +110,7 @@
       state.workspace = ctx.workspace;
       const today = localDayRange();
       const leadQuery = new URLSearchParams({
-        select:'id,name,phone,email,source,status,ai_summary,ai_draft_text,ai_draft_status,ai_draft_created_at,ai_draft_reviewed_at,ai_draft_review_note,last_contacted_at,next_followup_at,created_at,whatsapp_opt_in,whatsapp_opt_out_at',
+        select:'id,name,phone,email,source,status,ai_summary,last_contacted_at,next_followup_at,created_at,whatsapp_opt_in,whatsapp_opt_out_at',
         workspace_id:'eq.' + ctx.workspace.workspace_id,
         order:'created_at.desc',
         limit:'1000'
@@ -133,7 +134,7 @@
       const [leads,logs,drafts,enquiries,aiExplained,aiDrafted,interested,bookings,queued,accepted,delivered,failed] = await Promise.all([
         rest(TABLE_LEADS, leadQuery.toString(), { ctx }),
         rest(TABLE_LOGS, logsQuery.toString(), { ctx }),
-        rest(TABLE_LEADS, draftQuery.toString(), { ctx }),
+        rest(TABLE_LEADS, draftQuery.toString(), { ctx }).catch(error => ({data:[],error})),
         fetchCount(ctx,TABLE_LEADS,dayFilters),
         fetchCount(ctx,TABLE_LOGS,[['action_type','eq.AI_EXPLAINED'],...dayFilters]),
         fetchCount(ctx,TABLE_LOGS,[['action_type','eq.CAMPAIGN_DRAFTED'],...dayFilters]),
@@ -145,15 +146,24 @@
         fetchCount(ctx,'pac_communication_jobs',[['status','eq.failed'],...dayFilters])
       ]);
       state.leads = Array.isArray(leads.data) ? leads.data : [];
-      state.drafts = Array.isArray(drafts.data) ? drafts.data : [];
+      if (drafts.error) {
+        const draftMessage = String(drafts.error?.message || drafts.error || '');
+        if (/PGRST|column|schema cache|ai_draft_/i.test(draftMessage)) {
+          state.drafts = [];
+          state.draftSchemaReady = false;
+        } else { throw drafts.error; }
+      } else {
+        state.drafts = Array.isArray(drafts.data) ? drafts.data : [];
+        state.draftSchemaReady = true;
+      }
       state.logs = Array.isArray(logs.data) ? logs.data : [];
       state.kpis = { enquiries, drafts:aiExplained+aiDrafted, interested, bookings, queued, accepted, delivered, failed };
       state.lastLoadedAt = new Date();
     } catch (error) {
-      state.error = String(error?.message || error || 'AI Marketing & CRM data could not be loaded.');
-      if (/relation .* does not exist|could not find the table|schema cache/i.test(state.error)) {
-        state.error += ' The approval-gated AI Marketing SQL has not been installed. Confirm the Owner-approved security model first, then apply the SQL in Supabase.';
-      }
+      const message = String(error?.message || error || 'AI Marketing & CRM data could not be loaded.');
+      state.error = /relation .* does not exist|could not find the table|schema cache|PGRST205|42P01/i.test(message)
+        ? 'The AI Marketing backend schema is not deployed in this environment yet. No lead or payment data was changed. Apply the approved CRM migration and Edge Functions before enabling the local runner.'
+        : message;
     } finally {
       state.loading = false;
       render();
@@ -235,6 +245,7 @@
     }).join('');
   }
   function renderDraftQueue() {
+    if (!state.draftSchemaReady) return '<div class="empty">Owner draft approval is waiting for the AI CRM schema migration. Existing lead data is not changed by this notice.</div>';
     if (!state.drafts.length) return '<div class="empty">No AI response drafts are waiting for Owner approval.</div>';
     return state.drafts.map(lead => {
       const id = esc(lead.id);
@@ -361,6 +372,7 @@
     render();
   }
   async function reviewDraft(id, decision) {
+    if (!state.draftSchemaReady) { state.error = 'The AI CRM draft migration is not active in this environment yet.'; render(); return; }
     if (!['approved','rejected'].includes(decision)) throw new Error('Unsupported AI draft decision.');
     if (state.busy.has(id)) return;
     const lead = state.drafts.find(item => String(item.id) === String(id));
