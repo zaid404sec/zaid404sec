@@ -112,7 +112,7 @@ begin
   if v_status <> 'Booked' then raise exception 'Owner status RPC failed.'; end if;
   if v_opt_in is distinct from false then raise exception 'Owner opt-out RPC failed.'; end if;
   select count(*) into v_count from public.agent_activity_logs;
-  if v_count <> 7 then raise exception 'Owner activity visibility failed: expected seven logs, got %',v_count; end if;
+  if v_count <> 8 then raise exception 'Owner activity visibility failed: expected eight logs, got %',v_count; end if;
   if (select ai_draft_status from public.marketing_leads where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd') <> 'approved' then raise exception 'Owner approval RPC failed.'; end if;
   if (select ai_draft_status from public.marketing_leads where id='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee') <> 'rejected' then raise exception 'Owner rejection RPC failed.'; end if;
 end;
