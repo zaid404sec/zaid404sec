@@ -152,15 +152,16 @@ assert.ok(bookingCreateIndex >= 0 && bookingLeadIndex > bookingCreateIndex, 'boo
 let postedBody = null;
 let requestCount = 0;
 const fakeForm = { querySelector: () => null };
+const fakeDocument = {
+  readyState: 'loading',
+  addEventListener: () => {},
+  querySelector: selector => selector === 'meta[name="pac-supabase-url"]'
+    ? { content: 'https://yhoontzxjndajxxyljxa.supabase.co' }
+    : null
+};
 const leadCaptureSandbox = {
-  window: {},
-  document: {
-    readyState: 'loading',
-    addEventListener: () => {},
-    querySelector: selector => selector === 'meta[name="pac-supabase-url"]'
-      ? { content: 'https://yhoontzxjndajxxyljxa.supabase.co' }
-      : null
-  },
+  window: { document: fakeDocument },
+  document: fakeDocument,
   fetch: async (_url, options) => {
     requestCount++;
     postedBody = JSON.parse(options.body);
