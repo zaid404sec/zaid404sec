@@ -130,3 +130,13 @@ The installer run's `npm run validate` passed for both Android and Windows. Andr
 ## Resume rule
 
 Before each continuation, fetch PR #129 and its branch HEAD, read this file, read Sections 20–22 of the controlling handover, and start from the first incomplete action above. Never force-push, reset destructively, switch to another branch, or create a replacement application/repository.
+
+## Follow-on purchase preview correction — 30 December 2026
+
+- Preceding verified baseline was `c59c06af9a2e3f5e801837e90501c5640e0fc1c4`, with website #725, local AI #332 and installer #1671 green.
+- Checkpoint/release documentation was pushed in `5a1bc1c8b075f46ac97afd7eb19e35da08f11952`; installer #1672 was triggered for that SHA.
+- Final source review identified that changing a purchase's selected inventory product could make the preview display `new base quantity - old base quantity` as a single net amount, even though the actual save correctly posts separate old-product removal and new-product addition movements.
+- Correction commits: `5eb7ea7fc2379e032c28a1b02d41cf82db7b7ea9` and `ff3eb17ad34e4f513ff7614be4d406d63d066a2f`.
+- The new pure `purchaseStockImpactPreview()` helper now states separate old-product removal and replacement-product addition in the preview; same-product edits continue to show the single base-unit delta and unit-label-only warning. The focused purchase test includes the Litre → Packet preview, same-product reduction and new purchase addition examples.
+- Validation status for this follow-on correction: **PENDING** a fresh current-HEAD installer and local-AI run. Earlier #1671 was built before this purchase-preview change and must not be used as its test evidence.
+- No Owner business data, production schema, payment, migration or deployment was changed.
