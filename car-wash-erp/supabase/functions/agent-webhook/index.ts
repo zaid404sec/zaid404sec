@@ -13,6 +13,11 @@ function constantTimeEqual(a: string, b: string) {
   for (let i = 0; i < a.length; i++) mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return mismatch === 0;
 }
+async function hashRunnerToken(token:string) {
+  const bytes=new TextEncoder().encode(token);
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  return [...new Uint8Array(hash)].map(value=>value.toString(16).padStart(2,'0')).join('');
+}
 function normalisePhone(value: unknown) {
   let digits = String(value || '').replace(/\D/g,'');
   if (digits.startsWith('00')) digits = digits.slice(2);
@@ -247,14 +252,24 @@ async function runOperation(db: any, workspace: string, body: any) {
 Deno.serve(async req => {
   if(req.method==='OPTIONS') return new Response(null,{status:204});
   if(req.method!=='POST') return json({error:'Method not allowed.'},405);
-  const expected=env('PAC_AGENT_WEBHOOK_SECRET');
-  const supplied=req.headers.get('x-pac-agent-secret')||'';
-  if(!expected || !constantTimeEqual(supplied,expected)) return json({error:'Forbidden.'},403);
   try {
-    const body=await req.json();
+    const supplied=req.headers.get('x-pac-agent-token')||'';
+    if(!/^[a-f0-9]{64}$/i.test(supplied)) return json({error:'A valid paired local-runner token is required.'},403);
     const db=admin();
-    const workspace=await workspaceId(db);
-    const result=await runOperation(db,workspace.id,body||{});
+    const tokenHash=await hashRunnerToken(supplied);
+    const now=new Date().toISOString();
+    const {data:pair,error:pairError}=await db.from('pac_local_runner_pairs')
+      .select('id,workspace_id')
+      .eq('token_hash',tokenHash)
+      .is('revoked_at',null)
+      .gt('expires_at',now)
+      .maybeSingle();
+    if(pairError||!pair?.id||!pair?.workspace_id) return json({error:'The local PC pairing is invalid, expired or revoked.'},403);
+    const {error:heartbeatError}=await db.from('pac_local_runner_pairs')
+      .update({last_seen_at:now}).eq('id',pair.id).eq('workspace_id',pair.workspace_id);
+    if(heartbeatError) return json({error:'The local PC pairing heartbeat could not be saved.'},503);
+    const body=await req.json();
+    const result=await runOperation(db,pair.workspace_id,body||{});
     return json({ok:true,...result});
   } catch(error) {
     return json({error:String((error as any)?.message||error||'Agent operation failed.')},400);
