@@ -37,6 +37,7 @@ function harness(db) {
   let sequence = 0;
   const scope = {
     db, notices, failSave: false, failCloudSync: false, cancelledPendingPush: false,
+    structuredClone: value => JSON.parse(JSON.stringify(value)),
     window: { WashDeskCloud: { getWorkspace: () => ({role:'owner'}), syncNow: async () => !scope.failCloudSync, cancelPendingPush: () => { scope.cancelledPendingPush = true; return true; } } },
     navigator: { onLine: true },
     prompt: () => 'Regression correction reason',
