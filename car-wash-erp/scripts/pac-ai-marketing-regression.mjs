@@ -101,12 +101,14 @@ assert.match(connector,/turnstile_token/,'public connector forwards the Turnstil
 assert.match(connector,/captureBookingAfterSuccess/,'booking lead capture helper is designed for post-success use');
 
 assert.match(compose,/n8nio\/n8n:3\.7\.5/,'local n8n stack pins the selected stable release');
-assert.match(compose,/N8N_HOST: 0\.0\.0\.0/,'n8n binds inside the container as required');
-assert.match(compose,/127\.0\.0\.1:/,'n8n and Evolution host ports are localhost-only');
-assert.match(compose,/ollama\/ollama:/,'local Ollama model service is included');
-assert.match(compose,/atendai\/evolution-api:v2\.1\.1/,'Evolution API is pinned');
+assert.match(compose,/N8N_HOST: localhost/,'n8n advertises the loopback host name');
+assert.match(compose,/N8N_LISTEN_ADDRESS: 0\.0\.0\.0/,'n8n listens on all interfaces inside its isolated container');
+assert.match(compose,/127\.0\.0\.1:\$\{N8N_PORT/,'n8n UI is published only on the Windows loopback interface');
+assert.match(compose,/OLLAMA_BASE_URL: http:\/\/host\.docker\.internal:11434/,'n8n connects to native Windows Ollama through the Docker host gateway');
+assert.doesNotMatch(compose,/ollama\/ollama:/,'Ollama is not packaged as a Docker service');
+assert.doesNotMatch(compose,/evolution-api|baileys/i,'unofficial WhatsApp Web automation is not packaged');
+assert.doesNotMatch(compose,/redis:7-alpine/,'unused Redis service is not packaged');
 assert.match(compose,/postgres:16-alpine/,'local PostgreSQL service is included');
-assert.match(compose,/redis:7-alpine/,'local Redis service is included');
 assert.doesNotMatch(compose,/\\\$\{/,'Docker Compose variables use valid interpolation syntax');
 assert.match(serviceMigration,/verified Owner Cloud Backup|SHA-256|SHA256/i,'service migration requires a verified backup');
 assert.match(serviceMigration,/app\.pac_verified_backup_sha256/,'service migration requires verified backup evidence');
