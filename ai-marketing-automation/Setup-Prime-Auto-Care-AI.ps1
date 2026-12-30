@@ -4,7 +4,7 @@ Set-Location $Root
 Write-Host "Prime Auto Care AI setup" -ForegroundColor Cyan
 Write-Host "This creates local n8n storage and secrets. It does not change Supabase or send messages."
 $wsl = Get-Command wsl.exe -ErrorAction SilentlyContinue
-if($wsl){ $wslStatus = (& wsl.exe --status 2>$null | Out-String); if($LASTEXITCODE -eq 0 -and $wslStatus -match 'Default Version:\\s*2'){ Write-Host 'WSL2 readiness: confirmed.' } else { Write-Warning 'WSL2 default version 2 is not confirmed. Docker Desktop must still report a healthy engine before setup continues.' } }
+if($wsl){ $wslStatus = (& wsl.exe --status 2>$null | Out-String); if($LASTEXITCODE -eq 0 -and $wslStatus -match 'Default Version:\s*2'){ Write-Host 'WSL2 readiness: confirmed.' } else { Write-Warning 'WSL2 default version 2 is not confirmed. Docker Desktop must still report a healthy engine before setup continues.' } }
 else { Write-Warning 'WSL2 was not detected. Docker Desktop may need WSL2 installation or an approved Hyper-V backend.' }
 if(-not (Get-Command docker -ErrorAction SilentlyContinue)){ throw "Docker Desktop is not installed. Install it from https://www.docker.com/products/docker-desktop/ then restart Windows." }
 docker info | Out-Null
