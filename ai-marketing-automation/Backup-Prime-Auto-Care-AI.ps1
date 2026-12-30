@@ -49,6 +49,9 @@ try {
   Write-Host ('File: '+$encrypted)
   Write-Host ('SHA-256: '+$hash.Hash)
   Write-Host 'Plaintext staging files are deleted automatically. Keep the .pacbackup file and password in separate secure locations.'
+} catch {
+  if(Test-Path -LiteralPath $encrypted){Remove-Item -LiteralPath $encrypted -Force}
+  throw
 } finally {
   if(Test-Path $tempRoot){Remove-Item -LiteralPath $tempRoot -Recurse -Force}
 }
