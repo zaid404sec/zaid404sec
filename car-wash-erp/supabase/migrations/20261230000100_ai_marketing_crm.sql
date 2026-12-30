@@ -231,7 +231,7 @@ create or replace function public.washdesk_owner_update_crm_lead_status(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = ''
 as $function$
 declare
   v_actor uuid := auth.uid();
@@ -276,7 +276,7 @@ create or replace function public.washdesk_owner_opt_out_whatsapp(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = ''
 as $function$
 declare
   v_actor uuid := auth.uid();
@@ -324,7 +324,7 @@ create or replace function public.washdesk_owner_review_crm_draft(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = ''
 as $function$
 declare
   v_actor uuid := auth.uid();
