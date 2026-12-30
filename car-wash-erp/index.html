@@ -1681,7 +1681,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     return `${pageHead('Purchases','Supplier purchases, credit terms and verified payment history.','<button class="btn primary" data-action="add-purchase">＋ Record purchase</button>')}
       <div class="card"><div class="table-wrap">${rows.length?`<table><thead><tr><th>Date</th><th>Supplier</th><th>Item</th><th>Quantity</th><th class="right">Total</th><th class="right">Paid</th><th class="right">Due</th><th>Due date</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.map(p=>{
         const paid=purchasePaidAmount(p),due=purchaseDueAmount(p),status=purchasePaymentStatus(p),overdue=due!==null&&due>0.01&&p.dueDate&&String(p.dueDate)<today();
-        return `<tr><td>${esc(p.date||'—')}</td><td>${esc(p.supplier||'—')}</td><td>${esc(productName(p.productId))}</td><td>${Number(p.qty)||0} ${esc(db.products.find(x=>x.id===p.productId)?.unit||'')}</td><td class="right strong">${INR(p.total)}</td><td class="right">${paid===null?'—':INR(paid)}</td><td class="right">${due===null?'—':INR(due)}</td><td>${esc(p.dueDate||'—')}</td><td>${overdue?'<span class="badge red">Overdue</span>':status==='Paid'?'<span class="badge green">Paid</span>':status==='Legacy · verify'?'<span class="badge amber">Legacy · verify</span>':'<span class="badge">'+esc(status)+'</span>'}</td><td>${p.cancelledAt?'<span class="badge">Cancelled</span>':`<button class="btn small" data-edit-purchase="${esc(p.id)}">Edit</button> <button class="btn small danger" data-delete-purchase="${esc(p.id)}">Cancel</button> ${canPermanentlyDeletePurchase(p)?'<button class="btn small danger" data-purchase-delete-permanent="${esc(p.id)}">Delete permanently</button>':''} <button class="btn small" data-purchase-history="${esc(p.id)}">History</button> <button class="btn small primary" data-purchase-payment="${esc(p.id)}">${paid===null?'Verify / pay':'Record payment'}</button>`}</td></tr>`;
+        return `<tr><td>${esc(p.date||'—')}</td><td>${esc(p.supplier||'—')}</td><td>${esc(productName(p.productId))}</td><td>${Number(p.qty)||0} ${esc(p.unit||db.products.find(x=>x.id===p.productId)?.unit||'')}</td><td class="right strong">${INR(p.total)}</td><td class="right">${paid===null?'—':INR(paid)}</td><td class="right">${due===null?'—':INR(due)}</td><td>${esc(p.dueDate||'—')}</td><td>${overdue?'<span class="badge red">Overdue</span>':status==='Paid'?'<span class="badge green">Paid</span>':status==='Legacy · verify'?'<span class="badge amber">Legacy · verify</span>':'<span class="badge">'+esc(status)+'</span>'}</td><td>${p.cancelledAt?'<span class="badge">Cancelled</span>':`<button class="btn small" data-edit-purchase="${esc(p.id)}">Edit</button> <button class="btn small danger" data-delete-purchase="${esc(p.id)}">Cancel</button> ${canPermanentlyDeletePurchase(p)?'<button class="btn small danger" data-purchase-delete-permanent="${esc(p.id)}">Delete permanently</button>':''} <button class="btn small" data-purchase-history="${esc(p.id)}">History</button> <button class="btn small primary" data-purchase-payment="${esc(p.id)}">${paid===null?'Verify / pay':'Record payment'}</button>`}</td></tr>`;
       }).join('')}</tbody></table>`:empty('No purchases recorded','Record a purchase when stock arrives.',{action:'add-purchase',label:'Record first purchase'})}</div></div>`
   }
   function expenseIsVoided(expense){return !!(expense?.voidedAt||expense?.status==='voided');}
@@ -4623,7 +4623,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         <div class="field full"><label>Purchase notes</label><input name="note" maxlength="300" value="${esc(existing?.note||'')}" /></div>
         ${editing?'<div class="field full"><label>Correction reason *</label><input name="correctionReason" required maxlength="240" placeholder="Explain supplier, invoice, quantity, cost or stock correction" /></div>':''}
       </div>
-      ${editing?'<div class="notice">Supplier payments are not edited here. The original payment history is preserved. Quantity, item or unit-cost changes are allowed only when the related stock movement can be reversed safely.</div>':'<div class="notice">Only the explicit Amount Paid value is recorded as a supplier payment; any remaining balance stays due under the selected terms. A Cash/UPI label alone is not proof of settlement.</div>'}
+      ${editing?'<div class="notice">Supplier payments are corrected only through the linked payment-history action. The original payment history is preserved. Quantity, item, unit or cost changes use explicit base-unit conversion and append-only stock/value movements.</div>':'<div class="notice">Only the explicit Amount Paid value is recorded as a supplier payment; any remaining balance stays due under the selected terms. A Cash/UPI label alone is not proof of settlement.</div>'}${editing&&!existing.unit?'<div class="notice">Legacy unit metadata is not stored on this purchase. The current inventory unit is assumed; verify the original supplier invoice before saving a correction.</div>':''}
       <div class="notice" id="purchase-correction-preview">Purchase total, verified paid amount, due and stock impact will be previewed here.</div>
        <div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary">${editing?'Save purchase correction':'Save purchase & update stock'}</button></div>
     </form>`);
@@ -5096,7 +5096,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         'Payment Mode':p.mode||'Other','Amount Received':Number(p.amount)||0,Reference:p.reference||p.transactionId||''};
     });
     const purchaseRows=purchases.map(p=>({Date:p.date||dateKey,Supplier:p.supplier||'',Item:productName(p.productId),
-      Quantity:Number(p.qty)||0,'Unit Cost':Number(p.unitCost)||0,Total:Number(p.total)||0,
+      Quantity:Number(p.qty)||0,Unit:purchaseUnitLabel(p,db.products.find(x=>x.id===p.productId)),'Base Quantity':purchaseBaseQuantity(p),'Base Unit Cost':Number(p.baseUnitCost)||Number(p.unitCost)||0,'Unit Cost':Number(p.unitCost)||0,Total:Number(p.total)||0,
       'Payment Mode':p.paymentMode||'',Reference:p.ref||''}));
     const expenses=businessRows.map(e=>({Date:e.date||dateKey,Category:e.category||'Other','Paid To':e.paidTo||'',
       Staff:db.staff.find(st=>st.id===e.staffId)?.name||'',Description:e.note||'',Mode:e.mode||'',
@@ -5177,7 +5177,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       };
       const salesRows=report.sales.map(r=>[r.Invoice,r.Customer,r.Vehicle||'—',money(r['Grand Total']),money(r.Paid),money(r['Balance Due'])]);
       const collectionRows=report.collections.map(r=>[r.Date,r.Invoice,r.Customer,r['Payment Mode'],money(r['Amount Received'])]);
-      const purchaseRows=report.purchases.map(r=>[r.Supplier||'—',r.Item,r.Quantity+'',money(r.Total),r['Payment Mode']||'—']);
+      const purchaseRows=report.purchases.map(r=>[r.Supplier||'—',r.Item,r.Quantity+' '+r.Unit,r['Base Quantity']+'',money(r.Total),r['Payment Mode']||'—']);
       const expenseRows=report.expenses.map(r=>[r.Category,r['Paid To']||'—',r.Staff||'—',r.Description||'—',money(r.Amount)]);
       const personalRows=report.personalExpenses.map(r=>[r['Expense Head'],r.Account,r.Description||'—',money(r.Amount)]);
       const advanceRows=report.advances.map(r=>[r.Staff,r.Reason,money(r['Amount Issued']),money(r['Salary Adjusted']),money(r['Cash Recovered']),money(r['Undated Legacy Adjustment']),money(r['Outstanding (dated)'])]);
@@ -5216,7 +5216,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
           ])},layout:'noBorders'},
           ...section('SALES REGISTER',['Invoice','Customer','Vehicle','Total','Paid','Balance'],salesRows,[78,'*',78,70,70,70]),
           ...section('PAYMENTS RECEIVED',['Date','Invoice','Customer','Mode','Amount'],collectionRows,[68,78,'*',85,80]),
-          ...section('PURCHASES',['Supplier','Item','Quantity','Total','Mode'],purchaseRows,['*','*',55,75,75]),
+          ...section('PURCHASES',['Supplier','Item','Purchase qty / unit','Base qty','Total','Mode'],purchaseRows,['*','*',75,55,75,75]),
           ...section('BUSINESS EXPENSES',['Category','Paid To','Staff','Description','Amount'],expenseRows,[95,100,90,'*',75]),
           ...section('PERSONAL & HOUSEHOLD',['Expense Head','Account','Description','Amount'],personalRows,[130,120,'*',75]),
           ...section('STAFF ADVANCES ISSUED',['Staff','Reason','Issued','Salary adjusted','Cash recovered','Undated legacy','Dated balance'],advanceRows,[95,'*',65,70,70,70,75]),
@@ -5317,8 +5317,8 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         return [txt(p.date),txt(inv?.date||'—'),txt(inv?.number),txt(inv?invoiceCustomerName(inv):'—'),txt(inv&&invoiceDateKey(inv.date)<invoiceDateKey(p.date)?'Previous outstanding recovery':'New bill collection'),txt(p.mode),txt(p.reference||p.transactionReference||p.utr||'—'),money(p.amount)];
       });
       const purchaseRows=purchases.map(p=>[
-        txt(p.date),txt(p.supplier),txt(productName(p.productId)),String(Number(p.qty)||0),
-        money(p.unitCost),money(p.total),txt(p.paymentMode||p.status||'—'),txt(p.ref||'—')
+        txt(p.date),txt(p.supplier),txt(productName(p.productId)),String(Number(p.qty)||0),txt(purchaseUnitLabel(p,db.products.find(x=>x.id===p.productId))),String(purchaseBaseQuantity(p)||0),
+        money(p.unitCost),money(p.baseUnitCost||p.unitCost),money(p.total),txt(p.paymentMode||p.status||'—'),txt(p.ref||'—')
       ]);
       const businessRows=businessExpenses.map(e=>[
         txt(e.date),txt(e.category),txt(e.paidTo||''),txt(e.note||''),txt(e.mode||''),money(e.amount),money(e.advanceAdjustment||0)
@@ -5361,7 +5361,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
           {text:'Payments received by payment date within the selected month: '+money(collected)+'. New bill collections: '+money(newBillCollections)+'. Previous outstanding recovery: '+money(previousOutstandingRecovery)+' (cash '+money(previousRecoveryCash)+', online/other '+money(previousRecoveryOnline)+'). Staff advances issued during the month: '+money(advanceIssued)+'. Direct staff cash recoveries by receipt date: '+money(advanceCashRecovered)+'. Salary advance adjustments recorded in payroll during the month: '+money(salaryAdjustments)+'. Undated legacy staff advance adjustments retained for review: '+money(advanceUndatedLegacy)+'. All open staff advance balances at report time: '+money(advanceOutstanding)+'.',fontSize:7,color:'#666666',margin:[0,7,0,0]},
           ...section('SALES / INVOICES',['Invoice','Date','Customer','Vehicle','Services','Total','Paid','Balance'],invoiceRows,[62,48,92,82,'*',62,62,62]),
           ...section('PAYMENT RECEIPTS',['Date received','Invoice date','Invoice','Customer','Collection type','Mode','Reference / UTR','Amount'],paymentRows,[55,55,55,85,105,55,'*',65]),
-          ...section('PURCHASES RECORDED',['Purchase date','Supplier','Item','Qty','Unit cost','Total','Payment mode','Reference'],purchaseRows,[58,82,'*',38,65,65,65,75]),
+          ...section('PURCHASES RECORDED',['Purchase date','Supplier','Item','Qty','Purchase unit','Base qty','Purchase unit cost','Base unit cost','Total','Payment mode','Reference'],purchaseRows,[58,82,'*',38,60,45,65,65,65,65,75]),
           ...section('BUSINESS / STAFF EXPENSES',['Date','Category','Paid to','Description','Mode','Amount','Advance adj.'],businessRows,[58,80,85,'*',60,72,72]),
           ...section('PERSONAL / HOUSEHOLD EXPENSES',['Date','Account / Person','Category','Description','Mode','Amount'],personalRows,[58,95,80,'*',60,72]),
           ...section('STAFF MONTHLY SUMMARY',['Staff','Role','Monthly salary','Paid / adjusted','Salary balance','Present','Half days','Absent'],staffRows,[100,70,78,78,78,45,45,45]),
