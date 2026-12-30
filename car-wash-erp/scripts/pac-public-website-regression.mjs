@@ -79,7 +79,7 @@ assert.match(site, /quick-book-link/, 'quick wash planner remains present');
 // flows. Public pages contain no service-role credential or integration token.
 assert.ok(leadCapture.includes("document.querySelector('meta[name=\"pac-supabase-url\"]')"),'browser helper reads the environment-specific Supabase URL from page configuration');
 assert.ok(leadCapture.includes("return base+'/functions/v1/lead-capture';"),'browser helper posts only to the dedicated lead-capture Edge Function beneath the configured project URL');
-const allowedHostPattern = String.raw`/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i`;
+const allowedHostPattern = String.raw`/^https:\/\/[a-z0-9-]+\.supabase\.co$/i`;
 assert.ok(leadCapture.includes(allowedHostPattern),'browser helper restricts CRM requests to HTTPS Supabase project hosts');
 assert.doesNotMatch(leadCapture,/jkjudmkqaebrgllemris/,'browser helper does not hard-code a project-specific backend URL');
 assert.match(leadCapture,/new Set\(\['Vercel_Main','Vercel_Booking'\]\)/,'browser helper accepts only validated website source names');
