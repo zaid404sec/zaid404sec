@@ -6,6 +6,7 @@ on:
       - 'car-wash-erp/supabase/migrations/**'
       - 'car-wash-erp/scripts/pac-ai-marketing-regression.mjs'
       - 'car-wash-erp/scripts/pac-ai-crm-migration-test.sql'
+      - 'car-wash-erp/scripts/pac-customer-payment-migration-test.sql'
       - 'car-wash-erp/index.html'
       - 'car-wash-erp/package.json'
       - 'docs/functional-audit/button-inventory.csv'
@@ -101,3 +102,18 @@ jobs:
           PGPASSWORD: pac-test
           PGDATABASE: pac_test
         run: psql -v ON_ERROR_STOP=1 -f car-wash-erp/scripts/pac-ai-crm-migration-test.sql
+      - name: Create a separate disposable customer-payment database
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+        run: createdb pac_payment
+      - name: Apply customer-payment migration and test FIFO, idempotency, reversal and Owner RLS
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_payment
+        run: psql -v ON_ERROR_STOP=1 -f car-wash-erp/scripts/pac-customer-payment-migration-test.sql
