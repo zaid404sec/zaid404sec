@@ -14,6 +14,7 @@ function section(startMarker, endMarker) {
   return app.slice(start, end);
 }
 const source = [
+  section('  async function commitPurchaseMutation(', '  function notify('),
   section('  function purchaseUnitFactor(', '  function recordStockCorrectionMovement('),
   section('  function recordStockCorrectionMovement(', '  function canPermanentlyDeletePurchase('),
   section('  function canPermanentlyDeletePurchase(', '  function deletePurchasePermanently('),
@@ -28,7 +29,9 @@ function harness(db) {
   const notices = [];
   let sequence = 0;
   const scope = {
-    db, notices, failSave: false,
+    db, notices, failSave: false, failCloudSync: false, cancelledPendingPush: false,
+    window: { WashDeskCloud: { getWorkspace: () => ({role:'owner'}), syncNow: async () => !scope.failCloudSync, cancelPendingPush: () => { scope.cancelledPendingPush = true; return true; } } },
+    navigator: { onLine: true },
     prompt: () => 'Regression correction reason',
     notify: message => notices.push(String(message)),
     id: () => 'test-correction-' + (++sequence),
@@ -52,7 +55,7 @@ function harness(db) {
     }
   };
   const functions = new Function('scope', 'with(scope) {\n' + source +
-    '\nreturn { purchaseBaseQuantity, purchaseValueAmount, recordStockCorrectionMovement, canPermanentlyDeletePurchase, deletePurchasePermanently, cancelPurchase, savePurchaseEdit, applyPurchasePaymentCorrection };\n}')(scope);
+    '\nreturn { commitPurchaseMutation, purchaseBaseQuantity, purchaseValueAmount, recordStockCorrectionMovement, canPermanentlyDeletePurchase, deletePurchasePermanently, cancelPurchase, savePurchaseEdit, applyPurchasePaymentCorrection };\n}')(scope);
   return { scope, functions, notices };
 }
 function baseDb({purchaseQty=5,unitCost=10,stockQty=5,stockCost=10,unit='litre',later=[]}={}) {
@@ -66,7 +69,7 @@ function baseDb({purchaseQty=5,unitCost=10,stockQty=5,stockCost=10,unit='litre',
 {
   const db=baseDb({purchaseQty:5,unitCost:10,stockQty:5,stockCost:10});
   const h=harness(db);
-  assert.equal(h.functions.savePurchaseEdit('purchase-1',{date:'2026-12-02',supplier:'Corrected Supplier',productId:'product-1',qty:4,unit:'litre',unitConversionFactor:1,unitCost:10,dueDate:'2027-01-11',paymentTerms:'40days',ref:'CORR-1',note:'Corrected quantity',correctionReason:'Supplier invoice correction'}),true);
+  assert.equal(await h.functions.savePurchaseEdit('purchase-1',{date:'2026-12-02',supplier:'Corrected Supplier',productId:'product-1',qty:4,unit:'litre',unitConversionFactor:1,unitCost:10,dueDate:'2027-01-11',paymentTerms:'40days',ref:'CORR-1',note:'Corrected quantity',correctionReason:'Supplier invoice correction'}),true);
   assert.equal(h.scope.db.purchases[0].qty,4);
   assert.equal(h.scope.db.products[0].qty,4);
   assert.equal(h.scope.db.stockMovements.at(-1).delta,-1);
@@ -88,7 +91,7 @@ function baseDb({purchaseQty=5,unitCost=10,stockQty=5,stockCost=10,unit='litre',
     {id:'opening-stock',productId:'product-1',delta:3,createdAt:90},
     {id:'later-consumption',productId:'product-1',delta:-1,createdAt:200}
   ]});
-  const h=harness(db);h.functions.cancelPurchase('purchase-1');
+  const h=harness(db);await h.functions.cancelPurchase('purchase-1');
   assert.ok(h.scope.db.purchases[0].cancelledAt);
   assert.equal(h.scope.db.products[0].qty,2);
   assert.equal(h.scope.db.products[0].cost,10);
@@ -133,7 +136,7 @@ function baseDb({purchaseQty=5,unitCost=10,stockQty=5,stockCost=10,unit='litre',
   const db=baseDb({purchaseQty:3,unitCost:10,stockQty:3,stockCost:10});
   const h=harness(db);
   assert.equal(h.functions.canPermanentlyDeletePurchase(h.scope.db.purchases[0]),true);
-  h.functions.deletePurchasePermanently('purchase-1');
+  await h.functions.deletePurchasePermanently('purchase-1');
   assert.equal(h.scope.db.purchases.length,0);
   assert.equal(h.scope.db.products[0].qty,0);
   assert.ok(h.scope.db._deletedIds['purchase-1']);
@@ -178,7 +181,7 @@ function baseDb({purchaseQty=5,unitCost=10,stockQty=5,stockCost=10,unit='litre',
   const db=baseDb({purchaseQty:5,unitCost:10,stockQty:5,stockCost:10});
   db.purchases[0].paymentHistory=[{id:'supplier-payment-1',date:'2026-12-01',amount:20,method:'Cash',reference:'WRONG-REF',note:'Original',status:'posted',createdAt:100}];
   const h=harness(db);
-  const result=h.functions.applyPurchasePaymentCorrection('purchase-1','supplier-payment-1',{amount:25,date:'2026-12-02',method:'Bank Transfer',reference:'RIGHT-REF',note:'Corrected transaction',reason:'Wrong payment method and reference'});
+  const result=await h.functions.applyPurchasePaymentCorrection('purchase-1','supplier-payment-1',{amount:25,date:'2026-12-02',method:'Bank Transfer',reference:'RIGHT-REF',note:'Corrected transaction',reason:'Wrong payment method and reference'});
   assert.equal(result.ok,true,result.error);
   const original=h.scope.db.purchases[0].paymentHistory.find(x=>x.id==='supplier-payment-1');
   const replacement=h.scope.db.purchases[0].paymentHistory.find(x=>x.correctionOfPaymentId==='supplier-payment-1');
@@ -191,7 +194,7 @@ function baseDb({purchaseQty=5,unitCost=10,stockQty=5,stockCost=10,unit='litre',
   assert.equal(h.scope.purchasePaidAmount(h.scope.db.purchases[0]),25);
   assert.equal(h.scope.purchaseDueAmount(h.scope.db.purchases[0]),25);
   assert.equal(h.scope.db.purchases[0].paymentCorrectionHistory.length,1);
-  const duplicate=h.functions.applyPurchasePaymentCorrection('purchase-1','supplier-payment-1',{amount:25,date:'2026-12-02',method:'Bank Transfer',reason:'Duplicate'});
+  const duplicate=await h.functions.applyPurchasePaymentCorrection('purchase-1','supplier-payment-1',{amount:25,date:'2026-12-02',method:'Bank Transfer',reason:'Duplicate'});
   assert.equal(duplicate.ok,false);
   assert.equal(h.scope.db.purchases[0].paymentHistory.length,2);
 }
@@ -201,14 +204,15 @@ function baseDb({purchaseQty=5,unitCost=10,stockQty=5,stockCost=10,unit='litre',
   const db=baseDb({purchaseQty:5,unitCost:10,stockQty:5,stockCost:10});
   const h=harness(db),before=JSON.stringify(db);
   h.scope.failSave=true;
-  const result=h.functions.savePurchaseEdit('purchase-1',{date:'2026-12-02',supplier:'Changed',productId:'product-1',qty:4,unit:'litre',unitConversionFactor:1,unitCost:10,dueDate:'2027-01-11',paymentTerms:'40days',ref:'FAIL-1',note:'Must roll back',correctionReason:'Failure injection'});
+  const result=await h.functions.savePurchaseEdit('purchase-1',{date:'2026-12-02',supplier:'Changed',productId:'product-1',qty:4,unit:'litre',unitConversionFactor:1,unitCost:10,dueDate:'2027-01-11',paymentTerms:'40days',ref:'FAIL-1',note:'Must roll back',correctionReason:'Failure injection'});
   assert.equal(result,false);
   assert.equal(JSON.stringify(h.scope.db),before);
 }
 
 // P11: the Owner snapshot sync path carries the complete merged payload; a second physical device remains Owner UAT.
 assert.match(cloudSync,/washdesk_merge_sync/,'cloud sync uses the Owner-only atomic snapshot merge RPC');
-assert.match(cloudSync,/p_payload:payload/,'purchase and stock corrections are sent in the shared snapshot');
+assert.match(cloudSync,/p_payload:\\s*body/,'purchase and stock corrections are sent in the shared snapshot');
+assert.match(cloudSync,/function cancelPendingPush\\(\\)/,'failed purchase sync can cancel the queued retry');
 assert.match(cloudSync,/async function syncNow/,'Owner device sync path is available');
 
 // P12: Android and Windows installers package the same application HTML and marketing bundle.
