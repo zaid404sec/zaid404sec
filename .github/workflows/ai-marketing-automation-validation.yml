@@ -3,12 +3,24 @@ on:
   pull_request:
     paths:
       - 'ai-marketing-automation/**'
+      - 'car-wash-erp/supabase/migrations/**'
+      - 'car-wash-erp/scripts/pac-ai-marketing-regression.mjs'
+      - 'car-wash-erp/scripts/pac-ai-crm-migration-test.sql'
+      - 'car-wash-erp/index.html'
+      - 'car-wash-erp/package.json'
+      - 'docs/functional-audit/button-inventory.csv'
       - '.github/workflows/ai-marketing-automation-validation.yml'
   push:
     branches:
       - work/pac-complete-implementation-20261227
     paths:
       - 'ai-marketing-automation/**'
+      - 'car-wash-erp/supabase/migrations/**'
+      - 'car-wash-erp/scripts/pac-ai-marketing-regression.mjs'
+      - 'car-wash-erp/scripts/pac-ai-crm-migration-test.sql'
+      - 'car-wash-erp/index.html'
+      - 'car-wash-erp/package.json'
+      - 'docs/functional-audit/button-inventory.csv'
       - '.github/workflows/ai-marketing-automation-validation.yml'
   workflow_dispatch:
 
@@ -61,3 +73,31 @@ jobs:
           $all = Get-ChildItem ai-marketing-automation -Recurse -File | Where-Object { $_.Extension -in '.ps1','.yml','.md','.json','.example' } | Get-Content -Raw
           if ($all -match 'SUPABASE_SERVICE_ROLE_KEY\s*=\s*eyJ') { throw "Service-role secret must not appear in package." }
           Write-Host "Local-only package safety checks passed."
+
+  validate-ai-crm-migration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: pac-test
+          POSTGRES_DB: pac_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pac_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply CRM migration and verify Owner-only RLS/RPC behavior in disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_test
+        run: psql -v ON_ERROR_STOP=1 -f car-wash-erp/scripts/pac-ai-crm-migration-test.sql
