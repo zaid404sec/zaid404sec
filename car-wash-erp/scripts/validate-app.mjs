@@ -774,6 +774,19 @@ const dailyReport=vm.runInNewContext(dailyMoneyHelpers+activeExpensesHelper+staf
   staffAdvanceRecoveredAmount:a=>Number(a.recoveredAmount)||0,
   today:()=> '2026-12-27',
   purchaseUnitLabel:(purchase,product)=>String(purchase?.unit||product?.unit||'unit'),
+  purchaseUnitFactor:purchase=>{
+    const raw=purchase?.unitConversionFactor;
+    if(raw===undefined||raw===null||raw==='')return 1;
+    const factor=Number(raw);
+    return Number.isFinite(factor)&&factor>0?factor:null;
+  },
+  purchaseBaseQuantity:purchase=>{
+    const stored=Number(purchase?.baseQty);
+    if(purchase?.baseQty!==undefined&&purchase?.baseQty!==null&&Number.isFinite(stored)&&stored>=0)return stored;
+    const factor=purchase?.unitConversionFactor===undefined||purchase?.unitConversionFactor===null||purchase?.unitConversionFactor===''?1:Number(purchase.unitConversionFactor);
+    const qty=Number(purchase?.qty);
+    return Number.isFinite(factor)&&factor>0&&Number.isFinite(qty)&&qty>=0?qty*factor:null;
+  },
   productName:id=>id==='prod1'?'Car Shampoo':'Item',
   sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
 });
