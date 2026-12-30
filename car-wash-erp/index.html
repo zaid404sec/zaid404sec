@@ -4435,9 +4435,10 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     if(db.stockMovements.some(m=>m.productId===purchase.productId&&m.id!==movementId&&Number(m.createdAt||0)>Number(movement.createdAt||0)))return false;
     if(db.stockMovements.some(m=>String(m.sourceId||'')===String(purchase.id)&&m.id!==movementId))return false;
     if((db.invoices||[]).some(invoice=>String(invoice.purchaseId||'')===String(purchase.id)||(Array.isArray(invoice.items)&&invoice.items.some(item=>String(item.purchaseId||item.sourcePurchaseId||'')===String(purchase.id)))))return false;
-    const qty=Number(purchase.qty)||0,value=qty*(Number(purchase.unitCost)||0),currentQty=Number(product.qty)||0,currentValue=currentQty*(Number(product.cost)||0);
-    return qty>0&&currentQty+0.000001>=qty&&currentValue+0.01>=value;
+    const baseQty=purchaseBaseQuantity(purchase),value=purchaseValueAmount(purchase),currentQty=Number(product.qty)||0,currentValue=currentQty*(Number(product.cost)||0);
+    return baseQty!==null&&baseQty>0&&currentQty+0.000001>=baseQty&&currentValue+0.01>=value;
   }
+
   function deletePurchasePermanently(purchaseId){
     const purchase=db.purchases.find(p=>p.id===purchaseId);
     if(!canPermanentlyDeletePurchase(purchase)){notify('Permanent deletion is unavailable because this purchase has payment history, a later stock movement, a linked record or insufficient current stock. Use Cancel / Correct with stock reconciliation instead.');return}
@@ -4446,51 +4447,55 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     if(!String(reason).trim()){notify('A deletion reason is required.');return}
     const before=snapshotDatabase();
     try{
-      const product=db.products.find(p=>p.id===purchase.productId),qty=Number(purchase.qty)||0,value=qty*(Number(purchase.unitCost)||0);
-      const currentQty=Number(product.qty)||0,currentValue=currentQty*(Number(product.cost)||0),afterQty=currentQty-qty,afterValue=currentValue-value;
-      if(afterQty<-.000001)throw new Error('Permanent deletion would make stock negative. Current on-hand '+currentQty+'; reversal '+qty+'; shortfall '+Math.max(0,qty-currentQty)+'.');
+      const product=db.products.find(p=>p.id===purchase.productId),baseQty=purchaseBaseQuantity(purchase),purchaseQty=Number(purchase.qty)||0,value=purchaseValueAmount(purchase);
+      if(baseQty===null||baseQty<=0)throw new Error('The purchase unit conversion is invalid. Permanent deletion was blocked.');
+      const currentQty=Number(product.qty)||0,currentValue=currentQty*(Number(product.cost)||0),afterQty=currentQty-baseQty,afterValue=currentValue-value;
+      if(afterQty<-.000001)throw new Error('Permanent deletion would make stock negative. Current on-hand '+currentQty+'; base-unit reversal '+baseQty+'; shortfall '+Math.max(0,baseQty-currentQty)+'.');
       if(afterValue<-.01)throw new Error('Permanent deletion cannot be valued safely. Current value '+INR(currentValue)+'; reversal '+INR(value)+'.');
-      const correctionId=id(),movementKey='stock_purchase_delete_'+purchase.id+'_'+correctionId;
-      if(!recordStockCorrectionMovement(product.id,-qty,-value,'purchase-permanent-delete',purchase.id,movementKey))throw new Error('The permanent-delete stock compensation could not be recorded.');
+      const correctionId='purchase-delete-'+purchase.id,movementKey='stock_purchase_delete_'+purchase.id;
+      if(!recordStockCorrectionMovement(product.id,-baseQty,-value,'purchase-permanent-delete',purchase.id,movementKey))throw new Error('The permanent-delete stock compensation could not be recorded.');
       product.cost=afterQty>0?Math.round((Math.max(0,afterValue)/afterQty+Number.EPSILON)*100)/100:0;
       db.purchaseDeletionAudit=Array.isArray(db.purchaseDeletionAudit)?db.purchaseDeletionAudit:[];
-      db.purchaseDeletionAudit.push({purchaseId:String(purchase.id),productId:String(purchase.productId),qty,unitCost:Number(purchase.unitCost)||0,total:Number(purchase.total)||0,reason:String(reason).trim(),deletedAt:Date.now(),deletedBy:String(db.business?.name||'Prime Auto Care Owner'),stockMovementId:movementKey});
+      if(!db.purchaseDeletionAudit.some(row=>String(row.purchaseId)===String(purchase.id)))db.purchaseDeletionAudit.push({purchaseId:String(purchase.id),productId:String(purchase.productId),qty:purchaseQty,unit:purchaseUnitLabel(purchase,product),unitConversionFactor:purchaseUnitFactor(purchase),baseQty,unitCost:Number(purchase.unitCost)||0,total:value,reason:String(reason).trim(),deletedAt:Date.now(),deletedBy:String(db.business?.name||'Prime Auto Care Owner'),stockMovementId:movementKey,correctionId});
       db._deletedIds=db._deletedIds||{};db._deletedIds[purchase.id]=Date.now();
       db.purchases=db.purchases.filter(p=>p.id!==purchase.id);
       if(!save()){restoreDatabase(before);notify('Permanent deletion did not save. The purchase and stock values were restored.');return}
       render();notify('Unused purchase permanently deleted. A stock compensation and sync tombstone were recorded.');
     }catch(error){restoreDatabase(before);notify(error?.message||'Permanent deletion failed. No changes were saved.')}
   }
+
   function cancelPurchase(purchaseId){
     const purchase=db.purchases.find(p=>p.id===purchaseId);
     if(!purchase||purchase.cancelledAt){notify('This purchase is not active.');return}
     const paid=purchasePaidAmount(purchase);
     if(paid===null){notify('This historical purchase has no verified paid-to-date record. Verify the supplier settlement before attempting cancellation.');return}
-    if(paid>0.001){notify('This purchase has recorded payments. Reverse or reconcile those supplier payments first; the original payment history will be retained.');return}
+    if(paid>0.001){notify('This purchase has recorded payments. Use the linked supplier-payment correction or reverse the supplier payments first; original payment history will be retained.');return}
     const movementId='stock_purchase_'+purchase.id+'_'+purchase.productId,movement=db.stockMovements.find(m=>m.id===movementId);
     if(!movement){notify('The original purchase stock movement was not found. Cancellation is blocked to protect inventory history.');return}
     const product=db.products.find(p=>p.id===purchase.productId);
     if(!product){notify('The original inventory item is missing. Cancellation is blocked to protect inventory history.');return}
-    const qty=Number(purchase.qty)||0,value=qty*(Number(purchase.unitCost)||0),currentQty=Number(product.qty)||0,currentValue=currentQty*(Number(product.cost)||0);
-    const shortfall=Math.max(0,qty-currentQty);
-    if(shortfall>0.000001){notify('Stock correction blocked for '+String(product.name||'the item')+'. Current on-hand: '+currentQty+'; requested reversal: '+qty+'; shortfall: '+shortfall+'. Use the guided stock-count / valuation reconciliation before cancelling.');return}
+    const baseQty=purchaseBaseQuantity(purchase),value=purchaseValueAmount(purchase),currentQty=Number(product.qty)||0,currentValue=currentQty*(Number(product.cost)||0);
+    if(baseQty===null||baseQty<=0){notify('The recorded purchase unit conversion is invalid. Cancellation is blocked.');return}
+    const shortfall=Math.max(0,baseQty-currentQty);
+    if(shortfall>0.000001){notify('Stock correction blocked for '+String(product.name||'the item')+'. Current on-hand: '+currentQty+' '+String(product.unit||'base units')+'; requested base-unit reversal: '+baseQty+'; shortfall: '+shortfall+'. Use guided stock-count reconciliation before cancelling.');return}
     if(currentValue+0.01<value){notify('Stock valuation cannot be reversed safely. Current inventory value: '+INR(currentValue)+'; purchase value to reverse: '+INR(value)+'; value shortfall: '+INR(value-currentValue)+'. Use guided inventory valuation reconciliation.');return}
     const reason=prompt('Why is this supplier purchase being cancelled? The original record and compensation audit will be retained.');
     if(reason===null)return;
     if(!String(reason).trim()){notify('A cancellation reason is required.');return}
     const before=snapshotDatabase();
     try{
-      const afterQty=currentQty-qty,afterValue=Math.max(0,currentValue-value);
+      const afterQty=currentQty-baseQty,afterValue=Math.max(0,currentValue-value);
       if(afterQty<-.000001||afterQty<=0.000001&&afterValue>0.01)throw new Error('The current stock quantity and value cannot be reconciled safely.');
-      const correctionId=id(),movementKey='stock_purchase_cancel_'+purchase.id+'_'+correctionId;
-      if(!recordStockCorrectionMovement(product.id,-qty,-value,'purchase-cancellation',purchase.id,movementKey))throw new Error('Could not record the append-only stock reversal.');
+      const correctionId='purchase-cancel-'+purchase.id,movementKey='stock_purchase_cancel_'+purchase.id;
+      if(!recordStockCorrectionMovement(product.id,-baseQty,-value,'purchase-cancellation',purchase.id,movementKey))throw new Error('Could not record the append-only stock reversal.');
       product.cost=afterQty>0?Math.round((afterValue/afterQty+Number.EPSILON)*100)/100:0;
       purchase.cancelledAt=Date.now();purchase.cancelledBy=String(db.business?.name||'Prime Auto Care Owner');purchase.cancellationReason=String(reason).trim();purchase.stockCorrectionId=correctionId;purchase.updatedAt=Date.now();
-      purchase.stockCorrectionAudit={movementId:movementKey,quantityDelta:-qty,valueDelta:-value,recordedAt:Date.now(),laterMovementCount:db.stockMovements.filter(m=>m.productId===purchase.productId&&m.id!==movementId&&Number(m.createdAt||0)>Number(movement.createdAt||0)).length};
+      purchase.stockCorrectionAudit={movementId:movementKey,quantityDelta:-baseQty,valueDelta:-value,recordedAt:Date.now(),laterMovementCount:db.stockMovements.filter(m=>m.productId===purchase.productId&&m.id!==movementId&&Number(m.createdAt||0)>Number(movement.createdAt||0)).length,unit:purchaseUnitLabel(purchase,product),unitConversionFactor:purchaseUnitFactor(purchase),baseQty};
       if(!save()){restoreDatabase(before);notify('Purchase cancellation failed to save. Stock and purchase records were restored.');return}
       render();notify('Purchase cancelled with an append-only stock and valuation compensation. Later stock movements were preserved.');
     }catch(error){restoreDatabase(before);notify(error?.message||'Purchase cancellation failed.')}
   }
+
   function savePurchaseEdit(purchaseId,next){
     const purchase=db.purchases.find(p=>p.id===purchaseId);
     if(!purchase||purchase.cancelledAt){notify('This purchase cannot be edited.');return}
