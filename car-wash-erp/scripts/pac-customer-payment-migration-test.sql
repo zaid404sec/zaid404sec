@@ -71,7 +71,8 @@ insert into public.washdesk_sync(user_id,payload) values(
   'invoices',jsonb_build_array(
     jsonb_build_object('id','invoice-1','number','INV-001','date','2026-01-01','createdAt',100,'grandTotal',100,'customerId','customer-1','cancelled',false,'complimentary',false),
     jsonb_build_object('id','invoice-2','number','INV-002','date','2026-01-02','createdAt',200,'grandTotal',200,'customerId','customer-1','cancelled',false,'complimentary',false),
-    jsonb_build_object('id','invoice-3','number','INV-003','date','2026-01-03','createdAt',300,'grandTotal',100,'customerId','customer-1','cancelled',false,'complimentary',false)
+    jsonb_build_object('id','invoice-3','number','INV-003','date','2026-01-03','createdAt',300,'grandTotal',100,'customerId','customer-1','cancelled',false,'complimentary',false),
+    jsonb_build_object('id','invoice-4','number','INV-004','date','2026-01-04','createdAt',400,'grandTotal',200,'customerId','customer-1','cancelled',false,'complimentary',false)
   ),
   'payments','[]'::jsonb,
   'paymentEvents','[]'::jsonb
@@ -160,10 +161,43 @@ begin
    where pay.item->>'invoiceId'=inv.item->>'id' and coalesce(pay.item->>'status','posted')<>'voided'
  ),0)) into v_due
  from jsonb_array_elements(v_payload->'invoices') as inv(item)
- where inv.item->>'customerId'='customer-1';
+ where inv.item->>'customerId'='customer-1' and inv.item->>'id'<>'invoice-4';
  if v_due<>285 then raise exception 'Reversal did not restore the correct outstanding balance; got %',v_due; end if;
 end;
 $reversal_check$;
+
+-- Exact Owner acceptance scenario: one ₹200 invoice is settled by ₹50 + ₹50 + ₹100.
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+select public.washdesk_collect_customer_payment(
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc6','customer-1',50,'Cash',current_date,null,'₹200 invoice first partial','Owner','customer-payment-idem-0200-01',
+ jsonb_build_array(jsonb_build_object('invoice_id','invoice-4','amount',50))
+);
+select public.washdesk_collect_customer_payment(
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc7','customer-1',50,'Online / UPI',current_date,'UPI-200-02','₹200 invoice second partial','Owner','customer-payment-idem-0200-02',
+ jsonb_build_array(jsonb_build_object('invoice_id','invoice-4','amount',50))
+);
+select public.washdesk_collect_customer_payment(
+ 'cccccccc-cccc-4ccc-8ccc-ccccccccccc8','customer-1',100,'Bank Transfer',current_date,'BANK-200-03','₹200 invoice final settlement','Owner','customer-payment-idem-0200-03',
+ jsonb_build_array(jsonb_build_object('invoice_id','invoice-4','amount',100))
+);
+reset role;
+do $two_hundred_invoice_check$
+declare v_payload jsonb; v_due numeric; v_paid numeric; v_count integer;
+begin
+ select payload into v_payload from public.washdesk_sync where user_id='11111111-1111-4111-8111-111111111111';
+ select coalesce(sum(public.washdesk_safe_number(item->>'amount')),0) into v_paid
+ from jsonb_array_elements(v_payload->'payments') as rows(item)
+ where item->>'invoiceId'='invoice-4' and coalesce(item->>'status','posted')<>'voided';
+ v_due:=200-v_paid;
+ if v_paid<>200 or v_due<>0 then raise exception '₹200 invoice was not fully settled: paid %, due %',v_paid,v_due; end if;
+ if (select remaining_outstanding from public.washdesk_customer_payment_transactions where payment_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc6')<>435 then raise exception 'First ₹50 collection did not preserve the correct customer balance.'; end if;
+ if (select remaining_outstanding from public.washdesk_customer_payment_transactions where payment_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc7')<>385 then raise exception 'Second ₹50 collection did not preserve the correct customer balance.'; end if;
+ if (select remaining_outstanding from public.washdesk_customer_payment_transactions where payment_id='cccccccc-cccc-4ccc-8ccc-ccccccccccc8')<>285 then raise exception 'Final ₹100 collection did not preserve the correct customer balance.'; end if;
+ select count(*) into v_count from jsonb_array_elements(v_payload->'payments') as rows(item) where item->>'invoiceId'='invoice-4' and coalesce(item->>'status','posted')='posted';
+ if v_count<>3 then raise exception 'The ₹200 invoice payment history must contain three committed receipts.'; end if;
+end;
+$two_hundred_invoice_check$;
 
 set role authenticated;
 set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
@@ -171,7 +205,7 @@ do $owner_visibility$
 declare v_count integer;
 begin
  select count(*) into v_count from public.washdesk_customer_payment_transactions;
- if v_count<>3 then raise exception 'Owner could not read all payment transaction headers.'; end if;
+ if v_count<>6 then raise exception 'Owner could not read all six payment transaction headers.'; end if;
 end;
 $owner_visibility$;
 reset role;
