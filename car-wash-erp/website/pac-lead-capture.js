@@ -18,8 +18,8 @@
     return clean(document.querySelector('meta[name="pac-turnstile-site-key"]')?.content||root.PAC_TURNSTILE_SITE_KEY||'',200);
   }
   function endpoint(){
-    const base=clean(document.querySelector('meta[name="pac-supabase-url"]')?.content||root.PAC_SUPABASE_URL||'',200).replace(/\\/+$/,'');
-    if(!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(base))return '';
+    const base=clean(document.querySelector('meta[name="pac-supabase-url"]')?.content||root.PAC_SUPABASE_URL||'',200).replace(/\/+$/,'');
+    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(base))return '';
     return base+'/functions/v1/lead-capture';
   }
   function setStatus(form,message,error=false){
