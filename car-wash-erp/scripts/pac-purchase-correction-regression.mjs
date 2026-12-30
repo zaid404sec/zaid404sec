@@ -209,10 +209,21 @@ function baseDb({purchaseQty=5,unitCost=10,stockQty=5,stockCost=10,unit='litre',
   assert.equal(JSON.stringify(h.scope.db),before);
 }
 
+// P10: a cloud sync failure cancels the queued retry and restores the entire local correction.
+{
+  const db=baseDb({purchaseQty:5,unitCost:10,stockQty:5,stockCost:10});
+  const h=harness(db),before=JSON.stringify(db);
+  h.scope.failCloudSync=true;
+  const result=await h.functions.savePurchaseEdit('purchase-1',{date:'2026-12-02',supplier:'Changed',productId:'product-1',qty:4,unit:'litre',unitConversionFactor:1,unitCost:10,dueDate:'2027-01-11',paymentTerms:'40days',ref:'FAIL-CLOUD',note:'Must roll back',correctionReason:'Cloud failure injection'});
+  assert.equal(result,false);
+  assert.equal(JSON.stringify(h.scope.db),before);
+  assert.equal(h.scope.cancelledPendingPush,true);
+}
+
 // P11: the Owner snapshot sync path carries the complete merged payload; a second physical device remains Owner UAT.
 assert.match(cloudSync,/washdesk_merge_sync/,'cloud sync uses the Owner-only atomic snapshot merge RPC');
-assert.match(cloudSync,/p_payload:\\s*body/,'purchase and stock corrections are sent in the shared snapshot');
-assert.match(cloudSync,/function cancelPendingPush\\(\\)/,'failed purchase sync can cancel the queued retry');
+assert.match(cloudSync,/p_payload:\s*body/,'purchase and stock corrections are sent in the shared snapshot');
+assert.match(cloudSync,/function cancelPendingPush\(\)/,'failed purchase sync can cancel the queued retry');
 assert.match(cloudSync,/async function syncNow/,'Owner device sync path is available');
 
 // P12: Android and Windows installers package the same application HTML and marketing bundle.
