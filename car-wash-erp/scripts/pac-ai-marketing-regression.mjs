@@ -255,8 +255,6 @@ assert.match(app,/function statusBadge\(due,total,invoice=null\)[\s\S]*?Overdue/
 assert.match(app,/name="dueDateReason"/,'invoice editing captures a due-date change reason');
 assert.match(app,/type:'due-date-change'/,'invoice due-date changes are audited with before/after values');
 
-console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
-
 const salesWorkflow = JSON.parse(workflowSales);
 const followupWorkflow = JSON.parse(workflowFollowup);
 const instagramWorkflow = JSON.parse(workflowInstagram);
@@ -264,7 +262,7 @@ assert.equal(salesWorkflow.active,false,'sales workflow remains inactive until O
 assert.equal(followupWorkflow.active,false,'daily follow-up/review workflow remains inactive until Owner explicitly activates it');
 assert.equal(instagramWorkflow.active,false,'Instagram workflow remains inactive until Owner explicitly activates it');
 for (const [name,raw] of [['sales',workflowSales],['follow-up',workflowFollowup],['Instagram',workflowInstagram]]) {
-  assert.doesNotMatch(raw,/https:\\/\\/wa\\.me\\//i,name+' workflow never posts directly to wa.me');
+  assert.equal(raw.includes('https://wa.me/'),false,name+' workflow never posts directly to wa.me');
   assert.doesNotMatch(raw,/evolution-api|baileys/i,name+' workflow does not use unofficial WhatsApp Web automation');
 }
 assert.match(agent,/async function listApprovedDrafts/,'paired agent can list Owner-approved drafts for the local runner');
@@ -283,3 +281,5 @@ assert.equal(salesWorkflow.nodes.find(n=>n.name==='Retired direct WhatsApp sende
 assert.equal(followupWorkflow.nodes.find(n=>n.name==='Save Follow-up Draft for Owner Approval').parameters.body.includes("ai_draft_status:'awaiting_approval'"),true,'daily follow-up saves a draft for Owner review rather than claiming a message was sent');
 assert.equal(followupWorkflow.nodes.find(n=>n.name==='Retired direct WhatsApp follow-up sender - use approved draft queue').disabled,true,'legacy direct follow-up sender remains disabled');
 assert.equal(followupWorkflow.nodes.find(n=>n.name==='Disabled review invitation sender - waiting for separate Owner approval').type,'n8n-nodes-base.noOp','review sending remains disabled until its separate Owner approval gate is resolved');
+
+console.log('PASS: AI Marketing CRM integration, Owner-only session access, lead/agent Edge Functions, RLS approval gate, Realtime, local automation workflows, secret isolation, service-name migration safety and Android/Windows bundle inclusion.');
