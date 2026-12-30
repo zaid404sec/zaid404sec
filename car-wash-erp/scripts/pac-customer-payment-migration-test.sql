@@ -61,6 +61,9 @@ insert into public.washdesk_workspace_members(workspace_id,auth_user_id,role) va
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','owner'),
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','22222222-2222-4222-8222-222222222222','staff');
 
+-- The application Owner reads the canonical sync payload through its normal authenticated grant.
+grant select on public.washdesk_sync to authenticated;
+
 insert into public.washdesk_sync(user_id,payload) values(
  '11111111-1111-4111-8111-111111111111',
  jsonb_build_object(
