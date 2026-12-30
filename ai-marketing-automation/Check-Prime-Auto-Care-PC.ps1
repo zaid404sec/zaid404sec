@@ -18,7 +18,7 @@ $wsl = Get-Command wsl.exe -ErrorAction SilentlyContinue
 if($wsl){
   $wslStatus = (& wsl.exe --status 2>$null | Out-String)
   if($LASTEXITCODE -eq 0){
-    if($wslStatus -match 'Default Version:\\s*2'){Write-Host 'WSL2: installed and default version 2' -ForegroundColor Green}
+    if($wslStatus -match 'Default Version:\s*2'){Write-Host 'WSL2: installed and default version 2' -ForegroundColor Green}
     else{Write-Host 'WSL: installed; default WSL version 2 is not confirmed' -ForegroundColor Yellow}
   } else { Write-Host 'WSL: command exists but status could not be read' -ForegroundColor Yellow }
 } else { Write-Host 'WSL2: NOT FOUND' -ForegroundColor Yellow }
