@@ -18,8 +18,26 @@ $updated += 'PAC_AGENT_WEBHOOK_TOKEN=' + $token
 $updated | Set-Content -Path '.env' -Encoding ascii
 
 $webhookLine = $lines | Where-Object { $_ -match '^PAC_AGENT_WEBHOOK_URL=' } | Select-Object -First 1
-$webhookUrl = 'https://jkjudmkqaebrgllemris.supabase.co/functions/v1/agent-webhook'
+$webhookUrl = 'https://yhoontzxjndajxxyljxa.supabase.co/functions/v1/agent-webhook'
 if ($webhookLine) { $webhookUrl = $webhookLine.Substring('PAC_AGENT_WEBHOOK_URL='.Length).Trim() }
+if ($webhookUrl -notmatch '^https://yhoontzxjndajxxyljxa\\.supabase\\.co/functions/v1/agent-webhook
+  $headers = @{ 'x-pac-agent-token' = $token }
+  $body = @{ operation = 'runner_heartbeat' } | ConvertTo-Json -Compress
+  $response = Invoke-RestMethod -Uri $webhookUrl -Method Post -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 25
+  if (-not $response.ok -or -not $response.heartbeat) { throw 'The backend did not confirm the local runner heartbeat.' }
+  docker compose up -d --force-recreate runner-gateway
+  if ($LASTEXITCODE -ne 0) { throw 'The secure local gateway could not be restarted.' }
+  Write-Host 'This Windows PC is paired successfully. The token is stored only in the ignored local .env file and injected into the private gateway container.' -ForegroundColor Green
+  Write-Host 'All workflows remain inactive. No WhatsApp, SMS, email or Instagram messages were sent.'
+} catch {
+  $rollback = @($oldLines | Where-Object { $_ -notmatch '^PAC_AGENT_WEBHOOK_TOKEN=' })
+  if ($oldLine) { $rollback += $oldLine }
+  $rollback | Set-Content -Path '.env' -Encoding ascii
+  docker compose up -d --force-recreate runner-gateway | Out-Null
+  throw
+}
+Read-Host 'Press Enter to close'
+) { throw 'This setup is staging-only. Production pairing is blocked until the Owner approves a separate release.' }
 try {
   $headers = @{ 'x-pac-agent-token' = $token }
   $body = @{ operation = 'runner_heartbeat' } | ConvertTo-Json -Compress
