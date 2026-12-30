@@ -99,14 +99,24 @@ jobs:
             if ($file.Name -eq '2_daily_followup_and_reviews.json' -and ($raw -notmatch "ai_draft_status:'awaiting_approval'" -or $raw -match 'FOLLOWUP_SENT')) { throw "Daily follow-ups must create Owner-review drafts, never claim an unsent follow-up was sent." }
           }
           $envExample = Get-Content ai-marketing-automation/.env.example -Raw
-          if (-not $envExample.Contains('https://yhoontzxjndajxxyljxa.supabase.co') -or $envExample.Contains('jkjudmkqaebrgllemris')) { throw "Local package must default to isolated staging, never production." }
+          if (-not $envExample.Contains('PAC_BACKEND_MODE=offline-demo') -or $envExample.Contains('yhoontzxjndajxxyljxa') -or $envExample.Contains('jkjudmkqaebrgllemris')) { throw "Local package must default to offline-demo with no Supabase URL." }
           $setup = Get-Content ai-marketing-automation/Setup-Prime-Auto-Care-AI.ps1 -Raw
           $pair = Get-Content ai-marketing-automation/Pair-Prime-Auto-Care-AI.ps1 -Raw
           if ($setup -notmatch 'reported GPU memory' -or $setup -notmatch 'estimated download') { throw "Hardware-aware setup checks and model size estimate are missing." }
-          if ($pair -notmatch 'staging-only' -or $pair -match 'jkjudmkqaebrgllemris') { throw "Local pairing must be staging-only." }
+          if ($setup -notmatch 'PAC_BACKEND_MODE=offline-demo' -or $setup -match 'yhoontzxjndajxxyljxa|jkjudmkqaebrgllemris' -or $setup -notmatch 'ollamaReady') { throw "Setup must default to offline-demo, contain no cloud project URL, and keep Ollama optional." }
+          if ($pair -notmatch 'runner_heartbeat' -or $pair -notmatch 'PAC_BACKEND_MODE=paired' -or $pair -match 'yhoontzxjndajxxyljxa|jkjudmkqaebrgllemris') { throw "Pairing must use a real Owner endpoint/heartbeat without a hard-coded project." }
           $backup = Get-Content ai-marketing-automation/Backup-Prime-Auto-Care-AI.ps1 -Raw
           $restore = Get-Content ai-marketing-automation/Restore-Prime-Auto-Care-AI.ps1 -Raw
           if ($backup -notmatch 'Protect-PacBackupArchive' -or $restore -notmatch 'Unprotect-PacBackupArchive') { throw "Encrypted backup/restore functions are not wired." }
+          foreach ($token in @('n8n.dump','pac_agent_runtime.dump','format_version=2','LOCAL_ONLY')) { if ($backup -notmatch [regex]::Escape($token)) { throw "Encrypted backup does not include $token." } }
+          foreach ($token in @('n8n.dump','pac_agent_runtime.dump','format_version -ne 2','LOCAL_ONLY')) { if ($restore -notmatch [regex]::Escape($token)) { throw "Restore does not validate/restore $token." } }
+          $workerMigration = Get-Content ai-marketing-automation/postgres/upgrade-agent-runtime.sql -Raw
+          $workerTest = Get-Content ai-marketing-automation/postgres/test-agent-runtime.sql -Raw
+          if ($workerMigration -notmatch 'pac_agent_worker' -or $workerMigration -notmatch 'pac_agent_runtime' -or $workerMigration -notmatch 'NOCREATEDB' -or $workerMigration -notmatch 'NOCREATEROLE') { throw "Least-privilege worker database is incomplete." }
+          foreach ($token in @('schema_migrations','agent_jobs','agent_job_attempts','agent_run_events','agent_draft_cache')) { if ($workerMigration -notmatch $token) { throw "Local worker schema is missing $token." } }
+          if ($workerTest -notmatch 'has_database_privilege' -or $workerTest -notmatch 'offline-demo') { throw "Local worker privilege and synthetic tests are incomplete." }
+          if ($compose -notmatch 'agent-db-migrate:' -or $compose -notmatch 'pac_agent_runtime') { throw "Compose must provision the isolated worker database." }
+          if ($compose -match '(?m)^\s*-\s*(?:127\.0\.0\.1:|0\.0\.0\.0:)?5432:5432\s*
           $readiness = Get-Content ai-marketing-automation/Check-Prime-Auto-Care-PC.ps1 -Raw
           if ($readiness -notmatch 'wsl.exe --status') { throw "WSL2 readiness detection is missing." }
           $stop = Get-Content ai-marketing-automation/Stop-Prime-Auto-Care-AI.ps1 -Raw
@@ -121,7 +131,84 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: pac-test
+          POSTGRES_DB: pac_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pac_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply CRM migration and verify Owner-only RLS/RPC behavior in disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_test
+        run: psql -v ON_ERROR_STOP=1 -f car-wash-erp/scripts/pac-ai-crm-migration-test.sql
+      - name: Create a separate disposable customer-payment database
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+        run: createdb pac_payment
+      - name: Apply customer-payment migration and test FIFO, idempotency, reversal and Owner RLS
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_payment
+        run: psql -v ON_ERROR_STOP=1 -f car-wash-erp/scripts/pac-customer-payment-migration-test.sql 
+      - name: Create disposable n8n database for local worker isolation test
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_test
+        run: createdb n8n
+      - name: Provision versioned local agent database and restricted worker role
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: n8n
+        run: psql -v ON_ERROR_STOP=1 -v worker_password=PAC-CI-Worker-Password-2026! -f ai-marketing-automation/postgres/upgrade-agent-runtime.sql
+      - name: Test local worker privilege boundary and synthetic queue state
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_agent_runtime
+        run: psql -v ON_ERROR_STOP=1 -f ai-marketing-automation/postgres/test-agent-runtime.sql
+) { throw "PostgreSQL port 5432 must not be published." }
+          $readiness = Get-Content ai-marketing-automation/Check-Prime-Auto-Care-PC.ps1 -Raw
+          if ($readiness -notmatch 'wsl.exe --status') { throw "WSL2 readiness detection is missing." }
+          $stop = Get-Content ai-marketing-automation/Stop-Prime-Auto-Care-AI.ps1 -Raw
+          if ($stop -match 'down\s+-v') { throw "Normal Stop must preserve persistent volumes." }
+          $ignore = Get-Content ai-marketing-automation/.gitignore -Raw
+          if ($ignore -notmatch '(?m)^\.env$') { throw "Local secrets file must be gitignored." }
+          $all = Get-ChildItem ai-marketing-automation -Recurse -File | Where-Object { $_.Extension -in '.ps1','.yml','.md','.json','.example' } | Get-Content -Raw
+          if ($all -match 'SUPABASE_SERVICE_ROLE_KEY\s*=\s*eyJ') { throw "Service-role secret must not appear in package." }
+          Write-Host "Local-only package safety checks passed."
+
+  validate-ai-crm-migration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: pac-test
           POSTGRES_DB: pac_test
