@@ -154,7 +154,13 @@ let requestCount = 0;
 const fakeForm = { querySelector: () => null };
 const leadCaptureSandbox = {
   window: {},
-  document: { readyState: 'loading', addEventListener: () => {} },
+  document: {
+    readyState: 'loading',
+    addEventListener: () => {},
+    querySelector: selector => selector === 'meta[name="pac-supabase-url"]'
+      ? { content: 'https://yhoontzxjndajxxyljxa.supabase.co' }
+      : null
+  },
   fetch: async (_url, options) => {
     requestCount++;
     postedBody = JSON.parse(options.body);
