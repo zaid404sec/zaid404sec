@@ -205,7 +205,14 @@ async function listApprovedDrafts(db: any, workspace: string) {
     .eq('whatsapp_opt_in',true).is('whatsapp_opt_out_at',null)
     .order('ai_draft_reviewed_at',{ascending:true}).limit(100);
   if(error) throw new Error('Owner-approved WhatsApp drafts could not be loaded.');
-  return (data||[]).filter((lead:any)=>String(lead.ai_draft_text||'').trim().length>0);
+  const candidates=(data||[]).filter((lead:any)=>String(lead.ai_draft_text||'').trim().length>0);
+  if(!candidates.length) return [];
+  const keys=candidates.map((lead:any)=>'crm-approved-draft:'+lead.id+':'+Number(lead.ai_draft_version)+':whatsapp');
+  const {data:jobs,error:jobsError}=await db.from('pac_communication_jobs')
+    .select('idempotency_key').eq('workspace_id',workspace).in('idempotency_key',keys);
+  if(jobsError) throw new Error('Existing communication jobs could not be checked for duplicate delivery.');
+  const queued=new Set((jobs||[]).map((job:any)=>String(job.idempotency_key)));
+  return candidates.filter((lead:any)=>!queued.has('crm-approved-draft:'+lead.id+':'+Number(lead.ai_draft_version)+':whatsapp'));
 }
 
 async function queueApprovedWhatsAppDraft(db: any, workspace: string, body: any) {
