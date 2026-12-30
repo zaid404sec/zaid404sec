@@ -956,7 +956,14 @@ const salaryStart = html.indexOf('const STAFF_PAYROLL_GO_LIVE_DATE=');
 const salaryEnd = html.indexOf('  function staffSalaryDue', salaryStart);
 if (salaryStart < 0 || salaryEnd < 0) throw new Error('Staff salary aggregation function not found.');
 const salaryFunction = html.slice(salaryStart, salaryEnd);
-const paid = vm.runInNewContext(salaryFunction + String.fromCharCode(10) + "staffSalaryPaid('staff-1','2026-11')", {
+// staffSalaryPaid() now reads from activeExpenses(), which deliberately excludes voided
+// expense rows. Extract the real application helpers into this isolated test context.
+const expenseHelpersStart = html.indexOf('function expenseIsVoided(expense){');
+const expenseHelpersEnd = html.indexOf('function voidExpenseForm(', expenseHelpersStart);
+if (expenseHelpersStart < 0 || expenseHelpersEnd < 0) throw new Error('Actual active expense helpers not found for payroll test.');
+const expenseHelperFunctions = html.slice(expenseHelpersStart, expenseHelpersEnd);
+const salaryTestSource = expenseHelperFunctions + String.fromCharCode(10) + salaryFunction;
+const paid = vm.runInNewContext(salaryTestSource + String.fromCharCode(10) + "staffSalaryPaid('staff-1','2026-11')", {
   db: { expenses: [
     { category:'Salary', staffId:'staff-1', salaryMonth:'2026-11', date:'2026-11-05', amount:4500, advanceAdjustment:600 },
     { category:'Electricity', staffId:'staff-1', salaryMonth:'2026-11', date:'2026-11-06', amount:900 },
@@ -994,7 +1001,7 @@ const payrollAdvanceStart = html.indexOf('function staffAdvanceRecoveredAmount('
 const payrollAdvanceEnd = html.indexOf('function deleteStaffAdvance(', payrollAdvanceStart);
 if (payrollAdvanceStart < 0 || payrollAdvanceEnd < 0) throw new Error('Staff advance date helpers for payroll tests not found.');
 const payrollAdvanceHelpers = html.slice(payrollAdvanceStart, payrollAdvanceEnd);
-const payrollTestSource = payrollFunctions + String.fromCharCode(10) + payrollAdvanceHelpers;
+const payrollTestSource = expenseHelperFunctions + String.fromCharCode(10) + payrollFunctions + String.fromCharCode(10) + payrollAdvanceHelpers;
 const novemberPayroll = vm.runInNewContext(
   payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
   {
