@@ -4643,6 +4643,34 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       return true;
     }catch(error){restoreDatabase(before);notify(error?.message||'Purchase correction failed. No changes were saved.');return false}
   }
+  function purchaseStockImpactPreview(existing,nextProduct,qty,unit,factor){
+    const nextBaseQty=roundStockQuantity(Number(qty)*Number(factor));
+    const nextBaseUnit=String(nextProduct?.unit||'base units');
+    const purchaseUnit=String(unit||nextBaseUnit);
+    const factorText=stockQuantityText(factor);
+    const quantityText=stockQuantityText(qty);
+    if(!existing){
+      return 'Stock addition: '+stockQuantityText(nextBaseQty)+' '+nextBaseUnit+' base units ('+quantityText+' '+purchaseUnit+' × '+factorText+').';
+    }
+    const oldProduct=db.products.find(p=>String(p.id)===String(existing.productId));
+    const oldBaseQty=purchaseBaseQuantity(existing);
+    if(String(existing.productId)!==String(nextProduct?.id)){
+      const oldBaseUnit=String(oldProduct?.unit||'base units');
+      const oldName=String(oldProduct?.name||'original item');
+      const nextName=String(nextProduct?.name||'replacement item');
+      return 'Stock transfer: remove '+stockQuantityText(oldBaseQty)+' '+oldBaseUnit+' base units from '+oldName+'; add '+stockQuantityText(nextBaseQty)+' '+nextBaseUnit+' base units to '+nextName+' ('+quantityText+' '+purchaseUnit+' × '+factorText+').';
+    }
+    const delta=roundStockQuantity(nextBaseQty-oldBaseQty);
+    const oldUnit=purchaseUnitLabel(existing,oldProduct);
+    const oldFactor=purchaseUnitFactor(existing);
+    const warning=oldUnit.toLowerCase()!==purchaseUnit.toLowerCase()&&oldFactor!==null&&Math.abs(oldFactor-Number(factor))<0.0000001
+      ? ' UNIT LABEL CHANGE BLOCKED: enter a verified conversion factor.'
+      : '';
+    return 'Stock change: '+(delta>0?'+':'')+stockQuantityText(delta)+' '+nextBaseUnit+' base units ('+quantityText+' '+purchaseUnit+' × '+factorText+'); old purchase '+stockQuantityText(oldBaseQty)+' '+oldBaseUnitText(existing,oldProduct)+' base units.'+warning;
+  }
+  function oldBaseUnitText(existing,product){
+    return String(product?.unit||purchaseUnitLabel(existing,product)||'base units');
+  }
   function addPurchaseForm(existing=null){
     const activeProducts=db.products.filter(p=>!p.archivedAt||p.id===existing?.productId);
     if(!activeProducts.length){notify('Add or restore an active inventory item first.');closeModal();setPage('inventory');return}
@@ -4675,11 +4703,8 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const qty=Number(form.elements.qty?.value||0),cost=Number(form.elements.unitCost?.value||0),factor=Number(form.elements.unitConversionFactor?.value||1),lineTotal=Math.round((qty*cost+Number.EPSILON)*100)/100;
       const paidNow=editing?purchasePaidAmount(existing):0,product=db.products.find(p=>p.id===form.elements.productId?.value),unit=String(form.elements.unit?.value||product?.unit||'unit');
       const dueText=paidNow===null?'needs verification':INR(Math.max(0,lineTotal-paidNow));
-      const baseQty=roundStockQuantity(qty*factor),oldBaseQty=editing?purchaseBaseQuantity(existing):0,stockDelta=roundStockQuantity(editing?baseQty-oldBaseQty:baseQty);
-      const oldUnit=editing?purchaseUnitLabel(existing,db.products.find(p=>p.id===existing.productId)):'',oldFactor=editing?purchaseUnitFactor(existing):1;
-      const sameProduct=editing&&String(form.elements.productId?.value||'')===String(existing.productId);
-      const unitWarning=sameProduct&&oldUnit.toLowerCase()!==unit.toLowerCase()&&oldFactor!==null&&Math.abs(oldFactor-factor)<0.0000001?' · UNIT LABEL CHANGE BLOCKED: enter a verified conversion factor':'';
-      preview.textContent='New purchase total: '+INR(lineTotal)+' · Verified paid: '+(paidNow===null?'Not verified':INR(paidNow))+' · New outstanding: '+dueText+' · Stock change: '+stockQuantityText(stockDelta)+' '+String(product?.unit||'base units')+' base units ('+stockQuantityText(qty)+' '+unit+' × '+stockQuantityText(factor)+')'+unitWarning;
+      const stockImpact=purchaseStockImpactPreview(editing?existing:null,product,qty,unit,factor);
+      preview.textContent='New purchase total: '+INR(lineTotal)+' · Verified paid: '+(paidNow===null?'Not verified':INR(paidNow))+' · New outstanding: '+dueText+' · '+stockImpact;
     };
     form?.elements.qty?.addEventListener('input',updatePurchasePreview);
     form?.elements.unitCost?.addEventListener('input',updatePurchasePreview);

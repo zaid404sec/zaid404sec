@@ -32,6 +32,7 @@ const source = [
   functionSource('deletePurchasePermanently'),
   functionSource('cancelPurchase'),
   functionSource('savePurchaseEdit'),
+  functionSource('purchaseStockImpactPreview'),
   functionSource('addPurchasePaymentRecord'),
   functionSource('applyPurchasePaymentCorrection')
 ].join('\n');
@@ -67,7 +68,7 @@ function harness(db) {
     }
   };
   const functions = new Function('scope', 'with(scope) {\n' + source +
-    '\nreturn { roundStockQuantity, stockQuantityText, reconcileStockLedger, recordStockMovement, commitPurchaseMutation, purchaseBaseQuantity, purchaseValueAmount, recordStockCorrectionMovement, canPermanentlyDeletePurchase, deletePurchasePermanently, cancelPurchase, savePurchaseEdit, applyPurchasePaymentCorrection };\n}')(scope);
+    '\nreturn { roundStockQuantity, stockQuantityText, reconcileStockLedger, recordStockMovement, commitPurchaseMutation, purchaseBaseQuantity, purchaseValueAmount, recordStockCorrectionMovement, canPermanentlyDeletePurchase, deletePurchasePermanently, cancelPurchase, savePurchaseEdit, purchaseStockImpactPreview, applyPurchasePaymentCorrection };\n}')(scope);
   return { scope, functions, notices };
 }
 function baseDb({purchaseQty=5,unitCost=10,stockQty=5,stockCost=10,unit='litre',later=[]}={}) {
@@ -103,6 +104,22 @@ function baseDb({purchaseQty=5,unitCost=10,stockQty=5,stockCost=10,unit='litre',
   assert.equal(h.scope.db.products.find(p=>p.id==='product-2').qty,3);
   assert.ok(h.scope.db.stockMovements.some(m=>m.reason==='purchase-edit-remove-old-item'&&m.delta===-5));
   assert.ok(h.scope.db.stockMovements.some(m=>m.reason==='purchase-edit-add-new-item'&&m.delta===1));
+}
+
+// P0 preview: a product switch must show two distinct stock effects, not a misleading net quantity.
+{
+  const db=baseDb({purchaseQty:5,unitCost:10,stockQty:5,stockCost:10,unit:'Litre'});
+  db.products[0].name='Liquid Stock';
+  db.products.push({id:'product-2',name:'Packet Item',unit:'Packet',qty:2,cost:10});
+  const h=harness(db);
+  const impact=h.functions.purchaseStockImpactPreview(h.scope.db.purchases[0],h.scope.db.products[1],1,'Packet',1);
+  assert.match(impact,/remove 5 Litre base units from Liquid Stock/);
+  assert.match(impact,/add 1 Packet base units to Packet Item/);
+  assert.doesNotMatch(impact,/Stock change: -4/,'product switch preview must never net old and new products together');
+  const same=h.functions.purchaseStockImpactPreview(h.scope.db.purchases[0],h.scope.db.products[0],4,'Litre',1);
+  assert.match(same,/Stock change: -1 Litre base units/);
+  const fresh=h.functions.purchaseStockImpactPreview(null,h.scope.db.products[1],3,'Packet',1);
+  assert.match(fresh,/Stock addition: 3 Packet base units/);
 }
 
 // P1: edit a purchase while the original stock is still available.
@@ -266,7 +283,8 @@ assert.match(cloudSync,/p_payload:\s*body/,'purchase and stock corrections are s
 assert.match(cloudSync,/function cancelPendingPush\(\)/,'failed purchase sync can cancel the queued retry');
 assert.match(cloudSync,/async function syncNow/,'Owner device sync path is available');
 assert.match(app,/String\(next\.productId\)===String\(purchase\.productId\)&&oldUnit/,'unit-label-only correction guard compares conversion factors only within the same inventory product');
-assert.match(app,/stockQuantityText\(stockDelta\)/,'purchase preview formats stock quantities without binary floating-point tails');
+assert.match(app,/purchaseStockImpactPreview\(editing\?existing:null,product,qty,unit,factor\)/,'purchase preview reports correct base-unit impacts by inventory item');
+assert.match(app,/Stock transfer: remove/,'purchase preview shows separate old-item removal and new-item addition');
 const supplierPaymentForm=functionSource('openPurchasePaymentForm');
 assert.match(supplierPaymentForm,/addEventListener\('submit',async e/,'supplier record/verify form awaits its commit');
 assert.match(supplierPaymentForm,/await commitPurchaseMutation\(before,legacy\?'Legacy purchase payment verification':'Supplier payment record'\)/,'supplier payment and legacy verification are committed through the canonical Owner sync path');
