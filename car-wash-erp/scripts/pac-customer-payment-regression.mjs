@@ -40,13 +40,24 @@ assert.match(app, /data-customer-collect-outstanding="\$\{cid\}" disabled/, 'col
 assert.match(app, /host\.dataset\.ready='true'/, 'collection unlocks only after authenticated transaction history is available');
 assert.match(app, /owner-approved payment migration must be installed after a verified backup/, 'missing migration fails closed without disrupting existing receipts');
 assert.match(app, /Total originally billed/, 'customer profile shows total billed');
-assert.match(app, /Total amount paid/, 'customer profile shows total paid');
+assert.match(app, /Total collections received/, 'customer profile shows combined total collections');
+assert.ok(app.includes('Total collections ${INR(account.totalPaid)} · Outstanding ${INR(account.outstanding)}'), 'customer search result shows total collections and total outstanding');
+assert.match(app, /Total collections/, 'customer mobile/desktop lists display total collections');
 assert.match(app, /Previous outstanding/, 'customer profile shows previous outstanding');
 assert.match(app, /Outstanding invoices/, 'customer profile shows outstanding invoice count');
 assert.match(app, /customer-payment-history/, 'customer profile includes payment history');
+assert.match(app, /One combined customer account across all linked vehicles and invoices/, 'customer profile combines all vehicles and invoices');
+assert.match(app, /postedPaymentCount:payments\\.length/, 'payment allocation rows are counted only once');
 assert.match(app, /data-customer-payment-reverse=/, 'customer profile exposes audited whole-collection reversal');
 assert.match(app, /Manually allocate this payment to invoices/, 'manual invoice allocation is available');
 assert.match(app, /Oldest outstanding invoices are allocated first \(FIFO\)/, 'customer payment UI explains FIFO allocation');
+assert.match(app, /function customerPaymentFifoPreview\\(invoiceRows,amount\\)/, 'application provides a per-invoice FIFO preview helper');
+assert.match(app, /Remaining on bill/, 'collection preview shows remaining balance per invoice');
+assert.match(app, /₹250 collection against a ₹500 oldest bill leaves ₹250 due on that same bill/, 'collection UI explains the expected ₹500 to ₹250 result');
+const fifoHelper=app.match(/function customerPaymentFifoPreview\\(invoiceRows,amount\\)\\{([\\s\\S]*?)\\n  \\}\\n  function invoiceOutstandingSnapshot/);
+assert.ok(fifoHelper, 'application FIFO helper is available for a behavioral test');
+const applicationFifo=new Function('moneyToPaise','moneyFromPaise',`return function customerPaymentFifoPreview(invoiceRows,amount){${fifoHelper[1]}\\n}`)(value=>Math.round(Number(value||0)*100),paise=>Math.round(paise)/100);
+assert.deepEqual(applicationFifo([{id:'old',number:'OLD-1',date:'2026-11-01',createdAt:1,due:500},{id:'new',number:'NEW-1',date:'2026-12-01',createdAt:2,due:300}],250).map(row=>({invoiceId:row.invoiceId,allocated:row.allocated,remaining:row.remaining})),[{invoiceId:'old',allocated:250,remaining:250},{invoiceId:'new',allocated:0,remaining:300}],'Application FIFO: ₹250 against ₹500 leaves ₹250 on oldest bill, newer bill untouched');
 assert.match(app, /customerPaymentId/, 'allocated invoice receipts are grouped under one customer payment ID');
 assert.match(app, /Reverse the complete collection from the Customer profile/, 'invoice-level correction cannot silently break a grouped customer collection');
 assert.ok(app.includes('const todayPaymentRows=db.payments.filter(p=>!paymentIsVoidedAsOf(p,t)&&invoiceDateKey(p.date)===t'), 'dashboard excludes reversed receipts at the selected Asia/Kolkata reporting date');
@@ -56,6 +67,21 @@ assert.match(app, /previousOutstandingRecoveryCash/, 'daily report splits cash r
 assert.match(app, /previousRecoveryOnline/, 'monthly report splits online recovery on prior invoices');
 assert.match(app, /filter\(p=>!paymentIsVoided\(p\)&&inRange\(p\.date\)\)/, 'monthly report excludes reversed receipts');
 assert.match(app, /payments=db\.payments\.filter\(p=>p\.invoiceId===i\.id&&!paymentIsVoided\(p\)/, 'invoice PDF/TXT receipts exclude voided payments');
+assert.match(app, /Previous outstanding \\(older bills\\)/, 'New Bill shows previous outstanding');
+assert.match(app, /Today’s new invoice total/, 'New Bill shows today’s invoice amount');
+assert.match(app, /Today’s new invoice balance/, 'New Bill shows today’s invoice due');
+assert.match(app, /Total customer outstanding after this bill/, 'New Bill shows projected customer outstanding');
+assert.match(app, /customerOutstandingBeforeInvoice/, 'invoice stores the previous outstanding snapshot');
+assert.match(app, /customerInvoiceDueAtIssue/, 'invoice stores the new invoice due');
+assert.match(app, /customerOutstandingAfterInvoice/, 'invoice stores the combined outstanding snapshot');
+assert.match(app, /CUSTOMER ACCOUNT SUMMARY AT INVOICE TIME/, 'HTML, PDF and TXT invoices display the saved account summary');
+assert.match(app, /grandTotal:invoiceCalc\\.grand/, 'previous debt is not added to the new invoice grand total');
+const snapshotMatch=app.match(/function invoiceOutstandingSnapshot\\(i\\)\\{([\\s\\S]*?)\\n  \\}\\n  function billSummary/);
+assert.ok(snapshotMatch, 'issue-time customer snapshot helper exists');
+const snapshotHelper=new Function('moneyToPaise','moneyFromPaise',`return function invoiceOutstandingSnapshot(i){${snapshotMatch[1]}\\n}`)(value=>Math.round(Number(value||0)*100),paise=>Math.round(paise)/100);
+assert.equal(snapshotHelper({customerOutstandingBeforeInvoice:null,customerInvoiceDueAtIssue:null,customerOutstandingAfterInvoice:null}),null,'walk-in invoice does not show a fake customer balance');
+assert.deepEqual(snapshotHelper({customerOutstandingBeforeInvoice:500,customerInvoiceDueAtIssue:250,customerOutstandingAfterInvoice:750}),{previous:500,invoiceDue:250,total:750,capturedAt:null},'invoice displays ₹500 previous + ₹250 current = ₹750 total');
+
 
 assert.match(cloud, /async function collectCustomerPayment/, 'cloud sync exposes customer collection');
 assert.match(cloud, /supabase\.rpc\('washdesk_collect_customer_payment'/, 'collection uses the atomic server RPC');
@@ -122,6 +148,10 @@ const invoices = [
   { id:'newest', date:'2026-12-01', due:500 }
 ];
 assert.deepEqual(fifo(invoices,200),[{invoiceId:'oldest',amount:200}],'Test A: ₹500 outstanding, collect ₹200 leaves ₹300');
+const partial250=fifo([{id:'oldest500',date:'2026-11-01',due:500}],250);
+assert.deepEqual(partial250,[{invoiceId:'oldest500',amount:250}],'Test A1: ₹250 collection allocates to the oldest ₹500 invoice');
+assert.equal(500-partial250.reduce((sum,row)=>sum+row.amount,0),250,'Test A2: old bill remains ₹250 after partial collection');
+assert.deepEqual(fifo([{id:'oldest500',date:'2026-11-01',due:500},{id:'new300',date:'2026-12-01',due:300}],250),[{invoiceId:'oldest500',amount:250}],'Test A3: newer invoice is untouched while older due remains');
 assert.deepEqual(fifo([{id:'one',date:'2026-12-01',due:500}],500),[{invoiceId:'one',amount:500}],'Test B: full ₹500 collection clears the balance');
 assert.deepEqual(fifo(invoices,400),[{invoiceId:'oldest',amount:300},{invoiceId:'middle',amount:100}],'Test C: ₹400 allocates oldest invoice first and partially pays the next');
 const first=fifo([{id:'one',date:'2026-12-01',due:500}],200);
