@@ -18,6 +18,11 @@ async function hashRunnerToken(token:string) {
   const hash=await crypto.subtle.digest('SHA-256',bytes);
   return [...new Uint8Array(hash)].map(value=>value.toString(16).padStart(2,'0')).join('');
 }
+async function hashContent(content:string) {
+  const bytes=new TextEncoder().encode(content);
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  return [...new Uint8Array(hash)].map(value=>value.toString(16).padStart(2,'0')).join('');
+}
 function normalisePhone(value: unknown) {
   let digits = String(value || '').replace(/\D/g,'');
   if (digits.startsWith('00')) digits = digits.slice(2);
@@ -41,7 +46,7 @@ function admin() {
 }
 const allowedSources = new Set(['Vercel_Main','Vercel_Booking','Instagram_DM','Local_Scraper','WhatsApp_Inbound']);
 const allowedStatuses = new Set(['New','AI_Explained','Interested','Booked','Review_Requested']);
-const allowedActions = new Set(['LEAD_CREATED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED','WHATSAPP_OPT_OUT','CAMPAIGN_DRAFTED','OWNER_APPROVED','OWNER_REJECTED','JOB_FAILED','RUNNER_HEARTBEAT']);
+const allowedActions = new Set(['LEAD_CREATED','AI_EXPLAINED','LEAD_INTERESTED','FOLLOWUP_SENT','REVIEW_SENT','IG_POSTED','CAMPAIGN_PUBLISHED','WHATSAPP_OPT_OUT','CAMPAIGN_DRAFTED','OWNER_APPROVED','OWNER_REJECTED','JOB_FAILED','RUNNER_HEARTBEAT']);
 
 async function workspaceId(db: any) {
   const {data,error} = await db.from('washdesk_workspaces')
@@ -49,10 +54,11 @@ async function workspaceId(db: any) {
   if(error || !data?.id || !data?.owner_auth_user_id) throw new Error('The Prime Auto Care Owner workspace is not available.');
   return {id:data.id,ownerAuthUserId:data.owner_auth_user_id};
 }
-async function logEvent(db: any, workspace: string, action: string, description: string, leadId: string | null = null) {
+async function logEvent(db: any, workspace: string, action: string, description: string, leadId: string | null = null, campaignId: string | null = null, details: any = {}) {
   if(!allowedActions.has(action)) throw new Error('The activity type is not allowed.');
   const {error} = await db.from('agent_activity_logs').insert({
-    workspace_id:workspace, action_type:action, lead_id:leadId,
+    workspace_id:workspace, action_type:action, lead_id:leadId, campaign_id:campaignId,
+    details:details&&typeof details==='object'&&!Array.isArray(details)?details:{},
     description:cleanText(description,1000,true)
   });
   if(error) throw new Error('Agent activity could not be saved.');
@@ -276,6 +282,47 @@ async function queueApprovedWhatsAppDraft(db: any, workspace: string, body: any)
   return {queued:!duplicate,duplicate,job_id:jobId,job_status:'queued',delivery:'official_meta_graph_worker',draft_version:version};
 }
 
+const allowedCampaignChannels = new Set([
+  'instagram_feed','instagram_reel','instagram_story','facebook',
+  'google_business_profile','website','owner_summary','research'
+]);
+async function saveCampaignDraft(db: any, workspace: string, body: any) {
+  const channel=cleanText(body.channel,40,true);
+  if(!allowedCampaignChannels.has(channel)) throw new Error('The campaign channel is not allowed.');
+  const title=cleanText(body.title,180,true);
+  const objective=cleanText(body.objective,500);
+  const targetAudience=cleanText(body.target_audience,500);
+  const content=cleanText(body.draft_content,12000,true);
+  const mediaReferences=Array.isArray(body.media_references)
+    ? body.media_references.slice(0,8).map((value:any)=>cleanText(value,1000)).filter((value:string)=>/^https:\/\//i.test(value))
+    : [];
+  const metadata=body.metadata&&typeof body.metadata==='object'&&!Array.isArray(body.metadata)?body.metadata:{};
+  if(JSON.stringify(metadata).length>5000) throw new Error('Campaign metadata is too large.');
+  const contentHash=await hashContent([channel,title,content].join('\n'));
+  const {data:prior,error:priorError}=await db.from('marketing_campaigns')
+    .select('id,title,channel,status,content_hash,created_at')
+    .eq('workspace_id',workspace).eq('channel',channel).eq('content_hash',contentHash).maybeSingle();
+  if(priorError) throw new Error('Existing campaign drafts could not be checked safely.');
+  if(prior) return {campaign:prior,duplicate:true,requires_manual_publish:!['owner_summary','research'].includes(channel)};
+  const requiresManualPublish=!['owner_summary','research'].includes(channel);
+  const {data,error}=await db.from('marketing_campaigns').insert({
+    workspace_id:workspace,title,channel,objective,target_audience:targetAudience,
+    draft_content:content,media_references:mediaReferences,metadata,content_hash:contentHash,
+    status:'awaiting_owner_approval',requires_manual_publish:requiresManualPublish,
+    created_by_agent:cleanText(body.agent_name||'Prime Auto Care Local Agent',120)
+  }).select('id,title,channel,status,content_hash,created_at,requires_manual_publish').single();
+  if(error?.code==='23505') {
+    const {data:duplicate,error:duplicateError}=await db.from('marketing_campaigns')
+      .select('id,title,channel,status,content_hash,created_at,requires_manual_publish')
+      .eq('workspace_id',workspace).eq('channel',channel).eq('content_hash',contentHash).maybeSingle();
+    if(duplicateError||!duplicate) throw new Error('The duplicate campaign draft could not be reconciled.');
+    return {campaign:duplicate,duplicate:true,requires_manual_publish:requiresManualPublish};
+  }
+  if(error||!data) throw new Error('The marketing campaign draft could not be saved.');
+  await logEvent(db,workspace,'CAMPAIGN_DRAFTED','Owner approval draft created for '+channel+'.',null,data.id,{channel,content_hash:contentHash,status:'awaiting_owner_approval'});
+  return {campaign:data,duplicate:false,requires_manual_publish:requiresManualPublish,published:false};
+}
+
 async function runOperation(db: any, workspace: string, body: any) {
   const op=cleanText(body.operation,50,true);
   if(op==='create_lead') return {lead:await createLead(db,workspace,body.lead||{})};
@@ -295,6 +342,7 @@ async function runOperation(db: any, workspace: string, body: any) {
     return {opted_out:true,lead_found:true,lead_id:data.id};
   }
   if(op==='get_service_catalogue_for_ai') return await listAiServiceCatalogue(db,workspace);
+  if(op==='save_campaign_draft') return await saveCampaignDraft(db,workspace,body.campaign||body);
   if(op==='list_new_leads') return {leads:await listNewLeads(db,workspace)};
   if(op==='find_lead_by_phone') {
     const lead=await findLeadByPhone(db,workspace,normalisePhone(body.phone));
