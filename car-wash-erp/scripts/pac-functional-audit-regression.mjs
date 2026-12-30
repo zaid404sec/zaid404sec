@@ -242,6 +242,6 @@ assert.equal(guardScope.handlers.submit?.length, 1, 'repeated initialisation mus
 guardScope.handlers.submit[0]({ target: { id: 'staff-attendance-messaging-settings' } });
 assert.equal(guardScope.saveCalls, 1, 'settings submit callback must execute exactly once');
 
-console.log('PASS: 650-control inventory, '+uniqueDeclaredActions.length+' literal data-action mappings, single-dispatch navigation, implicit-submit protection, actual Bookings renderer, route diagnostics, and idempotent Staff Attendance Messaging submit listener.');
+console.log('PASS: 652-control inventory, '+uniqueDeclaredActions.length+' literal data-action mappings, single-dispatch navigation, implicit-submit protection, actual Bookings renderer, route diagnostics, and idempotent Staff Attendance Messaging submit listener.');
 console.log('NOTE: Android physical touch/hit-testing, backend booking persistence, and native notifications still require device/provider acceptance.');
 
