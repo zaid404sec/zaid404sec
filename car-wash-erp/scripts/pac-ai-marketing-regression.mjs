@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
 
-const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,pairFunction,crmMigration,connector,compose,setup,pairSetup,gateway,serviceMigration,serviceRollback] = await Promise.all([
+const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,pairFunction,crmMigration,connector,websiteHome,websiteBooking,compose,setup,pairSetup,gateway,serviceMigration,serviceRollback] = await Promise.all([
   read('index.html'),
   read('src/marketing-crm.js'),
   read('src/cloud-sync.js'),
@@ -18,6 +18,8 @@ const [app,crm,cloud,prepare,builder,workflow,sql,security,agent,leadCapture,pai
   read('supabase/functions/local-runner-pair/index.ts'),
   read('supabase/migrations/20261230000100_ai_marketing_crm.sql'),
   read('../website/pac-lead-capture.js'),
+  read('../website/index.html'),
+  read('../website/booking/index.html'),
   read('../ai-marketing-automation/docker-compose.yml'),
   read('../ai-marketing-automation/Setup-Prime-Auto-Care-AI.ps1'),
   read('../ai-marketing-automation/Pair-Prime-Auto-Care-AI.ps1'),
@@ -149,6 +151,9 @@ assert.match(pairFunction,/token_shown_once/,'pairing endpoint returns the token
 assert.doesNotMatch(connector,/SUPABASE_SERVICE_ROLE_KEY|service_role/i,'public website connector contains no service-role key');
 assert.match(connector,/turnstile_token/,'public connector forwards the Turnstile verification token');
 assert.match(connector,/captureBookingAfterSuccess/,'booking lead capture helper is designed for post-success use');
+assert.match(websiteHome,/id="enq-website"/,'public enquiry form contains the hidden honeypot input');
+assert.match(websiteBooking,/name="website"/,'booking form contains the hidden honeypot input');
+assert.match(websiteBooking,/captureBookingAfterSuccess/,'booking capture remains after the existing booking success response');
 assert.match(connector,/honeypot/,'published website lead capture forwards its existing honeypot field');
 assert.match(connector,/source_reference/,'published website lead capture retains booking and campaign attribution');
 assert.match(leadCapture,/body\.website\|\|body\.honeypot/,'Edge Function accepts the published website honeypot field and silently drops bots');
