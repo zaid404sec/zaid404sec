@@ -4571,6 +4571,9 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         <div class="field"><label>Date *</label><input name="date" type="date" value="${esc(existing?.date||today())}" required /></div>
         <div class="field"><label>Supplier name *</label><input name="supplier" required value="${esc(existing?.supplier||'')}" /></div>
         <div class="field"><label>Item *</label><select name="productId">${activeProducts.map(p=>`<option value="${p.id}" ${p.id===existing?.productId?'selected':''}>${esc(p.name)} · stock ${p.qty}</option>`).join('')}</select></div>
+        <div class="field"><label>Purchase unit *</label><input name="unit" required maxlength="24" value="${esc(existing?.unit||activeProducts.find(p=>p.id===existing?.productId)?.unit||activeProducts[0]?.unit||'unit')}" /></div>
+        <div class="field"><label>Base units per purchase unit *</label><input name="unitConversionFactor" type="number" min="0.000001" step="any" required value="${esc(existing?.unitConversionFactor??1)}" /></div>
+        <div class="field full"><div class="help">Use an explicit conversion factor. Example: 1 pack = 12 pieces, enter 12; 500 g when stock is tracked in kg, enter 0.001. Never change the unit label alone.</div></div>
         <div class="field"><label>Quantity received *</label><input name="qty" type="number" min=".001" step=".001" required value="${editing?esc(existing.qty):''}" /></div>
         <div class="field"><label>Cost per unit (₹) *</label><input name="unitCost" type="number" min="0" step=".01" required value="${editing?esc(existing.unitCost):''}" /></div>
         <div class="field"><label>Payment terms</label><select name="paymentTerms"><option value="immediate" ${terms==='immediate'?'selected':''}>Immediate</option><option value="5days" ${terms==='5days'?'selected':''}>5-day credit</option><option value="40days" ${terms==='40days'?'selected':''}>40-day credit</option><option value="custom" ${terms==='custom'?'selected':''}>Custom due date</option></select></div>
@@ -4587,17 +4590,19 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const form=document.getElementById('purchase-form'),termField=form?.elements.paymentTerms,dateField=form?.elements.date,dueField=form?.elements.dueDate,paidDateField=form?.elements.paidDate;if(!editing&&paidDateField)paidDateField.value=today();const preview=document.getElementById('purchase-correction-preview');
     const updatePurchasePreview=()=>{
       if(!preview||!form)return;
-      const qty=Number(form.elements.qty?.value||0),cost=Number(form.elements.unitCost?.value||0),lineTotal=Math.round((qty*cost+Number.EPSILON)*100)/100;
-      const paidNow=editing?purchasePaidAmount(existing):0,product=db.products.find(p=>p.id===form.elements.productId?.value);
+      const qty=Number(form.elements.qty?.value||0),cost=Number(form.elements.unitCost?.value||0),factor=Number(form.elements.unitConversionFactor?.value||1),lineTotal=Math.round((qty*cost+Number.EPSILON)*100)/100;
+      const paidNow=editing?purchasePaidAmount(existing):0,product=db.products.find(p=>p.id===form.elements.productId?.value),unit=String(form.elements.unit?.value||product?.unit||'unit');
       const dueText=paidNow===null?'needs verification':INR(Math.max(0,lineTotal-paidNow));
-      const stockDelta=editing?qty-(Number(existing.qty)||0):qty;
-      const oldProduct=editing?db.products.find(p=>p.id===existing.productId):null;
-      const unitWarning=editing&&oldProduct&&product&&oldProduct.id!==product.id&&String(oldProduct.unit||'unit').toLowerCase()!==String(product.unit||'unit').toLowerCase()?' · UNIT MISMATCH: correction will be blocked until an approved conversion exists':'';
-      preview.textContent='New purchase total: '+INR(lineTotal)+' · Verified paid: '+(paidNow===null?'Not verified':INR(paidNow))+' · New outstanding: '+dueText+' · Stock quantity change: '+stockDelta+' '+String(product?.unit||'unit')+unitWarning;
+      const baseQty=qty*factor,oldBaseQty=editing?purchaseBaseQuantity(existing):0,stockDelta=editing?baseQty-oldBaseQty:baseQty;
+      const oldUnit=editing?purchaseUnitLabel(existing,db.products.find(p=>p.id===existing.productId)):'',oldFactor=editing?purchaseUnitFactor(existing):1;
+      const unitWarning=editing&&oldUnit.toLowerCase()!==unit.toLowerCase()&&oldFactor!==null&&Math.abs(oldFactor-factor)<0.0000001?' · UNIT LABEL CHANGE BLOCKED: enter a verified conversion factor':'';
+      preview.textContent='New purchase total: '+INR(lineTotal)+' · Verified paid: '+(paidNow===null?'Not verified':INR(paidNow))+' · New outstanding: '+dueText+' · Stock change: '+stockDelta.toFixed(6)+' '+String(product?.unit||'base units')+' base units ('+qty+' '+unit+')'+unitWarning;
     };
     form?.elements.qty?.addEventListener('input',updatePurchasePreview);
     form?.elements.unitCost?.addEventListener('input',updatePurchasePreview);
-    form?.elements.productId?.addEventListener('change',updatePurchasePreview);
+    form?.elements.unit?.addEventListener('input',updatePurchasePreview);
+    form?.elements.unitConversionFactor?.addEventListener('input',updatePurchasePreview);
+    form?.elements.productId?.addEventListener('change',()=>{const selected=db.products.find(p=>p.id===form.elements.productId.value);if(form.elements.unit)form.elements.unit.value=selected?.unit||'unit';if(form.elements.unitConversionFactor)form.elements.unitConversionFactor.value='1';updatePurchasePreview();});
     updatePurchasePreview();
     
     const updateDue=()=>{
@@ -4610,22 +4615,22 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     dateField?.addEventListener('change',()=>{if(termField?.value!=='custom')updateDue()});
     form?.addEventListener('submit',e=>{
       e.preventDefault();const values=new FormData(form),product=db.products.find(x=>x.id===values.get('productId'));
-      const qty=Number(values.get('qty')),unitCost=Number(values.get('unitCost')),total=Math.round((qty*unitCost+Number.EPSILON)*100)/100;
+      const qty=Number(values.get('qty')),unitCost=Number(values.get('unitCost')),unit=String(values.get('unit')||product?.unit||'unit').trim(),unitConversionFactor=Number(values.get('unitConversionFactor')||1),baseQty=Math.round((qty*unitConversionFactor+Number.EPSILON)*1000000)/1000000,total=Math.round((qty*unitCost+Number.EPSILON)*100)/100;
       const paymentTerms=String(values.get('paymentTerms')||'immediate'),purchaseDate=String(values.get('date')||''),dueDate=paymentTerms==='immediate'?purchaseDate:paymentTerms==='5days'?addDateDays(purchaseDate,5):paymentTerms==='40days'?addDateDays(purchaseDate,40):String(values.get('dueDate')||'');
-      if(!product||product.archivedAt||!Number.isFinite(qty)||qty<=0||!Number.isFinite(unitCost)||unitCost<0){notify('Check the active stock item, quantity and unit cost.');return}
+      if(!product||product.archivedAt||!Number.isFinite(qty)||qty<=0||!Number.isFinite(unitCost)||unitCost<0||!unit||!Number.isFinite(unitConversionFactor)||unitConversionFactor<=0||!Number.isFinite(baseQty)||baseQty<=0){notify('Check the active stock item, quantity, purchase unit, positive conversion factor and unit cost.');return}
       if(!dueDate||dueDate<purchaseDate){notify('Choose a due date on or after the purchase date.');return}
       if(editing){
-        savePurchaseEdit(existing.id,{date:purchaseDate,supplier:String(values.get('supplier')||'').trim(),productId:product.id,qty,unitCost,dueDate,paymentTerms,ref:String(values.get('ref')||'').trim(),note:String(values.get('note')||'').trim(),correctionReason:String(values.get('correctionReason')||'').trim()});
+        savePurchaseEdit(existing.id,{date:purchaseDate,supplier:String(values.get('supplier')||'').trim(),productId:product.id,qty,unit,unitConversionFactor,unitCost,dueDate,paymentTerms,ref:String(values.get('ref')||'').trim(),note:String(values.get('note')||'').trim(),correctionReason:String(values.get('correctionReason')||'').trim()});
         return;
       }
       const initialPaid=Math.round((Number(values.get('initialPaid'))||0)*100)/100;
       if(!Number.isFinite(initialPaid)||initialPaid<0||initialPaid>total+0.001){notify('Amount paid must be between zero and the purchase total.');return}
-      const before=snapshotDatabase(),purchaseId=id(),oldQty=Number(product.qty)||0,oldCost=Number(product.cost)||0,newQty=oldQty+qty;
-      product.cost=newQty>0?Math.round((((oldQty*oldCost)+(qty*unitCost))/newQty+Number.EPSILON)*100)/100:unitCost;
-      const purchase={id:purchaseId,date:purchaseDate,supplier:String(values.get('supplier')||'').trim(),productId:product.id,qty,unitCost,total,paymentMode:initialPaid>0?String(values.get('paymentMethod')||'Other'):'Credit',paymentTerms,dueDate,legacyOpeningPaidAmount:0,paymentHistory:[],ref:String(values.get('ref')||'').trim(),note:String(values.get('note')||'').trim(),createdAt:Date.now()};
+      const before=snapshotDatabase(),purchaseId=id(),oldQty=Number(product.qty)||0,oldCost=Number(product.cost)||0,newQty=oldQty+baseQty;
+      product.cost=newQty>0?Math.round((((oldQty*oldCost)+total)/newQty+Number.EPSILON)*100)/100:Math.round((total/baseQty+Number.EPSILON)*100)/100;
+      const purchase={id:purchaseId,date:purchaseDate,supplier:String(values.get('supplier')||'').trim(),productId:product.id,qty,unit,unitConversionFactor,baseQty,baseUnitCost:Math.round((total/baseQty+Number.EPSILON)*10000)/10000,unitCost,total,paymentMode:initialPaid>0?String(values.get('paymentMethod')||'Other'):'Credit',paymentTerms,dueDate,legacyOpeningPaidAmount:0,paymentHistory:[],ref:String(values.get('ref')||'').trim(),note:String(values.get('note')||'').trim(),createdAt:Date.now()};
       if(initialPaid>0)addPurchasePaymentRecord(purchase,{amount:initialPaid,date:String(values.get('paidDate')||today()),method:values.get('paymentMethod'),reference:values.get('paymentReference'),note:values.get('note')});
       db.purchases.push(purchase);
-      recordStockMovement(product.id,qty,'purchase',purchaseId,'stock_purchase_'+purchaseId+'_'+product.id);
+      if(!recordStockCorrectionMovement(product.id,baseQty,total,'purchase',purchaseId,'stock_purchase_'+purchaseId+'_'+product.id)){restoreDatabase(before);notify('Purchase stock movement could not be recorded. Inventory and purchase records were restored.');return}
       if(!save()){restoreDatabase(before);notify('Purchase was not saved. Inventory and purchase records were restored.');return}
       closeModal();render();notify('Purchase saved. Supplier balance is '+INR(purchaseDueAmount(purchase))+'.');
     });
