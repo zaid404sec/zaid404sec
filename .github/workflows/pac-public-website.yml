@@ -6,6 +6,8 @@ on:
       - 'car-wash-erp/website/**'
       - 'car-wash-erp/scripts/pac-public-website-regression.mjs'
       - 'car-wash-erp/scripts/pac-website-link-regression.mjs'
+      - 'car-wash-erp/scripts/pac-public-website-regression.mjs'
+      - 'car-wash-erp/scripts/pac-website-link-regression.mjs'
       - 'car-wash-erp/scripts/pac-public-booking-smoke.mjs'
       - '.github/workflows/pac-public-website.yml'
   push:
