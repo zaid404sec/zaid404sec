@@ -1,4 +1,4 @@
--- This script runs only when the local PostgreSQL volume is first created.
--- It creates two separate databases for n8n and Evolution API.
-CREATE DATABASE n8n;
-CREATE DATABASE evolution_api;
+-- PostgreSQL creates the n8n database with POSTGRES_DB=n8n.
+-- The idempotent agent-db-migrate Compose service provisions and upgrades
+-- pac_agent_runtime on every setup, including existing named volumes.
+-- Do not create an Evolution API database; no Evolution/Baileys service is used.

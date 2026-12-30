@@ -1,52 +1,78 @@
-# Prime Auto Care — Windows Local AI Setup (Owner Guide)
+# Prime Auto Care — Windows Local AI Setup (Free-First Owner Guide)
 
-## What this installs
+## Architecture and safe default
 
-**Safety default:** this package is pinned to the isolated NOVA staging Supabase project and does not connect to production. The NOVA staging project currently reports **INACTIVE**. Do not install or pair this package yet; first the staging project must be restored, its schema/functions deployed and verified, and a separate production release approved by the Owner.
-Your Android APK and Windows app remain the dashboards. Supabase remains the shared online database. Docker runs n8n on this PC; Ollama is installed natively on Windows. The phone never connects to PC localhost. When this PC is off, local drafting stops; hosted website enquiries must remain in Supabase and wait for the runner.
+**Default mode: `offline-demo`.** This package does not connect to any Supabase project, does not read or copy customer data, and does not require a Supabase URL/key. It does not restore or reactivate NOVA, create a paid cloud database, or send messages. The existing production Supabase remains the canonical shared business/CRM database when its separately approved schema and functions are available.
 
-## Before you start
-1. Run **Check-Prime-Auto-Care-PC.ps1**. It reports Windows, RAM, disk, CPU, GPU, Docker, Ollama and port status.
-2. Install Docker Desktop only from https://www.docker.com/products/docker-desktop/ and follow https://docs.docker.com/desktop/setup/install/windows-install/. Start Docker Desktop and wait for the engine to say Running.
-3. Install Ollama only from https://ollama.com/download/windows. Start Ollama.
-4. Check Docker Desktop business licensing before use. The applicable terms may require a paid subscription depending on business size/revenue.
+The local PostgreSQL service has two isolated databases:
+- `n8n`: n8n's own workflow/credential execution state.
+- `pac_agent_runtime`: local AI worker jobs, leases, retry attempts, redacted run events and draft-cache metadata only. It does not store customer phone/email, invoice/payment/payroll data or the canonical lead/customer ledger.
 
-## Setup
-1. Extract this folder to a stable path such as C:\PrimeAutoCare-AI.
-2. Double-click **Setup-Prime-Auto-Care-AI.bat**. The matching PowerShell script runs automatically.
-3. The setup checks Docker and Ollama, creates local-only passwords, validates Compose, starts n8n/Postgres plus a private internal runner gateway, waits for n8n and imports the included inactive workflow templates once. Re-running setup preserves existing n8n workflow edits.
-4. If no Ollama model exists, it recommends a starter model using RAM, reported GPU memory and free disk. It shows an estimated download size and downloads only after you type YES.
-5. Open http://localhost:5678 on this PC only and create the first n8n Owner account. The setup imports all three workflow templates but leaves them inactive.
+The `pac_agent_worker` role is non-superuser, cannot create databases/roles, and cannot connect to the `n8n` database. PostgreSQL port 5432 is never published. n8n is bound to Windows loopback only; the runner gateway is private to the Compose network. Ollama is native to Windows and is not exposed by Docker.
 
-## Pair the Windows PC
-1. After the Owner-approved CRM backend and pairing function have been deployed, open AI Marketing & CRM in the Owner app and choose **Create PC pairing token**.
-2. On this Windows PC, double-click **Pair-Prime-Auto-Care-AI.bat** and paste the one-time token. Input is hidden; the script verifies it with the backend before restarting the private gateway.
-3. The token is saved only in the ignored local `.env` file. Only the internal gateway receives it; it is not placed in workflow JSON or exposed to the n8n editor. The Owner can revoke or rotate it from the CRM screen.
-4. If the pairing function has not been deployed yet, skip pairing. Local n8n/Ollama setup can be installed later, but CRM integration will remain unavailable.
+## Before enabling any automation
 
-## Daily buttons
-- PC check: double-click Check-Prime-Auto-Care-PC.bat
-- Start: double-click Start-Prime-Auto-Care-AI.bat
-- Stop: double-click Stop-Prime-Auto-Care-AI.bat (keeps persistent data)
-- Status: double-click Status-Prime-Auto-Care-AI.bat
-- Diagnose: double-click Diagnose-Prime-Auto-Care-AI.bat
-- Pair / rotate: double-click Pair-Prime-Auto-Care-AI.bat
-- Backup: double-click Backup-Prime-Auto-Care-AI.bat
-- Restore: double-click Restore-Prime-Auto-Care-AI.bat and provide the encrypted .pacbackup file path
+The repository CI validates PowerShell parsing, Compose configuration, PostgreSQL worker-database provisioning/permissions, local backup encryption and package safety. These are automated package tests; they are not a physical Windows device rehearsal and do not activate production CRM/payment tables.
 
-## Encrypted backup and restore
-- Backup creates a PostgreSQL dump, n8n configuration copy and local .env snapshot, then packages and encrypts them with AES-256-CBC plus HMAC-SHA256 using a password you choose.
-- Only the encrypted .pacbackup file remains in the backups folder; plaintext staging files are deleted automatically.
-- Restore verifies the backup authentication tag and every manifest SHA-256 before asking for the exact word RESTORE. It restores the database/configuration and leaves all containers stopped.
-- Keep the backup file and password in separate secure locations. Restore may replace local n8n workflows and credentials; create a fresh encrypted backup before restoring whenever the current PC is still usable.
+Do not install this package or Ollama on the Owner's PC until the Owner chooses to do so after the package build and review. When this package is eventually used, Docker Desktop is needed for local containers. Ollama is optional at setup and is not downloaded or installed automatically.
 
-## Security
-- n8n is bound to 127.0.0.1; do not expose port 5678 publicly or through router forwarding. The runner gateway has no published host port and is reachable only on the private Docker network.
-- Ollama is native to Windows; the n8n container reaches it through host.docker.internal.
-- Local .env is generated on this PC and ignored by Git. Never email or upload it.
-- Never put a Supabase service-role key, Meta token, signing key or worker secret in this package.
-- The local backend worker is deliberately not activated by this setup alone. The secure Owner pairing gateway source exists, but the NOVA staging project is currently INACTIVE, so live staging schema/function activation is not verified. The production database is not touched by this package. Imported workflows remain inactive; WhatsApp and Instagram sending nodes are disabled. No Evolution/Baileys sender is included.
-- First acceptance test must use a test lead and stop at an AI draft awaiting Owner approval.
+## Setup after package review
 
-## Honest limitations at this checkpoint
-This package contains the local n8n/Ollama runtime, private token gateway, Owner pairing UI/function source and three inactive workflow templates. Disposable PostgreSQL CRM/Owner-RLS and customer-payment/RLS suites passed in Local AI validation run #285; these are isolated CI databases, not the live NOVA staging or production project. The NOVA staging project currently reports INACTIVE, live staging schema/function activation is not verified, and production marketing/payment tables and functions remain absent. No real Windows end-to-end test has passed. Do not install this package yet or treat a running n8n container as proof of working marketing automation.
+1. Extract the package to a stable local folder such as `C:\PrimeAutoCare-AI`.
+2. Run `Check-Prime-Auto-Care-PC.bat` to inspect the PC. This script makes no changes.
+3. Run `Setup-Prime-Auto-Care-AI.bat`. It creates/preserves local secrets, validates Compose and starts PostgreSQL, the idempotent agent-DB migration, the private gateway and n8n. Existing n8n named volumes and encryption keys are preserved.
+4. Setup imports the three workflow templates only once. They remain inactive; no customer messages or social posts are sent.
+5. Open `http://localhost:5678` on this PC only and complete n8n's local Owner account setup.
+
+## Local database access
+
+Create a Postgres credential in n8n only when a local worker workflow is being explicitly tested:
+- Host: `postgres`
+- Port: `5432`
+- Database: `pac_agent_runtime`
+- User: `pac_agent_worker`
+- Password: the generated `PAC_AGENT_WORKER_PASSWORD` in the ignored local `.env` file.
+- SSL: disabled only on the private Docker bridge network.
+
+Do not place the password or any production service-role key in workflow JSON. Do not grant the worker access to `n8n` database internals.
+
+## Optional Owner-approved cloud pairing
+
+Production pairing is deliberately unavailable in `offline-demo`. It can be enabled only after the actual production CRM migration and Edge Functions are deployed through their approved gates and the Owner app can successfully verify the pairing status endpoint.
+
+When the Owner app is able to create a real one-time token, it must display the matching server endpoint. The pairing wizard accepts the one-time URL/token, validates a real authenticated heartbeat, then switches local `.env` to `PAC_BACKEND_MODE=paired`. A failed heartbeat restores the old local configuration. The 64-character token is stored only in ignored local `.env` and injected only into the private gateway; n8n workflow JSON never receives it. The Owner can revoke or rotate the token in the app.
+
+A local gateway health response means only that its process is running. It reports `automationReady=false` until both the approved remote endpoint and a valid token exist. It does not pretend that the PC is paired or that production CRM is healthy.
+
+## Consent and message safety
+
+The website can store an enquiry in canonical Supabase only after the approved lead-capture function is enabled. The local runner processes only opaque lead IDs and redacted metadata. AI responses first become drafts awaiting Owner approval. WhatsApp requires recorded opt-in and approved official Meta credentials; review invitations and publishing remain off until their separate Owner approvals. Queue accepted/delivered statuses are never inferred from an AI draft.
+
+When the PC is off, local AI execution pauses; it does not create a second offline business ledger. Website enquiries stay in canonical Supabase and wait for the PC to reconnect.
+
+## Local backup and restore
+
+The encrypted local backup includes:
+- PostgreSQL `n8n` database dump;
+- PostgreSQL `pac_agent_runtime` database dump;
+- n8n configuration/credential volume;
+- local `.env` (including local-only secrets and any configured pair token).
+
+AES-256-CBC encryption plus HMAC-SHA256 protects the archive. The manifest contains SHA-256 hashes for each included file. Restore verifies the authentication tag and every hash before asking for the exact word `RESTORE`. It restores both databases and the n8n configuration, then leaves containers stopped. A paired local token may have been revoked or expired since the backup; the Owner must verify pairing status before restarting automation.
+
+Keep the encrypted backup and password in separate secure locations. Never upload plaintext `.env` or local backups to GitHub/CI.
+
+## Commands
+
+- PC check: `Check-Prime-Auto-Care-PC.bat`
+- Start: `Start-Prime-Auto-Care-AI.bat`
+- Stop: `Stop-Prime-Auto-Care-AI.bat` (preserves volumes)
+- Status: `Status-Prime-Auto-Care-AI.bat`
+- Diagnose: `Diagnose-Prime-Auto-Care-AI.bat`
+- Pair/rotate: `Pair-Prime-Auto-Care-AI.bat` (only after backend approval)
+- Backup: `Backup-Prime-Auto-Care-AI.bat`
+- Restore: `Restore-Prime-Auto-Care-AI.bat`
+
+## Honest release state
+
+At this checkpoint, production lacks the canonical `washdesk_customer_payment_transactions` table/RPCs and `marketing_leads`, `agent_activity_logs`, `pac_local_runner_pairs` tables. Production functions `lead-capture`, `agent-webhook`, and `local-runner-pair` are not deployed. Therefore the Android/Windows CRM cannot receive real website leads or pair a production PC yet. No production migrations or data changes have been made. CI tests use synthetic disposable databases only. No real Windows Docker/Ollama end-to-end test or message delivery has been performed.
