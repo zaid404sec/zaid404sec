@@ -61,10 +61,27 @@ export function readPurchaseLines(purchase,products=[]){
  return [{id:'legacy_'+legacyId,productId,productNameSnapshot:String(product?.name||purchase.productName||'Historical inventory item'),qty,unit:String(purchase.unit||product?.unit||'unit'),unitConversionFactor:validFactor,baseQty,unitCost,unitCostPaise:moneyToPaise(unitCost,'Historical unit cost'),baseUnitCost:Number(purchase.baseUnitCost)||(baseQty>0?roundTo(total/baseQty,6):0),lineTotalPaise:paise,totalPaise:paise,total,stockMovementId:'stock_purchase_'+String(purchase.id||'unidentified')+'_'+productId,legacy:true}];
 }
 export function purchaseItemsSummary(p,products=[]){return readPurchaseLines(p,products).map(x=>x.productNameSnapshot+' × '+String(x.qty)+' '+x.unit).join('; ')}
+export function buildSupplierPaymentReportRows(purchases=[],dateKey=''){
+ const rows=[];
+ for(const purchase of Array.isArray(purchases)?purchases:[]){
+  for(const payment of Array.isArray(purchase?.paymentHistory)?purchase.paymentHistory:[]){
+   if(!payment||payment.entryType==='reversal'||payment.status==='reversed'||String(payment.date||'')!==String(dateKey||''))continue;
+   const amountPaise=payment.amountPaise!==undefined?Number(payment.amountPaise):moneyToPaise(payment.amount,'Supplier payment report');
+   if(!Number.isSafeInteger(amountPaise)||amountPaise<=0||moneyToPaise(payment.amount,'Supplier payment report')!==amountPaise)throw Error('Supplier payment '+String(payment.id||'')+' has inconsistent amount/paise values.');
+   rows.push({Date:String(payment.date||dateKey),Supplier:String(purchase.supplier||'Supplier'),Purchase:String(purchase.ref||purchase.id||''),Method:String(payment.method||'Other'),Amount:paiseToMoney(amountPaise),AmountPaise:amountPaise,Reference:String(payment.reference||''),Note:String(payment.note||''),PaymentId:String(payment.id||'')});
+  }
+ }
+ return rows.sort((a,b)=>a.Date.localeCompare(b.Date)||a.Supplier.localeCompare(b.Supplier)||a.PaymentId.localeCompare(b.PaymentId));
+}
+export function sumSupplierPaymentReportRows(rows=[],cashOnly=null){
+ let total=0;
+ for(const row of Array.isArray(rows)?rows:[]){const isCash=/^cash$/i.test(String(row?.Method||''));if(cashOnly===true&&!isCash||cashOnly===false&&isCash)continue;const amount=Number(row?.AmountPaise??moneyToPaise(row?.Amount,'Supplier payment report'));if(!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(total+amount))throw Error('Supplier payment report total exceeds safe paise precision.');total+=amount;}
+ return paiseToMoney(total);
+}
 export function buildPurchaseStockMovementPlan(purchase,products=[]){
  if(!isVersion2Purchase(purchase))throw Error('Stock movement plans require a version-2 purchase voucher.');
  const lines=readPurchaseLines(purchase,products);
- return lines.filter(line=>products.find(p=>String(p?.id)===line.productId)?.stockTracked!==false).map(line=>({id:line.stockMovementId,productId:line.productId,delta:line.baseQty,valueDelta:paiseToMoney(line.lineTotalPaise),reason:'purchase',sourceId:String(purchase.id)}));
+ return lines.filter(line=>products.find(p=>String(p?.id)===line.productId)?.stockTracked!==false).map(line=>({id:line.stockMovementId,lineId:line.id,productId:line.productId,delta:line.baseQty,valueDelta:paiseToMoney(line.lineTotalPaise),reason:'purchase',sourceId:String(purchase.id)}));
 }
 const normalizeInventoryText=value=>String(value??'').normalize('NFKC').replace(/\s+/g,' ').trim().toLocaleLowerCase('en-IN');
 export function normalizeInventoryItemSku(value){return String(value??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleUpperCase('en-IN')}

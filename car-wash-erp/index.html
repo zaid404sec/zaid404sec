@@ -1652,16 +1652,26 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     if(!rows.length)return inventoryShowArchived?empty('No archived items','Items archived from active inventory will appear here.'):empty('No inventory items','Add products and consumables to track purchase quantity and stock value.',{action:'add-product',label:'Add first item'});
     return `<div class="table-wrap"><table><thead><tr><th>Item</th><th>SKU</th><th>Current stock</th><th>Minimum</th><th>Unit cost</th><th class="right">Stock value</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows.map(p=>`<tr><td><b>${esc(p.name)}</b><div class="help">${esc(p.category||'Consumable')}${p.archivedAt?'<span class="badge">Archived</span>':''}</div></td><td>${esc(p.sku||'—')}</td><td>${p.stockTracked===false?'Not tracked':stockQuantityText(p.qty)+' '+esc(p.unit||'unit')}</td><td>${p.stockTracked===false?'—':p.minQty||0}</td><td>${INR(p.cost||0)}</td><td class="right">${p.stockTracked===false?'—':INR(p.qty*p.cost)}</td><td>${p.archivedAt?'<span class="badge">Archived</span>':Number(p.qty)<=Number(p.minQty||0)?'<span class="badge red">Low stock</span>':'<span class="badge green">In stock</span>'}</td><td>${p.archivedAt?`<button class="btn small primary" data-restore-product="${esc(p.id)}">Restore</button>`:`<button class="btn small" data-edit-product="${esc(p.id)}">Edit</button> <button class="btn small danger" data-delete-product="${esc(p.id)}">Delete</button>`}</td></tr>`).join('')}</tbody></table></div>`
   }
-  function purchasePaidAmount(p){
+  function purchasePaidPaise(p){
     if(!Array.isArray(p?.paymentHistory))return null;
-    const opening=Math.max(0,Number(p.legacyOpeningPaidAmount)||0);
-    const receipts=sum(p.paymentHistory.filter(x=>x&&x.status!=='reversed'),x=>Math.max(0,Number(x.amount)||0));
-    return Math.round((opening+receipts+Number.EPSILON)*100)/100;
+    const model=window.PrimeAutoCarePurchaseModel;
+    const toPaise=value=>model?.moneyToPaise?model.moneyToPaise(value,'Supplier payment'):Math.round((Number(value)||0)*100);
+    let total=toPaise(Math.max(0,Number(p.legacyOpeningPaidAmount)||0));
+    for(const row of p.paymentHistory){
+      if(!row||row.status==='reversed'||row.entryType==='reversal')continue;
+      const amount=toPaise(Math.max(0,Number(row.amount)||0));
+      if(!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(total+amount))throw new Error('Supplier payment history contains an invalid paise amount.');
+      total+=amount;
+    }
+    return total;
   }
-  function purchaseDueAmount(p){
-    const paid=purchasePaidAmount(p);if(paid===null)return null;
-    return Math.max(0,Math.round((Number(p.total||0)-paid+Number.EPSILON)*100)/100);
+  function purchasePaidAmount(p){const paise=purchasePaidPaise(p);return paise===null?null:paise/100;}
+  function purchaseDuePaise(p){
+    const paid=purchasePaidPaise(p);if(paid===null)return null;
+    const total=isVersion2Purchase(p)&&Number.isSafeInteger(Number(p.totalPaise))?Number(p.totalPaise):Math.round((Number(p.total)||0)*100);
+    return total-paid;
   }
+  function purchaseDueAmount(p){const due=purchaseDuePaise(p);return due===null?null:due/100;}
   function isVersion2Purchase(p){return Number(p?.purchaseSchemaVersion)===2}
   function blockUnsupportedPurchaseMutation(p,action){if(!isVersion2Purchase(p))return false;notify(action+' is unavailable until line-aware purchase actions are enabled. No data was changed.');return true}
   function purchaseLineViews(p){try{return window.PrimeAutoCarePurchaseModel?.readPurchaseLines?.(p,db.products||[])||[]}catch(error){console.warn('Purchase line read failed:',error);return []}}
@@ -1699,13 +1709,23 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     return paid>0?'Partially paid':'Credit / unpaid';
   }
   function addPurchasePaymentRecord(p,details){
-    if(Number(p?.purchaseSchemaVersion)===2)throw new Error('Line-aware supplier payment actions are not enabled for this voucher.');
-    const amount=Math.round((Number(details.amount)||0)*100)/100;
-    if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter a payment amount greater than zero.');
-    if(!Array.isArray(p.paymentHistory))throw new Error('Verify the legacy paid-to-date amount before recording a new payment.');
-    const due=purchaseDueAmount(p);
-    if(due===null||amount>due+0.001)throw new Error('Payment cannot exceed the verified outstanding amount of '+INR(due||0)+'.');
-    const record={id:String(details.id||id()),date:String(details.date||today()),amount,method:String(details.method||'Other'),reference:String(details.reference||'').trim(),note:String(details.note||'').trim(),recordedBy:String(db.business?.name||'Prime Auto Care Owner'),createdAt:Date.now(),status:'posted',...(details.correctionGroupId?{correctionGroupId:String(details.correctionGroupId)}:{}),...(details.correctionOfPaymentId?{correctionOfPaymentId:String(details.correctionOfPaymentId)}:{})};
+    if(!p||!Array.isArray(p.paymentHistory))throw new Error('Verify historical paid-to-date before recording a supplier payment.');
+    const model=window.PrimeAutoCarePurchaseModel;
+    const amountPaise=model?.moneyToPaise?model.moneyToPaise(details.amount,'Supplier payment'):Math.round(Number(details.amount)*100);
+    if(!Number.isSafeInteger(amountPaise)||amountPaise<=0)throw new Error('Enter a payment amount greater than zero with no more than two decimal places.');
+    const date=String(details.date||today()),method=String(details.method||'Other').trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today()||!Number.isFinite(new Date(date+'T12:00:00').getTime()))throw new Error('Choose a valid supplier payment date no later than today.');
+    if(!['Cash','Online / UPI','Bank Transfer','Card','Other'].includes(method))throw new Error('Choose a supported supplier payment method.');
+    const amount=amountPaise/100,paymentId=String(details.id||id()),reference=String(details.reference||'').trim(),note=String(details.note||'').trim();
+    const prior=p.paymentHistory.find(x=>String(x?.id||'')===paymentId);
+    if(prior){
+      const same=prior.entryType!=='reversal'&&prior.status!=='reversed'&&String(prior.date||'')===date&&Math.abs(Number(prior.amount||0)*100-amountPaise)<0.001&&String(prior.method||'')===method&&String(prior.reference||'')===reference&&String(prior.note||'')===note;
+      if(same)return prior;
+      throw new Error('This supplier payment ID already exists with different details. Refresh the Owner workspace before retrying.');
+    }
+    const duePaise=purchaseDuePaise(p);
+    if(duePaise===null||amountPaise>duePaise)throw new Error('Payment cannot exceed the verified outstanding amount of '+INR((duePaise||0)/100)+'.');
+    const record={id:paymentId,date,amount,amountPaise,method,reference,note,recordedBy:String(db.business?.name||'Prime Auto Care Owner'),createdAt:Number(details.createdAt)||Date.now(),status:'posted',...(details.correctionGroupId?{correctionGroupId:String(details.correctionGroupId)}:{}),...(details.correctionOfPaymentId?{correctionOfPaymentId:String(details.correctionOfPaymentId)}:{})};
     p.paymentHistory.push(record);p.updatedAt=Date.now();return record;
   }
   function showPurchasePaymentHistory(purchaseId){
@@ -1719,56 +1739,67 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       const linkNote=x.reversalReason?'<div class="help">Reversal: '+esc(x.reversalReason)+'</div>':'';
       const correctionNote=x.correctionGroupId?'<div class="help">Correction group: '+esc(x.correctionGroupId)+'</div>':'';
       const relation=x.correctionOfPaymentId?'<div class="help">Replacement for '+esc(x.correctionOfPaymentId)+'</div>':replacement?'<div class="help">Corrected by '+esc(replacement.id)+'</div>':'';
-      const actions=Number(p?.purchaseSchemaVersion)===2?'Line-aware payment actions pending':x.status==='reversed'||x.correctionGroupId||x.correctionOfPaymentId?'—':'<button class="btn small" data-purchase-payment-correct="'+esc(x.id)+'" data-purchase-id="'+esc(p.id)+'">Correct</button> <button class="btn small danger" data-purchase-payment-reverse="'+esc(x.id)+'" data-purchase-id="'+esc(p.id)+'">Reverse</button>';
-      return '<tr><td>'+esc(x.date||'—')+'</td><td>'+esc(x.method||'—')+'</td><td>'+esc(x.reference||'—')+'</td><td>'+esc(x.note||'—')+linkNote+correctionNote+relation+'</td><td class="right">'+INR(x.amount)+'</td><td>'+esc(x.status||'posted')+'</td><td>'+actions+'</td></tr>';
+      const actions=x.entryType==='reversal'||x.status==='reversed'||x.correctionGroupId||x.correctionOfPaymentId?'—':'<button class="btn small" data-purchase-payment-correct="'+esc(x.id)+'" data-purchase-id="'+esc(p.id)+'">Correct</button> <button class="btn small danger" data-purchase-payment-reverse="'+esc(x.id)+'" data-purchase-id="'+esc(p.id)+'">Reverse</button>';
+      return '<tr><td>'+esc(x.date||'—')+'</td><td>'+esc(x.method||'—')+'</td><td>'+esc(x.reference||'—')+'</td><td>'+esc(x.note||'—')+linkNote+correctionNote+relation+(x.entryType==='reversal'?'<div class="help">Reversal event for '+esc(x.reversalOfPaymentId||'original payment')+'</div>':'')+'</td><td class="right">'+INR(x.entryType==='reversal'?x.reversedAmount:x.amount)+'</td><td>'+esc(x.entryType==='reversal'?'Reversal':(x.status||'posted'))+'</td><td>'+actions+'</td></tr>';
     }).join('')+'</tbody></table></div>':'<p class="help">No individual supplier payment transactions have been recorded.</p>';
-    openModal('Supplier payment history · '+esc(p.supplier||'Supplier'),'<div class="grid stats">'+stat('Purchase total',INR(p.total),'₹','Recorded purchase')+stat('Paid',paid===null?'Not verified':INR(paid),'✓','Only verified payments')+stat('Outstanding',due===null?'Not verified':INR(due),'₹','Verified balance')+'</div>'+opening+table+'<div class="form-actions"><button type="button" class="btn" id="cancel-modal">Close</button>'+(Number(p?.purchaseSchemaVersion)===2?'<span class="help">Line-aware supplier payment actions are pending.</span>':'<button type="button" class="btn primary" data-purchase-payment="'+esc(p.id)+'">Record / verify payment</button>')+'</div>');
+    openModal('Supplier payment history · '+esc(p.supplier||'Supplier'),'<div class="grid stats">'+stat('Purchase total',INR(purchaseValueAmount(p)),'₹','Recorded purchase')+stat('Paid',paid===null?'Not verified':INR(paid),'✓','Posted supplier receipts')+stat('Outstanding',due===null?'Not verified':INR(due),'₹','Verified balance')+'</div>'+opening+table+'<div class="form-actions"><button type="button" class="btn" id="cancel-modal">Close</button><button type="button" class="btn primary" data-purchase-payment="'+esc(p.id)+'">Record / verify payment</button></div>');
   }
 
   function openPurchasePaymentForm(purchaseId){
-    const p=db.purchases.find(x=>x.id===purchaseId);if(!p||p.cancelledAt)return;
-    if(Number(p?.purchaseSchemaVersion)===2){notify('Supplier payment actions are pending for multi-line purchases.');return}
-    const legacy=!Array.isArray(p.paymentHistory),paid=legacy?null:purchasePaidAmount(p),due=legacy?Number(p.total||0):purchaseDueAmount(p);
-    const opening=legacy?'<div class="notice">This is a historical purchase without an opening payment record. The old payment-mode label is not proof that the amount was paid. Verify the paid-to-date total against the supplier bill, bank/UPI record or cash record before continuing.</div><div class="field"><label>Verified amount already paid (₹) *</label><input name="verifiedPaidToDate" type="number" min="0" max="'+Number(p.total||0)+'" step=".01" required value="0" /></div><div class="field"><label>Verification note / source *</label><input name="verificationNote" required maxlength="240" placeholder="e.g. checked supplier receipt / UPI statement" /></div><div class="field"><label>Original payment reference</label><input name="legacyReference" /></div>':'';
-    const outstanding=legacy?'Purchase total: '+INR(p.total)+' · enter verified historical payments first.':'Verified outstanding before this payment: '+INR(due);
-    openModal('Record supplier payment · '+esc(p.supplier||'Supplier'),'<p class="help">'+esc(outstanding)+'</p><form id="purchase-payment-form"><div class="field-grid">'+opening+'<div class="field"><label>Additional payment received now (₹)</label><input name="amount" type="number" min="0" max="'+Number(due||0)+'" step=".01" required value="0" /></div><div class="field"><label>Payment date</label><input name="date" type="date" required value="'+today()+'" /></div><div class="field"><label>Payment method</label><select name="method"><option>Cash</option><option>Online / UPI</option><option>Bank Transfer</option><option>Card</option><option>Other</option></select></div><div class="field"><label>Transaction reference</label><input name="reference" /></div><div class="field full"><label>Payment note</label><input name="note" maxlength="240" /></div></div><div class="notice" id="purchase-payment-preview">Remaining balance will be checked against verified payments before save.</div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary">Save payment record</button></div></form>');
-    const form=document.getElementById('purchase-payment-form');
+    if(!requireOnlineWorkspaceOwner('Recording a supplier payment'))return;
+    const initial=db.purchases.find(x=>x.id===purchaseId);if(!initial||initial.cancelledAt)return;
+    const legacy=!Array.isArray(initial.paymentHistory),due=legacy?Number(initial.total||0):purchaseDueAmount(initial),paymentId=id(),paymentCreatedAt=Date.now();
+    const opening=legacy?'<div class="notice">This is a historical purchase without an opening payment record. The old payment-mode label is not proof that the amount was paid. Verify the paid-to-date total against the supplier bill, bank/UPI record or cash record before continuing.</div><div class="field"><label>Verified amount already paid (₹) *</label><input name="verifiedPaidToDate" type="number" min="0" max="'+Number(initial.total||0)+'" step=".01" required value="0" /></div><div class="field"><label>Verification note / source *</label><input name="verificationNote" required maxlength="240" placeholder="e.g. checked supplier receipt / UPI statement" /></div><div class="field"><label>Original payment reference</label><input name="legacyReference" /></div>':'';
+    const outstanding=legacy?'Purchase total: '+INR(initial.total)+' · enter verified historical payments first.':'Verified outstanding before this payment: '+INR(due);
+    openModal('Record supplier payment · '+esc(initial.supplier||'Supplier'),'<p class="help">'+esc(outstanding)+'</p><form id="purchase-payment-form"><input type="hidden" name="paymentId" value="'+esc(paymentId)+'" /><input type="hidden" name="paymentCreatedAt" value="'+paymentCreatedAt+'" /><div class="field-grid">'+opening+'<div class="field"><label>Additional payment received now (₹) *</label><input name="amount" type="number" min="'+(legacy?'0':'0.01')+'" max="'+Number(due||0)+'" step=".01" required value="0" /></div><div class="field"><label>Payment date *</label><input name="date" type="date" required value="'+today()+'" /></div><div class="field"><label>Payment method *</label><select name="method"><option>Cash</option><option>Online / UPI</option><option>Bank Transfer</option><option>Card</option><option>Other</option></select></div><div class="field"><label>Transaction reference</label><input name="reference" /></div><div class="field full"><label>Payment note</label><input name="note" maxlength="240" /></div></div><div class="notice" id="purchase-payment-preview">Remaining balance will be checked against verified payments before save.</div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary">Save payment record</button></div></form>');
+    const form=document.getElementById('purchase-payment-form'),paymentButton=form?.querySelector('button[type=submit]');
     form?.addEventListener('submit',async e=>{
-      e.preventDefault();const values=new FormData(form),amount=Math.round((Number(values.get('amount'))||0)*100)/100;
-      const before=snapshotDatabase();
+      e.preventDefault();if(form.dataset.saving==='true')return;const values=new FormData(form),current=db.purchases.find(x=>x.id===purchaseId);if(!current||current.cancelledAt){notify('This purchase is no longer active. Refresh the supplier ledger.');return;}
+      const amount=Math.round((Number(values.get('amount'))||0)*100)/100,legacyOpening=!Array.isArray(current.paymentHistory),openingPaid=legacyOpening?Math.round((Number(values.get('verifiedPaidToDate'))||0)*100)/100:0,verificationNote=String(values.get('verificationNote')||'').trim();
+      if(legacyOpening&&(openingPaid<0||openingPaid>Number(current.total||0))){notify('Verified historical paid amount must be between ₹0 and the purchase total.');return}
+      if(legacyOpening&&!verificationNote){notify('Enter the verification source before confirming a legacy balance.');return}
+      const remaining=legacyOpening?Math.round((Number(current.total||0)-openingPaid)*100)/100:purchaseDueAmount(current);
+      const submittedPaymentId=String(values.get('paymentId')||paymentId),existingRetry=!legacyOpening?(current.paymentHistory||[]).find(x=>String(x.id)===submittedPaymentId):null;
+      const retryMatches=!!existingRetry&&existingRetry.entryType!=='reversal'&&existingRetry.status!=='reversed'&&String(existingRetry.date||'')===String(values.get('date')||'')&&Math.abs(Number(existingRetry.amount||0)*100-Math.round(amount*100))<0.001&&String(existingRetry.method||'')===String(values.get('method')||'')&&String(existingRetry.reference||'')===String(values.get('reference')||'').trim()&&String(existingRetry.note||'')===String(values.get('note')||'').trim();
+      if(existingRetry&&!retryMatches){notify('This stable payment ID already exists with different details. Refresh the shared Owner ledger; no duplicate payment was added.');return}
+      if(!retryMatches&&(!Number.isFinite(remaining)||amount>remaining+0.001)){notify('The additional payment exceeds the verified remaining amount of '+INR(remaining||0)+'.');return}
+      if(amount<=0&&!legacyOpening){notify('A supplier payment amount greater than zero is required.');return}
+      const before=snapshotDatabase();form.dataset.saving='true';if(paymentButton){paymentButton.disabled=true;paymentButton.textContent='Saving with Owner cloud…'}
       try{
-        if(legacy){
-          const openingPaid=Math.round((Number(values.get('verifiedPaidToDate'))||0)*100)/100,note=String(values.get('verificationNote')||'').trim();
-          if(openingPaid<0||openingPaid>Number(p.total||0)){notify('Verified historical paid amount must be between ₹0 and the purchase total.');return}
-          if(!note){notify('Enter the verification source before confirming a legacy balance.');return}
-          p.legacyOpeningPaidAmount=openingPaid;
-          p.legacyPaymentVerification={verifiedAt:Date.now(),verifiedBy:String(db.business?.name||'Prime Auto Care Owner'),note,reference:String(values.get('legacyReference')||'').trim()};
-          p.paymentHistory=[];
-        }
-        const remaining=purchaseDueAmount(p);
-        if(amount>remaining+0.001){notify('The additional payment exceeds the verified remaining amount of '+INR(remaining)+'.');restoreDatabase(before);return}
-        if(amount>0)addPurchasePaymentRecord(p,{amount,date:values.get('date'),method:values.get('method'),reference:values.get('reference'),note:values.get('note')});
-        else p.updatedAt=Date.now();
-        if(!(await commitPurchaseMutation(before,legacy?'Legacy purchase payment verification':'Supplier payment record')))return;
+        if(legacyOpening){current.legacyOpeningPaidAmount=openingPaid;current.legacyPaymentVerification={verifiedAt:Date.now(),verifiedBy:String(db.business?.name||'Prime Auto Care Owner'),note:verificationNote,reference:String(values.get('legacyReference')||'').trim()};current.paymentHistory=[];}
+        if(amount>0)addPurchasePaymentRecord(current,{id:String(values.get('paymentId')||paymentId),createdAt:Number(values.get('paymentCreatedAt'))||paymentCreatedAt,amount,date:values.get('date'),method:values.get('method'),reference:values.get('reference'),note:values.get('note')});
+        else current.updatedAt=Date.now();
+        if(!(await commitPurchaseMutation(before,legacy?'Legacy purchase payment verification':'Supplier payment record'))){form.dataset.saving='';if(paymentButton){paymentButton.disabled=false;paymentButton.textContent='Retry save with same payment ID'}return;}
         closeModal();render();notify(legacy?'Legacy purchase settlement verified in the shared Owner ledger.':'Supplier payment committed to the shared Owner ledger.');
-      }catch(error){restoreDatabase(before);notify(error?.message||'Supplier payment could not be saved.')}
+      }catch(error){restoreDatabase(before);form.dataset.saving='';if(paymentButton){paymentButton.disabled=false;paymentButton.textContent='Retry save with same payment ID'}notify(error?.message||'Supplier payment could not be saved.');}
     });
   }
   async function applyPurchasePaymentCorrection(purchaseId,paymentId,details){
     const p=db.purchases.find(x=>x.id===purchaseId),payment=p?.paymentHistory?.find(x=>x.id===paymentId);
-    if(Number(p?.purchaseSchemaVersion)===2)return {ok:false,error:'Line-aware supplier payment correction is pending.'};
-    if(!p||!payment||payment.status==='reversed')return {ok:false,error:'Only an active supplier payment can be corrected.'};
+    if(!p||!payment)return {ok:false,error:'The supplier payment could not be found.'};
+    if(isVersion2Purchase(p)&&!requireOnlineWorkspaceOwner('Correcting a supplier payment'))return {ok:false,error:'An online Workspace Owner connection is required. No supplier payment was changed.'};
+    const amountPaise=window.PrimeAutoCarePurchaseModel?.moneyToPaise?window.PrimeAutoCarePurchaseModel.moneyToPaise(details.amount,'Corrected supplier payment'):Math.round(Number(details.amount)*100),amount=amountPaise/100,reason=String(details.reason||'').trim();
+    if(payment.status==='reversed'&&(payment.replacementPaymentId||payment.correctionGroupId)){
+      const replacement=p.paymentHistory.find(x=>String(x.id)===String(payment.replacementPaymentId)||String(x.correctionOfPaymentId)===String(payment.id));
+      const correction=p.paymentCorrectionHistory?.find(x=>String(x.originalPaymentId)===String(payment.id));
+      const same=!!replacement&&!!correction&&String(correction.reason||'')===reason&&replacement.entryType!=='reversal'&&replacement.status!=='reversed'&&Math.abs(Number(replacement.amount||0)*100-amountPaise)<.001&&String(replacement.date||'')===String(details.date||today())&&String(replacement.method||'')===String(details.method||payment.method||'Other')&&String(replacement.reference||'')===String(details.reference||'').trim()&&String(replacement.note||'')===String(details.note||'').trim();
+      return same?{ok:true,replacementId:replacement.id,paidAfter:purchasePaidAmount(p),dueAfter:purchaseDueAmount(p)}:{ok:false,error:'This payment already has a linked correction. The retry details do not match the saved replacement.'};
+    }
+    if(payment.status==='reversed')return {ok:false,error:'Only an active supplier payment can be corrected.'};
     if(payment.correctionGroupId||payment.replacementPaymentId||payment.correctionOfPaymentId||p.paymentHistory.some(x=>String(x.correctionOfPaymentId||'')===String(payment.id)))return {ok:false,error:'This supplier payment already has a linked correction. Duplicate corrections are blocked.'};
-    const paid=purchasePaidAmount(p),amount=Math.round((Number(details.amount)||0)*100)/100,reason=String(details.reason||'').trim();
-    if(paid===null)return {ok:false,error:'Verify historical supplier payments before correcting this transaction.'};
-    if(!Number.isFinite(amount)||amount<=0||!reason)return {ok:false,error:'Enter a positive corrected amount and a correction reason.'};
-    const available=Number(p.total||0)-(paid-Number(payment.amount||0));
-    if(amount>available+0.001)return {ok:false,error:'The corrected payment exceeds the outstanding amount available after reversing the original payment.'};
-    const before=snapshotDatabase(),groupId='purchase-payment-correction-'+payment.id,replacementId='purchase-payment-replacement-'+payment.id;
-    if(p.paymentHistory.some(x=>String(x.id)===replacementId))return {ok:false,error:'A replacement transaction already exists for this payment. Duplicate correction was prevented.'};
+    const paidPaise=purchasePaidPaise(p);
+    if(paidPaise===null)return {ok:false,error:'Verify historical supplier payments before correcting this transaction.'};
+    if(!Number.isSafeInteger(amountPaise)||amountPaise<=0||!reason)return {ok:false,error:'Enter a positive corrected amount and a correction reason.'};
+    const originalPaise=window.PrimeAutoCarePurchaseModel?.moneyToPaise?window.PrimeAutoCarePurchaseModel.moneyToPaise(payment.amount,'Original supplier payment'):Math.round(Number(payment.amount||0)*100);
+    const totalPaise=isVersion2Purchase(p)&&Number.isSafeInteger(Number(p.totalPaise))?Number(p.totalPaise):Math.round(Number(p.total||0)*100),availablePaise=totalPaise-(paidPaise-originalPaise);
+    if(amountPaise>availablePaise)return {ok:false,error:'The corrected payment exceeds the outstanding amount available after reversing the original payment.'};
+    const before=snapshotDatabase(),groupId='purchase-payment-correction-'+payment.id,replacementId='purchase-payment-replacement-'+payment.id,reversalId='purchase-payment-reversal-'+payment.id;
+    if(p.paymentHistory.some(x=>String(x.id)===replacementId)||p.paymentHistory.some(x=>String(x.id)===reversalId))return {ok:false,error:'A replacement or reversal transaction already exists for this payment. Duplicate correction was prevented.'};
     try{
-      payment.status='reversed';payment.reversedAt=Date.now();payment.reversedBy=String(db.business?.name||'Prime Auto Care Owner');payment.reversalReason=reason;payment.correctionGroupId=groupId;payment.replacementPaymentId=replacementId;
-      const replacement=addPurchasePaymentRecord(p,{id:replacementId,amount,date:details.date,method:details.method,reference:details.reference,note:details.note,correctionGroupId:groupId,correctionOfPaymentId:payment.id});
+      const reversalAt=Date.now(),actor=String(db.business?.name||'Prime Auto Care Owner');
+      payment.status='reversed';payment.reversedAt=reversalAt;payment.reversedBy=actor;payment.reversalReason=reason;payment.correctionGroupId=groupId;payment.replacementPaymentId=replacementId;
+      if(isVersion2Purchase(p))p.paymentHistory.push({id:reversalId,entryType:'reversal',status:'reversed',amount:0,reversedAmount:originalPaise/100,reversalOfPaymentId:String(payment.id),correctionGroupId:groupId,date:String(details.date||today()),method:String(details.method||payment.method||'Other'),reference:String(details.reference||''),note:'Correction reversal: '+reason,recordedBy:actor,createdAt:reversalAt});
+      const replacement=addPurchasePaymentRecord(p,{id:replacementId,createdAt:reversalAt,amount,date:details.date,method:details.method,reference:details.reference,note:details.note,correctionGroupId:groupId,correctionOfPaymentId:payment.id});
       if(!replacement)throw new Error('The linked replacement payment could not be recorded.');
       p.paymentCorrectionHistory=Array.isArray(p.paymentCorrectionHistory)?p.paymentCorrectionHistory:[];
       p.paymentCorrectionHistory.push({correctionGroupId:groupId,originalPaymentId:payment.id,replacementPaymentId:replacementId,originalAmount:Number(payment.amount)||0,replacementAmount:amount,reason,createdAt:Date.now(),createdBy:String(db.business?.name||'Prime Auto Care Owner')});
@@ -1779,7 +1810,6 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   }
   function correctPurchasePayment(purchaseId,paymentId){
     const p=db.purchases.find(x=>x.id===purchaseId),payment=p?.paymentHistory?.find(x=>x.id===paymentId);
-    if(Number(p?.purchaseSchemaVersion)===2){notify('Supplier payment correction is pending for multi-line purchases.');return}
     if(!p||!payment||payment.status==='reversed'){notify('Only an active supplier payment can be corrected.');return}
     if(payment.correctionGroupId||payment.replacementPaymentId||payment.correctionOfPaymentId||p.paymentHistory.some(x=>String(x.correctionOfPaymentId||'')===String(payment.id))){notify('This supplier payment already has a linked correction. Duplicate corrections are blocked.');return}
     openModal('Correct supplier payment · '+esc(p.supplier||'Supplier'),'<div class="notice">The original payment will remain in history as reversed. The corrected payment will be created as a new linked transaction. No payment record is overwritten.</div><form id="purchase-payment-correction-form"><div class="field-grid"><div class="field"><label>Correct amount (₹) *</label><input name="amount" type="number" min=".01" step=".01" required value="'+Number(payment.amount||0)+'" /></div><div class="field"><label>Correct payment date *</label><input name="date" type="date" required value="'+esc(payment.date||today())+'" /></div><div class="field"><label>Correct payment method *</label><select name="method"><option '+(payment.method==='Cash'?'selected':'')+'>Cash</option><option '+(payment.method==='Online / UPI'?'selected':'')+'>Online / UPI</option><option '+(payment.method==='Bank Transfer'?'selected':'')+'>Bank Transfer</option><option '+(payment.method==='Card'?'selected':'')+'>Card</option><option '+(payment.method==='Other'?'selected':'')+'>Other</option></select></div><div class="field"><label>Correct transaction reference</label><input name="reference" value="'+esc(payment.reference||'')+'" /></div><div class="field full"><label>Correct payment note</label><input name="note" maxlength="240" value="'+esc(payment.note||'')+'" /></div><div class="field full"><label>Correction reason *</label><input name="reason" required maxlength="240" placeholder="Explain the wrong amount, date, method or reference" /></div></div><div class="notice" id="purchase-payment-correction-preview">Outstanding balance will be recalculated after the reversal and replacement.</div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary">Save linked payment correction</button></div></form>');
@@ -1795,14 +1825,19 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   }
   async function reversePurchasePayment(purchaseId,paymentId){
     const p=db.purchases.find(x=>x.id===purchaseId),payment=p?.paymentHistory?.find(x=>x.id===paymentId);
-    if(Number(p?.purchaseSchemaVersion)===2){notify('Supplier payment reversal is pending for multi-line purchases.');return}
     if(!p||!payment||payment.status==='reversed'){notify('This supplier payment cannot be reversed again.');return}
+    if(isVersion2Purchase(p)&&!requireOnlineWorkspaceOwner('Reversing a supplier payment'))return;
     if(payment.correctionGroupId||payment.correctionOfPaymentId||payment.replacementPaymentId){notify('This payment is part of a linked correction. Use its correction history; it cannot be reversed independently.');return}
     const reason=prompt('Enter the reason for reversing this supplier payment:');
     if(reason===null)return;
     if(!String(reason).trim()){notify('A reversal reason is required.');return}
-    const before=snapshotDatabase();
-    payment.status='reversed';payment.reversedAt=Date.now();payment.reversedBy=String(db.business?.name||'Prime Auto Care Owner');payment.reversalReason=String(reason).trim();
+    const before=snapshotDatabase(),reversalAt=Date.now(),actor=String(db.business?.name||'Prime Auto Care Owner');
+    if(isVersion2Purchase(p)){
+      const reversalId='purchase-payment-reversal-'+payment.id;
+      if(p.paymentHistory.some(x=>String(x.id)===reversalId)){notify('A reversal event already exists for this supplier payment.');return;}
+      p.paymentHistory.push({id:reversalId,entryType:'reversal',status:'reversed',amount:0,reversedAmount:Number(payment.amount)||0,reversalOfPaymentId:String(payment.id),date:today(),method:String(payment.method||'Other'),reference:String(payment.reference||''),note:'Payment reversal: '+String(reason).trim(),recordedBy:actor,createdAt:reversalAt});
+    }
+    payment.status='reversed';payment.reversedAt=reversalAt;payment.reversedBy=actor;payment.reversalReason=String(reason).trim();
     if(!(await commitPurchaseMutation(before,'Supplier payment reversal')))return
     showPurchasePaymentHistory(p.id);notify('Supplier payment marked reversed. The original transaction remains in the audit history.');
   }
@@ -4633,8 +4668,73 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     product.qty=roundStockQuantity((Number(product.qty)||0)+delta);
     return true;
   }
+  function purchaseV2ReferenceRows(purchase){
+    const pid=String(purchase?.id||'');if(!pid)return [];
+    const refs=[];
+    for(const invoice of db.invoices||[]){
+      if(String(invoice.purchaseId||'')===pid)refs.push({type:'Invoice',id:String(invoice.id||invoice.number||''),date:String(invoice.date||'')});
+      for(const line of [...(Array.isArray(invoice.lines)?invoice.lines:[]),...(Array.isArray(invoice.items)?invoice.items:[])])if(String(line.purchaseId||line.sourcePurchaseId||'')===pid)refs.push({type:'Invoice line',id:String(invoice.id||invoice.number||''),date:String(invoice.date||'')});
+    }
+    for(const expense of db.expenses||[])if(String(expense.purchaseId||expense.sourcePurchaseId||'')===pid)refs.push({type:'Expense',id:String(expense.id||''),date:String(expense.date||'')});
+    for(const job of db.jobs||[])if(String(job.purchaseId||job.sourcePurchaseId||'')===pid)refs.push({type:'Job',id:String(job.id||''),date:String(job.date||'')});
+    const linkedCollections=[['Booking',db.bookings],['Stock adjustment',db.stockAdjustments],['Stock transfer',db.stockTransfers],['Supplier allocation',db.purchasePaymentAllocations],['Cash/bank entry',db.cashEntries],['Payment',db.payments],['Service history',db.serviceHistory]];
+    for(const [type,rows] of linkedCollections)for(const row of rows||[])if(String(row.purchaseId||row.sourcePurchaseId||row.linkedPurchaseId||'')===pid)refs.push({type,id:String(row.id||row.number||''),date:String(row.date||'')});
+    return refs;
+  }
+  function purchaseV2StockLedgerState(purchase){
+    const model=window.PrimeAutoCarePurchaseModel;
+    if(!isVersion2Purchase(purchase)||!model?.readPurchaseLines||!model?.buildPurchaseStockMovementPlan)return {ok:false,reason:'The multi-line purchase model is unavailable.'};
+    let lines,plan;try{lines=model.readPurchaseLines(purchase,db.products||[]);plan=model.buildPurchaseStockMovementPlan(purchase,db.products||[])}catch(error){return {ok:false,reason:'Purchase line validation failed: '+String(error?.message||error)}}
+    const movementRows=db.stockMovements||[],sourceIndexes=movementRows.map((m,index)=>({m,index})).filter(x=>String(x.m.sourceId||'')===String(purchase.id)),sourceRows=sourceIndexes.map(x=>x.m);
+    const tracked=lines.filter(line=>(db.products||[]).find(product=>String(product.id)===String(line.productId))?.stockTracked!==false);
+    const anchors=Array.isArray(purchase.stockMovementAnchors)?purchase.stockMovementAnchors:[];
+    for(const line of tracked){
+      const baseRow=sourceRows.find(m=>String(m.id)===String(line.stockMovementId)&&String(m.productId)===String(line.productId));
+      const anchor=anchors.find(x=>String(x.lineId)===String(line.id)&&String(x.productId)===String(line.productId));
+      const anchorRow=anchor&&sourceRows.find(m=>String(m.id)===String(anchor.movementId)&&String(m.productId)===String(line.productId));
+      if(!baseRow&&!anchorRow)return {ok:false,reason:'Original stock movement or correction anchor is missing for purchase line '+line.id+'. Refresh and reconcile before changing this voucher.',sourceRows,dependencies:[],lines,plan};
+    }
+    const totals=new Map();for(const row of sourceRows){const key=String(row.productId||'');if(!key)continue;const item=totals.get(key)||{productId:key,qty:0,value:0};item.qty=roundStockQuantity(item.qty+(Number(row.delta)||0));item.value=Math.round((item.value+(Number(row.valueDelta)||0))*100)/100;totals.set(key,item)}
+    const expected=new Map();for(const row of plan){const key=String(row.productId);const item=expected.get(key)||{productId:key,qty:0,value:0};item.qty=roundStockQuantity(item.qty+Number(row.delta||0));item.value=Math.round((item.value+Number(row.valueDelta||0))*100)/100;expected.set(key,item)}
+    const productIds=new Set([...totals.keys(),...expected.keys()]);
+    for(const productId of productIds){const actual=totals.get(productId)||{qty:0,value:0},want=expected.get(productId)||{qty:0,value:0};if(Math.abs(actual.qty-want.qty)>.000001||Math.abs(actual.value-want.value)>.01)return {ok:false,reason:'The append-only stock ledger does not match the current purchase lines for inventory item '+productId+'. Reconcile before continuing.',sourceRows,dependencies:[],lines,plan,totals,expected};}
+    for(const item of totals.values())if(item.qty<-.000001)return {ok:false,reason:'The existing stock ledger has a negative net quantity for item '+item.productId+'. Reconcile before changing this voucher.',sourceRows,dependencies:[],lines,plan,totals};
+    const productIdsInPurchase=new Set(tracked.map(line=>String(line.productId))),lastSourceIndex=sourceIndexes.length?Math.max(...sourceIndexes.map(x=>x.index)):-1,lastSourceAt=sourceRows.reduce((max,m)=>Math.max(max,Number(m.createdAt)||0),0);
+    const dependencies=movementRows.map((m,index)=>({m,index})).filter(x=>{if(!productIdsInPurchase.has(String(x.m.productId))||String(x.m.sourceId||'')===String(purchase.id))return false;const createdAt=Number(x.m.createdAt)||0;return createdAt>lastSourceAt||(createdAt===lastSourceAt&&x.index>lastSourceIndex)}).map(x=>x.m);
+    if(dependencies.length){const detail=dependencies.slice(0,5).map(m=>String(m.reason||'stock movement')+' · '+String(m.id||'')+' ('+String(m.productId||'')+')').join('; ');return {ok:false,reason:'Later stock movements depend on this purchase: '+detail+'. Reconcile or reverse those movements first.',sourceRows,dependencies,lines,plan,totals};}
+    return {ok:true,sourceRows,dependencies:[],lines,plan,totals};
+  }
+
+  function applyPurchaseV2StockReplacement(purchase,nextPurchase,action,version,state){
+    const productsById=new Map((db.products||[]).map(product=>[String(product.id),product])),oldTotals=state.totals||new Map(),nextPlan=nextPurchase?window.PrimeAutoCarePurchaseModel.buildPurchaseStockMovementPlan(nextPurchase,db.products||[]):[],additions=new Map(),lineAnchors=[];
+    for(const movement of nextPlan){const product=productsById.get(String(movement.productId));if(!product||product.archivedAt)throw new Error('A replacement purchase line references an inactive or missing inventory item.');const item=additions.get(String(movement.productId))||{qty:0,value:0,rows:[]};item.qty=roundStockQuantity(item.qty+Number(movement.delta));item.value=Math.round((item.value+Number(movement.valueDelta))*100)/100;item.rows.push(movement);additions.set(String(movement.productId),item)}
+    const productIds=new Set([...oldTotals.keys(),...additions.keys()]),recalc=new Map();
+    for(const productId of productIds){const product=productsById.get(productId);if(!product)throw new Error('Inventory item '+productId+' is missing; stock compensation was blocked.');if(product.stockTracked===false)continue;const old=oldTotals.get(productId)||{qty:0,value:0},add=additions.get(productId)||{qty:0,value:0,rows:[]};const currentQty=roundStockQuantity(product.qty),currentValue=Math.round(currentQty*(Number(product.cost)||0)*100)/100;const nextQty=roundStockQuantity(currentQty-Number(old.qty||0)+Number(add.qty||0)),nextValue=Math.round((currentValue-Number(old.value||0)+Number(add.value||0))*100)/100;if(nextQty<-.000001||nextValue<-.01)throw new Error('The '+action+' would make stock or stock value negative for '+String(product.name||productId)+'. Current quantity/value '+currentQty+' / '+INR(currentValue)+'.');if(nextQty<=.000001&&Math.abs(nextValue)>.01)throw new Error('Stock valuation cannot be represented at zero quantity for '+String(product.name||productId)+'. Reconcile stock value first.');recalc.set(productId,{product,qty:Math.max(0,nextQty),value:Math.max(0,nextValue)});}
+    const ids=[];for(const [productId,old] of oldTotals){if(Math.abs(Number(old.qty)||0)<.000001&&Math.abs(Number(old.value)||0)<.01)continue;const key='stock_purchase_v2_'+action+'_'+purchase.id+'_'+version+'_reverse_'+productId;if(!recordStockCorrectionMovement(productId,-Number(old.qty||0),-Number(old.value||0),'purchase-v2-'+action+'-reverse',purchase.id,key))throw new Error('Could not append the original stock compensation for '+productId+'.');ids.push(key)}
+    for(const [productId,add] of additions)for(const movement of add.rows){const key='stock_purchase_v2_'+action+'_'+purchase.id+'_'+version+'_line_'+movement.id;if(!recordStockCorrectionMovement(productId,Number(movement.delta),Number(movement.valueDelta),'purchase-v2-'+action+'-add',purchase.id,key))throw new Error('Could not append the replacement line movement '+movement.id+'.');ids.push(key);if(movement.lineId)lineAnchors.push({lineId:String(movement.lineId),productId:String(productId),movementId:key,version});}
+    if(nextPurchase){const previous=Array.isArray(purchase.stockMovementAnchors)?purchase.stockMovementAnchors:[],nextLineIds=new Set((nextPurchase.lines||[]).map(line=>String(line.id))),byLine=new Map(previous.filter(x=>nextLineIds.has(String(x.lineId))).map(x=>[String(x.lineId),x]));lineAnchors.forEach(x=>byLine.set(x.lineId,x));nextPurchase.stockMovementAnchors=[...byLine.values()];}
+    for(const value of recalc.values())value.product.cost=value.qty>0?Math.round((value.value/value.qty+Number.EPSILON)*100)/100:0;
+    return {movementIds:ids,lineAnchors};
+  }
+
+  async function savePurchaseV2Edit(purchaseId,nextPurchase,reason){
+    const current=db.purchases.find(p=>String(p.id)===String(purchaseId));if(!isVersion2Purchase(current)||current.cancelledAt){notify('This multi-line purchase is no longer active.');return false}
+    if(!requireOnlineWorkspaceOwner('Editing a multi-line purchase'))return false;
+    const paid=purchasePaidPaise(current),nextTotal=Number(nextPurchase.totalPaise);if(paid===null||!Number.isSafeInteger(nextTotal)||paid>nextTotal){notify('The corrected voucher total cannot be below verified supplier payments. Reverse or correct payments first.');return false}
+    if(String(reason||'').trim().length<5){notify('A correction reason of at least five characters is required.');return false}
+    const references=purchaseV2ReferenceRows(current);if(references.length){notify('This purchase has linked downstream records and cannot be edited safely: '+references.slice(0,5).map(x=>x.type+' '+x.id).join('; ')+'. Use a linked correction or stock reconciliation.');return false}
+    const state=purchaseV2StockLedgerState(current);if(!state.ok){notify(state.reason);return false}
+    const before=snapshotDatabase(),version=Math.max(0,Number(current.v2CorrectionVersion)||0)+1;
+    try{const result=applyPurchaseV2StockReplacement(current,nextPurchase,'edit',version,state),index=db.purchases.findIndex(p=>String(p.id)===String(purchaseId));const updated={...current,...nextPurchase,paymentHistory:Array.isArray(current.paymentHistory)?current.paymentHistory:[],legacyOpeningPaidAmount:Number(current.legacyOpeningPaidAmount)||0,v2CorrectionVersion:version,editHistory:[...(current.editHistory||[]),{version,editedAt:Date.now(),editedBy:String(db.business?.name||'Prime Auto Care Owner'),reason:String(reason).trim(),before:JSON.parse(JSON.stringify(current)),after:JSON.parse(JSON.stringify(nextPurchase)),movementIds:result.movementIds,lineAnchors:result.lineAnchors}]};db.purchases[index]=updated;if(!(await commitPurchaseMutation(before,'Multi-line purchase edit')))return false;return true;}catch(error){restoreDatabase(before);notify(String(error?.message||'Multi-line purchase edit failed. No changes were saved.'));return false}
+  }
   function canPermanentlyDeletePurchase(purchase){
-    if(!purchase||purchase.cancelledAt||Number(purchase?.purchaseSchemaVersion)===2)return false;
+    if(!purchase||purchase.cancelledAt)return false;
+    if(isVersion2Purchase(purchase)){
+      const workspace=window.WashDeskCloud?.getWorkspace?.();if(!workspace?.workspace_id||workspace.role!=='owner'||!navigator.onLine)return false;
+      if(purchasePaidPaise(purchase)!==0||!Array.isArray(purchase.paymentHistory)||purchase.paymentHistory.length>0||Number(purchase.legacyOpeningPaidAmount||0)>0||Array.isArray(purchase.editHistory)&&purchase.editHistory.length)return false;
+      if(purchaseV2ReferenceRows(purchase).length)return false;
+      const state=purchaseV2StockLedgerState(purchase);return state.ok&&!state.dependencies.length;
+    }
     if(purchasePaidAmount(purchase)!==0||!Array.isArray(purchase.paymentHistory)||purchase.paymentHistory.length>0||Number(purchase.legacyOpeningPaidAmount||0)>0)return false;
     const movementId='stock_purchase_'+purchase.id+'_'+purchase.productId;
     const movement=db.stockMovements.find(m=>m.id===movementId);
@@ -4649,7 +4749,13 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
 
   async function deletePurchasePermanently(purchaseId){
     const purchase=db.purchases.find(p=>p.id===purchaseId);
-    if(Number(purchase?.purchaseSchemaVersion)===2){notify('Permanent deletion is not available for multi-line purchases.');return}
+    if(isVersion2Purchase(purchase)){
+      if(!requireOnlineWorkspaceOwner('Permanently deleting a multi-line purchase'))return;
+      if(!canPermanentlyDeletePurchase(purchase)){notify('Permanent deletion is blocked: payment history, prior edits, linked records, missing stock movements or later stock dependencies exist. Use a safe correction or reconciliation.');return}
+      const reason=prompt('Permanently delete this unused multi-line purchase? Enter a reason. The original voucher snapshot and stock compensation will be retained.');if(reason===null)return;if(String(reason).trim().length<5){notify('A deletion reason of at least five characters is required.');return}
+      const state=purchaseV2StockLedgerState(purchase);if(!state.ok){notify(state.reason);return}
+      const before=snapshotDatabase(),version=Math.max(0,Number(purchase.v2CorrectionVersion)||0)+1;try{const result=applyPurchaseV2StockReplacement(purchase,null,'delete',version,state);db.purchaseDeletionAudit=Array.isArray(db.purchaseDeletionAudit)?db.purchaseDeletionAudit:[];db.purchaseDeletionAudit.push({purchaseId:String(purchase.id),schemaVersion:2,before:JSON.parse(JSON.stringify(purchase)),reason:String(reason).trim(),deletedAt:Date.now(),deletedBy:String(db.business?.name||'Prime Auto Care Owner'),movementIds:result.movementIds});db._deletedIds=db._deletedIds||{};db._deletedIds[String(purchase.id)]=Date.now();db.purchases=db.purchases.filter(p=>String(p.id)!==String(purchase.id));if(!(await commitPurchaseMutation(before,'Permanent multi-line purchase deletion')))return;render();notify('Unused multi-line purchase permanently deleted with stock compensation and an audit snapshot.');}catch(error){restoreDatabase(before);notify(String(error?.message||'Multi-line purchase deletion failed; the snapshot was restored.'))}return;
+    }
     if(!canPermanentlyDeletePurchase(purchase)){notify('Permanent deletion is unavailable because this purchase has payment history, a later stock movement, a linked record or insufficient current stock. Use Cancel / Correct with stock reconciliation instead.');return}
     const reason=prompt('Permanently delete this unused purchase? Enter the reason. A stock reversal and sync tombstone will be recorded.');
     if(reason===null)return;
@@ -4675,7 +4781,15 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
 
   async function cancelPurchase(purchaseId){
     const purchase=db.purchases.find(p=>p.id===purchaseId);
-    if(Number(purchase?.purchaseSchemaVersion)===2){notify('Cancellation is not available for multi-line purchases yet.');return}
+    if(isVersion2Purchase(purchase)){
+      if(!requireOnlineWorkspaceOwner('Cancelling a multi-line purchase'))return;
+      if(!purchase||purchase.cancelledAt){notify('This multi-line purchase is not active.');return}
+      const paid=purchasePaidPaise(purchase);if(paid===null||paid>0){notify('Reverse or correct all supplier payments before cancelling this multi-line purchase. Original payment evidence is retained.');return}
+      const references=purchaseV2ReferenceRows(purchase);if(references.length){notify('Cancellation is blocked because this purchase is linked to downstream records: '+references.slice(0,5).map(x=>x.type+' '+x.id).join('; ')+'. Correct or reconcile those records first.');return}
+      const state=purchaseV2StockLedgerState(purchase);if(!state.ok){notify(state.reason);return}
+      const reason=prompt('Why is this multi-line supplier purchase being cancelled? The original voucher and all stock history will be retained.');if(reason===null)return;if(String(reason).trim().length<5){notify('A cancellation reason of at least five characters is required.');return}
+      const before=snapshotDatabase();try{const result=applyPurchaseV2StockReplacement(purchase,null,'cancel',Math.max(0,Number(purchase.v2CorrectionVersion)||0)+1,state);purchase.cancelledAt=Date.now();purchase.cancelledBy=String(db.business?.name||'Prime Auto Care Owner');purchase.cancellationReason=String(reason).trim();purchase.cancellationHistory=Array.isArray(purchase.cancellationHistory)?purchase.cancellationHistory:[];purchase.cancellationHistory.push({cancelledAt:purchase.cancelledAt,cancelledBy:purchase.cancelledBy,reason:purchase.cancellationReason,movementIds:result.movementIds,before:JSON.parse(JSON.stringify(purchase))});if(!(await commitPurchaseMutation(before,'Multi-line purchase cancellation')))return;render();notify('Multi-line purchase cancelled with append-only stock compensation; original lines and history were retained.');}catch(error){restoreDatabase(before);notify(String(error?.message||'Multi-line purchase cancellation failed; no changes were saved.'))}return;
+    }
     if(!purchase||purchase.cancelledAt){notify('This purchase is not active.');return}
     const paid=purchasePaidAmount(purchase);
     if(paid===null){notify('This historical purchase has no verified paid-to-date record. Verify the supplier settlement before attempting cancellation.');return}
@@ -4971,8 +5085,28 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     if(draft?.focusLineId){const row=[...rows.querySelectorAll('[data-purchase-line-row]')].find(x=>String(x.querySelector('[data-line-id]')?.value)===String(draft.focusLineId));row?.querySelector('[data-line-product]')?.focus();}
   }
 
+  function openPurchaseV2EditForm(existing){
+    const owner=requireOnlineWorkspaceOwner('Editing a multi-line purchase');if(!owner)return;
+    if(!isVersion2Purchase(existing)||existing.cancelledAt){notify('Only an active multi-line purchase can be edited.');return}
+    const state=purchaseV2StockLedgerState(existing);if(!state.ok){notify(state.reason);return}
+    const model=window.PrimeAutoCarePurchaseModel,products=(db.products||[]).filter(p=>!p.archivedAt);
+    let lines;try{lines=model.readPurchaseLines(existing,db.products||[])}catch(error){notify(String(error?.message||'Purchase lines could not be read.'));return}
+    const unitCost=line=>String((Number(line.unitCostPaise)||0)/100);
+    const row=line=>'<section class="card purchase-multiline-row" data-purchase-line-row style="padding:12px;margin:0 0 10px 0"><input type="hidden" data-line-id value="'+esc(line.id||id())+'"/><div class="field-grid"><div class="field"><label>Stock item *</label><select data-line-product required><option value="">Select active item</option>'+products.map(p=>'<option value="'+esc(p.id)+'" '+(String(p.id)===String(line.productId)?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div><div class="field"><label>Purchase unit *</label><input data-line-unit maxlength="24" required value="'+esc(line.unit||'')+'"/></div><div class="field"><label>Base units per purchase unit *</label><input data-line-factor type="number" min="0.000001" step="any" required value="'+esc(line.unitConversionFactor||1)+'"/></div><div class="field"><label>Quantity *</label><input data-line-qty type="number" min="0.001" step="any" required value="'+esc(line.qty)+'"/></div><div class="field"><label>Cost per purchase unit (₹) *</label><input data-line-cost type="number" min="0" step="0.01" required value="'+esc(unitCost(line))+'"/></div></div><div class="form-actions"><span class="help" data-line-preview>Line history remains linked to the same voucher.</span><button type="button" class="btn small danger" data-remove-purchase-line>Remove draft line</button></div></section>';
+    const header='<form id="purchase-v2-edit-form"><div class="field-grid"><div class="field"><label>Purchase date *</label><input name="date" type="date" required value="'+esc(existing.date||today())+'"/></div><div class="field"><label>Supplier *</label><input name="supplier" maxlength="180" required value="'+esc(existing.supplier||'')+'"/></div><div class="field"><label>Payment terms</label><select name="paymentTerms"><option value="immediate" '+(existing.paymentTerms==='immediate'?'selected':'')+'>Immediate</option><option value="5days" '+(existing.paymentTerms==='5days'?'selected':'')+'>5-day credit</option><option value="40days" '+(existing.paymentTerms==='40days'?'selected':'')+'>40-day credit</option><option value="custom" '+(!['immediate','5days','40days'].includes(existing.paymentTerms)?'selected':'')+'>Custom</option></select></div><div class="field"><label>Due date *</label><input name="dueDate" type="date" required value="'+esc(existing.dueDate||existing.date||today())+'"/></div><div class="field"><label>Supplier invoice / reference</label><input name="ref" maxlength="120" value="'+esc(existing.ref||'')+'"/></div><div class="field full"><label>Notes</label><input name="note" maxlength="300" value="'+esc(existing.note||'')+'"/></div></div><div class="notice">Original supplier payments are retained and cannot be silently rewritten. The corrected voucher total cannot fall below paid-to-date. Stock changes are posted as append-only compensation. The save is blocked if the original movement is missing, a later stock movement depends on this item, or stock/value cannot be reconciled.</div><div class="form-actions"><b>Purchase item lines</b><button type="button" class="btn small" id="add-purchase-edit-line">+ Add line</button></div><div id="purchase-v2-edit-lines">'+lines.map(row).join('')+'</div><div class="notice" id="purchase-v2-edit-preview"></div><div class="field full"><label>Correction reason *</label><textarea name="reason" minlength="5" maxlength="500" required placeholder="Explain why this posted purchase must be corrected."></textarea></div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary" id="save-purchase-v2-edit">Save purchase correction</button></div></form>';
+    openModal('Edit multi-line purchase · '+esc(existing.supplier||'Supplier'),header);
+    const form=document.getElementById('purchase-v2-edit-form'),rows=document.getElementById('purchase-v2-edit-lines'),preview=document.getElementById('purchase-v2-edit-preview'),saveButton=document.getElementById('save-purchase-v2-edit');if(!form||!rows||!preview||!saveButton){notify('Purchase correction form could not be initialized.');return}
+    const due=()=>{const date=form.elements.date.value,terms=form.elements.paymentTerms.value;if(terms==='immediate')form.elements.dueDate.value=date;else if(terms==='5days'||terms==='40days'){const d=new Date(date+'T00:00:00.000Z');if(Number.isFinite(d.getTime())){d.setUTCDate(d.getUTCDate()+(terms==='5days'?5:40));form.elements.dueDate.value=d.toISOString().slice(0,10)}}};
+    form.elements.date.addEventListener('change',()=>{if(form.elements.paymentTerms.value!=='custom')due()});form.elements.paymentTerms.addEventListener('change',()=>{if(form.elements.paymentTerms.value!=='custom')due()});
+    const refresh=()=>{const all=[...rows.querySelectorAll('[data-purchase-line-row]')];all.forEach(item=>{const b=item.querySelector('[data-remove-purchase-line]');if(b)b.disabled=all.length<=2});let total=0,valid=0;for(const item of all){const product=db.products.find(p=>String(p.id)===String(item.querySelector('[data-line-product]').value));const q=Number(item.querySelector('[data-line-qty]').value),cost=Number(item.querySelector('[data-line-cost]').value),factor=Number(item.querySelector('[data-line-factor]').value);if(product&&!product.archivedAt&&q>0&&cost>=0&&factor>0&&Number.isFinite(q*cost*100)){total+=Math.round(q*cost*100);valid++}}preview.textContent='Valid lines: '+valid+'/'+all.length+' · Revised voucher total: '+INR(total/100)+' · Paid to date: '+INR((purchasePaidPaise(existing)||0)/100)+' · Balance after correction: '+INR(Math.max(0,total-(purchasePaidPaise(existing)||0))/100);return {all,total,valid}};
+    rows.addEventListener('input',refresh);rows.addEventListener('change',event=>{if(event.target.matches('[data-line-product]')){const product=db.products.find(p=>String(p.id)===String(event.target.value));if(product){const unit=model.defaultPurchaseUnit(product),item=event.target.closest('[data-purchase-line-row]');item.querySelector('[data-line-unit]').value=unit.unit;item.querySelector('[data-line-factor]').value=String(unit.conversionFactor)}}refresh()});
+    rows.addEventListener('click',event=>{const b=event.target.closest('[data-remove-purchase-line]');if(!b)return;if(rows.querySelectorAll('[data-purchase-line-row]').length<=2){notify('A multi-line purchase requires at least two lines.');return}b.closest('[data-purchase-line-row]')?.remove();refresh()});
+    document.getElementById('add-purchase-edit-line')?.addEventListener('click',()=>{rows.insertAdjacentHTML('beforeend',row({id:id(),productId:'',unit:'',unitConversionFactor:1,qty:1,unitCostPaise:0}));refresh()});
+    form.addEventListener('submit',async event=>{event.preventDefault();if(form.dataset.saving==='true')return;const status=refresh();if(status.all.length<2||status.valid!==status.all.length){notify('Complete at least two valid purchase lines before saving.');return}const reason=String(form.elements.reason.value||'').trim();if(reason.length<5){notify('Enter a correction reason of at least five characters.');return}const lineDrafts=[];for(const item of status.all){const product=db.products.find(p=>String(p.id)===String(item.querySelector('[data-line-product]').value));if(!product||product.archivedAt){notify('Every replacement line must use an active inventory item. Restore the item first.');return}lineDrafts.push({id:String(item.querySelector('[data-line-id]').value||id()),productId:String(product.id),productNameSnapshot:String(product.name||''),qty:Number(item.querySelector('[data-line-qty]').value),unit:String(item.querySelector('[data-line-unit]').value||'').trim(),unitConversionFactor:Number(item.querySelector('[data-line-factor]').value),unitCost:Number(item.querySelector('[data-line-cost]').value)})}const date=String(form.elements.date.value||''),terms=String(form.elements.paymentTerms.value||'immediate'),dueDate=terms==='immediate'?date:terms==='5days'||terms==='40days'?String(form.elements.dueDate.value||''):String(form.elements.dueDate.value||'');if(!date||!dueDate||dueDate<date){notify('Choose a valid due date on or after the purchase date.');return}const before=snapshotDatabase();form.dataset.saving='true';saveButton.disabled=true;saveButton.textContent='Validating stock dependencies…';try{const next=model.buildPurchaseV2Parent({id:existing.id,date,supplier:String(form.elements.supplier.value||'').trim(),paymentTerms:terms,dueDate,ref:String(form.elements.ref.value||'').trim(),note:String(form.elements.note.value||'').trim(),paymentMode:existing.paymentMode||'Credit',legacyOpeningPaidAmount:Number(existing.legacyOpeningPaidAmount)||0,paymentHistory:Array.isArray(existing.paymentHistory)?existing.paymentHistory:[],createdAt:Number(existing.createdAt)||Date.now(),updatedAt:Date.now(),lines:lineDrafts},db.products||[]);if(Number(next.totalPaise)<(purchasePaidPaise(existing)||0))throw new Error('The revised total is below verified supplier payments. Reverse/correct payments first.');const ok=await savePurchaseV2Edit(existing.id,next,reason);if(!ok){form.dataset.saving='';saveButton.disabled=false;saveButton.textContent='Retry correction';return}closeModal();render();notify('Multi-line purchase corrected with linked stock/value compensations.');}catch(error){restoreDatabase(before);form.dataset.saving='';saveButton.disabled=false;saveButton.textContent='Retry correction';notify(String(error?.message||'Purchase correction was rolled back.'))}});
+    refresh();
+  }
   function addPurchaseForm(existing=null){
-    if(Number(existing?.purchaseSchemaVersion)===2){notify('Editing is not available for multi-line purchases yet.');return}
+    if(Number(existing?.purchaseSchemaVersion)===2){openPurchaseV2EditForm(existing);return}
     if(!existing){addMultiLinePurchaseForm();return}
     const activeProducts=db.products.filter(p=>!p.archivedAt||p.id===existing?.productId);
     if(!activeProducts.length){notify('Add or restore an active inventory item first.');closeModal();setPage('inventory');return}
@@ -5502,8 +5636,10 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const cashBusinessExpenses=sumMoney(businessRows.filter(e=>modeIsCash(e.mode)),e=>Number(e.amount)||0);
     const cashPersonalExpenses=sumMoney(personalRows.filter(e=>modeIsCash(e.mode)),e=>Number(e.amount)||0);
     const onlineExpenses=sumMoney([...businessRows,...personalRows].filter(e=>!modeIsCash(e.mode)),e=>Number(e.amount)||0);
-    const cashPurchases=sumMoney(purchases.filter(p=>modeIsCash(p.paymentMode)),p=>Number(p.total)||0);
-    const onlinePurchases=sumMoney(purchases.filter(p=>!modeIsCash(p.paymentMode)),p=>Number(p.total)||0);
+    const purchaseModel=window.PrimeAutoCarePurchaseModel;
+    const supplierPayments=purchaseModel?.buildSupplierPaymentReportRows?.(db.purchases||[],dateKey)||[];
+    const cashPurchases=purchaseModel?.sumSupplierPaymentReportRows?.(supplierPayments,true)||0;
+    const onlinePurchases=purchaseModel?.sumSupplierPaymentReportRows?.(supplierPayments,false)||0;
     const cashAdvances=sumMoney(advanceRows.filter(a=>modeIsCash(a.mode)),a=>Number(a.amount)||0);
     const onlineAdvances=sumMoney(advanceRows.filter(a=>!modeIsCash(a.mode)),a=>Number(a.amount)||0);
     const cashAdvanceRecoveries=sumMoney(advanceRecoveries.filter(a=>modeIsCash(a.Mode)),a=>a.Amount);
@@ -5531,7 +5667,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       'Staff Advances Recovered':sumMoney([cashAdvanceRecoveries,onlineAdvanceRecoveries],value=>value),
       'Salary Advance Adjustments':sumMoney(dayExpenses.filter(e=>e.category==='Salary'),e=>Number(e.advanceAdjustment)||0)
     };
-    return {dateKey,summary,sales,collections,purchases:purchaseRows,expenses,personalExpenses,advances,advanceRecoveries};
+    return {dateKey,summary,sales,collections,purchases:purchaseRows,supplierPayments,expenses,personalExpenses,advances,advanceRecoveries};
   }
   async function exportDailyBusinessReportPdf(dateKey){
     try{
@@ -5548,6 +5684,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const salesRows=report.sales.map(r=>[r.Invoice,r.Customer,r.Vehicle||'—',money(r['Grand Total']),money(r.Paid),money(r['Balance Due'])]);
       const collectionRows=report.collections.map(r=>[r.Date,r.Invoice,r.Customer,r['Payment Mode'],money(r['Amount Received'])]);
       const purchaseRows=report.purchases.map(r=>[r.Supplier||'—',r.Item,r.Quantity+' '+r.Unit,r['Base Quantity']+'',money(r.Total),r['Payment Mode']||'—']);
+      const supplierPaymentRows=report.supplierPayments.map(r=>[r.Date,r.Supplier,r.Purchase,r.Method,money(r.Amount),r.Reference||'—']);
       const expenseRows=report.expenses.map(r=>[r.Category,r['Paid To']||'—',r.Staff||'—',r.Description||'—',money(r.Amount)]);
       const personalRows=report.personalExpenses.map(r=>[r['Expense Head'],r.Account,r.Description||'—',money(r.Amount)]);
       const advanceRows=report.advances.map(r=>[r.Staff,r.Reason,money(r['Amount Issued']),money(r['Salary Adjusted']),money(r['Cash Recovered']),money(r['Undated Legacy Adjustment']),money(r['Outstanding (dated)'])]);
@@ -5587,6 +5724,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
           ...section('SALES REGISTER',['Invoice','Customer','Vehicle','Total','Paid','Balance'],salesRows,[78,'*',78,70,70,70]),
           ...section('PAYMENTS RECEIVED',['Date','Invoice','Customer','Mode','Amount'],collectionRows,[68,78,'*',85,80]),
           ...section('PURCHASES',['Supplier','Item','Purchase qty / unit','Base qty','Total','Mode'],purchaseRows,['*','*',75,55,75,75]),
+          ...section('SUPPLIER PAYMENTS',['Date','Supplier','Purchase reference','Method','Amount','Transaction reference'],supplierPaymentRows,[65,'*',100,85,75,100]),
           ...section('BUSINESS EXPENSES',['Category','Paid To','Staff','Description','Amount'],expenseRows,[95,100,90,'*',75]),
           ...section('PERSONAL & HOUSEHOLD',['Expense Head','Account','Description','Amount'],personalRows,[130,120,'*',75]),
           ...section('STAFF ADVANCES ISSUED',['Staff','Reason','Issued','Salary adjusted','Cash recovered','Undated legacy','Dated balance'],advanceRows,[95,'*',65,70,70,70,75]),
@@ -5608,7 +5746,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       if(!window.WashDeskExcel?.exportDailyBusinessReport)throw new Error('The date-wise Excel report module is not loaded. Reopen Prime Auto Care and retry.');
       const safe=String(db.business.name||'Prime Auto Care').replace(/[^A-Za-z0-9_-]+/g,'-').slice(0,40);
       const filename=safe+'-Date-Wise-Business-Report-'+dateKey+'.xlsx';
-      const result=await window.WashDeskExcel.exportDailyBusinessReport({filename,summary:report.summary,sales:report.sales,collections:report.collections,purchases:report.purchases,expenses:report.expenses,personalExpenses:report.personalExpenses,advances:report.advances,advanceRecoveries:report.advanceRecoveries});
+      const result=await window.WashDeskExcel.exportDailyBusinessReport({filename,summary:report.summary,sales:report.sales,collections:report.collections,purchases:report.purchases,supplierPayments:report.supplierPayments,expenses:report.expenses,personalExpenses:report.personalExpenses,advances:report.advances,advanceRecoveries:report.advanceRecoveries});
       notify('Date-wise Excel workbook saved for '+dateKey+'. Check '+(result?.location||'Downloads')+'.');
     }catch(error){console.error('Date-wise business Excel:',error);notify(error?.message||'Date-wise Excel export failed.')}
   }

@@ -280,7 +280,8 @@ function makePurchaseScope({paid=0,later=false,stock=3,saveResult=true}={}) {
     roundStockQuantity(value){const n=Number(value);return Number.isFinite(n)?Math.round((n+Number.EPSILON)*1000000)/1000000:0;},
     // cancelPurchase() uses the application's ID generator for its compensating stock movement.
     // Inject a deterministic equivalent so this extracted-function harness exercises the real path.
-    id:()=> 'purchase-cancellation-reversal-1'
+    id:()=> 'purchase-cancellation-reversal-1',
+    isVersion2Purchase(purchase){return Number(purchase?.purchaseSchemaVersion)===2;}
   };
   scope.purchasePaidAmount=()=>paid;scope.prompt=()=>'Supplier duplicate';
   scope.notify=message=>{scope.notice=String(message);};

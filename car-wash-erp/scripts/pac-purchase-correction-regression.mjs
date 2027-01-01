@@ -33,6 +33,8 @@ const source = [
   functionSource('cancelPurchase'),
   functionSource('savePurchaseEdit'),
   functionSource('purchaseStockImpactPreview'),
+  functionSource('purchasePaidPaise'),
+  functionSource('purchaseDuePaise'),
   functionSource('addPurchasePaymentRecord'),
   functionSource('applyPurchasePaymentCorrection')
 ].join('\n');
@@ -65,7 +67,10 @@ function harness(db) {
     purchaseDueAmount(p) {
       const paid = scope.purchasePaidAmount(p);
       return paid === null ? null : Math.max(0, Math.round((Number(p.total || 0) - paid + Number.EPSILON) * 100) / 100);
-    }
+    },
+    purchasePaidPaise(p) { const value = scope.purchasePaidAmount(p); return value === null ? null : Math.round(value * 100); },
+    isVersion2Purchase(p) { return Number(p?.purchaseSchemaVersion) === 2; },
+    requireOnlineWorkspaceOwner() { return true; },
   };
   const functions = new Function('scope', 'with(scope) {\n' + source +
     '\nreturn { roundStockQuantity, stockQuantityText, reconcileStockLedger, recordStockMovement, commitPurchaseMutation, purchaseBaseQuantity, purchaseValueAmount, recordStockCorrectionMovement, canPermanentlyDeletePurchase, deletePurchasePermanently, cancelPurchase, savePurchaseEdit, purchaseStockImpactPreview, applyPurchasePaymentCorrection };\n}')(scope);

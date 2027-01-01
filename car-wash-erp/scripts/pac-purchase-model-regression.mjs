@@ -52,8 +52,14 @@ const build=await readFile(new URL('./prepare-assets.mjs',import.meta.url),'utf8
 function source(name){let i=html.indexOf('  async function '+name+'(');if(i<0)i=html.indexOf('  function '+name+'(');assert.ok(i>=0,name+' source exists');const ends=[html.indexOf('\n  function ',i+10),html.indexOf('\n  async function ',i+10)].filter(x=>x>i);return html.slice(i,ends.length?Math.min(...ends):html.length)}
 const tag=html.indexOf('purchase-model.bundle.js');assert.ok(tag>=0&&html.indexOf('<script>',tag)>tag);
 assert.match(build,/purchase-model\.mjs/);assert.match(pkg.scripts.validate,/pac-purchase-model-regression\.mjs/);
-for(const fn of ['addPurchaseForm','savePurchaseEdit','cancelPurchase','deletePurchasePermanently','openPurchasePaymentForm','applyPurchasePaymentCorrection','correctPurchasePayment','reversePurchasePayment'])assert.match(source(fn),/purchaseSchemaVersion/,fn+' guard');
-assert.match(source('canPermanentlyDeletePurchase'),/purchaseSchemaVersion/);assert.match(source('purchaseBaseQuantity'),/purchaseSchemaVersion/);
+for(const fn of ['addPurchaseForm','savePurchaseEdit','cancelPurchase','deletePurchasePermanently','openPurchasePaymentForm','applyPurchasePaymentCorrection','reversePurchasePayment'])assert.match(source(fn),/purchaseSchemaVersion|isVersion2Purchase|requireOnlineWorkspaceOwner/,fn+' version-2 guard');
+assert.match(source('canPermanentlyDeletePurchase'),/isVersion2Purchase/);assert.match(source('purchaseBaseQuantity'),/purchaseSchemaVersion/);
+assert.match(source('purchaseV2StockLedgerState'),/Original stock movement or correction anchor is missing/);
+assert.match(source('purchaseV2StockLedgerState'),/Later stock movements depend on this purchase/);
+assert.match(source('savePurchaseV2Edit'),/commitPurchaseMutation/);
+assert.match(source('openPurchaseV2EditForm'),/Correction reason/);
+assert.match(source('deletePurchasePermanently'),/purchaseDeletionAudit/);
+assert.match(source('cancelPurchase'),/cancellationHistory/);
 assert.match(source('purchases'),/purchaseItemSummary/);assert.match(source('purchases'),/purchaseQuantitySummary/);
 assert.match(html,/purchaseItemSummary\(p\)/);
 const a=sql.indexOf('create or replace function public.washdesk_merge_records'),b=sql.indexOf('-- Explicit schema gate',a);

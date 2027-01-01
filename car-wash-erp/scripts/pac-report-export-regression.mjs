@@ -38,8 +38,10 @@ assert.equal(created.at(-1).title, 'Staff-Statement', 'staff statement title rem
 
 await window.WashDeskExcel.exportDailyBusinessReport({
   filename: 'Daily-Report.xlsx',
-  summary: {}, sales: [], collections: [], expenses: []
+  summary: {}, sales: [], collections: [], supplierPayments: [{Date:'2027-01-01',Supplier:'Synthetic',Purchase:'PO-1',Method:'Cash',Amount:1,Reference:'R1',Note:'test',PaymentId:'P1'}], expenses: []
 });
 assert.equal(created.at(-1).title, 'Daily-Report', 'daily report title omits the .xlsx suffix');
+assert.ok(source.includes("addSheet(workbook, 'Supplier Payments'"), 'daily Excel workbook includes dated supplier payment detail');
+assert.match(source,/supplierPayments = \[\]/);
 
 console.log('PASS: workbook metadata titles correctly remove .xlsx/.XLSX extensions for business, staff and daily exports.');

@@ -145,7 +145,7 @@ window.WashDeskExcel = {
     a.href = url; a.download = filename; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
     return { saved: true, location: 'browser Downloads' };
   },
-  async exportDailyBusinessReport({ filename, summary, sales, collections, purchases = [], expenses = [], personalExpenses = [], advances = [], advanceRecoveries = [] }) {
+  async exportDailyBusinessReport({ filename, summary, sales, collections, purchases = [], supplierPayments = [], expenses = [], personalExpenses = [], advances = [], advanceRecoveries = [] }) {
     const ExcelJS = window.ExcelJS;
     if (!ExcelJS?.Workbook) throw new Error('The Excel workbook library is not loaded. Reopen Prime Auto Care and retry.');
     const workbook = new ExcelJS.Workbook();
@@ -161,6 +161,8 @@ window.WashDeskExcel = {
       { header: 'Collections', key: 'Collections', width: 18 },
       { header: 'Invoice Outstanding', key: 'Invoice Outstanding', width: 22 },
       { header: 'Purchases', key: 'Purchases', width: 18 },
+      { header: 'Cash Purchases', key: 'Cash Purchases', width: 18 },
+      { header: 'Online Purchases', key: 'Online Purchases', width: 20 },
       { header: 'Operating Expenses', key: 'Operating Expenses', width: 22 },
       { header: 'Personal Expenses', key: 'Personal Expenses', width: 21 },
       { header: 'Staff Payments', key: 'Staff Payments', width: 18 },
@@ -171,7 +173,7 @@ window.WashDeskExcel = {
       { header: 'Salary Advance Adjustments', key: 'Salary Advance Adjustments', width: 27 },
       { header: 'Cash Remaining From Today Activity', key: 'Cash Remaining From Today Activity', width: 32 },
       { header: 'Net Online Movement', key: 'Net Online Movement', width: 22 }
-    ], ['Sales','Collections','Invoice Outstanding','Purchases','Operating Expenses','Personal Expenses','Staff Payments','Staff Advances Issued','Staff Advances Cash Recovered','Staff Advances Online Recovered','Staff Advances Recovered','Salary Advance Adjustments','Cash Remaining From Today Activity','Net Online Movement']);
+    ], ['Sales','Collections','Invoice Outstanding','Purchases','Cash Purchases','Online Purchases','Operating Expenses','Personal Expenses','Staff Payments','Staff Advances Issued','Staff Advances Cash Recovered','Staff Advances Online Recovered','Staff Advances Recovered','Salary Advance Adjustments','Cash Remaining From Today Activity','Net Online Movement']);
     addSheet(workbook, 'Sales Register', sales || [], [
       { header: 'Invoice', key: 'Invoice', width: 20 }, { header: 'Customer', key: 'Customer', width: 26 },
       { header: 'Mobile', key: 'Mobile', width: 16 }, { header: 'Vehicle', key: 'Vehicle', width: 16 },
@@ -190,6 +192,12 @@ window.WashDeskExcel = {
       { header: 'Unit Cost', key: 'Unit Cost', width: 16 }, { header: 'Total', key: 'Total', width: 18 },
       { header: 'Payment Mode', key: 'Payment Mode', width: 18 }, { header: 'Reference', key: 'Reference', width: 22 }
     ], ['Unit Cost','Total']);
+    addSheet(workbook, 'Supplier Payments', supplierPayments || [], [
+      { header: 'Date', key: 'Date', width: 16 }, { header: 'Supplier', key: 'Supplier', width: 26 },
+      { header: 'Purchase', key: 'Purchase', width: 24 }, { header: 'Method', key: 'Method', width: 18 },
+      { header: 'Amount', key: 'Amount', width: 18 }, { header: 'Reference', key: 'Reference', width: 24 },
+      { header: 'Note', key: 'Note', width: 32 }, { header: 'Payment ID', key: 'PaymentId', width: 28 }
+    ], ['Amount']);
     addSheet(workbook, 'Business Expenses', expenses || [], [
       { header: 'Date', key: 'Date', width: 16 }, { header: 'Category', key: 'Category', width: 24 },
       { header: 'Paid To', key: 'Paid To', width: 24 }, { header: 'Staff', key: 'Staff', width: 22 },

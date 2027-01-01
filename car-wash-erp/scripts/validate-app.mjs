@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
 import vm from 'node:vm';
+import { buildSupplierPaymentReportRows, sumSupplierPaymentReportRows } from '../src/purchase-model.mjs';
 import { transform } from 'esbuild';
 
 // Normalize checkout line endings so multiline source assertions behave identically on Windows and Linux.
@@ -743,6 +744,7 @@ const stockQuantityHelperStart=html.indexOf('const STOCK_QUANTITY_SCALE=1000000;
 if(stockQuantityHelperStart<0||stockQuantityHelperEnd<0)throw new Error('Decimal-safe stock quantity helpers were not found.');
 const stockQuantityHelpers=html.slice(stockQuantityHelperStart,stockQuantityHelperEnd);
 const dailyReport=vm.runInNewContext(dailyMoneyHelpers+stockQuantityHelpers+activeExpensesHelper+staffAdvanceHelper+String.fromCharCode(10)+dailyReportFn+String.fromCharCode(10)+"buildDateWiseBusinessReport('2026-11-16')",{
+  window:{PrimeAutoCarePurchaseModel:{buildSupplierPaymentReportRows,sumSupplierPaymentReportRows}},
   db:{
     invoices:[
       {id:'inv-day',date:'2026-11-16',number:'PAC-TEST-01',customerId:'c1',vehicleNumber:'GJ05AB1234',staffId:'s1',grandTotal:500,paidAmount:200,paymentMode:'Cash',notes:'Same-day invoice'},
@@ -821,7 +823,7 @@ const notificationSource = await readFile(new URL('../src/local-notifications.js
 for (const token of ["Asia/Kolkata","725401","725402","LocalNotifications.getPending()","LocalNotifications.cancel","sendTestNotification","getReminderStatus","schedule: { on:"]) if (!notificationSource.includes(token)) throw new Error('Native reminder feature missing: '+token);
 const staffReportSource = await readFile(new URL('../src/report-export.js', import.meta.url), 'utf8');
 if (!staffReportSource.includes('exportStaffStatement') || !staffReportSource.includes("addSheet(workbook, 'Attendance & Hours'") || !staffReportSource.includes("addSheet(workbook, 'Staff Advances'")) throw new Error('Individual staff Excel workbook sheets are incomplete.');
-for(const token of ['exportDailyBusinessReport','addSheet(workbook, \'Daily Summary\'','addSheet(workbook, \'Sales Register\'','addSheet(workbook, \'Collections\'','addSheet(workbook, \'Business Expenses\'','addSheet(workbook, \'Personal & Household\'','addSheet(workbook, \'Staff Advances\'']) {
+for(const token of ['exportDailyBusinessReport','addSheet(workbook, \'Daily Summary\'','addSheet(workbook, \'Sales Register\'','addSheet(workbook, \'Collections\'','addSheet(workbook, \'Supplier Payments\'','addSheet(workbook, \'Business Expenses\'','addSheet(workbook, \'Personal & Household\'','addSheet(workbook, \'Staff Advances\'']) {
   if(!staffReportSource.includes(token))throw new Error('Date-wise Excel workbook is missing a required detail sheet or export method: '+token);
 }
 console.log('PASS: notification permission/status/test workflow and employee-only workbook are present');
