@@ -182,3 +182,11 @@ Before each continuation, fetch PR #129 and its branch HEAD, read this file, rea
 - Control inventory remains 667 NOT TESTED; zero physically accepted.
 - App regression NOT RUN because application source was unchanged. Production data/schema/migrations/deployments were not touched.
 - Next: UNIT-013 — implement Owner-authorized Customer Vehicle Edit/Remove/Restore and test.
+
+## UNIT-013 start — 1 January 2027
+
+- Start checkpoint: `b6e06c1b13be0a075b7db86b245b5cb6f919d694`; latest PR head at unit start was `64e621fb1b6b68e11866f421b635f95abde0dc16`.
+- Source baseline: `6e1e2aa6306264ca550c257df22816d3995c8acc`; application source has not yet changed in UNIT-013.
+- Recovered data model: vehicles are records inside canonical `washdesk_sync.payload.vehicles`; `washdesk_merge_sync` checks authenticated Owner membership; duplicate plate function currently counts archived and active vehicles together.
+- New vehicle lifecycle must remain archive-only (not hard delete), stable ID/history preserved, archive excluded from all active pickers and loyalty, online Owner-only merge with retry-safe stable operation ID.
+- No production write or migration. Next action: code gated migration + isolated PG test, then client UI and source regressions.
