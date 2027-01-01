@@ -206,3 +206,17 @@ GitHub artifacts: [Android APK](https://github.com/zaid404sec/zaid404sec/actions
 - [ ] One purchase header supports multiple item/service/ledger lines; six-line ₹2,320 fixture reconciles.
 - [ ] Missing item/unit can be created inside purchase without losing any draft data.
 - [ ] Purchase header, lines, stock, supplier balance and reports are atomic and reconcile.
+
+## UNIT-013 source implementation and automated evidence — 1 January 2027
+
+- Source and focused regression implementation commit: `2d26d636360b276368abb17901453a00fc7866cd`.
+- [x] Customer Vehicle Edit / Archive / Restore source path, stable IDs, audit reason/history, online Owner cloud sync and archive-preserving history implemented.
+- [x] Archive-plate uniqueness migration is additive, fail-closed and tested only in a disposable PostgreSQL database.
+- [x] Active vehicle selectors / booking matching / loyalty paths exclude archived records; stable ID scopes new invoice loyalty.
+- [x] Exact-head Installer #1712, Website #766 and Local AI/PostgreSQL #391 passed.
+- [ ] Android/Windows physical Owner UAT and cross-device conflict/retry test — NOT TESTED.
+- [ ] Production archive migration — BLOCKED pending complete verified Owner backup, isolated restore, security/RLS review and explicit Owner approval.
+- [ ] Android production signing key / Windows Authenticode certificate — BLOCKED; APK debug-signed and EXE unsigned.
+- Control inventory now 697 rows; all remain NOT TESTED for physical acceptance; zero physically accepted.
+
+**Release decision remains NOT RELEASE READY.** Source/CI completion for UNIT-013 does not complete the global P0 audit or override production, signing, data-safety or Owner acceptance gates. Do not change unrelated checklist boxes to PASS.
