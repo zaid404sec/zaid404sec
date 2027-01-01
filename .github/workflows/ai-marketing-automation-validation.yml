@@ -168,6 +168,34 @@ jobs:
           PGPASSWORD: pac-test
           PGDATABASE: pac_payment
         run: psql -v ON_ERROR_STOP=1 -f car-wash-erp/scripts/pac-customer-payment-migration-test.sql
+      - name: Create separate disposable vehicle lifecycle database
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+        run: createdb pac_vehicles
+      - name: Verify vehicle archive migration fails closed without Owner release evidence
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_vehicles
+        run: |
+          if psql -v ON_ERROR_STOP=1 -f car-wash-erp/supabase/migrations/20270101000100_pac_vehicle_archive_uniqueness.sql > /tmp/pac-vehicle-gate.log 2>&1; then
+            echo "Vehicle migration unexpectedly passed without release evidence."
+            exit 1
+          fi
+          grep -q "PAC_RELEASE_GATE_BLOCKED" /tmp/pac-vehicle-gate.log
+      - name: Apply vehicle archive migration and test active plate uniqueness in disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_vehicles
+        run: psql -v ON_ERROR_STOP=1 -f car-wash-erp/scripts/pac-vehicle-archive-migration-test.sql
       - name: Create disposable n8n database for local worker isolation test
         env:
           PGHOST: 127.0.0.1
