@@ -330,7 +330,8 @@ assert.equal((app.match(/Number\(i\.loyaltyRequiredPaidWashes\)\|\|PAC_LOYALTY_R
 assert.doesNotMatch(app,/Number\(i\.loyaltyRequiredPaidWashes\)\|\|4/,'new 5+1 business rule is never displayed as an obsolete 4+1 offer for legacy records without a saved threshold');
 assert.match(app,/PAC_LOYALTY_WASH_NAMES=new Set\(\[[^\]]*'5-seater car – regular wash'[^\]]*'car – exterior wash'[^\]]*\]\)/,'loyalty recognises approved renamed private wash labels while retaining the legacy names');
 assert.match(app,/function vehicleLoyaltySummary\(vehicleId,customerId,vehicleNumber\)/,'customer/vehicle loyalty summary exists');
-assert.match(app,/inv\.customerId===customerId/,'loyalty requires the same customer');
+assert.match(app,/inv\.customerId!==customerId/,'loyalty excludes invoices belonging to another customer');
+assert.match(app,/return invoiceVehicleId\?invoiceVehicleId===String\(vehicleId\):normalizeVehicleNumber\(inv\.vehicleNumber\|\|''\)===reg/,'new invoices use stable vehicle IDs for loyalty while legacy invoices without IDs retain normalized-plate fallback');
 assert.match(app,/normalizeVehicleNumber\(inv\.vehicleNumber\|\|''\)===reg/,'loyalty requires exact normalized vehicle registration');
 assert.match(app,/availableRewards:Math.max\(0,Math.floor\(paidWashCount\/PAC_LOYALTY_REQUIRED_PAID_WASHES\)-redeemedCount\)/,'five paid washes earn one reward, net of redemptions');
 assert.doesNotMatch(app,/availableRewards:Math\.max\(0,Math\.floor\(paidWashCount\/4\)/,'the old 4+1 accrual threshold is not used for new rewards');
