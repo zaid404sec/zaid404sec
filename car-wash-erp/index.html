@@ -687,6 +687,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
 <script src="./vehicle-scanner.bundle.js"></script>
 <script src="./additional-work.bundle.js"></script>
 <script src="./marketing-crm.bundle.js"></script>
+<script src="./purchase-model.bundle.js"></script>
 <script>
 (() => {
   'use strict';
@@ -1661,13 +1662,20 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     const paid=purchasePaidAmount(p);if(paid===null)return null;
     return Math.max(0,Math.round((Number(p.total||0)-paid+Number.EPSILON)*100)/100);
   }
+  function isVersion2Purchase(p){return Number(p?.purchaseSchemaVersion)===2}
+  function blockUnsupportedPurchaseMutation(p,action){if(!isVersion2Purchase(p))return false;notify(action+' is unavailable until line-aware purchase actions are enabled. No data was changed.');return true}
+  function purchaseLineViews(p){try{return window.PrimeAutoCarePurchaseModel?.readPurchaseLines?.(p,db.products||[])||[]}catch(error){console.warn('Purchase line read failed:',error);return []}}
+  function purchaseItemSummary(p){if(!isVersion2Purchase(p))return productName(p?.productId);try{return window.PrimeAutoCarePurchaseModel?.purchaseItemsSummary?.(p,db.products||[])||'Multi-line purchase'}catch(error){return 'Multi-line purchase'}}
+  function purchaseQuantitySummary(p){return isVersion2Purchase(p)?purchaseLineViews(p).length+' lines':stockQuantityText(p?.qty)}
   function purchaseUnitFactor(purchase){
+    if(isVersion2Purchase(purchase))return null;
     const raw=purchase?.unitConversionFactor;
     if(raw===undefined||raw===null||raw==='')return 1;
     const factor=Number(raw);
     return Number.isFinite(factor)&&factor>0?factor:null;
   }
   function purchaseBaseQuantity(purchase){
+    if(isVersion2Purchase(purchase))return null;
     const stored=Number(purchase?.baseQty);
     if(purchase?.baseQty!==undefined&&purchase?.baseQty!==null&&Number.isFinite(stored)&&stored>=0)return roundStockQuantity(stored);
     const factor=purchaseUnitFactor(purchase);
@@ -1676,14 +1684,13 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     return Number.isFinite(qty)&&qty>=0?roundStockQuantity(qty*factor):null;
   }
   function purchaseValueAmount(purchase){
+    if(isVersion2Purchase(purchase)){const p=Number(purchase.totalPaise);if(Number.isSafeInteger(p)&&p>=0)return p/100;const lines=(purchase.lines||[]).reduce((s,x)=>s+(Number(x?.lineTotalPaise)||0),0);if(Number.isSafeInteger(lines)&&lines>=0)return lines/100;}
     const stored=Number(purchase?.total);
     if(purchase?.total!==undefined&&purchase?.total!==null&&Number.isFinite(stored)&&stored>=0)return Math.round((stored+Number.EPSILON)*100)/100;
     const qty=Number(purchase?.qty)||0,cost=Number(purchase?.unitCost)||0;
     return Math.round((qty*cost+Number.EPSILON)*100)/100;
   }
-  function purchaseUnitLabel(purchase,product){
-    return String(purchase?.unit||product?.unit||'unit');
-  }
+  function purchaseUnitLabel(purchase,product){return isVersion2Purchase(purchase)?'Multiple items':String(purchase?.unit||product?.unit||'unit')}
   function purchasePaymentStatus(p){
     if(p?.cancelledAt)return 'Cancelled';
     const paid=purchasePaidAmount(p);if(paid===null)return 'Legacy · verify';
@@ -1692,6 +1699,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     return paid>0?'Partially paid':'Credit / unpaid';
   }
   function addPurchasePaymentRecord(p,details){
+    if(isVersion2Purchase(p))throw new Error('Line-aware supplier payment actions are not enabled for this voucher.');
     const amount=Math.round((Number(details.amount)||0)*100)/100;
     if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter a payment amount greater than zero.');
     if(!Array.isArray(p.paymentHistory))throw new Error('Verify the legacy paid-to-date amount before recording a new payment.');
@@ -1711,14 +1719,15 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       const linkNote=x.reversalReason?'<div class="help">Reversal: '+esc(x.reversalReason)+'</div>':'';
       const correctionNote=x.correctionGroupId?'<div class="help">Correction group: '+esc(x.correctionGroupId)+'</div>':'';
       const relation=x.correctionOfPaymentId?'<div class="help">Replacement for '+esc(x.correctionOfPaymentId)+'</div>':replacement?'<div class="help">Corrected by '+esc(replacement.id)+'</div>':'';
-      const actions=x.status==='reversed'||x.correctionGroupId||x.correctionOfPaymentId?'—':'<button class="btn small" data-purchase-payment-correct="'+esc(x.id)+'" data-purchase-id="'+esc(p.id)+'">Correct</button> <button class="btn small danger" data-purchase-payment-reverse="'+esc(x.id)+'" data-purchase-id="'+esc(p.id)+'">Reverse</button>';
+      const actions=isVersion2Purchase(p)?'Line-aware payment actions pending':x.status==='reversed'||x.correctionGroupId||x.correctionOfPaymentId?'—':'<button class="btn small" data-purchase-payment-correct="'+esc(x.id)+'" data-purchase-id="'+esc(p.id)+'">Correct</button> <button class="btn small danger" data-purchase-payment-reverse="'+esc(x.id)+'" data-purchase-id="'+esc(p.id)+'">Reverse</button>';
       return '<tr><td>'+esc(x.date||'—')+'</td><td>'+esc(x.method||'—')+'</td><td>'+esc(x.reference||'—')+'</td><td>'+esc(x.note||'—')+linkNote+correctionNote+relation+'</td><td class="right">'+INR(x.amount)+'</td><td>'+esc(x.status||'posted')+'</td><td>'+actions+'</td></tr>';
     }).join('')+'</tbody></table></div>':'<p class="help">No individual supplier payment transactions have been recorded.</p>';
-    openModal('Supplier payment history · '+esc(p.supplier||'Supplier'),'<div class="grid stats">'+stat('Purchase total',INR(p.total),'₹','Recorded purchase')+stat('Paid',paid===null?'Not verified':INR(paid),'✓','Only verified payments')+stat('Outstanding',due===null?'Not verified':INR(due),'₹','Verified balance')+'</div>'+opening+table+'<div class="form-actions"><button type="button" class="btn" id="cancel-modal">Close</button><button type="button" class="btn primary" data-purchase-payment="'+esc(p.id)+'">Record / verify payment</button></div>');
+    openModal('Supplier payment history · '+esc(p.supplier||'Supplier'),'<div class="grid stats">'+stat('Purchase total',INR(p.total),'₹','Recorded purchase')+stat('Paid',paid===null?'Not verified':INR(paid),'✓','Only verified payments')+stat('Outstanding',due===null?'Not verified':INR(due),'₹','Verified balance')+'</div>'+opening+table+'<div class="form-actions"><button type="button" class="btn" id="cancel-modal">Close</button>'+(isVersion2Purchase(p)?'<span class="help">Line-aware supplier payment actions are pending.</span>':'<button type="button" class="btn primary" data-purchase-payment="'+esc(p.id)+'">Record / verify payment</button>')+'</div>');
   }
 
   function openPurchasePaymentForm(purchaseId){
     const p=db.purchases.find(x=>x.id===purchaseId);if(!p||p.cancelledAt)return;
+    if(blockUnsupportedPurchaseMutation(p,'Supplier payment'))return;
     const legacy=!Array.isArray(p.paymentHistory),paid=legacy?null:purchasePaidAmount(p),due=legacy?Number(p.total||0):purchaseDueAmount(p);
     const opening=legacy?'<div class="notice">This is a historical purchase without an opening payment record. The old payment-mode label is not proof that the amount was paid. Verify the paid-to-date total against the supplier bill, bank/UPI record or cash record before continuing.</div><div class="field"><label>Verified amount already paid (₹) *</label><input name="verifiedPaidToDate" type="number" min="0" max="'+Number(p.total||0)+'" step=".01" required value="0" /></div><div class="field"><label>Verification note / source *</label><input name="verificationNote" required maxlength="240" placeholder="e.g. checked supplier receipt / UPI statement" /></div><div class="field"><label>Original payment reference</label><input name="legacyReference" /></div>':'';
     const outstanding=legacy?'Purchase total: '+INR(p.total)+' · enter verified historical payments first.':'Verified outstanding before this payment: '+INR(due);
@@ -1747,6 +1756,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   }
   async function applyPurchasePaymentCorrection(purchaseId,paymentId,details){
     const p=db.purchases.find(x=>x.id===purchaseId),payment=p?.paymentHistory?.find(x=>x.id===paymentId);
+    if(p&&blockUnsupportedPurchaseMutation(p,'Supplier payment correction'))return {ok:false,error:'Line-aware supplier payment correction is pending.'};
     if(!p||!payment||payment.status==='reversed')return {ok:false,error:'Only an active supplier payment can be corrected.'};
     if(payment.correctionGroupId||payment.replacementPaymentId||payment.correctionOfPaymentId||p.paymentHistory.some(x=>String(x.correctionOfPaymentId||'')===String(payment.id)))return {ok:false,error:'This supplier payment already has a linked correction. Duplicate corrections are blocked.'};
     const paid=purchasePaidAmount(p),amount=Math.round((Number(details.amount)||0)*100)/100,reason=String(details.reason||'').trim();
@@ -1769,6 +1779,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   }
   function correctPurchasePayment(purchaseId,paymentId){
     const p=db.purchases.find(x=>x.id===purchaseId),payment=p?.paymentHistory?.find(x=>x.id===paymentId);
+    if(p&&blockUnsupportedPurchaseMutation(p,'Supplier payment correction'))return;
     if(!p||!payment||payment.status==='reversed'){notify('Only an active supplier payment can be corrected.');return}
     if(payment.correctionGroupId||payment.replacementPaymentId||payment.correctionOfPaymentId||p.paymentHistory.some(x=>String(x.correctionOfPaymentId||'')===String(payment.id))){notify('This supplier payment already has a linked correction. Duplicate corrections are blocked.');return}
     openModal('Correct supplier payment · '+esc(p.supplier||'Supplier'),'<div class="notice">The original payment will remain in history as reversed. The corrected payment will be created as a new linked transaction. No payment record is overwritten.</div><form id="purchase-payment-correction-form"><div class="field-grid"><div class="field"><label>Correct amount (₹) *</label><input name="amount" type="number" min=".01" step=".01" required value="'+Number(payment.amount||0)+'" /></div><div class="field"><label>Correct payment date *</label><input name="date" type="date" required value="'+esc(payment.date||today())+'" /></div><div class="field"><label>Correct payment method *</label><select name="method"><option '+(payment.method==='Cash'?'selected':'')+'>Cash</option><option '+(payment.method==='Online / UPI'?'selected':'')+'>Online / UPI</option><option '+(payment.method==='Bank Transfer'?'selected':'')+'>Bank Transfer</option><option '+(payment.method==='Card'?'selected':'')+'>Card</option><option '+(payment.method==='Other'?'selected':'')+'>Other</option></select></div><div class="field"><label>Correct transaction reference</label><input name="reference" value="'+esc(payment.reference||'')+'" /></div><div class="field full"><label>Correct payment note</label><input name="note" maxlength="240" value="'+esc(payment.note||'')+'" /></div><div class="field full"><label>Correction reason *</label><input name="reason" required maxlength="240" placeholder="Explain the wrong amount, date, method or reference" /></div></div><div class="notice" id="purchase-payment-correction-preview">Outstanding balance will be recalculated after the reversal and replacement.</div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary">Save linked payment correction</button></div></form>');
@@ -1784,6 +1795,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   }
   async function reversePurchasePayment(purchaseId,paymentId){
     const p=db.purchases.find(x=>x.id===purchaseId),payment=p?.paymentHistory?.find(x=>x.id===paymentId);
+    if(p&&blockUnsupportedPurchaseMutation(p,'Supplier payment reversal'))return;
     if(!p||!payment||payment.status==='reversed'){notify('This supplier payment cannot be reversed again.');return}
     if(payment.correctionGroupId||payment.correctionOfPaymentId||payment.replacementPaymentId){notify('This payment is part of a linked correction. Use its correction history; it cannot be reversed independently.');return}
     const reason=prompt('Enter the reason for reversing this supplier payment:');
@@ -1800,7 +1812,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     return `${pageHead('Purchases','Supplier purchases, credit terms and verified payment history.','<button class="btn primary" data-action="add-purchase">＋ Record purchase</button>')}
       <div class="card"><div class="table-wrap">${rows.length?`<table><thead><tr><th>Date</th><th>Supplier</th><th>Item</th><th>Quantity</th><th class="right">Total</th><th class="right">Paid</th><th class="right">Due</th><th>Due date</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows.map(p=>{
         const paid=purchasePaidAmount(p),due=purchaseDueAmount(p),status=purchasePaymentStatus(p),overdue=due!==null&&due>0.01&&p.dueDate&&String(p.dueDate)<today();
-        return `<tr><td>${esc(p.date||'—')}</td><td>${esc(p.supplier||'—')}</td><td>${esc(productName(p.productId))}</td><td>${stockQuantityText(p.qty)} ${esc(p.unit||db.products.find(x=>x.id===p.productId)?.unit||'')}</td><td class="right strong">${INR(p.total)}</td><td class="right">${paid===null?'—':INR(paid)}</td><td class="right">${due===null?'—':INR(due)}</td><td>${esc(p.dueDate||'—')}</td><td>${overdue?'<span class="badge red">Overdue</span>':status==='Paid'?'<span class="badge green">Paid</span>':status==='Legacy · verify'?'<span class="badge amber">Legacy · verify</span>':'<span class="badge">'+esc(status)+'</span>'}</td><td>${p.cancelledAt?'<span class="badge">Cancelled</span>':`<button class="btn small" data-edit-purchase="${esc(p.id)}">Edit</button> <button class="btn small danger" data-delete-purchase="${esc(p.id)}">Cancel</button> ${canPermanentlyDeletePurchase(p)?'<button class="btn small danger" data-purchase-delete-permanent="${esc(p.id)}">Delete permanently</button>':''} <button class="btn small" data-purchase-history="${esc(p.id)}">History</button> <button class="btn small primary" data-purchase-payment="${esc(p.id)}">${paid===null?'Verify / pay':'Record payment'}</button>`}</td></tr>`;
+        return `<tr><td>${esc(p.date||'—')}</td><td>${esc(p.supplier||'—')}</td><td>${esc(purchaseItemSummary(p))}</td><td>${esc(purchaseQuantitySummary(p))}</td><td class="right strong">${INR(p.total)}</td><td class="right">${paid===null?'—':INR(paid)}</td><td class="right">${due===null?'—':INR(due)}</td><td>${esc(p.dueDate||'—')}</td><td>${overdue?'<span class="badge red">Overdue</span>':status==='Paid'?'<span class="badge green">Paid</span>':status==='Legacy · verify'?'<span class="badge amber">Legacy · verify</span>':'<span class="badge">'+esc(status)+'</span>'}</td><td>${p.cancelledAt?'<span class="badge">Cancelled</span>':`<button class="btn small" data-edit-purchase="${esc(p.id)}">Edit</button> <button class="btn small danger" data-delete-purchase="${esc(p.id)}">Cancel</button> ${canPermanentlyDeletePurchase(p)?'<button class="btn small danger" data-purchase-delete-permanent="${esc(p.id)}">Delete permanently</button>':''} <button class="btn small" data-purchase-history="${esc(p.id)}">History</button> <button class="btn small primary" data-purchase-payment="${esc(p.id)}">${paid===null?'Verify / pay':'Record payment'}</button>`}</td></tr>`;
       }).join('')}</tbody></table>`:empty('No purchases recorded','Record a purchase when stock arrives.',{action:'add-purchase',label:'Record first purchase'})}</div></div>`
   }
   function expenseIsVoided(expense){return !!(expense?.voidedAt||expense?.status==='voided');}
@@ -4622,7 +4634,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     return true;
   }
   function canPermanentlyDeletePurchase(purchase){
-    if(!purchase||purchase.cancelledAt)return false;
+    if(!purchase||purchase.cancelledAt||isVersion2Purchase(purchase))return false;
     if(purchasePaidAmount(purchase)!==0||!Array.isArray(purchase.paymentHistory)||purchase.paymentHistory.length>0||Number(purchase.legacyOpeningPaidAmount||0)>0)return false;
     const movementId='stock_purchase_'+purchase.id+'_'+purchase.productId;
     const movement=db.stockMovements.find(m=>m.id===movementId);
@@ -4637,6 +4649,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
 
   async function deletePurchasePermanently(purchaseId){
     const purchase=db.purchases.find(p=>p.id===purchaseId);
+    if(purchase&&blockUnsupportedPurchaseMutation(purchase,'Permanent purchase deletion'))return;
     if(!canPermanentlyDeletePurchase(purchase)){notify('Permanent deletion is unavailable because this purchase has payment history, a later stock movement, a linked record or insufficient current stock. Use Cancel / Correct with stock reconciliation instead.');return}
     const reason=prompt('Permanently delete this unused purchase? Enter the reason. A stock reversal and sync tombstone will be recorded.');
     if(reason===null)return;
@@ -4662,6 +4675,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
 
   async function cancelPurchase(purchaseId){
     const purchase=db.purchases.find(p=>p.id===purchaseId);
+    if(purchase&&blockUnsupportedPurchaseMutation(purchase,'Purchase cancellation'))return;
     if(!purchase||purchase.cancelledAt){notify('This purchase is not active.');return}
     const paid=purchasePaidAmount(purchase);
     if(paid===null){notify('This historical purchase has no verified paid-to-date record. Verify the supplier settlement before attempting cancellation.');return}
@@ -4695,6 +4709,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   async function savePurchaseEdit(purchaseId,next){
     const purchase=db.purchases.find(p=>p.id===purchaseId);
     if(!purchase||purchase.cancelledAt){notify('This purchase cannot be edited.');return false}
+    if(blockUnsupportedPurchaseMutation(purchase,'Purchase editing'))return false;
     const nextQty=Number(next.qty),nextCost=Number(next.unitCost);
     if(!Number.isFinite(nextQty)||nextQty<=0||!Number.isFinite(nextCost)||nextCost<0){notify('Enter a valid positive quantity and non-negative unit cost.');return false}
     const total=Math.round((nextQty*nextCost+Number.EPSILON)*100)/100,existingPaid=purchasePaidAmount(purchase);
@@ -4783,6 +4798,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     return 'Stock change: '+(delta>0?'+':'')+stockQuantityText(delta)+' '+nextBaseUnit+' base units ('+quantityText+' '+purchaseUnit+' × '+factorText+'); old purchase '+stockQuantityText(oldBaseQty)+' '+oldBaseUnit+' base units.'+warning;
   }
   function addPurchaseForm(existing=null){
+    if(existing&&blockUnsupportedPurchaseMutation(existing,'Purchase editing'))return;
     const activeProducts=db.products.filter(p=>!p.archivedAt||p.id===existing?.productId);
     if(!activeProducts.length){notify('Add or restore an active inventory item first.');closeModal();setPage('inventory');return}
     const editing=Boolean(existing),legacy=editing&&!Array.isArray(existing.paymentHistory);
@@ -5274,8 +5290,8 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         'Collection Type':invoiceDate&&invoiceDate<dateKey?'Previous Outstanding Recovery':'New Bill Collection',
         'Payment Mode':p.mode||'Other','Amount Received':Number(p.amount)||0,Reference:p.reference||p.transactionId||''};
     });
-    const purchaseRows=purchases.map(p=>({Date:p.date||dateKey,Supplier:p.supplier||'',Item:productName(p.productId),
-      Quantity:roundStockQuantity(p.qty),Unit:purchaseUnitLabel(p,db.products.find(x=>x.id===p.productId)),'Base Quantity':purchaseBaseQuantity(p),'Base Unit Cost':Number(p.baseUnitCost)||Number(p.unitCost)||0,'Unit Cost':Number(p.unitCost)||0,Total:Number(p.total)||0,
+    const purchaseRows=purchases.map(p=>({Date:p.date||dateKey,Supplier:p.supplier||'',Item:purchaseItemSummary(p),
+      Quantity:purchaseQuantitySummary(p),Unit:purchaseUnitLabel(p,db.products.find(x=>x.id===p.productId)),'Base Quantity':purchaseBaseQuantity(p),'Base Unit Cost':isVersion2Purchase(p)?'':Number(p.baseUnitCost)||Number(p.unitCost)||0,'Unit Cost':isVersion2Purchase(p)?'':Number(p.unitCost)||0,Total:purchaseValueAmount(p),
       'Payment Mode':p.paymentMode||'',Reference:p.ref||''}));
     const expenses=businessRows.map(e=>({Date:e.date||dateKey,Category:e.category||'Other','Paid To':e.paidTo||'',
       Staff:db.staff.find(st=>st.id===e.staffId)?.name||'',Description:e.note||'',Mode:e.mode||'',
@@ -5496,8 +5512,8 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         return [txt(p.date),txt(inv?.date||'—'),txt(inv?.number),txt(inv?invoiceCustomerName(inv):'—'),txt(inv&&invoiceDateKey(inv.date)<invoiceDateKey(p.date)?'Previous outstanding recovery':'New bill collection'),txt(p.mode),txt(p.reference||p.transactionReference||p.utr||'—'),money(p.amount)];
       });
       const purchaseRows=purchases.map(p=>[
-        txt(p.date),txt(p.supplier),txt(productName(p.productId)),stockQuantityText(p.qty),txt(purchaseUnitLabel(p,db.products.find(x=>x.id===p.productId))),String(purchaseBaseQuantity(p)||0),
-        money(p.unitCost),money(p.baseUnitCost||p.unitCost),money(p.total),txt(p.paymentMode||p.status||'—'),txt(p.ref||'—')
+        txt(p.date),txt(p.supplier),txt(purchaseItemSummary(p)),txt(purchaseQuantitySummary(p)),txt(purchaseUnitLabel(p,db.products.find(x=>x.id===p.productId))),purchaseBaseQuantity(p)===null?'—':String(purchaseBaseQuantity(p)),
+        isVersion2Purchase(p)?'—':money(p.unitCost),isVersion2Purchase(p)?'—':money(p.baseUnitCost||p.unitCost),money(purchaseValueAmount(p)),txt(p.paymentMode||p.status||'—'),txt(p.ref||'—')
       ]);
       const businessRows=businessExpenses.map(e=>[
         txt(e.date),txt(e.category),txt(e.paidTo||''),txt(e.note||''),txt(e.mode||''),money(e.amount),money(e.advanceAdjustment||0)
@@ -5568,7 +5584,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     }));
     db.purchases.filter(p=>inRange(p.date)).forEach(p=>{dailyMap[p.date]??={Date:p.date,'Bills Count':0,Sales:0,'Payments Received':0,'New Bill Collections':0,'Previous Outstanding Recovery':0,'Previous Outstanding Cash Recovery':0,'Previous Outstanding Online Recovery':0,Outstanding:0,Purchases:0,Expenses:0,'Personal Expenses':0,'Salary Expenses':0,'Staff Advances Issued':0,'Staff Advance Cash Recovery':0,'Staff Advance Online Recovery':0};dailyMap[p.date].Purchases+=Number(p.total)||0});
     const daily=Object.values(dailyMap).sort((a,b)=>a.Date.localeCompare(b.Date));
-    const purchases=db.purchases.filter(p=>inRange(p.date)).map(p=>({Date:p.date,Supplier:p.supplier||'',Item:productName(p.productId),Quantity:roundStockQuantity(p.qty),'Unit Cost':Number(p.unitCost)||0,Total:Number(p.total)||0,'Payment Mode':p.paymentMode||'',Reference:p.ref||''}));
+    const purchases=db.purchases.filter(p=>inRange(p.date)).map(p=>({Date:p.date,Supplier:p.supplier||'',Item:purchaseItemSummary(p),Quantity:purchaseQuantitySummary(p),'Unit Cost':isVersion2Purchase(p)?'':Number(p.unitCost)||0,Total:purchaseValueAmount(p),'Payment Mode':p.paymentMode||'',Reference:p.ref||''}));
     const accountTotals=new Map();personalRows.forEach(e=>{const name=String(e.paidTo||'Unassigned account').trim()||'Unassigned account';accountTotals.set(name,(accountTotals.get(name)||0)+(Number(e.amount)||0))});
     const accounts=[...accountTotals.entries()].map(([Account,Amount])=>({Account,Amount}));
     const expenses=businessRows.map(e=>({Date:e.date,Category:e.category,'Expense Group':'Business','Account / Person':'','Paid To':e.paidTo||'',Staff:db.staff.find(st=>st.id===e.staffId)?.name||'',Description:e.note||'',Mode:e.mode||'',Amount:Number(e.amount)||0,'Advance Adjustment':Number(e.advanceAdjustment)||0}));const personalExpenses=personalRows.map(e=>({Date:e.date,Account:e.paidTo||'',Category:String(e.category||'').replace('Personal / Household · ',''),'Paid To':e.paidTo||'',Description:e.note||'',Mode:e.mode||'',Amount:Number(e.amount)||0}));
