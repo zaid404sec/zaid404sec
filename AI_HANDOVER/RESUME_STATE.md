@@ -1,3 +1,21 @@
+# LATEST RESUME OVERRIDE — 1 January 2027
+
+- Repository: `zaid404sec/zaid404sec`
+- PR #129: Open / Draft / Unmerged — https://github.com/zaid404sec/zaid404sec/pull/129
+- Branch: `work/pac-complete-implementation-20261227`; base: `work/prime-auto-care-2.22.3-release`
+- Parent HEAD before UNIT-012: `ec9f2581190dd411da91a64f63f634be94678efa`
+- Application source SHA: `6e1e2aa6306264ca550c257df22816d3995c8acc`
+- App v2.22.20; Android package `com.washdesk.carwash.v53`.
+- UNIT-012 is documentation-only. Read `AI_HANDOVER/PR129_MASTER_EXECUTION_DIRECTIVE_2027-01-01.md` and the accounting docs before coding.
+- Confirmed source gaps: customer vehicle Edit/Remove/Restore missing; multi-item purchase voucher missing.
+- Parent CI: installer #1687 PASS; website #741 PASS; Local AI/PostgreSQL #353 PASS. These do not prove device acceptance.
+- Control inventory: 667 NOT TESTED; 0 physically accepted.
+- Production gates unchanged: verified backup/hash/counts, isolated restore, staging, security/RLS and explicit Owner approval required before migrations/functions.
+- **NEXT_UNIT=UNIT-013** — customer vehicle Edit/Remove/Restore, server authorization, history/tombstone sync and regression tests.
+- Fetch live PR head and reconcile this resume record before any write.
+
+---
+
 # LATEST RESUME OVERRIDE — 30 December 2026
 
 Use this block as the current continuation state. Older version/SHA notes below are historical and must not override this section.

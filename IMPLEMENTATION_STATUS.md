@@ -407,3 +407,18 @@ Local files and manifest:
 - Manifest SHA-256: `620a9e69baba2a298a8263479445d511e82f07d9a6c0b758d112f694538a5486`
 
 **Important release boundary:** successful build, APK metadata verification and NSIS packaging are CI PASS only. Physical Android install/touch tests, physical Windows install/upgrade/data-preservation tests, actual website booking creation and sync, real Accept/Decline database writes, notification delivery/deep-link, finance ledger reconciliation and Owner UAT remain NOT TESTED/BLOCKED. Keep the existing installed app and business data intact.
+
+
+---
+
+## UNIT-012 — 1 January 2027 — Owner directive integration
+
+**Status: COMPLETE — documentation-only.** Both Owner directives reviewed in full; master execution instruction, accounting invariants, purchase/collection and customer-vehicle specifications committed in `AI_HANDOVER/` and `docs/accounting/`.
+
+**Confirmed source gaps:** customer vehicle Edit/Remove/Restore missing; multi-item purchase voucher missing (one product per purchase record in inspected source).
+
+Parent state: PR #129 head `ec9f2581190dd411da91a64f63f634be94678efa`; source SHA `6e1e2aa6306264ca550c257df22816d3995c8acc`; app v2.22.20; parent CI installer #1687 / website #741 / Local AI #353 succeeded. Inventory 667/667 NOT TESTED, zero physical acceptance.
+
+**Tests:** documentation/package integrity PASS; application tests NOT RUN (no source changed); Android/Windows physical UAT NOT TESTED. Production unchanged.
+
+**Next UNIT:** UNIT-013 — Customer Vehicle Edit/Remove/Restore.

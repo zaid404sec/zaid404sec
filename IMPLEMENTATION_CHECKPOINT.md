@@ -141,3 +141,17 @@ Project: jkjudmkqaebrgllemris.
 6. No production migration/deployment, PR merge or live customer messaging without required Owner approval.
 
 No production data, Supabase migration, Vercel deployment, outbound message or PR merge was performed in BATCH-004.
+
+
+---
+
+## UNIT-012 — 1 January 2027 — directives integrated
+
+- Parent PR head: `ec9f2581190dd411da91a64f63f634be94678efa`; branch `work/pac-complete-implementation-20261227`; PR Open / Draft / Unmerged.
+- Added `AI_HANDOVER/PR129_MASTER_EXECUTION_DIRECTIVE_2027-01-01.md` and dedicated accounting, purchase/collection and customer-vehicle specifications.
+- Source-confirmed gaps: vehicle Edit/Remove absent; purchase form is single-item-per-record, not multi-line.
+- Parent CI: installer #1687, website #741 and local AI/PostgreSQL #353 SUCCESS; these are CI only, not physical acceptance.
+- Inventory: 667 rows, all NOT TESTED; 0 physically accepted.
+- Documentation validation PASS. App regression NOT RUN because app source did not change.
+- No production data/schema/migration/function/deployment changed.
+- **NEXT_UNIT: UNIT-013 — Customer Vehicle Edit/Remove/Restore.**
