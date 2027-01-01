@@ -49,6 +49,14 @@ assert.match(addSource,/id:eventId/,'Add Vehicle uses the operation ID as its st
 assert.match(addSource,/commitOwnerVehicleMutation/,'Add Vehicle uses the canonical cloud commit boundary');
 assert.match(addSource,/vehicleLifecycleEvent\(eventId,eventAt,'created'/,'Vehicle creation appends a lifecycle audit event');
 assert.doesNotMatch(addSource,/if\(!save\(\)\)return/,'Add Vehicle does not claim success after a local-only save');
+const loyaltySource=extractFunction(app,'vehicleLoyaltySummary','vehicleVisitCount');
+const loyaltyDb={invoices:[
+  {id:'old-invoice',customerId:'cust-a',vehicleId:'archived-a',vehicleNumber:'GJ05AB1234',vehicleType:'Private Car',lines:[],grandTotal:500},
+  {id:'legacy-invoice',customerId:'cust-a',vehicleNumber:'GJ05AB1234',vehicleType:'Private Car',lines:[],grandTotal:300}
+]};
+const loyaltySummary=new Function('db','normalizeVehicleNumber','vehicleIsTaxi','pacIsEligibleWashInvoice','paid','PAC_LOYALTY_REQUIRED_PAID_WASHES','return ('+loyaltySource+')')(loyaltyDb,value=>String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,''),()=>false,()=>true,invoice=>invoice.grandTotal,5);
+assert.equal(loyaltySummary('archived-a','cust-a','GJ05AB1234').paidWashCount,2,'Original vehicle retains its own ID-linked and legacy plate history');
+assert.equal(loyaltySummary('new-successor','cust-a','GJ05AB1234').paidWashCount,1,'A reused registration cannot transfer ID-linked loyalty visits from an archived vehicle; only legacy invoices without vehicleId use plate fallback');
 const editStart = app.indexOf('function editVehicleForm(cid,vehicleId){');
 const editEnd = app.indexOf('function archiveVehicleForm(cid,vehicleId){', editStart);
 const archiveStart = editEnd;
