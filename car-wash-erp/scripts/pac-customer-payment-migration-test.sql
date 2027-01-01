@@ -330,4 +330,6 @@ end;
 $staff_denied$;
 reset role;
 
+\ir pac-invoice-later-payment-acceptance.sql
+
 select 'PASS: customer collection migration, exact RPC signatures, FIFO, partial/manual allocations, idempotency, overpayment rejection, reversal, child rows, and Owner-only RLS.' as result;

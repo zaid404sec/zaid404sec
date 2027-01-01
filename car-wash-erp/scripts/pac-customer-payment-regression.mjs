@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 const app = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const cloud = await readFile(new URL('../src/cloud-sync.js', import.meta.url), 'utf8');
 const sql = await readFile(new URL('../supabase/migrations/20261227000200_customer_level_outstanding_collections.sql', import.meta.url), 'utf8');
+const invoiceAcceptanceSql = await readFile(new URL('../scripts/pac-invoice-later-payment-acceptance.sql', import.meta.url), 'utf8');
 
 function fifo(openInvoices, amount) {
   let remaining = Math.round(amount * 100) / 100;
@@ -165,6 +166,17 @@ assert.equal(remainingAfterFirst-second.reduce((n,x)=>n+x.amount,0),0,'Test D: t
 assert.throws(()=>manual(invoices,200,[{invoice_id:'oldest',amount:350}]),/cannot exceed invoice due/,'Manual allocation cannot overpay an invoice');
 assert.throws(()=>manual(invoices,200,[{invoice_id:'oldest',amount:100}]),/must equal the receipt/,'Manual allocation must equal the received amount');
 assert.deepEqual(manual(invoices,200,[{invoice_id:'oldest',amount:150},{invoice_id:'middle',amount:50}]),[{invoice_id:'oldest',amount:150},{invoice_id:'middle',amount:50}],'Manual allocation supports owner-directed split payments');
+
+assert.match(invoiceAcceptanceSql, /unit018-invoice-partial/, 'UNIT-018 disposable database creates an existing saved invoice');
+assert.match(invoiceAcceptanceSql, /'grandTotal',1000/, 'UNIT-018 acceptance uses a ₹1,000 saved invoice');
+assert.match(invoiceAcceptanceSql, /'customer-1',400,'Cash'/, 'UNIT-018 records a later ₹400 cash receipt');
+assert.match(invoiceAcceptanceSql, /'customer-1',300,'Online \/ UPI'/, 'UNIT-018 records a later ₹300 UPI receipt');
+assert.match(invoiceAcceptanceSql, /washdesk_reverse_customer_payment/, 'UNIT-018 reverses the posted later receipt through the canonical RPC');
+assert.match(invoiceAcceptanceSql, /v_paid<>400 or 1000-v_paid<>600/, 'UNIT-018 reversal restores ₹600 due and leaves ₹400 net paid');
+assert.match(invoiceAcceptanceSql, /unit018-partial-cash-400-idempotency-0001/, 'UNIT-018 verifies stable payment idempotency');
+assert.match(invoiceAcceptanceSql, /v_cash<>400 or v_upi<>0/, 'UNIT-018 reports exclude the reversed UPI receipt');
+assert.match(invoiceAcceptanceSql, /'customer-1',600,'Bank Transfer'/, 'UNIT-018 also tests full ₹400 + ₹600 settlement');
+assert.match(invoiceAcceptanceSql, /v_paid<>1000 or 1000-v_paid<>0/, 'UNIT-018 proves a fully settled invoice has zero due');
 
 console.log('PASS: customer outstanding profile, FIFO/manual allocation rules, idempotency, owner-only atomic cloud persistence, reversal audit, cross-platform canonical sync and void-safe reports.');
 console.log('NOTE: these are source-level regression tests. Live Supabase migration, real-device payment acceptance and APK/EXE installation tests remain separate release gates.');
