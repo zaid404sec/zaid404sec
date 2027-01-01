@@ -39,6 +39,16 @@ assert.equal(findVehicleByNumber('GJ05EF9012')?.id, 'active-b', 'Duplicate activ
 const editEvent = vehicleLifecycleEvent('op-edit','2027-01-01T10:00:00.000Z','edited',{actorId:'owner-1',actorLabel:'Owner'},'Corrected plate',{number:'OLD'},{number:'NEW'});
 assert.deepEqual(editEvent,{id:'op-edit',action:'edited',at:'2027-01-01T10:00:00.000Z',actorId:'owner-1',actorLabel:'Owner',reason:'Corrected plate',before:{number:'OLD'},after:{number:'NEW'}},'Lifecycle event records stable operation ID, actor, reason and before/after values');
 
+const addStart=app.indexOf('function addVehicleForm(cid){');
+const editHelperStart=app.indexOf('function vehicleLifecycleHistory(vehicle){',addStart);
+assert.ok(addStart>=0&&editHelperStart>addStart,'Add Vehicle handler exists before lifecycle helpers');
+const addSource=app.slice(addStart,editHelperStart);
+assert.match(addSource,/requireOnlineVehicleOwner/,'Add Vehicle requires the online Workspace Owner');
+assert.match(addSource,/name="operationId"/,'Add Vehicle retains its stable operation ID for retry');
+assert.match(addSource,/id:eventId/,'Add Vehicle uses the operation ID as its stable vehicle record ID');
+assert.match(addSource,/commitOwnerVehicleMutation/,'Add Vehicle uses the canonical cloud commit boundary');
+assert.match(addSource,/vehicleLifecycleEvent\(eventId,eventAt,'created'/,'Vehicle creation appends a lifecycle audit event');
+assert.doesNotMatch(addSource,/if\(!save\(\)\)return/,'Add Vehicle does not claim success after a local-only save');
 const editStart = app.indexOf('function editVehicleForm(cid,vehicleId){');
 const editEnd = app.indexOf('function archiveVehicleForm(cid,vehicleId){', editStart);
 const archiveStart = editEnd;
