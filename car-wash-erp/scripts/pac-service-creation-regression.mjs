@@ -124,9 +124,15 @@ const requiredControlIds = [
   'PAC-INPUT-HTML-NEW-BILL-SERVICE-PRICE-CONFIRMATION', 'PAC-BUTTON-HTML-NEW-BILL-SERVICE-CANCEL',
   'PAC-BUTTON-HTML-NEW-BILL-SERVICE-SAVE'
 ];
-for (const id of requiredControlIds) assert.ok(inventory.includes(id), 'missing audit control ' + id);
-assert.equal(new Set(inventory.trimEnd().split(/\r?\n/).slice(1).map(line => line.split(',')[0])).size,
-  inventory.trimEnd().split(/\r?\n/).length - 1, 'control IDs must be unique');
+const inventoryLines = inventory.trimEnd().split(/\r?\n/);
+for (const id of requiredControlIds) {
+  assert.ok(inventory.includes(id), 'missing audit control ' + id);
+  const rows = inventoryLines.filter(line => line.startsWith(id + ',') || line.startsWith('"'+id+'",'));
+  assert.equal(rows.length, 1, 'service control must have exactly one stable audit row: ' + id);
+  assert.ok(rows[0].includes('NOT TESTED'), 'service control must remain unaccepted until actual platform testing: ' + id);
+}
+assert.equal(new Set(inventoryLines.slice(1).map(line => line.split(',')[0].replace(/^"|"$/g, '')).size,
+  inventoryLines.length - 1, 'control IDs must be unique after legacy collision correction');
 
 function makeCommitHarness({ role = 'owner', online = true, localSave = true, cloudAck = true } = {}) {
   const scope = { db: { services: [{ id: 'transient' }] }, navigator: { onLine: online } };
