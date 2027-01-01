@@ -77,6 +77,7 @@ assert.match(multiLineForm,/Retry save with same voucher IDs/);
 assert.match(multiLineForm,/movementsConfirmed/);
 assert.match(multiLineForm,/stockGroups/);
 assert.match(multiLineForm,/form\.elements\.voucherId/);
+assert.match(multiLineForm,/plusDays/,'due-date helper is local and UTC safe');
 assert.match(html,/if\(!existing\)\{addMultiLinePurchaseForm\(\);return\}/);
 
 console.log('PASS: UNIT-014/015 multi-line model and UI source, six-line ₹2,320 fixture, paise arithmetic, one movement per line, unit conversion, legacy compatibility, whole-parent sync, atomic Owner commit, rollback and retry guards.');

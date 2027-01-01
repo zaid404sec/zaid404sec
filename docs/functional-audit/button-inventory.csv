@@ -696,3 +696,22 @@ PAC-TEXTAREA-VEH-0002,car-wash-erp/index.html,5852,Customers / Vehicle Managemen
 PAC-TEXTAREA-VEH-0003,car-wash-erp/index.html,5884,Customers / Vehicle Management,TEXTAREA,#vehicle-restore-form textarea[name="reason"],Record an optional reason for restoring the vehicle,NOT TESTED,NOT TESTED,"Source declaration only; restore note not physically tested.",NOT TESTED
 PAC-INPUT-VEH-0012,car-wash-erp/index.html,5751,Customers / Vehicle Management,INPUT,#vehicle-form input[name="operationId"],Preserve the same vehicle-create operation ID across a lost network acknowledgement and retry,NOT TESTED,NOT TESTED,"Source declaration only; create retry and canonical de-duplication not physically tested.",NOT TESTED
 PAC-INPUT-VEH-0013,car-wash-erp/index.html,5751,Customers / Vehicle Management,INPUT,#vehicle-form input[name="operationAt"],Preserve the original vehicle-create event timestamp across retries,NOT TESTED,NOT TESTED,"Source declaration only; create retry timestamp behavior not physically tested.",NOT TESTED
+"PAC-BUTTON-HTML-0278","car-wash-erp/index.html","4806","Inventory / Purchase Management","BUTTON","[data-remove-purchase-line]","Remove this item row while keeping at least two rows"
+"PAC-BUTTON-HTML-0279","car-wash-erp/index.html","4807","Inventory / Purchase Management","BUTTON","#add-purchase-line","Add a new inventory item row to the current voucher"
+"PAC-BUTTON-HTML-0280","car-wash-erp/index.html","4807","Inventory / Purchase Management","BUTTON","#cancel-modal (purchase form)","Close the purchase form without changing stock or records"
+"PAC-BUTTON-HTML-0281","car-wash-erp/index.html","4807","Inventory / Purchase Management","BUTTON","#save-multiline-purchase","Validate all purchase lines and save one supplier voucher with one stock movement per line"
+"PAC-FORM-HTML-0039","car-wash-erp/index.html","4807","Inventory / Purchase Management","FORM","#purchase-multiline-form","Submit one multi-line supplier purchase voucher atomically"
+"PAC-INPUT-HTML-0252","car-wash-erp/index.html","4805","Inventory / Purchase Management","INPUT","[data-line-id]","Keep a stable unique ID for the purchase line and its stock movement"
+"PAC-INPUT-HTML-0253","car-wash-erp/index.html","4807","Inventory / Purchase Management","INPUT","input[name=createdAt]","Keep the purchase attempt creation timestamp stable across retries"
+"PAC-INPUT-HTML-0254","car-wash-erp/index.html","4807","Inventory / Purchase Management","INPUT","input[name=date]","Set the purchase voucher date"
+"PAC-INPUT-HTML-0255","car-wash-erp/index.html","4807","Inventory / Purchase Management","INPUT","input[name=supplier]","Set the supplier on the parent voucher"
+"PAC-INPUT-HTML-0256","car-wash-erp/index.html","4807","Inventory / Purchase Management","INPUT","input[name=dueDate]","Set or calculate the supplier due date"
+"PAC-INPUT-HTML-0257","car-wash-erp/index.html","4807","Inventory / Purchase Management","INPUT","input[name=ref]","Record the supplier invoice or reference number"
+"PAC-INPUT-HTML-0258","car-wash-erp/index.html","4807","Inventory / Purchase Management","INPUT","input[name=note]","Record purchase notes on the parent voucher"
+"PAC-INPUT-HTML-0259","car-wash-erp/index.html","4807","Inventory / Purchase Management","INPUT","input[name=voucherId]","Retain the stable parent voucher ID for network-safe retries"
+"PAC-INPUT-HTML-0260","car-wash-erp/index.html","4806","Inventory / Purchase Management","INPUT","[data-line-unit]","Enter the purchase unit for this item line"
+"PAC-INPUT-HTML-0261","car-wash-erp/index.html","4806","Inventory / Purchase Management","INPUT","[data-line-factor]","Enter the explicit base-unit conversion factor for this line"
+"PAC-INPUT-HTML-0262","car-wash-erp/index.html","4806","Inventory / Purchase Management","INPUT","[data-line-qty]","Enter the received quantity for this item line"
+"PAC-INPUT-HTML-0263","car-wash-erp/index.html","4806","Inventory / Purchase Management","INPUT","[data-line-cost]","Enter the cost per purchase unit for this item line"
+"PAC-SELECT-HTML-0061","car-wash-erp/index.html","4806","Inventory / Purchase Management","SELECT","[data-line-product]","Select an active inventory item for this purchase line"
+"PAC-SELECT-HTML-0062","car-wash-erp/index.html","4807","Inventory / Purchase Management","SELECT","select[name=paymentTerms]","Select immediate, 5-day, 40-day or custom supplier due terms"
