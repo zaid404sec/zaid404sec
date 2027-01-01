@@ -114,6 +114,17 @@ jobs:
           { git diff --name-only; git ls-files --others --exclude-standard; } | sort -u > /tmp/unit017.actual-files
           diff -u /tmp/unit017.expected-files /tmp/unit017.actual-files
 
+      - name: Set up Python for generated brand assets
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate PWA and Windows icon assets
+        working-directory: car-wash-erp
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/generate-brand-assets.py
+
       - name: Install and run full application validation
         working-directory: car-wash-erp
         run: |
