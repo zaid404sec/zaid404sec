@@ -638,3 +638,12 @@ Before each continuation, fetch PR #129 and its branch HEAD, read this file, rea
 - Implemented separate supplier receipts/idempotency/reversal, multi-line purchase edit stock compensation, cancel/delete dependency guards, audit/tombstone, stockTracked=false exclusion and dated payment-method cashflow.
 - 20 new control rows; inventory total 751. Android 751 NOT TESTED; Windows 746 NOT TESTED + 5 Android-only N/A; 0 accepted.
 - No production mutation/deployment/merge. Next UNIT-018: verify later invoice payment with disposable database and accounting reconciliation.
+
+---
+
+## UNIT-018 START — 1 January 2027 — saved invoice later-payment regression
+- Start / rollback anchor: `09da91ceb7825fe750c5cf05bf5e585b95f3e263`; PR #129 remains Open / Draft / Unmerged.
+- UNIT-017 is source/validation complete at source commit `d77dc4ebf5094f710c5eaef40f13104bbabf3b48`.
+- Preserve the existing saved-invoice payment UI and `washdesk_collect_customer_payment` / `washdesk_reverse_customer_payment` service.
+- Add exact disposable Postgres acceptance: ₹1,000 invoice; ₹400 + ₹300; reverse ₹300; net paid ₹400; due ₹600; retry same IDs no duplicates; customer/invoice/cash-bank reporting checks.
+- Existing Android 751 / Windows 746 controls all remain NOT TESTED (five Windows N/A), zero physical acceptance. No production migration or write.

@@ -1,3 +1,15 @@
+# AUTHORITATIVE RESUME OVERLAY — UNIT-018 STARTED — 1 JANUARY 2027
+
+PR #129: OPEN / DRAFT / UNMERGED
+Branch: `work/pac-complete-implementation-20261227`
+Start checkpoint / rollback anchor: `09da91ceb7825fe750c5cf05bf5e585b95f3e263`
+Latest application source: `d77dc4ebf5094f710c5eaef40f13104bbabf3b48`
+App: 2.22.20 · `com.washdesk.carwash.v53`
+Current unit: UNIT-018 — saved-invoice later payment: exact ₹1,000 partial receipt, reversal and accounting/report reconciliation proof.
+Read `AI_HANDOVER/PR129_UNIT_018_START_2027-01-01.md` before changes. UNIT-017 source/validation are complete; do not repeat. Use existing customer-payment UI/RPC, do not duplicate the service. Disposable PostgreSQL only. No production migrations, data writes, deployment or merge.
+
+---
+
 # AUTHORITATIVE RESUME OVERLAY — UNIT-017 SOURCE + FULL VALIDATION PASS — 1 JANUARY 2027
 
 PR #129 remains OPEN / DRAFT / UNMERGED.
