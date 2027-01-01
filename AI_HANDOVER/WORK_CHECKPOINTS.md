@@ -657,3 +657,12 @@ Before each continuation, fetch PR #129 and its branch HEAD, read this file, rea
 - Local AI/PostgreSQL push #53168661640 + PR #53168666625 PASS. Public website/read-only booking #53168666615 PASS. Installer #53168666602 still running at doc checkpoint.
 - Full source validation step passed; production/physical UAT not performed. 751 Android / 746 Windows NOT TESTED; 5 Windows N/A; zero accepted.
 - Next UNIT-019: exact ₹2,650 combined outstanding / ₹2,000 receipt / ₹650 remaining deterministic FIFO/manual allocation.
+---
+
+## UNIT-019 START — 1 January 2027
+- Start / rollback anchor: `d4f7705a127884a7c68c0b21bd50e18698b2ce03`; PR #129 remains open/draft/unmerged.
+- Verify ₹2,650 combined outstanding across three invoices ₹1,000 / ₹1,000 / ₹650.
+- One ₹2,000 FIFO receipt allocates ₹1,000 + ₹1,000, leaving ₹650; retry must not create duplicate header or child rows.
+- Repeat as manual ₹1,000 / ₹650 / ₹350; resulting due ₹0 / ₹350 / ₹300 = ₹650. Reconcile Cash and Bank Transfer totals.
+- Disposable PostgreSQL only; preserve Owner-only RPC and no production writes.
+- Physical acceptance remains 751 Android / 746 Windows NOT TESTED + five Windows N/A; zero accepted.

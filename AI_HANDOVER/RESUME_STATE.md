@@ -1,3 +1,16 @@
+# AUTHORITATIVE RESUME OVERLAY — UNIT-019 STARTED — 1 JANUARY 2027
+
+PR #129 OPEN / DRAFT / UNMERGED
+Branch: `work/pac-complete-implementation-20261227`
+UNIT-019 start checkpoint / rollback anchor: `d4f7705a127884a7c68c0b21bd50e18698b2ce03`
+UNIT-018 source/test checkpoint: `e63f6c7a2997de868992fa80628feafd565f4c03`
+Next: combined customer outstanding ₹2,650 / ₹2,000 FIFO and manual allocation / ₹650 remaining.
+Read `AI_HANDOVER/PR129_UNIT_019_START_2027-01-01.md` before changes. Preserve current UI and canonical RPC; add acceptance tests unless a reproducible defect proves code requires modification.
+UNIT-018 disposable PostgreSQL push and PR tests passed; public read-only website/booking smoke passed; Installer #53168666602 completed success. Its artifacts are from the UNIT-018 source/test commit and are not physical UAT or production-signed builds.
+Control status: 751 Android NOT TESTED; 746 Windows NOT TESTED + 5 N/A; zero accepted. No production migration/data write/deployment/message/merge.
+
+---
+
 # AUTHORITATIVE RESUME OVERLAY — UNIT-018 COMPLETE — 1 JANUARY 2027
 
 PR #129 remains OPEN / DRAFT / UNMERGED.
