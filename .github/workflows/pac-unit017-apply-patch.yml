@@ -1,47 +1,125 @@
-name: Apply one-time UNIT-017 source patch
+name: Reconstruct and validate UNIT-017 source patch
+
 on:
   push:
     branches:
       - work/pac-complete-implementation-20261227
+    paths:
+      - 'AI_HANDOVER/.unit017-transfer/**'
+      - '.github/workflows/pac-unit017-apply-patch.yml'
+
 permissions:
   contents: write
+
 jobs:
   apply-unit017:
+    name: Integrity-guarded UNIT-017 apply and source validation
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the existing PR branch
+      - name: Check out the exact staging commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
-      - name: Apply and validate the source batch
+
+      - name: Verify live parent and exact source baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${GITHUB_REF_NAME}" = "work/pac-complete-implementation-20261227"
+          test "$(git rev-parse HEAD^)" = "8101d9829bf1ae9bd6fdddb5078d18ff47c83755"
+          declare -A expected=(
+            ["car-wash-erp/index.html"]="732bda5c1bcad472343bcf7ccab702c57b79a94a"
+            ["car-wash-erp/package.json"]="50719197b52a990e849c8ae16cfaa9a0440bb472"
+            ["car-wash-erp/scripts/pac-financial-actions-regression.mjs"]="2a18d0d1f8823610f75e5f86885da5bdfb27a4f0"
+            ["car-wash-erp/scripts/pac-purchase-correction-regression.mjs"]="29ab70e7faab06c3bf4188d516decc54ad7cacdf"
+            ["car-wash-erp/scripts/pac-purchase-model-regression.mjs"]="0d5589bd535787655cc6f38b742fa1969994175c"
+            ["car-wash-erp/scripts/pac-report-export-regression.mjs"]="f3005272d808d77bb61afbba5bff7163b04dd4e6"
+            ["car-wash-erp/scripts/validate-app.mjs"]="4002fc6baf7323d3cdabbe22622d31ed92e3a826"
+            ["car-wash-erp/src/purchase-model.mjs"]="d41a5ca68ea36f4db7c3b6c4cc4457c682791ee2"
+            ["car-wash-erp/src/report-export.js"]="a77c76b046b7200a69e59a55ab8293dd69013222"
+            ["docs/functional-audit/button-inventory.csv"]="71d29c833d2eae47cb02250b69146b7bb3fb38af"
+          )
+          for path in "${!expected[@]}"; do
+            actual="$(git rev-parse "HEAD^:$path")"
+            if [[ "$actual" != "${expected[$path]}" ]]; then
+              echo "::error::Baseline mismatch for $path: $actual"
+              exit 1
+            fi
+          done
+          echo "Exact UNIT-016 source baseline verified."
+
+      - name: Reconstruct payload and verify every digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t parts < <(find AI_HANDOVER/.unit017-transfer -maxdepth 1 -type f -name 'part-*.b64' | sort)
+          test "${#parts[@]}" -eq 18
+          cat "${parts[@]}" > /tmp/unit017.patch.zlib.b64
+          printf '%s  %s\n' '4dc449e2b3cd47774583c981a1e4e58c4c2026247a4ca417f0f8caae42164432' '/tmp/unit017.patch.zlib.b64' | sha256sum -c -
+          base64 --decode /tmp/unit017.patch.zlib.b64 > /tmp/unit017.patch.zlib
+          printf '%s  %s\n' 'df7ced8405c21be642e02b83a50ef596264872c7d29c5fad85136d19171cd2a6' '/tmp/unit017.patch.zlib' | sha256sum -c -
+          python - <<'PY'
+          import hashlib, pathlib, zlib
+          compressed = pathlib.Path('/tmp/unit017.patch.zlib').read_bytes()
+          patch = zlib.decompress(compressed)
+          digest = hashlib.sha256(patch).hexdigest()
+          expected = 'a27aefe90881f6046346ce5c77d6d0cddc3f91f03872bc6a5f70a8de6b3048c1'
+          if digest != expected:
+              raise SystemExit(f'Patch SHA-256 mismatch: {digest}')
+          pathlib.Path('/tmp/unit017.patch').write_bytes(patch)
+          print(f'UNIT-017 patch verified: {len(patch)} bytes, SHA-256 {digest}')
+          PY
+          git apply --check /tmp/unit017.patch
+          git apply /tmp/unit017.patch
+          git diff --check
+
+      - name: Verify the exact application source file set
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/unit017.expected-files <<'EOF'
+          car-wash-erp/index.html
+          car-wash-erp/package.json
+          car-wash-erp/scripts/pac-financial-actions-regression.mjs
+          car-wash-erp/scripts/pac-purchase-correction-regression.mjs
+          car-wash-erp/scripts/pac-purchase-model-regression.mjs
+          car-wash-erp/scripts/pac-purchase-v2-ledger-regression.mjs
+          car-wash-erp/scripts/pac-report-export-regression.mjs
+          car-wash-erp/scripts/validate-app.mjs
+          car-wash-erp/src/purchase-model.mjs
+          car-wash-erp/src/report-export.js
+          docs/functional-audit/button-inventory.csv
+          EOF
+          git diff --name-only | sort > /tmp/unit017.actual-files
+          diff -u /tmp/unit017.expected-files /tmp/unit017.actual-files
+
+      - name: Install and run full application validation
+        working-directory: car-wash-erp
+        run: |
+          npm ci --no-audit --no-fund
+          npm run prepare:assets
+          npm run validate
+
+      - name: Commit tested UNIT-017 source and remove transfer machinery
         shell: bash
         run: |
           set -euo pipefail
           BRANCH="${GITHUB_REF_NAME}"
-          test "$BRANCH" = "work/pac-complete-implementation-20261227"
-          PATCH_FILE="AI_HANDOVER/UNIT017_SOURCE_PATCH.zlib.b64"
-          if [[ ! -f "$PATCH_FILE" ]]; then
-            echo "No one-time patch remains; nothing to do."
-            exit 0
-          fi
-          python - <<'PY'
-          import base64, pathlib, zlib
-          source = pathlib.Path("AI_HANDOVER/UNIT017_SOURCE_PATCH.zlib.b64").read_text().strip()
-          pathlib.Path("/tmp/unit017.patch").write_bytes(zlib.decompress(base64.b64decode(source)))
-          PY
-          patch --dry-run -p1 --batch < /tmp/unit017.patch
-          patch -p1 --batch < /tmp/unit017.patch
-          git diff --check
-          cd car-wash-erp
-          npm ci
-          npm run prepare:assets
-          npm run validate
-          cd ..
-          git add car-wash-erp/index.html car-wash-erp/src/purchase-model.mjs car-wash-erp/src/report-export.js car-wash-erp/package.json car-wash-erp/scripts/pac-purchase-v2-ledger-regression.mjs car-wash-erp/scripts/pac-purchase-model-regression.mjs car-wash-erp/scripts/pac-financial-actions-regression.mjs docs/functional-audit/button-inventory.csv
-          git rm "$PATCH_FILE"
-          git rm ".github/workflows/pac-unit017-apply-patch.yml"
+          git add car-wash-erp/index.html car-wash-erp/package.json \
+            car-wash-erp/scripts/pac-financial-actions-regression.mjs \
+            car-wash-erp/scripts/pac-purchase-correction-regression.mjs \
+            car-wash-erp/scripts/pac-purchase-model-regression.mjs \
+            car-wash-erp/scripts/pac-purchase-v2-ledger-regression.mjs \
+            car-wash-erp/scripts/pac-report-export-regression.mjs \
+            car-wash-erp/scripts/validate-app.mjs \
+            car-wash-erp/src/purchase-model.mjs car-wash-erp/src/report-export.js \
+            docs/functional-audit/button-inventory.csv
+          git rm -r AI_HANDOVER/.unit017-transfer
+          git rm AI_HANDOVER/UNIT017_SOURCE_PATCH.zlib.b64
+          git rm .github/workflows/pac-unit017-apply-patch.yml
+          git diff --cached --check
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Implement UNIT-017 supplier payment and purchase corrections"
+          git commit -m "Implement UNIT-017 supplier payments and purchase dependency controls"
           git push origin "HEAD:$BRANCH"

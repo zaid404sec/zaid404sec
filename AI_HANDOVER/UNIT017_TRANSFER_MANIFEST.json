@@ -1,0 +1,14 @@
+{
+  "unit": "UNIT-017",
+  "branch": "work/pac-complete-implementation-20261227",
+  "required_parent": "8101d9829bf1ae9bd6fdddb5078d18ff47c83755",
+  "source_baseline": "3926bb35953e0c37dc0894f9d1f011e48e5c505f",
+  "chunk_count": 18,
+  "payload_characters": 34220,
+  "payload_sha256": "4dc449e2b3cd47774583c981a1e4e58c4c2026247a4ca417f0f8caae42164432",
+  "compressed_sha256": "df7ced8405c21be642e02b83a50ef596264872c7d29c5fad85136d19171cd2a6",
+  "patch_bytes": 117843,
+  "patch_sha256": "a27aefe90881f6046346ce5c77d6d0cddc3f91f03872bc6a5f70a8de6b3048c1",
+  "expected_changed_files": 11,
+  "baseline_blob_verification": "10 existing files checked before application"
+}
