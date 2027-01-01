@@ -64,8 +64,63 @@ export function purchaseItemsSummary(p,products=[]){return readPurchaseLines(p,p
 export function buildPurchaseStockMovementPlan(purchase,products=[]){
  if(!isVersion2Purchase(purchase))throw Error('Stock movement plans require a version-2 purchase voucher.');
  const lines=readPurchaseLines(purchase,products);
- return lines.map(line=>({id:line.stockMovementId,productId:line.productId,delta:line.baseQty,valueDelta:paiseToMoney(line.lineTotalPaise),reason:'purchase',sourceId:String(purchase.id)}));
+ return lines.filter(line=>products.find(p=>String(p?.id)===line.productId)?.stockTracked!==false).map(line=>({id:line.stockMovementId,productId:line.productId,delta:line.baseQty,valueDelta:paiseToMoney(line.lineTotalPaise),reason:'purchase',sourceId:String(purchase.id)}));
 }
+const normalizeInventoryText=value=>String(value??'').normalize('NFKC').replace(/\s+/g,' ').trim().toLocaleLowerCase('en-IN');
+export function normalizeInventoryItemSku(value){return String(value??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleUpperCase('en-IN')}
+export function findActiveInventoryItemDuplicate(draft,products=[],excludeId=''){
+ const nameKey=normalizeInventoryText(draft?.name),skuKey=normalizeInventoryItemSku(draft?.sku);
+ if(!nameKey&&!skuKey)return null;
+ for(const product of Array.isArray(products)?products:[]){
+  if(!product||product.archivedAt||String(product.id)===String(excludeId||''))continue;
+  if(nameKey&&normalizeInventoryText(product.name)===nameKey)return {product,reason:'name'};
+  const existingSku=normalizeInventoryItemSku(product.sku);
+  if(skuKey&&existingSku&&existingSku===skuKey)return {product,reason:'sku'};
+ }
+ return null;
+}
+export function buildInventoryItemRecord(draft,products=[],options={}){
+ if(!draft||typeof draft!=='object')throw Error('Inventory item details are required.');
+ const id=text(options.id||draft.id,'Inventory item ID',180),name=text(draft.name,'Item name',120).normalize('NFKC').replace(/\s+/g,' '),category=text(draft.category,'Item group / category',80).normalize('NFKC').replace(/\s+/g,' '),baseUnit=text(draft.baseUnit,'Base stock unit',24).normalize('NFKC').replace(/\s+/g,' '),sku=normalizeInventoryItemSku(draft.sku).slice(0,50);
+ const duplicate=findActiveInventoryItemDuplicate({name,sku},products,id);
+ if(duplicate)throw Error('An active inventory item with the same '+(duplicate.reason==='sku'?'SKU / code':'name')+' already exists: '+String(duplicate.product.name||'Existing item')+'. Select that item instead.');
+ const rows=Array.isArray(draft.purchaseUnits)?draft.purchaseUnits:[];
+ if(rows.length>12)throw Error('A maximum of 12 purchase-unit mappings is supported.');
+ const supported=[{unit:baseUnit,conversionFactor:1}],seen=new Map([[normalizeInventoryText(baseUnit),1]]);
+ rows.forEach((row,index)=>{
+  const rawUnit=String(row?.unit??'').trim(),rawFactor=row?.conversionFactor;if(!rawUnit&&!String(rawFactor??'').trim())return;
+  const unit=text(rawUnit,'Purchase unit '+(index+1),24).normalize('NFKC').replace(/\s+/g,' '),factor=Number(rawFactor);
+  if(!Number.isFinite(factor)||factor<=0||factor>1000000000)throw Error('Purchase unit '+unit+' needs an explicit positive base-unit conversion factor.');
+  const key=normalizeInventoryText(unit),prior=seen.get(key);
+  if(prior!==undefined){if(Math.abs(prior-factor)>0.000000001)throw Error('Unit '+unit+' is listed with conflicting conversion factors.');return;}
+  seen.set(key,factor);supported.push({unit,conversionFactor:factor});
+ });
+ const now=Number(options.now??Date.now());if(!Number.isFinite(now)||now<=0)throw Error('Inventory item timestamp is invalid.');
+ return {id,name,sku,category,unit:baseUnit,baseUnit,purchaseUnits:supported,defaultPurchaseUnit:(supported.find(x=>normalizeInventoryText(x.unit)!==normalizeInventoryText(baseUnit))||supported[0]).unit,stockTracked:draft.stockTracked!==false,qty:0,stockOpeningQty:0,minQty:0,cost:0,sellPrice:0,taxRate:0,hsn:'',createdAt:now,updatedAt:now};
+}
+export function defaultPurchaseUnit(product){
+ const base=String(product?.baseUnit||product?.unit||'unit'),units=Array.isArray(product?.purchaseUnits)?product.purchaseUnits:[];
+ const preferred=units.find(x=>normalizeInventoryText(x?.unit)!==normalizeInventoryText(base)&&Number(x?.conversionFactor)>0)||units.find(x=>Number(x?.conversionFactor)>0);
+ return preferred?{unit:String(preferred.unit),conversionFactor:Number(preferred.conversionFactor)}:{unit:base,conversionFactor:1};
+}
+export function snapshotPurchaseDraft(draft){
+ if(!draft||typeof draft!=='object')throw Error('Purchase draft is required.');
+ const voucherId=text(draft.voucherId,'Purchase voucher ID',180),createdAt=Number(draft.createdAt);
+ if(!Number.isFinite(createdAt)||createdAt<=0)throw Error('Purchase draft creation time is invalid.');
+ if(!draft.header||typeof draft.header!=='object'||!Array.isArray(draft.lines)||draft.lines.length<2||draft.lines.length>MAX_LINES)throw Error('Purchase draft header and at least two lines are required.');
+ const lines=draft.lines.map(line=>({id:text(line?.id,'Purchase line ID',180),productId:String(line?.productId??''),unit:String(line?.unit??''),factor:String(line?.factor??'1'),qty:String(line?.qty??''),cost:String(line?.cost??'')}));
+ if(new Set(lines.map(x=>x.id)).size!==lines.length)throw Error('Purchase draft line IDs must remain unique.');
+ const h=draft.header;
+ return clone({voucherId,createdAt,header:{date:String(h.date??''),supplier:String(h.supplier??''),paymentTerms:String(h.paymentTerms??'immediate'),dueDate:String(h.dueDate??''),ref:String(h.ref??''),note:String(h.note??'')},lines,focusLineId:String(draft.focusLineId??''),pendingItemId:draft.pendingItemId?String(draft.pendingItemId):null,pendingItemAt:Number(draft.pendingItemAt)>0?Number(draft.pendingItemAt):null});
+}
+export function restorePurchaseDraftWithInventoryItem(draft,lineId,product){
+ const restored=snapshotPurchaseDraft(draft),target=restored.lines.find(x=>x.id===String(lineId));
+ if(!target)throw Error('The original Purchase line could not be found.');
+ if(!product?.id||product.archivedAt)throw Error('The inventory item must exist and be active.');
+ const unit=defaultPurchaseUnit(product);
+ target.productId=String(product.id);target.unit=unit.unit;target.factor=String(unit.conversionFactor);restored.focusLineId=String(lineId);restored.pendingItemId=null;restored.pendingItemAt=null;return restored;
+}
+
 export function stablePurchaseStringify(value){
  const sort=v=>Array.isArray(v)?v.map(sort):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>(o[k]=sort(v[k]),o),{}):v;
  return JSON.stringify(sort(value));
