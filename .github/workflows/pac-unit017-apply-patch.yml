@@ -12,13 +12,13 @@ jobs:
       - name: Check out the existing PR branch
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.ref_name }}
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
       - name: Apply and validate the source batch
         shell: bash
         run: |
           set -euo pipefail
-          BRANCH="\${GITHUB_REF_NAME}"
+          BRANCH="${GITHUB_REF_NAME}"
           test "$BRANCH" = "work/pac-complete-implementation-20261227"
           PATCH_FILE="AI_HANDOVER/UNIT017_SOURCE_PATCH.zlib.b64"
           if [[ ! -f "$PATCH_FILE" ]]; then
