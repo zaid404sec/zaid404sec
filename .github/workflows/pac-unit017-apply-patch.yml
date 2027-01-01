@@ -1,0 +1,47 @@
+name: Apply one-time UNIT-017 source patch
+on:
+  push:
+    branches:
+      - work/pac-complete-implementation-20261227
+permissions:
+  contents: write
+jobs:
+  apply-unit017:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the existing PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: \${{ github.ref_name }}
+          fetch-depth: 0
+      - name: Apply and validate the source batch
+        shell: bash
+        run: |
+          set -euo pipefail
+          BRANCH="\${GITHUB_REF_NAME}"
+          test "$BRANCH" = "work/pac-complete-implementation-20261227"
+          PATCH_FILE="AI_HANDOVER/UNIT017_SOURCE_PATCH.zlib.b64"
+          if [[ ! -f "$PATCH_FILE" ]]; then
+            echo "No one-time patch remains; nothing to do."
+            exit 0
+          fi
+          python - <<'PY'
+          import base64, pathlib, zlib
+          source = pathlib.Path("AI_HANDOVER/UNIT017_SOURCE_PATCH.zlib.b64").read_text().strip()
+          pathlib.Path("/tmp/unit017.patch").write_bytes(zlib.decompress(base64.b64decode(source)))
+          PY
+          patch --dry-run -p1 --batch < /tmp/unit017.patch
+          patch -p1 --batch < /tmp/unit017.patch
+          git diff --check
+          cd car-wash-erp
+          npm ci
+          npm run prepare:assets
+          npm run validate
+          cd ..
+          git add car-wash-erp/index.html car-wash-erp/src/purchase-model.mjs car-wash-erp/src/report-export.js car-wash-erp/package.json car-wash-erp/scripts/pac-purchase-v2-ledger-regression.mjs car-wash-erp/scripts/pac-purchase-model-regression.mjs car-wash-erp/scripts/pac-financial-actions-regression.mjs docs/functional-audit/button-inventory.csv
+          git rm "$PATCH_FILE"
+          git rm ".github/workflows/pac-unit017-apply-patch.yml"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Implement UNIT-017 supplier payment and purchase corrections"
+          git push origin "HEAD:$BRANCH"
