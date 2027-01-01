@@ -5746,18 +5746,27 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     }finally{button.disabled=false;button.textContent=oldLabel}
   }
   function addVehicleForm(cid){
-    openModal('Add vehicle',`<form id="vehicle-form"><div class="field-grid">
-      <div class="field"><label>Registration number *</label><input name="number" required placeholder="GJ05AB1234" autocomplete="off" /><div class="actions" style="margin-top:6px"><button type="button" class="btn small" data-action="scan-vehicle-number">📷 Scan plate</button></div></div>
-      <div class="field"><label>Vehicle class</label><select name="type"><option>Private Car</option><option>Taxi</option><option>Commercial Vehicle</option><option>SUV</option><option>Two Wheeler</option><option>Other</option></select></div>
-      <div class="field"><label>Vehicle name / model</label><input name="make" /></div><div class="field"><label>Registration country / region (optional)</label><input name="registrationCountry" placeholder="India / Dubai, UAE / other" /></div>
-    </div><div id="vehicle-duplicate-status" class="duplicate-hint">Vehicle registration numbers must be unique.</div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button class="btn primary" type="submit">Save vehicle</button></div></form>`);
+    const workspace=requireOnlineVehicleOwner('Adding a vehicle');if(!workspace)return;
+    const operationId=id(),operationAt=Date.now();
+    const html='<form id="vehicle-form"><input type="hidden" name="operationId" value="'+esc(operationId)+'"><input type="hidden" name="operationAt" value="'+operationAt+'"><div class="field-grid">'+
+      '<div class="field"><label>Registration number *</label><input name="number" required placeholder="GJ05AB1234" autocomplete="off"><div class="actions" style="margin-top:6px"><button type="button" class="btn small" data-action="scan-vehicle-number">Scan plate</button></div></div>'+
+      '<div class="field"><label>Vehicle class</label><select name="type"><option>Private Car</option><option>Taxi</option><option>Commercial Vehicle</option><option>SUV</option><option>Two Wheeler</option><option>Other</option></select></div>'+
+      '<div class="field"><label>Vehicle name / model</label><input name="make"></div><div class="field"><label>Registration country / region (optional)</label><input name="registrationCountry" placeholder="India / Dubai, UAE / other"></div></div>'+
+      '<div id="vehicle-duplicate-status" class="duplicate-hint">Vehicle registration numbers must be unique.</div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button class="btn primary" type="submit">Save vehicle</button></div></form>';
+    openModal('Add vehicle',html);
     const form=document.getElementById('vehicle-form');form.elements.number.addEventListener('input',updateVehicleDuplicateHint);
-    form.addEventListener('submit',e=>{
-      e.preventDefault();const f=new FormData(e.target),number=String(f.get('number')||'').trim().toUpperCase(),normalized=normalizeVehicleNumber(number),duplicate=findVehicleByNumber(number);
-      if(!normalized){notify('Enter a valid vehicle registration number.');return}
-      if(duplicate){const owner=db.customers.find(c=>c.id===duplicate.customerId);notify(`Vehicle number already added for ${owner?.name||'another customer'}. Open that customer record instead.`);updateVehicleDuplicateHint();return}
-      db.vehicles.push({id:id(),customerId:cid,number,type:String(f.get('type')||''),make:String(f.get('make')||''),registrationCountry:String(f.get('registrationCountry')||'').trim(),createdAt:Date.now(),updatedAt:Date.now()});
-      if(!save())return;closeModal();showCustomer(cid);notify('Vehicle added successfully.');
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();if(form.dataset.submitting==='true')return;
+      const f=new FormData(form),number=String(f.get('number')||'').trim().toUpperCase(),normalized=normalizeVehicleNumber(number),duplicate=findVehicleByNumber(number);
+      if(normalized.length<4||normalized.length>24){notify('Enter a valid vehicle registration number.');return}
+      if(duplicate){const owner=db.customers.find(c=>c.id===duplicate.customerId);notify('Vehicle number already added for '+(owner?.name||'another customer')+'. Open that customer record instead.');updateVehicleDuplicateHint();return}
+      const eventId=String(f.get('operationId')||operationId),eventAt=Number(f.get('operationAt')||operationAt),snapshot=snapshotDatabase(),actor=vehicleLifecycleActor(workspace),make=String(f.get('make')||'').trim(),type=String(f.get('type')||'Other'),region=String(f.get('registrationCountry')||'').trim();
+      const vehicle={id:eventId,customerId:cid,number,type,make,vehicleName:make,registrationCountry:region,freeServiceEnabled:true,createdAt:eventAt,updatedAt:eventAt,lifecycleHistory:[vehicleLifecycleEvent(eventId,eventAt,'created',actor,'Vehicle added',null,{number,type,make,registrationCountry:region})]};
+      db.vehicles.push(vehicle);
+      form.dataset.submitting='true';const button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent='Saving to Owner cloud…'}
+      const result=await commitOwnerVehicleMutation(snapshot,'Vehicle create');
+      if(result.ok){closeModal();showCustomer(cid);notify('Vehicle added and confirmed by the shared Owner cloud.');return}
+      form.dataset.submitting='false';if(button){button.disabled=false;button.textContent='Retry vehicle save'}notify(result.error||'Vehicle creation was not confirmed. No success was reported.');
     });
   }
   function vehicleLifecycleHistory(vehicle){
