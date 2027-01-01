@@ -1037,8 +1037,13 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   function vehicleLoyaltySummary(vehicleId,customerId,vehicleNumber){
     const reg=normalizeVehicleNumber(vehicleNumber||'');
     if(!customerId||!reg)return {paidWashCount:0,redeemedCount:0,totalEligibleVisits:0,availableRewards:0};
-    const matches=(db.invoices||[]).filter(inv=>!inv.cancelled&&inv.customerId===customerId&&
-      normalizeVehicleNumber(inv.vehicleNumber||'')===reg&&!vehicleIsTaxi({type:inv.vehicleType||''})&&pacIsEligibleWashInvoice(inv));
+    const matches=(db.invoices||[]).filter(inv=>{
+      if(inv.cancelled||inv.customerId!==customerId||vehicleIsTaxi({type:inv.vehicleType||''})||!pacIsEligibleWashInvoice(inv))return false;
+      // New invoices carry the stable vehicle ID. A reused plate must not
+      // inherit loyalty visits from an older archived vehicle with that plate.
+      const invoiceVehicleId=String(inv.vehicleId||'');
+      return invoiceVehicleId?invoiceVehicleId===String(vehicleId):normalizeVehicleNumber(inv.vehicleNumber||'')===reg;
+    });
     const paidWashCount=matches.filter(inv=>!inv.complimentary&&!inv.loyaltyFreeService&&!inv.refunded&&
       Number(inv.grandTotal||0)>0&&paid(inv)>=Number(inv.grandTotal||0)-0.009).length;
     const redeemedCount=matches.filter(inv=>inv.loyaltyFreeService===true&&inv.complimentary===true).length;
