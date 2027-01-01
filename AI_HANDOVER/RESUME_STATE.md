@@ -1,3 +1,20 @@
+# LIVE RESUME OVERRIDE — UNIT-013 COMPLETE / UNIT-014 NEXT — 1 JANUARY 2027
+
+- Repository: `zaid404sec/zaid404sec`.
+- PR: #129 — Open / Draft / Unmerged. Do not merge or promote production.
+- Branch: `work/pac-complete-implementation-20261227`; base: `work/prime-auto-care-2.22.3-release`.
+- Latest tested application source SHA: `2d26d636360b276368abb17901453a00fc7866cd`.
+- UNIT-013 start checkpoint: `b6e06c1b13be0a075b7db86b245b5cb6f919d694`.
+- UNIT-013 finish checkpoint file: `AI_HANDOVER/PR129_UNIT_013_FINISH_CHECKPOINT_2027-01-01.md`; checkpoint commit: `3f4601dd014b1fd221e49365fe2d2ca4d28365fd`.
+- Exact-source CI: Installer #1712 PASS, Website #766 PASS, Local AI/PostgreSQL #391 PASS. Build artifacts and SHA-256 are in the finish checkpoint.
+- UNIT-013 added Owner-only online vehicle Edit/Archive/Restore and retry-safe Add, lifecycle history, active vehicle filtering, archive-only behavior, stable ID loyalty, gated archive registration migration and disposable PG tests. Production migration was NOT applied.
+- Control inventory: 697 controls, all physical statuses remain NOT TESTED; 0 physically accepted. Automated test/build success does not change UAT status.
+- Android APK is debug-signed; Windows EXE unsigned. Do not install over existing production app, uninstall or clear data.
+- Production payment and CRM tables/RPCs/functions remain absent on read-only recheck. No production migration, DDL, business-data write, deployment promotion, customer message or PR merge was performed.
+- **NEXT_UNIT: UNIT-014 — Backwards-compatible multi-line purchase data model.** Before coding, inspect all current purchase record shapes, stock movement/reconciliation, supplier payment history, sync/merge, RLS, backup/restore and every report/export consumer. Preserve legacy one-item purchases. Start with a schema/design checkpoint and isolated tests; do not begin UI until the parent/child representation and atomic merge behavior are tested.
+- Read `AI_HANDOVER/PR129_UNIT_013_FINISH_CHECKPOINT_2027-01-01.md` and the 1 January Owner implementation pack before continuing. Re-fetch PR HEAD and current CI first.
+
+---
 # LIVE SESSION OVERRIDE — 1 January 2027 · UNIT-013 STARTED
 
 - PR #129 is Open / Draft / Unmerged. Do not merge.
