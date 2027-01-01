@@ -82,7 +82,7 @@ assert.match(staffFlow, /staffAttendanceMessageQueueHtml/);
 assert.match(saveFlow, /createAttendanceMessageDrafts/);
 assert.match(saveFlow, /if\(!save\(\)\)\{rollback\(\);return\}/);
 assert.match(saveFlow, /db\.staffAttendanceMessages=messageBefore/);
-assert.match(saveFlow, /Messaging\.attendance\(\{events:attendanceEvents,database:db\}\)/);
+assert.match(saveFlow, /messaging\.attendance\(\{events:attendanceEvents,database:db\}\)/);
 assert.match(queueFlow, /DRAFT/);
 assert.match(queueFlow, /OPENED_IN_WHATSAPP/);
 assert.match(queueFlow, /row\.status/);
