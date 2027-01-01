@@ -131,7 +131,7 @@ for (const id of requiredControlIds) {
   assert.equal(rows.length, 1, 'service control must have exactly one stable audit row: ' + id);
   assert.ok(rows[0].includes('NOT TESTED'), 'service control must remain unaccepted until actual platform testing: ' + id);
 }
-assert.equal(new Set(inventoryLines.slice(1).map(line => line.split(',')[0].replace(/^"|"$/g, '')).size,
+assert.equal(new Set(inventoryLines.slice(1).map(line => line.split(',')[0].replace(/^"|"$/g, ''))).size,
   inventoryLines.length - 1, 'control IDs must be unique after legacy collision correction');
 
 function makeCommitHarness({ role = 'owner', online = true, localSave = true, cloudAck = true } = {}) {
