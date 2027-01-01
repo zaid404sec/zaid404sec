@@ -2262,7 +2262,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     }).join('');
     return '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h3>Attendance WhatsApp messages</h3><span>'+drafts+' drafts · '+opened+' opened · '+failed+' failed</span></div>'+
       '<button type="button" class="btn small primary" id="staff-attendance-message-open-next" '+(drafts?'':'disabled')+'>Open Next</button></div>'+
-      '<p class="help">The app prepares one message for each staff member and attendance event you changed. Open WhatsApp, review the message and press Send yourself, then return and tap Mark Sent. Opening WhatsApp is not proof of sending. These drafts are local application records and do not depend on the optional automated messaging worker.</p>'+
+      '<p class="help">The app prepares one message for each staff member and attendance event you changed. Open WhatsApp, review the message and press Send yourself, then return and tap Mark Sent. Opening WhatsApp is not proof of sending. These drafts are saved in the existing shared workspace data and do not depend on the optional automated messaging worker.</p>'+
       (rowHtml||empty('No attendance messages yet','Save a new check-in, lunch or check-out time with WhatsApp drafts enabled.'))+
       '</div>';
   }
