@@ -1,3 +1,7 @@
+# LIVE CHECKPOINT OVERRIDE — UNIT-015 IN PROGRESS — 1 JANUARY 2027
+
+Read \`AI_HANDOVER/PR129_UNIT_015_PURCHASE_UI_START_2027-01-01.md\`; current start head \`fdbef4a95dc4fcbabc896c0561287581c5185763\`, branch \`work/pac-complete-implementation-20261227\`, PR #129 remains OPEN/DRAFT/UNMERGED. Complete multi-line purchase creation UI, paise totals, per-line stock movements and one Owner-online atomic save with snapshot rollback. Keep UNIT-016/017 actions out of scope. Do not reset, force-push, deploy or mark untested device controls PASS. Re-fetch the live head before writes. UNIT-014 finish checkpoint remains in \`AI_HANDOVER/PR129_UNIT_014_FINISH_CHECKPOINT_2027-01-01.md\`.
+
 # LIVE RESUME OVERRIDE — UNIT-014 COMPLETE / UNIT-015 NEXT — 1 JANUARY 2027
 
 **This is the newest authoritative continuation point. It supersedes older next-unit text below.**

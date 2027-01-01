@@ -1,3 +1,7 @@
+# LIVE DELIVERY STATUS — UNIT-015 IN PROGRESS — 1 JANUARY 2027
+
+PR #129 remains OPEN / DRAFT / NOT MERGED. Latest start head \`fdbef4a95dc4fcbabc896c0561287581c5185763\`. UNIT-014 is complete at source/CI build level. UNIT-015 is in progress: multi-line purchase creation, paise totals, stable per-line stock movements and one atomic Owner cloud save with rollback/idempotency. Units 016/017 remain separate. APK debug / EXE unsigned; physical Android/Windows UAT and 697-control acceptance remain NOT TESTED. See \`AI_HANDOVER/PR129_UNIT_015_PURCHASE_UI_START_2027-01-01.md\`.
+
 # LIVE DELIVERY STATUS — UNIT-014 COMPLETE / UNIT-015 NEXT — 1 JANUARY 2027
 
 **PR #129:** OPEN / DRAFT / NOT MERGED. **Current tested app source:** `3ee2d092a3838089f1086f79f7afe13b3db2f60e`. **App:** 2.22.20; Android package `com.washdesk.carwash.v53`.

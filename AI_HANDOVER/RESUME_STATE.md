@@ -1,3 +1,18 @@
+# LIVE RESUME OVERRIDE — UNIT-015 IN PROGRESS — 1 JANUARY 2027
+
+The latest authoritative handover is \`AI_HANDOVER/PR129_UNIT_015_PURCHASE_UI_START_2027-01-01.md\`. UNIT-014 remains complete; UNIT-015 is now active.
+- PR #129 / branch \`work/pac-complete-implementation-20261227\`; PR remains open, draft, unmerged.
+- Start head: \`fdbef4a95dc4fcbabc896c0561287581c5185763\`; confirm live PR head before every batch.
+- Tested UNIT-014 app source: \`3ee2d092a3838089f1086f79f7afe13b3db2f60e\`; docs-only successors: \`f045bca9c05879968c72f762ae26a65666609130\`, \`fdbef4a95dc4fcbabc896c0561287581c5185763\`.
+- UNIT-014 finish checkpoint: \`AI_HANDOVER/PR129_UNIT_014_FINISH_CHECKPOINT_2027-01-01.md\`.
+- UNIT-015 scope: multi-line create UI, line calculations, one stable parent, stable per-line append-only stock movement, one Owner-online atomic snapshot/cloud save, rollback/idempotent retry and six-line ₹2,320 regression.
+- Do not implement UNIT-016 in-context item/unit creation or UNIT-017 edit/cancel/delete/supplier-payment dependency actions here. Do not expose unsupported controls or change production.
+- Rollback point for UNIT-015 is its start commit (recorded immediately after the start-doc commit). Keep UNIT-014 history and use forward revert commits only.
+- Global 697 controls and physical Android/Windows UAT remain NOT TESTED. Debug APK and unsigned EXE remain development candidates, not production releases.
+
+
+---
+
 # LIVE RESUME OVERRIDE — UNIT-014 COMPLETE / UNIT-015 NEXT — 1 JANUARY 2027
 
 **This is the newest authoritative continuation point. It supersedes older next-unit text below.**
