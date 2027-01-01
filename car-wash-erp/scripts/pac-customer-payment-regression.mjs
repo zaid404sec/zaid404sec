@@ -5,6 +5,7 @@ const app = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const cloud = await readFile(new URL('../src/cloud-sync.js', import.meta.url), 'utf8');
 const sql = await readFile(new URL('../supabase/migrations/20261227000200_customer_level_outstanding_collections.sql', import.meta.url), 'utf8');
 const invoiceAcceptanceSql = await readFile(new URL('../scripts/pac-invoice-later-payment-acceptance.sql', import.meta.url), 'utf8');
+const outstanding2650AcceptanceSql = await readFile(new URL('../scripts/pac-customer-outstanding-2650-acceptance.sql', import.meta.url), 'utf8');
 
 function fifo(openInvoices, amount) {
   let remaining = Math.round(amount * 100) / 100;
@@ -177,6 +178,20 @@ assert.match(invoiceAcceptanceSql, /unit018-partial-cash-400-idempotency-0001/, 
 assert.match(invoiceAcceptanceSql, /v_cash<>400 or v_upi<>0/, 'UNIT-018 reports exclude the reversed UPI receipt');
 assert.match(invoiceAcceptanceSql, /'customer-1',600,'Bank Transfer'/, 'UNIT-018 also tests full ₹400 + ₹600 settlement');
 assert.match(invoiceAcceptanceSql, /v_paid<>1000 or 1000-v_paid<>0/, 'UNIT-018 proves a fully settled invoice has zero due');
+
+assert.match(outstanding2650AcceptanceSql, /unit019-fifo-customer/, 'UNIT-019 disposable PostgreSQL fixture creates a separate FIFO customer');
+assert.match(outstanding2650AcceptanceSql, /'grandTotal',1000[\s\S]*'grandTotal',1000[\s\S]*'grandTotal',650/, 'UNIT-019 fixtures use ₹1,000 / ₹1,000 / ₹650 invoices');
+assert.match(outstanding2650AcceptanceSql, /'unit019-fifo-customer',2000,'Cash'/, 'UNIT-019 collects ₹2,000 by cash using FIFO');
+assert.match(outstanding2650AcceptanceSql, /v_due<>650/, 'UNIT-019 FIFO leaves ₹650 customer outstanding');
+assert.match(outstanding2650AcceptanceSql, /v_alloc->0->>'invoice_id'<>'unit019-fifo-1'/, 'UNIT-019 proves FIFO assigns the oldest invoice first');
+assert.match(outstanding2650AcceptanceSql, /v_child_count<>2/, 'UNIT-019 FIFO creates exactly two child allocation rows');
+assert.match(outstanding2650AcceptanceSql, /unit019-manual-customer/, 'UNIT-019 creates a separate customer for manual allocation');
+assert.match(outstanding2650AcceptanceSql, /'unit019-manual-2','amount',650[\s\S]*'unit019-manual-3','amount',350/, 'UNIT-019 manual allocation covers ₹1,000 / ₹650 / ₹350');
+assert.match(outstanding2650AcceptanceSql, /v_due_1<>0 or v_due_2<>350 or v_due_3<>300/, 'UNIT-019 manual allocation reconciles invoice balances to ₹0 / ₹350 / ₹300');
+assert.match(outstanding2650AcceptanceSql, /v_bank<>2000 or v_cash<>0/, 'UNIT-019 manual bank collection reconciles dated bank/cash totals');
+assert.match(outstanding2650AcceptanceSql, /duplicate invoice selection was accepted/, 'UNIT-019 rejects duplicate invoice references');
+assert.match(outstanding2650AcceptanceSql, /foreign invoice was accepted/, 'UNIT-019 rejects allocation to another customer invoice');
+assert.match(outstanding2650AcceptanceSql, /A rejected allocation created a persisted payment header/, 'UNIT-019 asserts failed allocation attempts leave no payment header');
 
 console.log('PASS: customer outstanding profile, FIFO/manual allocation rules, idempotency, owner-only atomic cloud persistence, reversal audit, cross-platform canonical sync and void-safe reports.');
 console.log('NOTE: these are source-level regression tests. Live Supabase migration, real-device payment acceptance and APK/EXE installation tests remain separate release gates.');
