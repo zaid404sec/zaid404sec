@@ -1668,14 +1668,14 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   function purchaseItemSummary(p){if(!isVersion2Purchase(p))return productName(p?.productId);try{return window.PrimeAutoCarePurchaseModel?.purchaseItemsSummary?.(p,db.products||[])||'Multi-line purchase'}catch(error){return 'Multi-line purchase'}}
   function purchaseQuantitySummary(p){return isVersion2Purchase(p)?purchaseLineViews(p).length+' lines':stockQuantityText(p?.qty)}
   function purchaseUnitFactor(purchase){
-    if(isVersion2Purchase(purchase))return null;
+    if(Number(purchase?.purchaseSchemaVersion)===2)return null;
     const raw=purchase?.unitConversionFactor;
     if(raw===undefined||raw===null||raw==='')return 1;
     const factor=Number(raw);
     return Number.isFinite(factor)&&factor>0?factor:null;
   }
   function purchaseBaseQuantity(purchase){
-    if(isVersion2Purchase(purchase))return null;
+    if(Number(purchase?.purchaseSchemaVersion)===2)return null;
     const stored=Number(purchase?.baseQty);
     if(purchase?.baseQty!==undefined&&purchase?.baseQty!==null&&Number.isFinite(stored)&&stored>=0)return roundStockQuantity(stored);
     const factor=purchaseUnitFactor(purchase);
@@ -1684,13 +1684,13 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     return Number.isFinite(qty)&&qty>=0?roundStockQuantity(qty*factor):null;
   }
   function purchaseValueAmount(purchase){
-    if(isVersion2Purchase(purchase)){const p=Number(purchase.totalPaise);if(Number.isSafeInteger(p)&&p>=0)return p/100;const lines=(purchase.lines||[]).reduce((s,x)=>s+(Number(x?.lineTotalPaise)||0),0);if(Number.isSafeInteger(lines)&&lines>=0)return lines/100;}
+    if(Number(purchase?.purchaseSchemaVersion)===2){const p=Number(purchase.totalPaise);if(Number.isSafeInteger(p)&&p>=0)return p/100;const lines=(purchase.lines||[]).reduce((s,x)=>s+(Number(x?.lineTotalPaise)||0),0);if(Number.isSafeInteger(lines)&&lines>=0)return lines/100;}
     const stored=Number(purchase?.total);
     if(purchase?.total!==undefined&&purchase?.total!==null&&Number.isFinite(stored)&&stored>=0)return Math.round((stored+Number.EPSILON)*100)/100;
     const qty=Number(purchase?.qty)||0,cost=Number(purchase?.unitCost)||0;
     return Math.round((qty*cost+Number.EPSILON)*100)/100;
   }
-  function purchaseUnitLabel(purchase,product){return isVersion2Purchase(purchase)?'Multiple items':String(purchase?.unit||product?.unit||'unit')}
+  function purchaseUnitLabel(purchase,product){return Number(purchase?.purchaseSchemaVersion)===2?'Multiple items':String(purchase?.unit||product?.unit||'unit')}
   function purchasePaymentStatus(p){
     if(p?.cancelledAt)return 'Cancelled';
     const paid=purchasePaidAmount(p);if(paid===null)return 'Legacy · verify';
@@ -1699,7 +1699,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     return paid>0?'Partially paid':'Credit / unpaid';
   }
   function addPurchasePaymentRecord(p,details){
-    if(isVersion2Purchase(p))throw new Error('Line-aware supplier payment actions are not enabled for this voucher.');
+    if(Number(p?.purchaseSchemaVersion)===2)throw new Error('Line-aware supplier payment actions are not enabled for this voucher.');
     const amount=Math.round((Number(details.amount)||0)*100)/100;
     if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter a payment amount greater than zero.');
     if(!Array.isArray(p.paymentHistory))throw new Error('Verify the legacy paid-to-date amount before recording a new payment.');
@@ -1719,15 +1719,15 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       const linkNote=x.reversalReason?'<div class="help">Reversal: '+esc(x.reversalReason)+'</div>':'';
       const correctionNote=x.correctionGroupId?'<div class="help">Correction group: '+esc(x.correctionGroupId)+'</div>':'';
       const relation=x.correctionOfPaymentId?'<div class="help">Replacement for '+esc(x.correctionOfPaymentId)+'</div>':replacement?'<div class="help">Corrected by '+esc(replacement.id)+'</div>':'';
-      const actions=isVersion2Purchase(p)?'Line-aware payment actions pending':x.status==='reversed'||x.correctionGroupId||x.correctionOfPaymentId?'—':'<button class="btn small" data-purchase-payment-correct="'+esc(x.id)+'" data-purchase-id="'+esc(p.id)+'">Correct</button> <button class="btn small danger" data-purchase-payment-reverse="'+esc(x.id)+'" data-purchase-id="'+esc(p.id)+'">Reverse</button>';
+      const actions=Number(p?.purchaseSchemaVersion)===2?'Line-aware payment actions pending':x.status==='reversed'||x.correctionGroupId||x.correctionOfPaymentId?'—':'<button class="btn small" data-purchase-payment-correct="'+esc(x.id)+'" data-purchase-id="'+esc(p.id)+'">Correct</button> <button class="btn small danger" data-purchase-payment-reverse="'+esc(x.id)+'" data-purchase-id="'+esc(p.id)+'">Reverse</button>';
       return '<tr><td>'+esc(x.date||'—')+'</td><td>'+esc(x.method||'—')+'</td><td>'+esc(x.reference||'—')+'</td><td>'+esc(x.note||'—')+linkNote+correctionNote+relation+'</td><td class="right">'+INR(x.amount)+'</td><td>'+esc(x.status||'posted')+'</td><td>'+actions+'</td></tr>';
     }).join('')+'</tbody></table></div>':'<p class="help">No individual supplier payment transactions have been recorded.</p>';
-    openModal('Supplier payment history · '+esc(p.supplier||'Supplier'),'<div class="grid stats">'+stat('Purchase total',INR(p.total),'₹','Recorded purchase')+stat('Paid',paid===null?'Not verified':INR(paid),'✓','Only verified payments')+stat('Outstanding',due===null?'Not verified':INR(due),'₹','Verified balance')+'</div>'+opening+table+'<div class="form-actions"><button type="button" class="btn" id="cancel-modal">Close</button>'+(isVersion2Purchase(p)?'<span class="help">Line-aware supplier payment actions are pending.</span>':'<button type="button" class="btn primary" data-purchase-payment="'+esc(p.id)+'">Record / verify payment</button>')+'</div>');
+    openModal('Supplier payment history · '+esc(p.supplier||'Supplier'),'<div class="grid stats">'+stat('Purchase total',INR(p.total),'₹','Recorded purchase')+stat('Paid',paid===null?'Not verified':INR(paid),'✓','Only verified payments')+stat('Outstanding',due===null?'Not verified':INR(due),'₹','Verified balance')+'</div>'+opening+table+'<div class="form-actions"><button type="button" class="btn" id="cancel-modal">Close</button>'+(Number(p?.purchaseSchemaVersion)===2?'<span class="help">Line-aware supplier payment actions are pending.</span>':'<button type="button" class="btn primary" data-purchase-payment="'+esc(p.id)+'">Record / verify payment</button>')+'</div>');
   }
 
   function openPurchasePaymentForm(purchaseId){
     const p=db.purchases.find(x=>x.id===purchaseId);if(!p||p.cancelledAt)return;
-    if(blockUnsupportedPurchaseMutation(p,'Supplier payment'))return;
+    if(Number(p?.purchaseSchemaVersion)===2){notify('Supplier payment actions are pending for multi-line purchases.');return}
     const legacy=!Array.isArray(p.paymentHistory),paid=legacy?null:purchasePaidAmount(p),due=legacy?Number(p.total||0):purchaseDueAmount(p);
     const opening=legacy?'<div class="notice">This is a historical purchase without an opening payment record. The old payment-mode label is not proof that the amount was paid. Verify the paid-to-date total against the supplier bill, bank/UPI record or cash record before continuing.</div><div class="field"><label>Verified amount already paid (₹) *</label><input name="verifiedPaidToDate" type="number" min="0" max="'+Number(p.total||0)+'" step=".01" required value="0" /></div><div class="field"><label>Verification note / source *</label><input name="verificationNote" required maxlength="240" placeholder="e.g. checked supplier receipt / UPI statement" /></div><div class="field"><label>Original payment reference</label><input name="legacyReference" /></div>':'';
     const outstanding=legacy?'Purchase total: '+INR(p.total)+' · enter verified historical payments first.':'Verified outstanding before this payment: '+INR(due);
@@ -1756,7 +1756,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   }
   async function applyPurchasePaymentCorrection(purchaseId,paymentId,details){
     const p=db.purchases.find(x=>x.id===purchaseId),payment=p?.paymentHistory?.find(x=>x.id===paymentId);
-    if(p&&blockUnsupportedPurchaseMutation(p,'Supplier payment correction'))return {ok:false,error:'Line-aware supplier payment correction is pending.'};
+    if(Number(p?.purchaseSchemaVersion)===2)return {ok:false,error:'Line-aware supplier payment correction is pending.'};
     if(!p||!payment||payment.status==='reversed')return {ok:false,error:'Only an active supplier payment can be corrected.'};
     if(payment.correctionGroupId||payment.replacementPaymentId||payment.correctionOfPaymentId||p.paymentHistory.some(x=>String(x.correctionOfPaymentId||'')===String(payment.id)))return {ok:false,error:'This supplier payment already has a linked correction. Duplicate corrections are blocked.'};
     const paid=purchasePaidAmount(p),amount=Math.round((Number(details.amount)||0)*100)/100,reason=String(details.reason||'').trim();
@@ -1779,7 +1779,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   }
   function correctPurchasePayment(purchaseId,paymentId){
     const p=db.purchases.find(x=>x.id===purchaseId),payment=p?.paymentHistory?.find(x=>x.id===paymentId);
-    if(p&&blockUnsupportedPurchaseMutation(p,'Supplier payment correction'))return;
+    if(Number(p?.purchaseSchemaVersion)===2){notify('Supplier payment correction is pending for multi-line purchases.');return}
     if(!p||!payment||payment.status==='reversed'){notify('Only an active supplier payment can be corrected.');return}
     if(payment.correctionGroupId||payment.replacementPaymentId||payment.correctionOfPaymentId||p.paymentHistory.some(x=>String(x.correctionOfPaymentId||'')===String(payment.id))){notify('This supplier payment already has a linked correction. Duplicate corrections are blocked.');return}
     openModal('Correct supplier payment · '+esc(p.supplier||'Supplier'),'<div class="notice">The original payment will remain in history as reversed. The corrected payment will be created as a new linked transaction. No payment record is overwritten.</div><form id="purchase-payment-correction-form"><div class="field-grid"><div class="field"><label>Correct amount (₹) *</label><input name="amount" type="number" min=".01" step=".01" required value="'+Number(payment.amount||0)+'" /></div><div class="field"><label>Correct payment date *</label><input name="date" type="date" required value="'+esc(payment.date||today())+'" /></div><div class="field"><label>Correct payment method *</label><select name="method"><option '+(payment.method==='Cash'?'selected':'')+'>Cash</option><option '+(payment.method==='Online / UPI'?'selected':'')+'>Online / UPI</option><option '+(payment.method==='Bank Transfer'?'selected':'')+'>Bank Transfer</option><option '+(payment.method==='Card'?'selected':'')+'>Card</option><option '+(payment.method==='Other'?'selected':'')+'>Other</option></select></div><div class="field"><label>Correct transaction reference</label><input name="reference" value="'+esc(payment.reference||'')+'" /></div><div class="field full"><label>Correct payment note</label><input name="note" maxlength="240" value="'+esc(payment.note||'')+'" /></div><div class="field full"><label>Correction reason *</label><input name="reason" required maxlength="240" placeholder="Explain the wrong amount, date, method or reference" /></div></div><div class="notice" id="purchase-payment-correction-preview">Outstanding balance will be recalculated after the reversal and replacement.</div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary">Save linked payment correction</button></div></form>');
@@ -1795,7 +1795,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   }
   async function reversePurchasePayment(purchaseId,paymentId){
     const p=db.purchases.find(x=>x.id===purchaseId),payment=p?.paymentHistory?.find(x=>x.id===paymentId);
-    if(p&&blockUnsupportedPurchaseMutation(p,'Supplier payment reversal'))return;
+    if(Number(p?.purchaseSchemaVersion)===2){notify('Supplier payment reversal is pending for multi-line purchases.');return}
     if(!p||!payment||payment.status==='reversed'){notify('This supplier payment cannot be reversed again.');return}
     if(payment.correctionGroupId||payment.correctionOfPaymentId||payment.replacementPaymentId){notify('This payment is part of a linked correction. Use its correction history; it cannot be reversed independently.');return}
     const reason=prompt('Enter the reason for reversing this supplier payment:');
@@ -4634,7 +4634,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     return true;
   }
   function canPermanentlyDeletePurchase(purchase){
-    if(!purchase||purchase.cancelledAt||isVersion2Purchase(purchase))return false;
+    if(!purchase||purchase.cancelledAt||Number(purchase?.purchaseSchemaVersion)===2)return false;
     if(purchasePaidAmount(purchase)!==0||!Array.isArray(purchase.paymentHistory)||purchase.paymentHistory.length>0||Number(purchase.legacyOpeningPaidAmount||0)>0)return false;
     const movementId='stock_purchase_'+purchase.id+'_'+purchase.productId;
     const movement=db.stockMovements.find(m=>m.id===movementId);
@@ -4649,7 +4649,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
 
   async function deletePurchasePermanently(purchaseId){
     const purchase=db.purchases.find(p=>p.id===purchaseId);
-    if(purchase&&blockUnsupportedPurchaseMutation(purchase,'Permanent purchase deletion'))return;
+    if(Number(purchase?.purchaseSchemaVersion)===2){notify('Permanent deletion is not available for multi-line purchases.');return}
     if(!canPermanentlyDeletePurchase(purchase)){notify('Permanent deletion is unavailable because this purchase has payment history, a later stock movement, a linked record or insufficient current stock. Use Cancel / Correct with stock reconciliation instead.');return}
     const reason=prompt('Permanently delete this unused purchase? Enter the reason. A stock reversal and sync tombstone will be recorded.');
     if(reason===null)return;
@@ -4675,7 +4675,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
 
   async function cancelPurchase(purchaseId){
     const purchase=db.purchases.find(p=>p.id===purchaseId);
-    if(purchase&&blockUnsupportedPurchaseMutation(purchase,'Purchase cancellation'))return;
+    if(Number(purchase?.purchaseSchemaVersion)===2){notify('Cancellation is not available for multi-line purchases yet.');return}
     if(!purchase||purchase.cancelledAt){notify('This purchase is not active.');return}
     const paid=purchasePaidAmount(purchase);
     if(paid===null){notify('This historical purchase has no verified paid-to-date record. Verify the supplier settlement before attempting cancellation.');return}
@@ -4709,7 +4709,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
   async function savePurchaseEdit(purchaseId,next){
     const purchase=db.purchases.find(p=>p.id===purchaseId);
     if(!purchase||purchase.cancelledAt){notify('This purchase cannot be edited.');return false}
-    if(blockUnsupportedPurchaseMutation(purchase,'Purchase editing'))return false;
+    if(Number(purchase?.purchaseSchemaVersion)===2){notify('Editing is not available for multi-line purchases yet.');return false}
     const nextQty=Number(next.qty),nextCost=Number(next.unitCost);
     if(!Number.isFinite(nextQty)||nextQty<=0||!Number.isFinite(nextCost)||nextCost<0){notify('Enter a valid positive quantity and non-negative unit cost.');return false}
     const total=Math.round((nextQty*nextCost+Number.EPSILON)*100)/100,existingPaid=purchasePaidAmount(purchase);
@@ -4798,7 +4798,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     return 'Stock change: '+(delta>0?'+':'')+stockQuantityText(delta)+' '+nextBaseUnit+' base units ('+quantityText+' '+purchaseUnit+' × '+factorText+'); old purchase '+stockQuantityText(oldBaseQty)+' '+oldBaseUnit+' base units.'+warning;
   }
   function addPurchaseForm(existing=null){
-    if(existing&&blockUnsupportedPurchaseMutation(existing,'Purchase editing'))return;
+    if(Number(existing?.purchaseSchemaVersion)===2){notify('Editing is not available for multi-line purchases yet.');return}
     const activeProducts=db.products.filter(p=>!p.archivedAt||p.id===existing?.productId);
     if(!activeProducts.length){notify('Add or restore an active inventory item first.');closeModal();setPage('inventory');return}
     const editing=Boolean(existing),legacy=editing&&!Array.isArray(existing.paymentHistory);

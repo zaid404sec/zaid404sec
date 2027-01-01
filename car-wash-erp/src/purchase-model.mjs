@@ -72,5 +72,5 @@ export function mergePurchaseParentsById(local,remote,deleted={}){
   if(!r?.id)return;const k=String(r.id),old=map.get(k);
   if(!old||stamp(r)>stamp(old)||(stamp(r)===stamp(old)&&stablePurchaseStringify(r)>stablePurchaseStringify(old)))map.set(k,r);
  });
- return [...map.entries()].filter(([id,r])=>Number(deleted?.[id]||0)<stamp(r)).sort(([a],[b])=>a.localeCompare(b)).map(([,r])=>clone(r));
+ return [...map.entries()].filter(([id,r])=>Number(deleted?.[id]||0)<=stamp(r)).sort(([a],[b])=>a.localeCompare(b)).map(([,r])=>clone(r));
 }
