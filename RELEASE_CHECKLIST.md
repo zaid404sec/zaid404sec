@@ -308,3 +308,13 @@ GitHub artifacts: [Android APK](https://github.com/zaid404sec/zaid404sec/actions
 - [x] Full app source validation step passes; public read-only booking checks #53168666615 PASS.
 - [ ] Android APK and Windows EXE from source/test commit e63f6c7 must be built, extracted and hashes verified; installer run #53168666602 was still in progress at this checkpoint.
 - [ ] Physical platform acceptance, production migration, real account transactions, production signing and Owner approval remain pending.
+
+---
+
+## UNIT-019 release/build checkpoint
+
+- [x] Combined ₹2,650 / ₹2,000 FIFO and manual allocation acceptance on disposable PostgreSQL (push #53169710910 and PR #53169715214 PASS).
+- [x] Public website / booking read-only smoke test #53169715210 PASS.
+- [x] Installer #53169715227 SUCCESS. APK: 2.22.20, package com.washdesk.carwash.v53, debug variant, SHA-256 1d3324439a1cfc83321686f8a894e017d9107d9e66ec4208fe51b23ccbd013f6. Windows x64 NSIS setup SHA-256 d10bd548c839e85e94b0194def43e4f363bb7a1d9dc6247a7d19fa31bba0283a. Full release ZIP SHA-256 c268cf6db3370569529cd16b96116b90eb8eef97116199f8b801a40858f5ea16.
+- [ ] Android production signing certificate; Windows Authenticode; physical install/UAT; Owner signoff; production deployment/data write remain pending.
+- [ ] Next source change will supersede these binaries; final package must come from final exact commit.

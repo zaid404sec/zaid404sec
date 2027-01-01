@@ -1,3 +1,15 @@
+# AUTHORITATIVE RESUME OVERLAY — UNIT-020 STARTED — 1 JANUARY 2027
+
+PR #129 OPEN / DRAFT / UNMERGED · Branch `work/pac-complete-implementation-20261227`
+UNIT-020 start rollback anchor: `8805958232920cbce1d4b9d0c948b873016d1435`
+Completed automated units: UNIT-015 through UNIT-019.
+UNIT-019 exact FIFO/manual acceptance passed; Installer run #53169715227 generated v2.22.20 APK/Windows x64 EXE/dev ZIPs. APK debug variant; EXE unsigned; physical install/UAT not tested.
+Next active scope: New Bill + Create Service; read `AI_HANDOVER/PR129_UNIT_020_START_2027-01-01.md`.
+Functional control audit: 751 Android NOT TESTED; 746 Windows NOT TESTED + 5 N/A; zero accepted.
+Do not deploy, merge, write production data, or apply production migrations.
+
+---
+
 # AUTHORITATIVE RESUME OVERLAY — UNIT-019 STARTED — 1 JANUARY 2027
 
 PR #129 OPEN / DRAFT / UNMERGED

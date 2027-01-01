@@ -666,3 +666,9 @@ Before each continuation, fetch PR #129 and its branch HEAD, read this file, rea
 - Repeat as manual ₹1,000 / ₹650 / ₹350; resulting due ₹0 / ₹350 / ₹300 = ₹650. Reconcile Cash and Bank Transfer totals.
 - Disposable PostgreSQL only; preserve Owner-only RPC and no production writes.
 - Physical acceptance remains 751 Android / 746 Windows NOT TESTED + five Windows N/A; zero accepted.
+
+---
+
+## UNIT-019 finish / UNIT-020 start — 1 January 2027
+
+UNIT-019 automated acceptance PASS on PR source #8805958; push Postgres #53169710910 and PR Postgres #53169715214 PASS; public read-only website #53169715210 PASS; installer #53169715227 SUCCESS. APK and EXE checksums/manifest recorded in UNIT-019 finish checkpoint. UNIT-020 start anchor: 8805958232920cbce1d4b9d0c948b873016d1435. Implement New Bill + Create Service with Owner price approval, preserve bill draft fields, stable ID, applicability/duplicate/rollback/snapshot tests.
