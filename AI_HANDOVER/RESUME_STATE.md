@@ -1,3 +1,20 @@
+# AUTHORITATIVE RESUME OVERLAY — UNIT-016 STARTED — 1 JANUARY 2027
+PR #129: OPEN / DRAFT / UNMERGED
+Branch: work/pac-complete-implementation-20261227
+Base: work/prime-auto-care-2.22.3-release
+Start head / rollback anchor: a5688ff816bd1eeaaff1f5102bb863988f8d8123
+App source baseline: 1753ee626c3f68900507e5b492915a363453c758
+App: 2.22.20 · Android package com.washdesk.carwash.v53
+Current unit: UNIT-016 — in-context inventory item/unit creation in the multi-line Purchase form.
+Read `AI_HANDOVER/PR129_UNIT_016_START_2027-01-01.md` before code changes.
+UNIT-015 source is already committed; do not repeat it. Keep its actual Owner cloud save, stock-ledger reconciliation, retry after lost acknowledgement, cross-device and physical Android/Windows acceptance open as Owner UAT.
+UNIT-016 scope: compact Owner-only item master creation from the target Purchase row; preserve all Purchase header/rows/IDs/focus; normalized duplicate active item/SKU check; explicit unit conversion; no opening stock; stock tracking choice; online canonical confirmation; fail-closed retry and rollback. No production changes, deployment or merge.
+Original Android production signing, Windows Authenticode, Firebase FCM, live provider credentials, Owner backup/restore/approval, and physical Owner UAT remain external release gates.
+
+---
+
+# HISTORICAL RECORDS (preserved below; newer resume overlay takes precedence)
+
 # AUTHORITATIVE RESUME OVERLAY — 1 JANUARY 2027
 Repository: zaid404sec/zaid404sec
 PR #129: OPEN / DRAFT / UNMERGED
