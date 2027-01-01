@@ -5760,6 +5760,87 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       if(!save())return;closeModal();showCustomer(cid);notify('Vehicle added successfully.');
     });
   }
+  function vehicleLifecycleHistory(vehicle){
+    return Array.isArray(vehicle?.lifecycleHistory)?vehicle.lifecycleHistory:[];
+  }
+  function vehicleLifecycleActor(workspace){
+    return {actorId:String(workspace?.owner_user_id||workspace?.user_id||workspace?.auth_user_id||''),actorLabel:'Owner'};
+  }
+  function vehicleLifecycleEvent(operationId,operationAt,action,actor,reason,before,after){
+    return {id:operationId,action,at:operationAt,actorId:actor.actorId,actorLabel:actor.actorLabel,reason,before,after};
+  }
+  async function commitOwnerVehicleMutation(snapshot,label){
+    const cloud=window.WashDeskCloud,workspace=cloud?.getWorkspace?.();
+    if(!cloud||typeof cloud.syncNow!=='function'||workspace?.role!=='owner'||!workspace?.workspace_id||!navigator.onLine){
+      restoreDatabase(snapshot);save({scheduleCloudSync:false,preserveUpdatedAt:true});
+      return {ok:false,error:'An online authenticated Workspace Owner cloud session is required. No vehicle change was confirmed.'};
+    }
+    cloud.cancelPendingPush?.();
+    if(!save({scheduleCloudSync:false,preserveUpdatedAt:true})){
+      restoreDatabase(snapshot);save({scheduleCloudSync:false,preserveUpdatedAt:true});
+      return {ok:false,error:'The local save failed. The vehicle record was restored.'};
+    }
+    try{
+      const confirmed=await cloud.syncNow(db);
+      if(confirmed!==true)throw new Error('The canonical Owner cloud did not confirm the vehicle update.');
+      return {ok:true};
+    }catch(error){
+      cloud.cancelPendingPush?.();
+      restoreDatabase(snapshot);save({scheduleCloudSync:false,preserveUpdatedAt:true});
+      cloud.schedulePush?.(db);
+      return {ok:false,uncertain:true,error:label+' was not confirmed. The local snapshot was restored; the server may have committed before an acknowledgement was lost. Keep this form and retry with the same operation ID, or refresh the Owner workspace before starting another change. '+String(error?.message||error||'')};
+    }
+  }
+  function requireOnlineVehicleOwner(action){
+    const workspace=window.WashDeskCloud?.getWorkspace?.()||null;
+    if(!workspace?.workspace_id||workspace.role!=='owner'){
+      notify(action+' requires an authenticated Workspace Owner connection. Staff access cannot edit customer vehicles.');return null;
+    }
+    if(!navigator.onLine){notify('Reconnect before '+action.toLowerCase()+'. No local-only vehicle change will be saved.');return null;}
+    if(typeof window.WashDeskCloud?.syncNow!=='function'){notify('The canonical cloud commit service is unavailable. No vehicle change was made.');return null;}
+    return workspace;
+  }
+  function editVehicleForm(cid,vehicleId){
+    const workspace=requireOnlineVehicleOwner('Editing a vehicle');if(!workspace)return;
+    const vehicle=db.vehicles.find(v=>String(v.id)===String(vehicleId)&&String(v.customerId)===String(cid));
+    if(!vehicle||isVehicleArchived(vehicle)){notify('This active vehicle could not be found. Refresh the customer profile and retry.');return}
+    const operationId=id(),operationAt=Date.now(),customer=db.customers.find(c=>String(c.id)===String(cid));
+    const typeOptions=['Private Car','Taxi','Commercial Vehicle','SUV','Two Wheeler','Other'];
+    const typeHtml=typeOptions.map(type=>'<option value="'+esc(type)+'" '+(String(vehicle.type||'')===type?'selected':'')+'>'+esc(type)+'</option>').join('');
+    const html='<form id="vehicle-edit-form"><p class="notice"><b>'+esc(customer?.name||'Customer')+'</b> · Edit saved vehicle. Its stable ID and historic invoices/bookings will not change.</p>'+
+      '<input type="hidden" name="operationId" value="'+esc(operationId)+'"><input type="hidden" name="operationAt" value="'+operationAt+'">'+
+      '<div class="field-grid"><div class="field"><label>Registration number *</label><input name="number" required maxlength="32" value="'+esc(vehicle.number||'')+'" autocomplete="off"></div>'+
+      '<div class="field"><label>Vehicle class / type *</label><select name="type">'+typeHtml+'</select></div>'+
+      '<div class="field"><label>Vehicle name / make / model</label><input name="make" maxlength="120" value="'+esc(vehicle.vehicleName||vehicle.make||'')+'"></div>'+
+      '<div class="field"><label>Registration region / country</label><input name="registrationCountry" maxlength="120" value="'+esc(vehicle.registrationCountry||'')+'"></div>'+
+      '<div class="field full"><label>Reason for this edit *</label><textarea name="reason" rows="2" maxlength="300" required placeholder="Why are these vehicle details being corrected?"></textarea></div></div>'+
+      '<p class="help">Duplicate active registrations are rejected. The current vehicle is excluded from its own duplicate check.</p>'+
+      '<div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary">Save vehicle changes</button></div></form>';
+    openModal('Edit vehicle · '+String(vehicle.number||''),html);
+    const form=document.getElementById('vehicle-edit-form');
+    form?.addEventListener('submit',async event=>{
+      event.preventDefault();if(form.dataset.submitting==='true')return;
+      const f=new FormData(form),current=db.vehicles.find(v=>String(v.id)===String(vehicleId)&&String(v.customerId)===String(cid));
+      if(!current||isVehicleArchived(current)){notify('The vehicle is no longer active. Refresh the customer profile.');return}
+      const number=String(f.get('number')||'').trim().toUpperCase(),normalized=normalizeVehicleNumber(number);
+      const type=String(f.get('type')||'Other').trim(),make=String(f.get('make')||'').trim(),region=String(f.get('registrationCountry')||'').trim(),reason=String(f.get('reason')||'').trim();
+      if(normalized.length<4||normalized.length>24){notify('Enter a valid vehicle registration number.');return}
+      if(reason.length<5){notify('Enter a reason of at least five characters for the vehicle edit.');return}
+      const duplicate=findVehicleByNumber(number,current.id);
+      if(duplicate){const owner=db.customers.find(c=>String(c.id)===String(duplicate.customerId));notify('Registration already belongs to '+(owner?.name||'another customer')+'. Existing records were not changed.');return}
+      const before={number:String(current.number||''),type:String(current.type||''),make:String(current.vehicleName||current.make||''),registrationCountry:String(current.registrationCountry||'')};
+      const after={number,type,make,registrationCountry:region};
+      if(Object.keys(before).every(key=>before[key]===after[key])){notify('No vehicle details changed.');return}
+      const snapshot=snapshotDatabase(),actor=vehicleLifecycleActor(workspace),eventId=String(f.get('operationId')||operationId),eventAt=Number(f.get('operationAt')||operationAt);
+      form.dataset.submitting='true';const button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent='Saving to Owner cloud…'}
+      current.number=number;current.type=type;current.make=make;if(Object.prototype.hasOwnProperty.call(current,'vehicleName'))current.vehicleName=make;current.registrationCountry=region;
+      current.lifecycleHistory=[...vehicleLifecycleHistory(current),vehicleLifecycleEvent(eventId,eventAt,'edited',actor,reason,before,after)];
+      current.updatedAt=Math.max(Date.now(),(Number(current.updatedAt)||0)+1);
+      const result=await commitOwnerVehicleMutation(snapshot,'Vehicle edit');
+      if(result.ok){closeModal();showCustomer(cid);notify('Vehicle details updated and confirmed by the shared Owner cloud. Historical invoices and bookings were preserved.');return}
+      form.dataset.submitting='false';if(button){button.disabled=false;button.textContent='Retry vehicle save'}notify(result.error||'Vehicle update was not confirmed. No success was reported.');
+    });
+  }
   function openPaymentConfirmationWhatsApp(invId,amount,mode,date){const i=db.invoices.find(x=>x.id===invId);if(!i)return;const customer=db.customers.find(c=>c.id===i.customerId);if(!offerPhone(customer?.phone||'')){notify('Payment recorded. Add a valid customer mobile number to open WhatsApp Business.');return}const message='Hello '+invoiceCustomerName(i)+', Prime Auto Care has recorded your payment of '+INR(amount)+' via '+String(mode||'payment')+' on '+String(date||today())+'. Bill: '+i.number+'. Total: '+INR(i.grandTotal)+'. Total paid: '+INR(paid(i))+'. Balance remaining: '+INR(invoiceDue(i))+'. Thank you!';const open=window.PrimeAutoCareLinks?.openWhatsApp;if(typeof open!=='function'){notify('Payment recorded. WhatsApp Business opener is unavailable.');return}Promise.resolve(open(customer.phone,message)).then(()=>notify('Payment update opened in WhatsApp Business for '+invoiceCustomerName(i)+'. Review and press Send.')).catch(error=>notify('Payment recorded. '+(error?.message||'Could not open WhatsApp Business.')))}
   function addPaymentForm(invId){
     const i=db.invoices.find(x=>x.id===invId);
