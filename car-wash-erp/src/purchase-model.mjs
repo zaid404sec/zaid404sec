@@ -61,6 +61,11 @@ export function readPurchaseLines(purchase,products=[]){
  return [{id:'legacy_'+legacyId,productId,productNameSnapshot:String(product?.name||purchase.productName||'Historical inventory item'),qty,unit:String(purchase.unit||product?.unit||'unit'),unitConversionFactor:validFactor,baseQty,unitCost,unitCostPaise:moneyToPaise(unitCost,'Historical unit cost'),baseUnitCost:Number(purchase.baseUnitCost)||(baseQty>0?roundTo(total/baseQty,6):0),lineTotalPaise:paise,totalPaise:paise,total,stockMovementId:'stock_purchase_'+String(purchase.id||'unidentified')+'_'+productId,legacy:true}];
 }
 export function purchaseItemsSummary(p,products=[]){return readPurchaseLines(p,products).map(x=>x.productNameSnapshot+' × '+String(x.qty)+' '+x.unit).join('; ')}
+export function buildPurchaseStockMovementPlan(purchase,products=[]){
+ if(!isVersion2Purchase(purchase))throw Error('Stock movement plans require a version-2 purchase voucher.');
+ const lines=readPurchaseLines(purchase,products);
+ return lines.map(line=>({id:line.stockMovementId,productId:line.productId,delta:line.baseQty,valueDelta:paiseToMoney(line.lineTotalPaise),reason:'purchase',sourceId:String(purchase.id)}));
+}
 export function stablePurchaseStringify(value){
  const sort=v=>Array.isArray(v)?v.map(sort):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>(o[k]=sort(v[k]),o),{}):v;
  return JSON.stringify(sort(value));

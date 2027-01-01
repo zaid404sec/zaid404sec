@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import {buildPurchaseV2Parent,isVersion2Purchase,mergePurchaseParentsById,moneyToPaise,paiseToMoney,purchaseItemsSummary,readPurchaseLines,stablePurchaseStringify} from '../src/purchase-model.mjs';
+import {buildPurchaseStockMovementPlan,buildPurchaseV2Parent,isVersion2Purchase,mergePurchaseParentsById,moneyToPaise,paiseToMoney,purchaseItemsSummary,readPurchaseLines,stablePurchaseStringify} from '../src/purchase-model.mjs';
 const products=[['shampoo','Wash Shampoo','bottle'],['cloth','Microfiber Cloth','piece'],['polish','Premium Polish','bottle'],['freshener','Air Freshener','piece'],['brush','Cleaning Brush','piece'],['detergent','Vehicle Detergent','pack'],['bulk','Bulk Liquid','kg']].map(([id,name,unit])=>({id,name,unit}));
 const draft={id:'purchase-v2-001',date:'2027-01-01',supplier:'PAC Test Supplier',paymentTerms:'40days',dueDate:'2027-02-10',createdAt:100,updatedAt:200,paymentHistory:[],lines:[
  {id:'l1',productId:'shampoo',qty:2,unit:'bottle',unitConversionFactor:1,unitCost:250},
@@ -16,6 +16,12 @@ assert.equal(p.purchaseSchemaVersion,2);assert.equal(p.totalPaise,232000);assert
 assert.equal(new Set(p.lines.map(x=>x.id)).size,6);assert.equal(new Set(p.lines.map(x=>x.stockMovementId)).size,6);
 assert.equal(Object.hasOwn(p,'productId'),false);assert.equal(Object.hasOwn(p,'qty'),false);assert.ok(Array.isArray(p.paymentHistory));
 assert.equal(purchaseItemsSummary(p,products).split('; ').length,6);assert.equal(readPurchaseLines(p,products).length,6);
+const movementPlan=buildPurchaseStockMovementPlan(p,products);
+assert.equal(movementPlan.length,6,'one append-only stock movement is planned per purchase line');
+assert.equal(new Set(movementPlan.map(x=>x.id)).size,6,'line movement IDs are stable and unique');
+assert.equal(movementPlan.reduce((sum,x)=>sum+x.valueDelta,0),2320,'movement values reconcile to the parent supplier total');
+assert.equal(movementPlan.reduce((sum,x)=>sum+x.delta,0),15,'base quantities reconcile across all six stock lines');
+assert.ok(movementPlan.every(x=>x.reason==='purchase'&&x.sourceId===p.id&&x.delta>0));
 assert.equal(moneyToPaise(0.1+0.2),30);assert.equal(paiseToMoney(232000),2320);
 assert.equal(stablePurchaseStringify(buildPurchaseV2Parent(p,products)),stablePurchaseStringify(p));
 const converted=buildPurchaseV2Parent({id:'conv',date:'2027-01-01',supplier:'PAC',createdAt:1,updatedAt:2,paymentHistory:[],lines:[
@@ -55,4 +61,22 @@ assert.ok(a>=0&&b>a);const merge=sql.slice(a,b);assert.match(merge,/jsonb_array_
 assert.match(sql,/'purchases', 'expenses'/);assert.doesNotMatch(sql,/create table if not exists public\.washdesk_purchase_lines/i);
 const cm=html.slice(html.indexOf('function mergeWashDeskData('),html.indexOf('\n  function receiveCloudData',html.indexOf('function mergeWashDeskData(')));
 assert.match(cm,/'purchases'/);assert.match(cm,/record\.id/);assert.match(cm,/record\.updatedAt/);
-console.log('PASS: UNIT-014 purchase parent/line model, six-item ₹2,320 voucher, paise arithmetic, unit conversion, legacy compatibility, validation, parent sync and mutation-safety source assertions.');
+
+const multiLineForm=html.slice(html.indexOf('function addMultiLinePurchaseForm('),html.indexOf('\n  function addPurchaseForm(existing=null)',html.indexOf('function addMultiLinePurchaseForm(')));
+assert.ok(multiLineForm.length>0,'multi-line purchase creation form exists');
+assert.match(multiLineForm,/data-purchase-line-row/);
+assert.match(multiLineForm,/data-remove-purchase-line/);
+assert.match(multiLineForm,/id="add-purchase-line"/);
+assert.match(multiLineForm,/buildPurchaseV2Parent/);
+assert.match(multiLineForm,/buildPurchaseStockMovementPlan/);
+assert.match(multiLineForm,/recordStockCorrectionMovement/);
+assert.match(multiLineForm,/commitPurchaseMutation\(before,'Multi-line purchase'\)/);
+assert.match(multiLineForm,/snapshotDatabase\(\)/);
+assert.match(multiLineForm,/restoreDatabase\(before\)/);
+assert.match(multiLineForm,/Retry save with same voucher IDs/);
+assert.match(multiLineForm,/movementsConfirmed/);
+assert.match(multiLineForm,/stockGroups/);
+assert.match(multiLineForm,/form\.elements\.voucherId/);
+assert.match(html,/if\(!existing\)\{addMultiLinePurchaseForm\(\);return\}/);
+
+console.log('PASS: UNIT-014/015 multi-line model and UI source, six-line ₹2,320 fixture, paise arithmetic, one movement per line, unit conversion, legacy compatibility, whole-parent sync, atomic Owner commit, rollback and retry guards.');

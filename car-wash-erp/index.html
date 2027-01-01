@@ -4797,8 +4797,132 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       : '';
     return 'Stock change: '+(delta>0?'+':'')+stockQuantityText(delta)+' '+nextBaseUnit+' base units ('+quantityText+' '+purchaseUnit+' × '+factorText+'); old purchase '+stockQuantityText(oldBaseQty)+' '+oldBaseUnit+' base units.'+warning;
   }
+  function addMultiLinePurchaseForm(){
+    const activeProducts=(db.products||[]).filter(p=>!p.archivedAt);
+    if(!activeProducts.length){notify('Add or restore an active inventory item first.');closeModal();setPage('inventory');return}
+    const model=window.PrimeAutoCarePurchaseModel;
+    if(!model?.buildPurchaseV2Parent||!model?.buildPurchaseStockMovementPlan){notify('The multi-line purchase module is not available. Refresh the app before creating a purchase.');return}
+    const voucherId=id(),createdAt=Date.now(),productOptions=activeProducts.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · stock '+esc(stockQuantityText(p.qty))+' '+esc(p.unit||'unit')+'</option>').join('');
+    const rowMarkup=lineId=>'<section class="card purchase-multiline-row" data-purchase-line-row style="padding:12px;margin:0 0 10px 0;border:1px solid var(--border);"><input type="hidden" data-line-id value="'+esc(lineId)+'" /><div class="field-grid"><div class="field"><label>Stock item *</label><select data-line-product required>'+productOptions+'</select></div><div class="field"><label>Purchase unit *</label><input data-line-unit maxlength="24" required value="'+esc(activeProducts[0].unit||'unit')+'" /></div><div class="field"><label>Base units per purchase unit *</label><input data-line-factor type="number" min="0.000001" step="any" required value="1" /></div><div class="field"><label>Quantity received *</label><input data-line-qty type="number" min="0.001" step="any" required /></div><div class="field"><label>Cost per purchase unit (₹) *</label><input data-line-cost type="number" min="0" step="0.01" required /></div></div><div class="form-actions"><span class="help" data-line-preview>Enter quantity and cost to calculate this line.</span><button type="button" class="btn small danger" data-remove-purchase-line>Remove line</button></div></section>';
+    openModal('Record multi-line purchase','<form id="purchase-multiline-form"><input type="hidden" name="voucherId" value="'+esc(voucherId)+'" /><input type="hidden" name="createdAt" value="'+esc(createdAt)+'" /><div class="field-grid"><div class="field"><label>Purchase date *</label><input name="date" type="date" value="'+esc(today())+'" required /></div><div class="field"><label>Supplier name *</label><input name="supplier" maxlength="180" required /></div><div class="field"><label>Payment terms *</label><select name="paymentTerms"><option value="immediate">Immediate</option><option value="5days">5-day credit</option><option value="40days">40-day credit</option><option value="custom">Custom due date</option></select></div><div class="field"><label>Due date *</label><input name="dueDate" type="date" value="'+esc(today())+'" required /></div><div class="field"><label>Purchase invoice / number</label><input name="ref" maxlength="120" /></div><div class="field full"><label>Purchase notes</label><input name="note" maxlength="300" /></div></div><div class="notice">One supplier voucher can contain multiple inventory items. Each line will create its own stock movement; the supplier total and outstanding balance are recorded once on the parent voucher. Supplier payment actions for multi-line purchases are enabled in a later unit.</div><div class="form-actions"><b>Purchase line items</b><button type="button" class="btn small" id="add-purchase-line">+ Add item line</button></div><div id="purchase-multiline-rows">'+rowMarkup(id())+rowMarkup(id())+'</div><div class="notice" id="purchase-multiline-preview">Complete at least two lines to calculate the supplier voucher total and stock additions.</div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary" id="save-multiline-purchase">Save purchase & update all stock</button></div></form>');
+    const form=document.getElementById('purchase-multiline-form'),rows=document.getElementById('purchase-multiline-rows'),preview=document.getElementById('purchase-multiline-preview'),saveButton=document.getElementById('save-multiline-purchase');
+    if(!form||!rows||!preview||!saveButton){notify('The multi-line purchase form could not be initialized. No data was changed.');return}
+    const refreshRemoveButtons=()=>{const all=Array.from(rows.querySelectorAll('[data-purchase-line-row]'));all.forEach(row=>{const button=row.querySelector('[data-remove-purchase-line]');if(button)button.disabled=all.length<=2;})};
+    const recalculate=()=>{
+      let totalPaise=0,validLines=0,stockSummary=[];
+      const all=Array.from(rows.querySelectorAll('[data-purchase-line-row]'));
+      for(const row of all){
+        const product=db.products.find(p=>String(p.id)===String(row.querySelector('[data-line-product]')?.value));
+        const unit=String(row.querySelector('[data-line-unit]')?.value||'').trim();
+        const qty=Number(row.querySelector('[data-line-qty]')?.value),factor=Number(row.querySelector('[data-line-factor]')?.value),cost=Number(row.querySelector('[data-line-cost]')?.value);
+        const costPaise=Number.isFinite(cost)&&cost>=0?model.moneyToPaise(cost,'Unit cost'):null;
+        const good=!!product&&!product.archivedAt&&!!unit&&Number.isFinite(qty)&&qty>0&&Number.isFinite(factor)&&factor>0&&costPaise!==null;
+        const linePreview=row.querySelector('[data-line-preview]');
+        if(good){
+          const linePaise=Math.round(qty*costPaise),baseQty=roundStockQuantity(qty*factor);
+          totalPaise+=linePaise;validLines++;stockSummary.push(product.name+': +'+stockQuantityText(baseQty)+' '+String(product.unit||'base units'));
+          if(linePreview)linePreview.textContent='Line total '+INR(linePaise/100)+' · stock +'+stockQuantityText(baseQty)+' '+String(product.unit||'base units');
+        }else if(linePreview)linePreview.textContent='Choose an active item and enter a valid unit, quantity, conversion and cost.';
+      }
+      const ready=all.length>=2&&validLines===all.length&&Number.isSafeInteger(totalPaise);
+      preview.textContent='Lines: '+validLines+'/'+all.length+' valid · Supplier voucher total: '+INR(totalPaise/100)+' · '+(ready?'Stock additions: '+stockSummary.join(' | '):'Complete every line before saving.');
+      refreshRemoveButtons();
+      return {ready,totalPaise,validLines,lineCount:all.length};
+    };
+    const updateDue=()=>{
+      const date=form.elements.date.value,terms=form.elements.paymentTerms.value,due=form.elements.dueDate;
+      if(!date||!due)return;
+      if(terms==='immediate')due.value=date;
+      else if(terms==='5days')due.value=addDateDays(date,5);
+      else if(terms==='40days')due.value=addDateDays(date,40);
+    };
+    form.elements.paymentTerms.addEventListener('change',()=>{if(form.elements.paymentTerms.value!=='custom')updateDue()});
+    form.elements.date.addEventListener('change',()=>{if(form.elements.paymentTerms.value!=='custom')updateDue()});
+    rows.addEventListener('input',recalculate);
+    rows.addEventListener('change',event=>{
+      const productSelect=event.target.closest('[data-line-product]');
+      if(productSelect){
+        const row=productSelect.closest('[data-purchase-line-row]'),product=db.products.find(p=>String(p.id)===String(productSelect.value));
+        if(row&&product){row.querySelector('[data-line-unit]').value=product.unit||'unit';row.querySelector('[data-line-factor]').value='1';}
+      }
+      recalculate();
+    });
+    rows.addEventListener('click',event=>{
+      const button=event.target.closest('[data-remove-purchase-line]');
+      if(!button)return;
+      const all=rows.querySelectorAll('[data-purchase-line-row]');
+      if(all.length<=2){notify('A multi-line purchase requires at least two item rows.');return}
+      button.closest('[data-purchase-line-row]')?.remove();recalculate();
+    });
+    document.getElementById('add-purchase-line')?.addEventListener('click',()=>{
+      rows.insertAdjacentHTML('beforeend',rowMarkup(id()));recalculate();
+    });
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if(form.dataset.saving==='true')return;
+      const calculated=recalculate();
+      if(!calculated.ready){notify('Complete at least two valid inventory item lines before saving.');return}
+      const purchaseDate=String(form.elements.date.value||''),supplier=String(form.elements.supplier.value||'').trim(),terms=String(form.elements.paymentTerms.value||'immediate'),dueDate=terms==='immediate'?purchaseDate:terms==='5days'?addDateDays(purchaseDate,5):terms==='40days'?addDateDays(purchaseDate,40):String(form.elements.dueDate.value||'');
+      if(!purchaseDate||!supplier||supplier.length>180){notify('Enter a valid purchase date and supplier name.');return}
+      if(!dueDate||dueDate<purchaseDate){notify('Choose a due date on or after the purchase date.');return}
+      const lineDrafts=[];
+      for(const row of Array.from(rows.querySelectorAll('[data-purchase-line-row]'))){
+        const productId=String(row.querySelector('[data-line-product]')?.value||''),product=db.products.find(p=>String(p.id)===productId);
+        const line={id:String(row.querySelector('[data-line-id]')?.value||''),productId,productNameSnapshot:String(product?.name||''),qty:Number(row.querySelector('[data-line-qty]')?.value),unit:String(row.querySelector('[data-line-unit]')?.value||'').trim(),unitConversionFactor:Number(row.querySelector('[data-line-factor]')?.value),unitCost:Number(row.querySelector('[data-line-cost]')?.value)};
+        if(!product||product.archivedAt||!line.id||!line.unit||!Number.isFinite(line.qty)||line.qty<=0||!Number.isFinite(line.unitConversionFactor)||line.unitConversionFactor<=0||!Number.isFinite(line.unitCost)||line.unitCost<0){notify('A purchase line is invalid or points to an archived item. Review every row.');return}
+        lineDrafts.push(line);
+      }
+      const createdAt=Number(form.elements.createdAt.value)||Date.now(),purchaseId=String(form.elements.voucherId.value||'');
+      if(!purchaseId||lineDrafts.length<2||new Set(lineDrafts.map(line=>line.id)).size!==lineDrafts.length){notify('The purchase attempt has invalid or duplicate stable identifiers. Reopen the form and retry.');return}
+      const before=snapshotDatabase();
+      form.dataset.saving='true';saveButton.disabled=true;saveButton.textContent='Saving all lines…';
+      try{
+        const purchase=model.buildPurchaseV2Parent({id:purchaseId,date:purchaseDate,supplier,paymentTerms:terms,dueDate,ref:String(form.elements.ref.value||'').trim(),note:String(form.elements.note.value||'').trim(),paymentMode:'Credit',legacyOpeningPaidAmount:0,paymentHistory:[],createdAt,updatedAt:createdAt,lines:lineDrafts},db.products||[]);
+        const lines=model.readPurchaseLines(purchase,db.products||[]);
+        const movementPlan=model.buildPurchaseStockMovementPlan(purchase,db.products||[]);
+        if(movementPlan.length!==lines.length||movementPlan.some(m=>!m.id||!m.sourceId||!Number.isFinite(m.delta)||m.delta<=0||!Number.isFinite(m.valueDelta)||m.valueDelta<0)||new Set(movementPlan.map(m=>m.id)).size!==movementPlan.length)throw new Error('The line stock-movement plan is incomplete or contains a duplicate movement ID.');
+        const existingParent=db.purchases.find(p=>String(p.id)===purchaseId);
+        if(existingParent){
+          const priorLines=model.readPurchaseLines(existingParent,db.products||[]);
+          const lineKey=list=>model.stablePurchaseStringify(list.map(x=>({id:x.id,productId:x.productId,qty:x.qty,unit:x.unit,unitConversionFactor:x.unitConversionFactor,baseQty:x.baseQty,unitCostPaise:x.unitCostPaise,lineTotalPaise:x.lineTotalPaise,stockMovementId:x.stockMovementId})));
+          const same=Number(existingParent.purchaseSchemaVersion)===2&&String(existingParent.date)===purchaseDate&&String(existingParent.supplier)===supplier&&Number(existingParent.totalPaise)===Number(purchase.totalPaise)&&lineKey(priorLines)===lineKey(lines);
+          const movementsConfirmed=same&&movementPlan.every(m=>{const old=db.stockMovements.find(x=>String(x.id)===m.id);return old&&String(old.productId)===m.productId&&Math.abs(Number(old.delta)-m.delta)<0.000001&&Math.abs(Number(old.valueDelta)-m.valueDelta)<0.01&&String(old.sourceId)===m.sourceId});
+          if(movementsConfirmed){closeModal();render();notify('This purchase voucher and all line stock movements were already confirmed. No duplicate stock was added.');return}
+          throw new Error('This purchase ID already exists with different or incomplete records. No stock movement was applied; refresh the Owner workspace before retrying.');
+        }
+        const collision=movementPlan.find(m=>db.stockMovements.some(x=>String(x.id)===m.id));
+        if(collision)throw new Error('A stock movement with this stable line ID already exists without its complete parent voucher. Refresh the Owner workspace before retrying.');
+        const stockGroups=new Map();
+        for(const movement of movementPlan){
+          const product=db.products.find(p=>String(p.id)===movement.productId);
+          if(!product||product.archivedAt)throw new Error('A purchase line inventory item is no longer active. Refresh and review the voucher.');
+          if(!stockGroups.has(movement.productId))stockGroups.set(movement.productId,{product,oldQty:roundStockQuantity(product.qty),oldCost:Number(product.cost)||0,baseQty:0,valuePaise:0});
+          const group=stockGroups.get(movement.productId);group.baseQty=roundStockQuantity(group.baseQty+movement.delta);group.valuePaise+=model.moneyToPaise(movement.valueDelta);
+        }
+        for(const movement of movementPlan){
+          if(!recordStockCorrectionMovement(movement.productId,movement.delta,movement.valueDelta,movement.reason,movement.sourceId,movement.id))throw new Error('Stock movement '+movement.id+' could not be appended. The complete purchase transaction will be rolled back.');
+        }
+        for(const group of stockGroups.values()){
+          const nextQty=roundStockQuantity(group.oldQty+group.baseQty);
+          if(nextQty<=0)throw new Error('The resulting stock quantity is invalid for '+group.product.name+'.');
+          const addedValue=group.valuePaise/100;
+          group.product.cost=Math.round((((group.oldQty*group.oldCost)+addedValue)/nextQty+Number.EPSILON)*100)/100;
+        }
+        db.purchases.push(purchase);
+        const committed=await commitPurchaseMutation(before,'Multi-line purchase');
+        if(!committed){saveButton.disabled=false;saveButton.textContent='Retry save with same voucher IDs';form.dataset.saving='';return}
+        closeModal();render();notify('Multi-line purchase saved. '+lines.length+' stock movements confirmed. Supplier outstanding: '+INR(purchaseDueAmount(purchase))+'.');
+      }catch(error){
+        restoreDatabase(before);form.dataset.saving='';saveButton.disabled=false;saveButton.textContent='Retry save with same voucher IDs';
+        notify('Multi-line purchase was rolled back. '+String(error?.message||error||'Check every line and retry.'));
+      }
+    });
+    recalculate();
+  }
+
   function addPurchaseForm(existing=null){
     if(Number(existing?.purchaseSchemaVersion)===2){notify('Editing is not available for multi-line purchases yet.');return}
+    if(!existing){addMultiLinePurchaseForm();return}
     const activeProducts=db.products.filter(p=>!p.archivedAt||p.id===existing?.productId);
     if(!activeProducts.length){notify('Add or restore an active inventory item first.');closeModal();setPage('inventory');return}
     const editing=Boolean(existing),legacy=editing&&!Array.isArray(existing.paymentHistory);
