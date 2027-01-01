@@ -1,3 +1,16 @@
+# AUTHORITATIVE RESUME OVERLAY — UNIT-017 STARTED — 1 JANUARY 2027
+PR #129: OPEN / DRAFT / UNMERGED
+Branch: work/pac-complete-implementation-20261227
+Start head / rollback anchor: 3926bb35953e0c37dc0894f9d1f011e48e5c505f
+App: 2.22.20 · com.washdesk.carwash.v53
+Current unit: UNIT-017 — supplier payments and multi-line purchase dependency-safe edit/cancel/delete.
+Read AI_HANDOVER/PR129_UNIT_017_START_2027-01-01.md before source changes. Unit015/016 source is already committed; do not repeat. Real Owner purchase/payment persistence, stock ledger and device UAT remain open.
+No production schema/data/migration/deployment/merge. Use only canonical Owner-online commitPurchaseMutation; never enable mutation bypasses. Legacy purchase workflows must remain unchanged.
+
+---
+
+# HISTORICAL RECORDS (preserved below)
+
 # AUTHORITATIVE RESUME OVERLAY — UNIT-016 SOURCE / CI / BUILD VERIFIED — 1 JANUARY 2027
 PR #129: OPEN / DRAFT / UNMERGED
 Repository: zaid404sec/zaid404sec
