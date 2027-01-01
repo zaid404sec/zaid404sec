@@ -67,3 +67,12 @@ These invariants apply to every application client, backend function, dashboard,
 - Never hard-delete posted accounting history. Eligible never-paid/unreferenced mistakes require Owner authorization, before-image audit and durable sync tombstone.
 - `stockTracked=false` items do not change stock quantity/value.
 - Cash/online supplier outflows use actual receipt dates and payment methods, not the full credit purchase voucher; supplier ledger, inventory valuation and cash/bank reports reconcile to the same source records.
+
+## New Bill service master and invoice snapshot — UNIT-020
+- Create a service from New Bill using a stable service ID and the authenticated online Workspace Owner cloud-sync commit boundary.
+- Explicitly confirm the service price before saving. A failed or uncertain cloud acknowledgement must roll back the service master, preserve the bill draft and retain the same operation ID for retry.
+- Normalize service names before duplicate detection; an unarchived service name cannot be duplicated by case or whitespace changes. Archived historical masters remain preserved.
+- Validate service category, vehicle applicability, price precision, active status and description length.
+- New Bill creation does not silently publish a service to the public booking catalogue; that remains a separate Owner-controlled setting.
+- An invoice line stores a value snapshot of service ID, display description, applied rate, tax, discount and consumables. Later service-master edits must not rewrite issued invoices.
+- Inactive or vehicle-inapplicable services cannot be inserted as a new invoice line. Physical Android/Windows Owner acceptance remains separate from automated source tests.

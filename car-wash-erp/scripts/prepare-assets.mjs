@@ -22,6 +22,7 @@ const vehicleScannerBundleTarget = path.join(root, 'vehicle-scanner.bundle.js');
 const additionalWorkBundleTarget = path.join(root, 'additional-work.bundle.js');
 const marketingCrmBundleTarget = path.join(root, 'marketing-crm.bundle.js');
 const purchaseModelBundleTarget = path.join(root, 'purchase-model.bundle.js');
+const serviceModelBundleTarget = path.join(root, 'service-model.bundle.js');
 
 await copyFile(pdfMakeSource, pdfMakeTarget);
 const pdfMakeFonts = await readFile(pdfMakeFontsSource, 'utf8');
@@ -59,4 +60,5 @@ await build({ entryPoints: [path.join(root, 'src', 'vehicle-scanner.js')], outfi
 await build({ entryPoints: [path.join(root, 'src', 'additional-work.js')], outfile: additionalWorkBundleTarget, bundle: true, platform: 'browser', format: 'iife', target: ['es2020'], minify: true, legalComments: 'none' });
 await build({ entryPoints: [path.join(root, 'src', 'marketing-crm.js')], outfile: marketingCrmBundleTarget, bundle: true, platform: 'browser', format: 'iife', target: ['es2020'], minify: true, legalComments: 'none' });
 await build({ entryPoints: [path.join(root, 'src', 'purchase-model.mjs')], outfile: purchaseModelBundleTarget, bundle: true, platform: 'browser', format: 'iife', globalName: 'PrimeAutoCarePurchaseModel', target: ['es2020'], minify: true, legalComments: 'none' });
-console.log('Prepared native PDFMake invoices, native file sharing, local notifications, secure Excel export, cloud sync, authenticated AI drafts and queued communications native SMS composer, Bookings, Android vehicle scanner and Additional Work eligibility bundles.');
+await build({ entryPoints: [path.join(root, 'src', 'service-model.mjs')], outfile: serviceModelBundleTarget, bundle: true, platform: 'browser', format: 'iife', globalName: 'PrimeAutoCareServiceModel', target: ['es2020'], minify: true, legalComments: 'none' });
+console.log('Prepared native PDFMake invoices, native file sharing, local notifications, secure Excel export, cloud sync, authenticated AI drafts and queued communications native SMS composer, Bookings, Android vehicle scanner and Additional Work eligibility and New Bill service-validation bundles.');
