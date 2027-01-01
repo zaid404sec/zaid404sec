@@ -74,6 +74,26 @@ jobs:
           git apply /tmp/unit017.patch
           git diff --check
 
+      - name: Bind the report regression harness to the actual purchase model
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('car-wash-erp/scripts/validate-app.mjs')
+          source = path.read_text(encoding='utf-8')
+          import_line = "import { buildSupplierPaymentReportRows, sumSupplierPaymentReportRows } from '../src/purchase-model.mjs';"
+          import_anchor = "import vm from 'node:vm';"
+          if import_line not in source:
+              if import_anchor not in source: raise SystemExit('VM import anchor not found; refusing edit.')
+              source = source.replace(import_anchor, import_anchor + chr(10) + import_line, 1)
+          anchor = "\"buildDateWiseBusinessReport('2026-11-16')\",{" + chr(10) + "  db:{"
+          if anchor not in source: raise SystemExit('Daily report context anchor not found; refusing edit.')
+          replacement = "\"buildDateWiseBusinessReport('2026-11-16')\",{" + chr(10) + "  window:{PrimeAutoCarePurchaseModel:{buildSupplierPaymentReportRows,sumSupplierPaymentReportRows}}," + chr(10) + "  db:{"
+          source = source.replace(anchor, replacement, 1)
+          path.write_text(source, encoding='utf-8')
+          print('Bound the daily report VM to the actual supplier payment model exports.')
+          PY
       - name: Verify the exact application source file set
         shell: bash
         run: |
