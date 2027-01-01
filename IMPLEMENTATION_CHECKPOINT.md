@@ -1,3 +1,13 @@
+# LIVE RESUME OVERRIDE — UNIT-015 BATCH 01 COMMITTED / CI PENDING
+
+Latest source head: \`1753ee626c3f68900507e5b492915a363453c758\`.
+Read \`AI_HANDOVER/PR129_UNIT_015_SOURCE_BATCH_01_CHECKPOINT_2027-01-01.md\` before continuing.
+Start checkpoint: \`db08edcd6ab53d2625fef73b55c57743477b0fed\`; app change: \`2b222685189d5223293cf682e01e867aefdb5bb6\`; inventory/date fix: \`1753ee626c3f68900507e5b492915a363453c758\`.
+UNIT-015 multi-line creation source is committed; exact-head CI and a new APK/EXE are pending. Do not use UNIT-014 binaries as a UNIT-015 build. Functional audit has 716 declared controls, including 19 new purchase controls, each NOT TESTED. Verify CI and resume from the latest head; do not reapply the source patch or reset branch history. UNIT-016 and UNIT-017 remain out of scope.
+
+
+---
+
 # LIVE CHECKPOINT OVERRIDE — UNIT-015 IN PROGRESS — 1 JANUARY 2027
 
 Read \`AI_HANDOVER/PR129_UNIT_015_PURCHASE_UI_START_2027-01-01.md\`; current start head \`fdbef4a95dc4fcbabc896c0561287581c5185763\`, branch \`work/pac-complete-implementation-20261227\`, PR #129 remains OPEN/DRAFT/UNMERGED. Complete multi-line purchase creation UI, paise totals, per-line stock movements and one Owner-online atomic save with snapshot rollback. Keep UNIT-016/017 actions out of scope. Do not reset, force-push, deploy or mark untested device controls PASS. Re-fetch the live head before writes. UNIT-014 finish checkpoint remains in \`AI_HANDOVER/PR129_UNIT_014_FINISH_CHECKPOINT_2027-01-01.md\`.

@@ -1,3 +1,10 @@
+# LIVE DELIVERY STATUS — UNIT-015 CODE COMMITTED / CI PENDING
+
+PR #129 / branch \`work/pac-complete-implementation-20261227\`; latest UNIT-015 source head \`1753ee626c3f68900507e5b492915a363453c758\`. Multi-line purchase creation UI, parent/line validation, per-line stock-movement planning and a single Owner-online snapshot/cloud commit are committed. First audit-count failure from prior head \`2b222685...\` was fixed by recording 19 new controls; source inventory is now 716. All 19 new controls remain NOT TESTED. Exact-head validation/build results for \`1753ee626...\` and new APK/EXE are pending. Continue at that head; do not assume CI pass from source commit. Unit014 release candidates do not include UNIT-015. No production schema/data/deployment changes.
+
+
+---
+
 # LIVE DELIVERY STATUS — UNIT-015 IN PROGRESS — 1 JANUARY 2027
 
 PR #129 remains OPEN / DRAFT / NOT MERGED. Latest start head \`fdbef4a95dc4fcbabc896c0561287581c5185763\`. UNIT-014 is complete at source/CI build level. UNIT-015 is in progress: multi-line purchase creation, paise totals, stable per-line stock movements and one atomic Owner cloud save with rollback/idempotency. Units 016/017 remain separate. APK debug / EXE unsigned; physical Android/Windows UAT and 697-control acceptance remain NOT TESTED. See \`AI_HANDOVER/PR129_UNIT_015_PURCHASE_UI_START_2027-01-01.md\`.
