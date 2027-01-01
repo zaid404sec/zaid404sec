@@ -777,6 +777,9 @@ const dailyReport=vm.runInNewContext(dailyMoneyHelpers+stockQuantityHelpers+acti
   staffAdvanceRecoveredAmount:a=>Number(a.recoveredAmount)||0,
   today:()=> '2026-12-27',
   purchaseUnitLabel:(purchase,product)=>String(purchase?.unit||product?.unit||'unit'),
+  purchaseItemSummary:purchase=>String(purchase?.productId==='prod1'?'Car Shampoo':'Item'),
+  purchaseQuantitySummary:purchase=>Number(purchase?.qty)||0,
+  purchaseValueAmount:purchase=>Number(purchase?.total)||0,
   purchaseUnitFactor:purchase=>{
     const raw=purchase?.unitConversionFactor;
     if(raw===undefined||raw===null||raw==='')return 1;
