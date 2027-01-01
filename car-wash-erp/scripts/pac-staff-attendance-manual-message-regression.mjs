@@ -86,7 +86,7 @@ assert.match(saveFlow, /messaging\.attendance\(\{events:attendanceEvents,databas
 assert.match(queueFlow, /DRAFT/);
 assert.match(queueFlow, /OPENED_IN_WHATSAPP/);
 assert.match(queueFlow, /row\.status/);
-assert.match(queueFlow, /SKIPPED/);
+assert.match(skipFlow, /SKIPPED/);
 assert.match(queueFlow, /FAILED/);
 assert.match(queueFlow, /data-attendance-message-open/);
 assert.match(queueFlow, /data-attendance-message-sent/);
