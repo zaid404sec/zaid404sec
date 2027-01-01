@@ -1,3 +1,17 @@
+# LIVE SESSION OVERRIDE — 1 January 2027 · UNIT-013 STARTED
+
+- PR #129 is Open / Draft / Unmerged. Do not merge.
+- Branch: `work/pac-complete-implementation-20261227`; base: `work/prime-auto-care-2.22.3-release`.
+- PR HEAD before start-checkpoint: `64e621fb1b6b68e11866f421b635f95abde0dc16`.
+- UNIT-013 start checkpoint commit: `b6e06c1b13be0a075b7db86b245b5cb6f919d694` (`AI_HANDOVER/PR129_UNIT_013_START_2027-01-01.md`). The branch HEAD has advanced through this documentation-only checkpoint; re-fetch live HEAD before any source write.
+- Latest application source baseline: `6e1e2aa6306264ca550c257df22816d3995c8acc` (v2.22.20; Android `com.washdesk.carwash.v53`). Later commits through `64e...` were documents only.
+- Exact-source CI: installer #1689 PASS, website #743 PASS, Local AI/PostgreSQL #355 PASS. No physical Android/Windows UAT; 667 controls all NOT TESTED, 0 accepted.
+- Current unit: UNIT-013 Customer Vehicle Edit / Archive / Restore. The source gap and production canonical `washdesk_sync.payload->vehicles` schema, server Owner-only merge and existing all-vehicles duplicate guard were inspected. The unit has not yet changed application source or production schema.
+- Production was queried read-only only. No production migration, SQL DDL, business data, deployments, outbound message or Owner financial action.
+- Use additive gated migration + disposable PostgreSQL test; implement UI on same stable vehicle ID; archive only, no permanent delete; require online Owner cloud commit and retain same operation ID across unconfirmed retries. Preserve old invoice/booking snapshots.
+- Exact start instructions and rollback rules: `AI_HANDOVER/PR129_UNIT_013_START_2027-01-01.md`.
+
+---
 # LATEST RESUME OVERRIDE — 1 January 2027
 
 - Repository: `zaid404sec/zaid404sec`
