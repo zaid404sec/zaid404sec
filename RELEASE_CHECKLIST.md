@@ -1,5 +1,21 @@
 # PRIME AUTO CARE — Release Acceptance Checklist
 
+## Latest checkpoint update — UNIT-014 source/build evidence (1 January 2027)
+
+- [x] UNIT-014 embedded purchase model and source guards committed on PR #129 at \`3ee2d092a3838089f1086f79f7afe13b3db2f60e\`.
+- [x] Exact-head Installer #53144807968, Website #53144807942 and Local AI #53144808023 all succeeded.
+- [x] Android debug APK artifact downloaded and SHA-256 verified: 57,867,571 bytes; \`fd7c5eaf99e8a6be8cb06d2c5abadc3c35c8c235bfef3718578bd410e0874352\`.
+- [x] Windows x64 NSIS EXE downloaded and SHA-256 verified: 107,751,873 bytes; \`6f63e7ed01d0b2a7fddb743c6419bf3f1e56abc2714de30220f94cf864b0f65a\`. Split reconstruction matched byte-for-byte.
+- [x] APK package string \`com.washdesk.carwash.v53\`; CI package/version/WhatsApp verification passed.
+- [ ] APK production keystore compatibility — NOT VERIFIED; debug build only.
+- [ ] EXE Authenticode signature — BLOCKED; installer is unsigned.
+- [ ] Unit 014 multi-line purchase model complete; its creation/edit/payment UI is not yet enabled. UNIT-015 is next.
+- [ ] 697-control physical Android/Windows acceptance — NOT TESTED; zero controls are physically accepted by this evidence.
+- [ ] Physical install/update/data-preservation tests, live booking sync/notifications, full financial reconciliation and Owner UAT — PENDING.
+- [ ] Production migration/deployment/website promotion — NOT PERFORMED; requires separate Owner approval and backup/restore/security gates.
+
+**Release decision remains NOT RELEASE READY.** These are development/test candidates, not production releases. Do not change historical inventory rows or unrelated checklist statuses to PASS.
+\n
 **Project:** PAC-PR129-20261229 · **PR:** #129 only · **Branch:** work/pac-complete-implementation-20261227  
 **Decision:** NOT RELEASE READY — P0 interactions are not repaired or functionally verified.
 
