@@ -1,43 +1,43 @@
 # LIVE RESUME OVERRIDE — UNIT-014 COMPLETE / UNIT-015 NEXT — 1 JANUARY 2027
 
 **This is the newest authoritative continuation point. It supersedes older next-unit text below.**
-- Repository: \`zaid404sec/zaid404sec\`
+- Repository: `zaid404sec/zaid404sec`
 - PR: [#129](https://github.com/zaid404sec/zaid404sec/pull/129), still OPEN and DRAFT; not merged.
-- Branch: \`work/pac-complete-implementation-20261227\`
-- Application source head (tested and built): \`3ee2d092a3838089f1086f79f7afe13b3db2f60e\`
-- App version: \`2.22.20\`; Android package: \`com.washdesk.carwash.v53\`.
+- Branch: `work/pac-complete-implementation-20261227`
+- Application source head (tested and built): `3ee2d092a3838089f1086f79f7afe13b3db2f60e`
+- App version: `2.22.20`; Android package: `com.washdesk.carwash.v53`.
 - Unit 014 implementation chain, in order:
-  1. \`1944623073677f4e96f48931907d9159d87ef973\` — embedded multi-line purchase parent/line model, backward-compatible reader, app display/export adapters, v2 safety guards, model and backup regression.
-  2. \`042dce89cc9317ce4acd890e0314c48d5aa20031\` — isolated-function regression compatibility and deterministic parent-merge tombstone tie behaviour.
-  3. \`f07d7bb836f26226eb20b22a16ea8c5e6d05b877\` — date-wise report validation harness adapters.
-  4. \`3ee2d092a3838089f1086f79f7afe13b3db2f60e\` — version-2 purchase predicate added to the same isolated report harness.
+  1. `1944623073677f4e96f48931907d9159d87ef973` — embedded multi-line purchase parent/line model, backward-compatible reader, app display/export adapters, v2 safety guards, model and backup regression.
+  2. `042dce89cc9317ce4acd890e0314c48d5aa20031` — isolated-function regression compatibility and deterministic parent-merge tombstone tie behaviour.
+  3. `f07d7bb836f26226eb20b22a16ea8c5e6d05b877` — date-wise report validation harness adapters.
+  4. `3ee2d092a3838089f1086f79f7afe13b3db2f60e` — version-2 purchase predicate added to the same isolated report harness.
 - Current-head CI, all PASS:
   - Installer workflow #53144807968: Android APK, Windows EXE, Google Reviews/Booking Edge Function type-check, and source/handover/release-package jobs all succeeded.
   - Website workflow #53144807942: 3D website and live public booking smoke test succeeded.
   - Local AI workflow #53144808023: local AI/CRM and disposable PostgreSQL validation succeeded.
 - Candidate artifacts from that exact application source SHA:
-  - APK artifact \`18403981062\`; APK binary SHA-256 \`fd7c5eaf99e8a6be8cb06d2c5abadc3c35c8c235bfef3718578bd410e0874352\`.
-  - Complete Windows EXE artifact \`18403708456\`; EXE binary SHA-256 \`6f63e7ed01d0b2a7fddb743c6419bf3f1e56abc2714de30220f94cf864b0f65a\`.
+  - APK artifact `18403981062`; APK binary SHA-256 `fd7c5eaf99e8a6be8cb06d2c5abadc3c35c8c235bfef3718578bd410e0874352`.
+  - Complete Windows EXE artifact `18403708456`; EXE binary SHA-256 `6f63e7ed01d0b2a7fddb743c6419bf3f1e56abc2714de30220f94cf864b0f65a`.
   - The EXE split parts were reassembled locally and passed byte-for-byte comparison against the complete EXE.
-  - Full release package artifact \`18404380729\`; Local AI setup \`18403767880\`; source archive \`18403713225\`; full handover \`18403618635\`.
-- Unit 014 status: model/source changes and exact-head CI/build validation complete. Model is embedded as \`purchase.lines[]\` within one purchase parent; legacy flat purchases remain read-only compatible and are not migrated on read. No separate purchase-line SQL table or production DDL was introduced.
+  - Full release package artifact `18404380729`; Local AI setup `18403767880`; source archive `18403713225`; full handover `18403618635`.
+- Unit 014 status: model/source changes and exact-head CI/build validation complete. Model is embedded as `purchase.lines[]` within one purchase parent; legacy flat purchases remain read-only compatible and are not migrated on read. No separate purchase-line SQL table or production DDL was introduced.
 - Important boundary: this unit does NOT enable multi-line purchase creation/edit/payment/cancel UI. Version-2 mutation actions remain deliberately blocked until the next units implement line-aware stock and supplier-ledger handling. No production data/schema/migration, deployment, promotion, merge, or owner account change was performed.
 - Binary signing boundary: APK is the debug build and is not production-key compatibility verified. EXE has no Authenticode signature. Neither is a production release. Do not uninstall an existing Owner APK or overwrite live data during testing.
 - Global acceptance boundary: physical Android/Windows install, tap/interaction parity, live booking-to-device synchronization, background/locked notification delivery, complete control inventory, financial reconciliation and Owner UAT remain NOT TESTED / PENDING. The tracked 697 controls remain NOT physically accepted; CI/source tests do not mark them PASS.
-- Exact pre-UNIT-014 rollback base: \`0bb82f94b362cac3149f5521d1d9ea1afab64ef8\`. Keep all commits; never reset or force-push. To roll back the UNIT-014 source chain, create one forward revert commit in reverse order: \`git revert --no-edit 3ee2d092a3838089f1086f79f7afe13b3db2f60e f07d7bb836f26226eb20b22a16ea8c5e6d05b877 042dce89cc9317ce4acd890e0314c48d5aa20031 1944623073677f4e96f48931907d9159d87ef973\`. Preserve this checkpoint document and the prior rollback base.
-- Resume: re-fetch PR #129 and its current head; if no later change exists, continue at UNIT-015 (multi-line purchase creation UI and atomic line-wise stock posting). Read this override and \`AI_HANDOVER/PR129_UNIT_014_FINISH_CHECKPOINT_2027-01-01.md\` first. Keep the UI disabled until the full posting regression is green. Then checkpoint each implementation batch before beginning the next one.
+- Exact pre-UNIT-014 rollback base: `0bb82f94b362cac3149f5521d1d9ea1afab64ef8`. Keep all commits; never reset or force-push. To roll back the UNIT-014 source chain, create one forward revert commit in reverse order: `git revert --no-edit 3ee2d092a3838089f1086f79f7afe13b3db2f60e f07d7bb836f26226eb20b22a16ea8c5e6d05b877 042dce89cc9317ce4acd890e0314c48d5aa20031 1944623073677f4e96f48931907d9159d87ef973`. Preserve this checkpoint document and the prior rollback base.
+- Resume: re-fetch PR #129 and its current head; if no later change exists, continue at UNIT-015 (multi-line purchase creation UI and atomic line-wise stock posting). Read this override and `AI_HANDOVER/PR129_UNIT_014_FINISH_CHECKPOINT_2027-01-01.md` first. Keep the UI disabled until the full posting regression is green. Then checkpoint each implementation batch before beginning the next one.
 
 ---
 
 ## Latest authoritative resume — UNIT-014 complete / UNIT-015 next (1 January 2027)
 
-The newest live application source is \`3ee2d092a3838089f1086f79f7afe13b3db2f60e\` on PR #129, branch \`work/pac-complete-implementation-20261227\`. UNIT-014 is complete at model/source/automated-test/build level. Its implementation/fix commits are \`1944623073677f4e96f48931907d9159d87ef973\`, \`042dce89cc9317ce4acd890e0314c48d5aa20031\`, \`f07d7bb836f26226eb20b22a16ea8c5e6d05b877\`, and \`3ee2d092a3838089f1086f79f7afe13b3db2f60e\`.
+The newest live application source is `3ee2d092a3838089f1086f79f7afe13b3db2f60e` on PR #129, branch `work/pac-complete-implementation-20261227`. UNIT-014 is complete at model/source/automated-test/build level. Its implementation/fix commits are `1944623073677f4e96f48931907d9159d87ef973`, `042dce89cc9317ce4acd890e0314c48d5aa20031`, `f07d7bb836f26226eb20b22a16ea8c5e6d05b877`, and `3ee2d092a3838089f1086f79f7afe13b3db2f60e`.
 
-Exact-head CI all passed: Installer #53144807968, Website #53144807942, Local AI #53144808023. Candidate build artifact IDs: APK 18403981062; full Windows EXE 18403708456; full release package 18404380729. Binary SHA-256 values are in \`AI_HANDOVER/PR129_UNIT_014_FINISH_CHECKPOINT_2027-01-01.md\` and \`SHA256SUMS.txt\` in the delivered build folder.
+Exact-head CI all passed: Installer #53144807968, Website #53144807942, Local AI #53144808023. Candidate build artifact IDs: APK 18403981062; full Windows EXE 18403708456; full release package 18404380729. Binary SHA-256 values are in `AI_HANDOVER/PR129_UNIT_014_FINISH_CHECKPOINT_2027-01-01.md` and `SHA256SUMS.txt` in the delivered build folder.
 
 **Next task: UNIT-015.** Implement multi-line purchase voucher creation, dynamic validated line rows and atomic line-wise stock/value posting. Use one stable parent voucher ID and stable child line IDs/movement IDs; ensure retry idempotency and whole-parent sync semantics. Keep edit/cancel/payment/reversal disabled until later line-aware units. No production database migration/write or release/deployment without the full backup/restore/security/approval gate.
 
-No physical Android/Windows acceptance has been done. The 697-control inventory, booking cross-device and notification tests, financial reconciliation and Owner UAT remain NOT TESTED / PENDING. APK is a debug candidate and EXE is unsigned; not production releases. The pre-UNIT-014 rollback base is \`0bb82f94b362cac3149f5521d1d9ea1afab64ef8\`; use forward \`git revert\` commits, never reset or force-push.
+No physical Android/Windows acceptance has been done. The 697-control inventory, booking cross-device and notification tests, financial reconciliation and Owner UAT remain NOT TESTED / PENDING. APK is a debug candidate and EXE is unsigned; not production releases. The pre-UNIT-014 rollback base is `0bb82f94b362cac3149f5521d1d9ea1afab64ef8`; use forward `git revert` commits, never reset or force-push.
 
 
 ---

@@ -1,6 +1,6 @@
 # LIVE DELIVERY STATUS — UNIT-014 COMPLETE / UNIT-015 NEXT — 1 JANUARY 2027
 
-**PR #129:** OPEN / DRAFT / NOT MERGED. **Current tested app source:** \`3ee2d092a3838089f1086f79f7afe13b3db2f60e\`. **App:** 2.22.20; Android package \`com.washdesk.carwash.v53\`.
+**PR #129:** OPEN / DRAFT / NOT MERGED. **Current tested app source:** `3ee2d092a3838089f1086f79f7afe13b3db2f60e`. **App:** 2.22.20; Android package `com.washdesk.carwash.v53`.
 
 | Area | Current evidence | Status |
 |---|---|---|
@@ -15,7 +15,7 @@
 | Production data migration/deployment | No production change made; requires backup, restore, security and Owner approval | BLOCKED |
 | Next implementation | UNIT-015 multi-line purchase creation UI + atomic stock posting | NEXT |
 
-Candidate artifact hashes: APK \`fd7c5eaf99e8a6be8cb06d2c5abadc3c35c8c235bfef3718578bd410e0874352\`; EXE \`6f63e7ed01d0b2a7fddb743c6419bf3f1e56abc2714de30220f94cf864b0f65a\`. Full sizes and artifact IDs are recorded in the UNIT-014 finish checkpoint.
+Candidate artifact hashes: APK `fd7c5eaf99e8a6be8cb06d2c5abadc3c35c8c235bfef3718578bd410e0874352`; EXE `6f63e7ed01d0b2a7fddb743c6419bf3f1e56abc2714de30220f94cf864b0f65a`. Full sizes and artifact IDs are recorded in the UNIT-014 finish checkpoint.
 
 **Release decision remains NOT RELEASE READY.** A successful CI/package build does not satisfy physical interaction tests, production signing, financial reconciliation, notification delivery or Owner UAT. Do not merge or promote.
 
