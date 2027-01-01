@@ -5841,6 +5841,67 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       form.dataset.submitting='false';if(button){button.disabled=false;button.textContent='Retry vehicle save'}notify(result.error||'Vehicle update was not confirmed. No success was reported.');
     });
   }
+  function archiveVehicleForm(cid,vehicleId){
+    const workspace=requireOnlineVehicleOwner('Removing a vehicle');if(!workspace)return;
+    const vehicle=db.vehicles.find(v=>String(v.id)===String(vehicleId)&&String(v.customerId)===String(cid));
+    if(!vehicle||isVehicleArchived(vehicle)){notify('This active vehicle could not be found. Refresh the customer profile and retry.');return}
+    const customer=db.customers.find(c=>String(c.id)===String(cid)),operationId=id(),operationAt=Date.now();
+    const html='<form id="vehicle-archive-form"><div class="notice"><b>Archive '+esc(vehicle.number||'Vehicle')+' for '+esc(customer?.name||'this customer')+'?</b><p>Archiving removes it from active New Bill, booking, search and loyalty selection. The vehicle ID and every old invoice, payment, booking and service history remain unchanged.</p></div>'+
+      '<input type="hidden" name="operationId" value="'+esc(operationId)+'"><input type="hidden" name="operationAt" value="'+operationAt+'">'+
+      '<div class="field"><label>Reason for archiving *</label><select name="reason" required><option value="">Select reason</option><option value="sold">Sold</option><option value="ownership_changed">Ownership changed</option><option value="incorrect_details">Incorrect plate / vehicle details</option><option value="duplicate">Duplicate vehicle record</option><option value="no_longer_serviced">No longer serviced</option><option value="other">Other</option></select></div>'+
+      '<div class="field"><label>Additional note (required for Other; optional otherwise)</label><textarea name="reasonNote" rows="2" maxlength="300" placeholder="Add a short explanation"></textarea></div>'+
+      '<div class="field"><label><input type="checkbox" name="confirm" required> I confirm that this vehicle should be archived, not permanently deleted.</label></div>'+
+      '<div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn danger">Archive vehicle</button></div></form>';
+    openModal('Remove / archive vehicle',html);
+    const form=document.getElementById('vehicle-archive-form');
+    form?.addEventListener('submit',async event=>{
+      event.preventDefault();if(form.dataset.submitting==='true')return;
+      const f=new FormData(form),current=db.vehicles.find(v=>String(v.id)===String(vehicleId)&&String(v.customerId)===String(cid));
+      if(!current||isVehicleArchived(current)){notify('This vehicle is already archived or no longer available.');return}
+      const reason=String(f.get('reason')||''),note=String(f.get('reasonNote')||'').trim();
+      if(!reason||(reason==='other'&&note.length<5)){notify('Choose an archive reason. For Other, enter at least five characters.');return}
+      const labels={sold:'Sold',ownership_changed:'Ownership changed',incorrect_details:'Incorrect plate / vehicle details',duplicate:'Duplicate vehicle record',no_longer_serviced:'No longer serviced',other:'Other'};
+      const reasonText=labels[reason]+(note?' — '+note:''),snapshot=snapshotDatabase(),actor=vehicleLifecycleActor(workspace),eventId=String(f.get('operationId')||operationId),eventAt=Number(f.get('operationAt')||operationAt);
+      form.dataset.submitting='true';const button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent='Archiving in Owner cloud…'}
+      const before={number:String(current.number||''),type:String(current.type||''),make:String(current.vehicleName||current.make||''),registrationCountry:String(current.registrationCountry||'')};
+      current.archivedAt=eventAt;current.archivedReason=reasonText;current.archivedByLabel=actor.actorLabel;current.archivedBy=actor.actorId;
+      current.lifecycleHistory=[...vehicleLifecycleHistory(current),vehicleLifecycleEvent(eventId,eventAt,'archived',actor,reasonText,before,{archivedAt:eventAt})];
+      current.updatedAt=Math.max(Date.now(),(Number(current.updatedAt)||0)+1);
+      const result=await commitOwnerVehicleMutation(snapshot,'Vehicle archive');
+      if(result.ok){closeModal();showCustomer(cid);notify('Vehicle archived. Historical invoices, payments and bookings remain linked.');return}
+      form.dataset.submitting='false';if(button){button.disabled=false;button.textContent='Retry archive'}notify(result.error||'Vehicle archive was not confirmed. No success was reported.');
+    });
+  }
+  function restoreVehicleForm(cid,vehicleId){
+    const workspace=requireOnlineVehicleOwner('Restoring a vehicle');if(!workspace)return;
+    const vehicle=db.vehicles.find(v=>String(v.id)===String(vehicleId)&&String(v.customerId)===String(cid));
+    if(!vehicle||!isVehicleArchived(vehicle)){notify('This archived vehicle could not be found. Refresh the customer profile and retry.');return}
+    const duplicate=findVehicleByNumber(vehicle.number,vehicle.id);
+    if(duplicate){const owner=db.customers.find(c=>String(c.id)===String(duplicate.customerId));notify('Cannot restore '+vehicle.number+'. An active vehicle with this registration is already linked to '+(owner?.name||'another customer')+'. Resolve the duplicate first.');return}
+    const operationId=id(),operationAt=Date.now();
+    const html='<form id="vehicle-restore-form"><div class="notice"><b>Restore '+esc(vehicle.number)+'?</b><p>The original vehicle ID and historic invoices, payments, bookings and service records will remain linked.</p></div>'+
+      '<input type="hidden" name="operationId" value="'+esc(operationId)+'"><input type="hidden" name="operationAt" value="'+operationAt+'">'+
+      '<div class="field"><label>Restore note (optional)</label><textarea name="reason" rows="2" maxlength="300"></textarea></div>'+
+      '<div class="field"><label><input type="checkbox" name="confirm" required> I confirm that this vehicle should return to active selection.</label></div>'+
+      '<div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary">Restore vehicle</button></div></form>';
+    openModal('Restore vehicle · '+esc(vehicle.number),html);
+    const form=document.getElementById('vehicle-restore-form');
+    form?.addEventListener('submit',async event=>{
+      event.preventDefault();if(form.dataset.submitting==='true')return;
+      const f=new FormData(form),current=db.vehicles.find(v=>String(v.id)===String(vehicleId)&&String(v.customerId)===String(cid));
+      if(!current||!isVehicleArchived(current)){notify('This vehicle is already active or no longer available.');return}
+      const activeDuplicate=findVehicleByNumber(current.number,current.id);if(activeDuplicate){notify('Another active vehicle now uses this registration. The archived record was not restored.');return}
+      const reason=String(f.get('reason')||'').trim()||'Restored by Owner',snapshot=snapshotDatabase(),actor=vehicleLifecycleActor(workspace),eventId=String(f.get('operationId')||operationId),eventAt=Number(f.get('operationAt')||operationAt);
+      form.dataset.submitting='true';const button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent='Restoring in Owner cloud…'}
+      const before={number:String(current.number||''),archivedAt:current.archivedAt,archivedReason:current.archivedReason||''};
+      current.archivedAt=null;current.archivedReason=null;current.archivedByLabel=null;current.archivedBy=null;
+      current.lifecycleHistory=[...vehicleLifecycleHistory(current),vehicleLifecycleEvent(eventId,eventAt,'restored',actor,reason,before,{archivedAt:null})];
+      current.updatedAt=Math.max(Date.now(),(Number(current.updatedAt)||0)+1);
+      const result=await commitOwnerVehicleMutation(snapshot,'Vehicle restore');
+      if(result.ok){closeModal();showCustomer(cid);notify('Vehicle restored and confirmed by the shared Owner cloud.');return}
+      form.dataset.submitting='false';if(button){button.disabled=false;button.textContent='Retry restore'}notify(result.error||'Vehicle restore was not confirmed. No success was reported.');
+    });
+  }
   function openPaymentConfirmationWhatsApp(invId,amount,mode,date){const i=db.invoices.find(x=>x.id===invId);if(!i)return;const customer=db.customers.find(c=>c.id===i.customerId);if(!offerPhone(customer?.phone||'')){notify('Payment recorded. Add a valid customer mobile number to open WhatsApp Business.');return}const message='Hello '+invoiceCustomerName(i)+', Prime Auto Care has recorded your payment of '+INR(amount)+' via '+String(mode||'payment')+' on '+String(date||today())+'. Bill: '+i.number+'. Total: '+INR(i.grandTotal)+'. Total paid: '+INR(paid(i))+'. Balance remaining: '+INR(invoiceDue(i))+'. Thank you!';const open=window.PrimeAutoCareLinks?.openWhatsApp;if(typeof open!=='function'){notify('Payment recorded. WhatsApp Business opener is unavailable.');return}Promise.resolve(open(customer.phone,message)).then(()=>notify('Payment update opened in WhatsApp Business for '+invoiceCustomerName(i)+'. Review and press Send.')).catch(error=>notify('Payment recorded. '+(error?.message||'Could not open WhatsApp Business.')))}
   function addPaymentForm(invId){
     const i=db.invoices.find(x=>x.id===invId);
