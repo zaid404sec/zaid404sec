@@ -94,3 +94,13 @@ Production Supabase data and Vercel production aliases remained read-only/unmodi
 - CI current-source pass: Installer #1684; Website #738; Local AI/PostgreSQL #350. Disposable PG tests for customer payment FIFO, idempotency, reversal and Owner RLS passed. These are not live production or physical device tests.
 - Production schema check read-only confirms `washdesk_customer_payment_transactions`, `washdesk_collect_customer_payment` and `washdesk_reverse_customer_payment` are absent. CRM tables/Edge Functions also remain absent. No production DDL, migration, RPC deploy, payment, CRM lead, outbound message or deployment performed.
 - Artifact and signing hashes, file sizes, production gates and next actions are recorded in `PR129_CUSTOMER_COLLECTION_BALANCE_CHECKPOINT_2026-12-30.md`.
+
+## 1 January 2027 — UNIT-013 Customer Vehicle Edit / Archive / Restore
+
+- Implemented Owner-only online Add/Edit/Archive/Restore flows with stable operation IDs, append-only lifecycle history, local rollback on unconfirmed acknowledgement, and explicit uncertain-commit messaging.
+- Archived vehicles are soft-retained, preserve all history and are excluded from active selection/booking/loyalty; stable vehicle IDs scope new invoice loyalty history, with legacy no-ID fallback.
+- Added gated SQL migration and disposable PG regression/CI. It was NOT applied to production.
+- Application regression and exact-head build workflows passed on `2d26d636360b276368abb17901453a00fc7866cd`: installer #1712, Website #766, Local AI/PostgreSQL #391.
+- Updated source audit inventory to 697 controls; physical test statuses remain NOT TESTED, 0 accepted. APK debug-signed, Windows installer unsigned.
+- No production data/schema/function/migration/deploy/customer message/write and no PR merge.
+- Finish checkpoint: `AI_HANDOVER/PR129_UNIT_013_FINISH_CHECKPOINT_2027-01-01.md`, commit `3f4601dd014b1fd221e49365fe2d2ca4d28365fd`. Next UNIT-014 is backwards-compatible multi-line purchase data model.
