@@ -147,7 +147,7 @@ jobs:
             car-wash-erp/src/purchase-model.mjs car-wash-erp/src/report-export.js \
             docs/functional-audit/button-inventory.csv
           git rm -r AI_HANDOVER/.unit017-transfer
-          git rm AI_HANDOVER/UNIT017_SOURCE_PATCH.zlib.b64
+          if git ls-files --error-unmatch AI_HANDOVER/UNIT017_SOURCE_PATCH.zlib.b64 >/dev/null 2>&1; then git rm AI_HANDOVER/UNIT017_SOURCE_PATCH.zlib.b64; fi
           git rm .github/workflows/pac-unit017-apply-patch.yml
           git diff --cached --check
           git config user.name "github-actions[bot]"
