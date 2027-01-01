@@ -374,7 +374,7 @@ assert.match(app,/line\.additionalWork\?'Additional work'/,'invoice detail rende
 assert.match(app,/Approved: '\+line\.approvalNote/,'PDF invoice includes the customer approval note for Additional Work');
 assert.match(app,/name="quoteRequired" type="checkbox"/,'service editor exposes the quote-required control');
 assert.match(app,/quoteRequired:f\.get\('quoteRequired'\)==='on'/,'service editor preserves quote-required state');
-assert.match(app,/quoteRequired:!!svc\.quoteRequired,quoteAmount:svc\.quoteRequired\?rate:null/,'invoice lines retain quote approval and final quoted amount');
+assert.match(app,/serviceModel\.snapshotServiceInvoiceLine\(svc,\{name:serviceDisplayName\(svc\),qty,rate:roundMoney\(rate\),discount:roundMoney\(disc\),quoteRequired:!!svc\.quoteRequired/,'invoice lines use the validated immutable service snapshot and pass the final owner-approved quote amount');
 assert.match(site,/Engine Bay Cleaning is available by enquiry/,'engine bay cleaning enquiry copy does not invent a fixed public price');
 assert.match(booking,/Interior Cleaning and Premium Cutting & Polishing require inspection and an owner-approved quote/,'quote-only services stay separate from standard wash bookings');
 assert.doesNotMatch(site,/rubbing polish/i,'obsolete rubbing-polish wording is absent');
