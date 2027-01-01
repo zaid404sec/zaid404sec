@@ -629,3 +629,12 @@ Before each continuation, fetch PR #129 and its branch HEAD, read this file, rea
 - Release #1712 produced APK SHA `6f0fc48528372388f96a253adb27f5f8492dc81510ea6bdd2c56dd719e7bef8f` (57,866,819 bytes, debug variant) and EXE SHA `e55e88caa2e7cbfe1480dd965988cb43cece9ad4cf3a683e9bc23dfca3907b35` (107,751,259 bytes, unsigned). EXE parts reassemble byte-for-byte. Complete hashes and other package links/digests are in the finish checkpoint.
 - Physical Android/Windows device UAT and all 697 controls remain NOT TESTED; 0 physically accepted. Production schema validator was read-only checked and remains the original all-vehicle function; no production DDL/write/migration occurred.
 - UNIT-013 is complete at source/test/build level only. Next: UNIT-014 — backwards-compatible multi-line purchase data model. Inspect all consumers and backup/restore first; preserve legacy one-line purchases. Start with schema/model and disposable migration/merge tests, then UNIT-015 UI.
+
+---
+
+## UNIT-017 — 1 January 2027 — supplier payment and purchase lifecycle
+
+- Source commit: `d77dc4ebf5094f710c5eaef40f13104bbabf3b48`; full `npm run validate` PASS in Actions #53167542709.
+- Implemented separate supplier receipts/idempotency/reversal, multi-line purchase edit stock compensation, cancel/delete dependency guards, audit/tombstone, stockTracked=false exclusion and dated payment-method cashflow.
+- 20 new control rows; inventory total 751. Android 751 NOT TESTED; Windows 746 NOT TESTED + 5 Android-only N/A; 0 accepted.
+- No production mutation/deployment/merge. Next UNIT-018: verify later invoice payment with disposable database and accounting reconciliation.

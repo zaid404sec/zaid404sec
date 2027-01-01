@@ -1,3 +1,20 @@
+# AUTHORITATIVE RESUME OVERLAY — UNIT-017 SOURCE + FULL VALIDATION PASS — 1 JANUARY 2027
+
+PR #129 remains OPEN / DRAFT / UNMERGED.
+Repository: `zaid404sec/zaid404sec`
+Branch: `work/pac-complete-implementation-20261227`
+Latest application source commit: `d77dc4ebf5094f710c5eaef40f13104bbabf3b48`
+Last full application validation: Actions #53167542709 — PASS.
+App: 2.22.20 · Android package `com.washdesk.carwash.v53`.
+Last complete unit: UNIT-017 — supplier payment ledger and purchase edit/cancel/delete controls.
+Next unit: UNIT-018 — saved-invoice later-payment regression and accounting reconciliation in disposable PostgreSQL.
+
+UNIT-017 details: see `AI_HANDOVER/PR129_UNIT_017_FINISH_CHECKPOINT_2027-01-01.md`. Its source is committed and the temporary integrity-transfer workflow/payload has been removed. Do not reapply the patch.
+Control inventory: 751 total; Android 751 NOT TESTED; Windows 746 NOT TESTED + 5 Android-only N/A; zero physically accepted.
+Current Unit017 APK/EXE artifact verification remains pending. Prior Unit016 artifacts are historical and must not be represented as Unit017 builds.
+No production DDL/data/migration, deployment, external customer message, physical UAT or PR merge. Production signing, Firebase/provider credentials, Owner backup/restore/approval, supplied PDFs and real-device acceptance remain release gates.
+
+---
 # AUTHORITATIVE RESUME OVERLAY — UNIT-017 STARTED — 1 JANUARY 2027
 PR #129: OPEN / DRAFT / UNMERGED
 Branch: work/pac-complete-implementation-20261227

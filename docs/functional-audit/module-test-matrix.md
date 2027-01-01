@@ -248,3 +248,17 @@ Multi-line purchase is not implemented at the inspected source baseline. Record 
 | New vehicle and lost-ack retry operation identity | PASS — source regression | NOT TESTED |
 
 Current inventory: 697 controls, all status columns remain NOT TESTED; 0 physically accepted. The above automated tests do not change the device/UAT status of individual controls. The inventory count includes dynamically rendered modal controls and hidden operation fields.
+
+---
+
+## UNIT-017 supplier payments and purchase lifecycle
+
+| Scenario | Automated source / CI result | Android physical | Windows physical | Production data |
+|---|---|---|---|---|
+| Separate dated supplier receipt, integer paise, overpayment guard, idempotent retry | PASS — `pac-purchase-v2-ledger-regression.mjs`, full validation #53167542709 | NOT TESTED | NOT TESTED | NOT TESTED |
+| Linked supplier payment correction/reversal; duplicate reversal guard | PASS — purchase correction + Unit017 ledger regressions, #53167542709 | NOT TESTED | NOT TESTED | NOT TESTED |
+| Multi-line purchase edit, stable line IDs, stock compensation and repeat-edit anchor | PASS — Unit017 ledger/model regressions, #53167542709 | NOT TESTED | NOT TESTED | NOT TESTED |
+| Cancellation/permanent-delete dependency guards, before-image, reason and tombstone | PASS — Unit017 regression, #53167542709 | NOT TESTED | NOT TESTED | NOT TESTED |
+| Dated cash/online supplier outflows without credit voucher double-count | PASS — report regression, #53167542709 | NOT TESTED | NOT TESTED | NOT TESTED |
+
+Inventory remains 751: Android 751 NOT TESTED; Windows 746 NOT TESTED + 5 Android-only N/A; zero physically accepted. Automated source tests do not establish real production financial transactions or device acceptance.

@@ -282,3 +282,18 @@ GitHub artifacts: [Android APK](https://github.com/zaid404sec/zaid404sec/actions
 - Control inventory now 697 rows; all remain NOT TESTED for physical acceptance; zero physically accepted.
 
 **Release decision remains NOT RELEASE READY.** Source/CI completion for UNIT-013 does not complete the global P0 audit or override production, signing, data-safety or Owner acceptance gates. Do not change unrelated checklist boxes to PASS.
+
+---
+
+## UNIT-017 release evidence checkpoint — 1 January 2027
+
+- [x] UNIT-017 source implementation committed at `d77dc4ebf5094f710c5eaef40f13104bbabf3b48`.
+- [x] Full `npm run validate` passed in [Actions #53167542709](https://github.com/zaid404sec/zaid404sec/actions/runs/53167542709).
+- [x] Temporary transfer workflow and payload removed from committed branch.
+- [ ] APK/EXE rebuilt, extracted and hash-verified from UNIT-017 source — NOT YET VERIFIED.
+- [ ] Android and Windows installation / full control acceptance — NOT TESTED; 751 Android / 746 Windows controls NOT TESTED, 5 Windows N/A; 0 accepted.
+- [ ] Supplier/customer payment production migrations and transactions — BLOCKED pending Owner backup SHA/row counts, isolated restore rehearsal, RLS/security review and explicit approval.
+- [ ] Android production key / Windows Authenticode — BLOCKED.
+- [ ] Firebase/provider credentials, Owner PDF samples and production website deployment approval — NOT CONFIGURED / NOT VERIFIED.
+- PR remains Open / Draft / Unmerged. No production write, deployment promotion or merge.
+- Next: UNIT-018 later invoice receipt regression with disposable PostgreSQL.

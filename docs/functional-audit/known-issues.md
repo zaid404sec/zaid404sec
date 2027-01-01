@@ -32,3 +32,12 @@
 | PAC-PUR-ML-001 | P0 | Purchase workflow creates one product per purchase record; multi-line supplier voucher is absent. | Source SHA `6e1e2aa6306264ca550c257df22816d3995c8acc`: purchase form has one product selector/quantity/unit/cost and saves one product-linked object. | OPEN — OWNER REQUIREMENT | After vehicle unit, implement backwards-compatible purchase header/line model, atomic multi-line save, in-context stock master creation and stock/supplier/report reconciliation. |
 
 | PAC-CUST-VEH-002 | P0 | Vehicle archived-plate reuse is only supported by the pending forward migration; production validator still checks archived and active records together. | Read-only prod definition on 1 Jan 2027 is unchanged. Repository migration `20270101000100_pac_vehicle_archive_uniqueness.sql` passes disposable PostgreSQL CI #391 but was NOT deployed. | BLOCKED — OWNER RELEASE GATE | Complete verified Owner backup/restore/security/approval; then controlled production migration and cross-device restore/conflict UAT. |
+
+---
+
+## UNIT-017 — remaining release constraints
+
+- UNIT-017 source is committed at `d77dc4ebf5094f710c5eaef40f13104bbabf3b48`; full `npm run validate` passed in [Actions #53167542709](https://github.com/zaid404sec/zaid404sec/actions/runs/53167542709). This verifies source and deterministic regressions only.
+- No real Supplier Payment RPC, Customer Payment RPC, purchase stock posting or reversal was performed against production. Related migrations remain unapplied pending Owner backup, isolated restore and approval.
+- Physical acceptance remains NOT TESTED (751 Android, 746 Windows + 5 platform-only N/A; 0 accepted). Current Unit017 APK/EXE still require build and artifact verification; do not relabel Unit016 2.22.20 packages as current.
+- Android production signing and Windows Authenticode remain unavailable; Firebase/provider credentials and Owner PDF samples remain outstanding.

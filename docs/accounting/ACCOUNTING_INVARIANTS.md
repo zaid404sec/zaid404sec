@@ -54,3 +54,16 @@ These invariants apply to every application client, backend function, dashboard,
 - Show success only after backend confirms and canonical state refreshes.
 - Every correction/reversal stores actor, time, reason, source and original transaction ID.
 - Dashboard, invoices, customer statement, purchase/supplier, inventory, expenses, payroll, cash/bank and PDF/Excel reconcile under identical date/time filters and as-of time.
+
+---
+
+## Supplier payment and purchase lifecycle — UNIT-017
+
+- Supplier receipts are separate append-only transactions with stable IDs, integer-paise amounts, method/date/reference/note and idempotency key.
+- Supplier outstanding is purchase liability less valid supplier receipts, corrected only by linked reversals/replacements; an undated legacy opening-paid amount is not a dated cash/bank outflow.
+- Correct a posted supplier receipt with linked reversal plus replacement; never overwrite or erase the original. Require a reason and reject repeat reversal.
+- Purchase line edit preserves stable purchase/line IDs and payment records. Reverse old stock movements and append corrected movements in the same Owner-authorized atomic operation; retry anchors prevent duplicate compensation.
+- Cancellation, permanent deletion, line removal and reversal are distinct. Check payment, stock, invoice, expense, booking, transfer and later-movement dependencies before cancellation/deletion.
+- Never hard-delete posted accounting history. Eligible never-paid/unreferenced mistakes require Owner authorization, before-image audit and durable sync tombstone.
+- `stockTracked=false` items do not change stock quantity/value.
+- Cash/online supplier outflows use actual receipt dates and payment methods, not the full credit purchase voucher; supplier ledger, inventory valuation and cash/bank reports reconcile to the same source records.
