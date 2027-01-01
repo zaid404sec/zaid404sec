@@ -216,3 +216,19 @@ New inventory items PAC-BUTTON-HTML-0272/0273, PAC-FORM-HTML-0037 and PAC-TEXTAR
 - Windows x64 NSIS: 107,741,324 bytes; SHA-256 `e1ed011f585e52e48f21b3eb9e52c654e869fdaaf5ed592772ccf2dacc61449b`; unsigned.
 - Both artifacts are from the same source commit `6fbeafba74d8f3563ba969086c9429907932c8b4` / workflow #1479.
 - All 645 control rows remain NOT TESTED; 0 / 645 physically accepted.
+
+
+## UNIT-012 additions — Customer Vehicle Management coverage (all NOT TESTED)
+
+| Test | Android | Windows | Persistence / history | Status |
+|---|---|---|---|---|
+| Edit registration/model/type/region | NOT TESTED | NOT TESTED | Stable ID; audit before/after; old invoice snapshots unchanged | NOT TESTED |
+| Reject duplicate registration | NOT TESTED | NOT TESTED | Active normalized uniqueness; edit self-exclusion | NOT TESTED |
+| Remove/archive sold vehicle | NOT TESTED | NOT TESTED | Inactive/tombstone with actor/time/reason; linked history retained | NOT TESTED |
+| Active bill/booking/loyalty selectors exclude archived vehicle | NOT TESTED | NOT TESTED | Archived item absent from new operations | NOT TESTED |
+| Restore archived vehicle | NOT TESTED | NOT TESTED | Block conflict; synchronize archive state | NOT TESTED |
+| Permanent vehicle delete dependency guard | NOT TESTED | NOT TESTED | Owner-only; block and enumerate protected downstream links | NOT TESTED |
+| Cross-device archive/edit conflict | NOT TESTED | NOT TESTED | Version/tombstone prevents stale resurrection | NOT TESTED |
+
+## UNIT-012 confirmed open purchase gap
+Multi-line purchase is not implemented at the inspected source baseline. Record separate P0 tests for one header/multiple lines, one-line removal, in-context stock creation, conversion, atomic persistence, supplier payable and source-ledger reconciliation. Do not mark PASS from source declarations or builds.

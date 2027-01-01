@@ -172,3 +172,13 @@ Before each continuation, fetch PR #129 and its branch HEAD, read this file, rea
 - Production payment collection remains OFF. No production DDL, migration, RPC/function deployment, payment, CRM lead, message, deployment promotion or business-data write occurred. The migration's complete Owner backup + hash/counts, isolated restore, RLS/security review and explicit Owner approval gates are unchanged.
 - Physical Android/Windows acceptance and Owner/staff UAT remain pending. The 667-control inventory is not physically verified by this source/CI slice. Do not mark Owner acceptance complete.
 - Exact next action: securely obtain original Android release keystore + Windows Authenticode certificate; complete the verified Owner backup/restore/security/approval gates; only then migrate production payment objects and run controlled synthetic ₹500→₹250 FIFO, settle, reversal, retry and Android/Windows canonical refresh acceptance. Keep PR #129 Draft/unmerged until sign-off.
+
+
+## UNIT-012 — 1 January 2027 — Owner directive integration
+- Documentation-only unit committed as `6274d5dbfd5456c6d56aa614086c6c48e29eb99e` on the existing PR #129 branch.
+- Master implementation directive added under `AI_HANDOVER/`; accounting invariants, purchase/collection workflows and customer-vehicle management specifications added under `docs/accounting/`.
+- Confirmed source gaps at app SHA `6e1e2aa6306264ca550c257df22816d3995c8acc`: customer vehicle Edit/Remove missing; purchase form remains single item per record, not one multi-item voucher.
+- Parent CI #1687/#741/#353 succeeded; CI is not physical Android/Windows acceptance.
+- Control inventory remains 667 NOT TESTED; zero physically accepted.
+- App regression NOT RUN because application source was unchanged. Production data/schema/migrations/deployments were not touched.
+- Next: UNIT-013 — implement Owner-authorized Customer Vehicle Edit/Remove/Restore and test.

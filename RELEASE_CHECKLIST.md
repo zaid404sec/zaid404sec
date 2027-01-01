@@ -196,3 +196,13 @@ GitHub artifacts: [Android APK](https://github.com/zaid404sec/zaid404sec/actions
 
 **Release decision: NOT RELEASE READY.** These are current-source test candidates, not safe in-place production updates. The Android build log says release signing secrets are absent and `assembleDebug` is used. The Windows build log explicitly says no code-signing certificate is configured.
 
+
+
+## UNIT-013+ — additional acceptance gates
+- [ ] Customer vehicle Edit preserves stable ID, validates normalized plate uniqueness and records audit history.
+- [ ] Remove archives sold/mistaken vehicle with reason/actor/time; linked history is retained.
+- [ ] Restore is duplicate-safe and syncs without stale-device resurrection.
+- [ ] Permanent vehicle delete is Owner-only, blocked by any protected invoice/payment/booking/job/service/audit dependency and shows exact references.
+- [ ] One purchase header supports multiple item/service/ledger lines; six-line ₹2,320 fixture reconciles.
+- [ ] Missing item/unit can be created inside purchase without losing any draft data.
+- [ ] Purchase header, lines, stock, supplier balance and reports are atomic and reconcile.

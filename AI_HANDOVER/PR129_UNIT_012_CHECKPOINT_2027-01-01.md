@@ -27,3 +27,11 @@
 
 ## Next unit
 **UNIT-013 — Customer Vehicle Edit/Remove/Restore.** Inspect schema, policies, query/select paths and cloud merge first; implement server-side Owner authorization, stable IDs, archive reason/actor/time, historical retention, safe restore, tombstone conflict protection and regression before starting the UI rollout.
+
+
+## Exact Git result and audit register update
+- UNIT-012 documentation commit: `6274d5dbfd5456c6d56aa614086c6c48e29eb99e` (parent `ec9f2581190dd411da91a64f63f634be94678efa`).
+- Branch ref and PR #129 head were both verified at the UNIT-012 commit before this checkpoint-register refresh.
+- The following audit records are now updated in this follow-on documentation checkpoint: WORK_CHECKPOINTS, known-issues, module-test-matrix and RELEASE_CHECKLIST.
+- This remains documentation-only. No application source or production object was changed.
+- The exact live branch head after the register refresh must be re-read from PR #129 before the next unit.
