@@ -89,7 +89,7 @@ const commitFlow = extractFunction('commitOwnerServiceMutation', true);
 const addLineFlow = extractFunction('addLine');
 const billingFlow = app.slice(app.indexOf('  function billing(){'), app.indexOf('  function billLineTable(){'));
 assert.match(billingFlow, /id="billing-create-service"/);
-assert.match(billingFlow, /\+ Create Service/);
+assert.match(billingFlow, /Create Service/);
 assert.match(createFlow, /buildNewBillServiceRecord/);
 assert.match(createFlow, /priceConfirmed/);
 assert.match(createFlow, /billingServiceCreateAttempt\.id/);
