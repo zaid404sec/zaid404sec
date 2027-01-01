@@ -103,6 +103,12 @@ assert.match(skipFlow, /SKIPPED/);
 assert.match(prepare, /staff-attendance-message-model\.bundle\.js/);
 assert.match(prepare, /PrimeAutoCareAttendanceMessages/);
 assert.match(packageJson.scripts.validate, /pac-staff-attendance-manual-message-regression\.mjs/);
+assert.match(app, /staffAttendanceMessages:\[\]/, 'blank database includes the attendance message collection');
+assert.match(app, /messageRecipients','staffAttendanceMessages'\]\.forEach/, 'local saves stamp attendance-message record updates');
+assert.match(app, /const collections=\[[^\]]*'messageRecipients','staffAttendanceMessages'\]/, 'client reconciliation merges attendance-message records by stable ID');
+assert.match(cloudSetup, /'messageRecipients', 'staffAttendanceMessages'/, 'canonical cloud setup includes the new sync collection');
+assert.match(syncMigration, /'messageRecipients', 'staffAttendanceMessages'/, 'additive migration includes the new sync collection');
+assert.match(syncMigration, /create or replace function public\.washdesk_merge_sync\(p_payload jsonb\)/, 'migration extends the existing merge function rather than creating a parallel store');
 const requiredIds = [
   'PAC-CHECKBOX-HTML-STAFF-ATTENDANCE-PREPARE-WHATSAPP',
   'PAC-BUTTON-HTML-STAFF-ATTENDANCE-MESSAGE-OPEN-NEXT',
@@ -110,6 +116,8 @@ const requiredIds = [
   'PAC-BUTTON-HTML-STAFF-ATTENDANCE-MESSAGE-MARK-SENT',
   'PAC-BUTTON-HTML-STAFF-ATTENDANCE-MESSAGE-SKIP'
 ];
+const cloudSetup = fs.readFileSync(path.join(root, 'cloud-sync-setup.sql'), 'utf8');
+const syncMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20270102000000_merge_staff_attendance_messages.sql'), 'utf8');
 const inventoryLines = inventory.trimEnd().split(/\r?\n/);
 for (const id of requiredIds) {
   const rows = inventoryLines.filter(line => line.startsWith(id + ',') || line.startsWith('"'+id+'",'));
