@@ -87,7 +87,7 @@ assert.match(app,/server may have committed before an acknowledgement was lost/,
 
 assert.match(migration,/PAC_RELEASE_GATE_BLOCKED/,'Production migration has a hard Owner backup/restore/staging/approval gate');
 assert.match(migration,/archivedAt/,'Registration validator recognizes archive metadata');
-assert.match(migration,/where nullif\(btrim\(coalesce\(item->>'archivedAt',''\)\), ''\) is null/,'Only active and legacy vehicles reserve active registrations');
+assert.match(migration,/where nullif\(btrim\(coalesce\(item->>'archivedAt', ''\)\), ''\) is null/,'Only active and legacy vehicles reserve active registrations');
 assert.match(migration,/revoke all on function public\.washdesk_assert_unique_customer_keys\(jsonb\) from public/i,'Internal validator execution is revoked from PUBLIC');
 assert.match(migration,/revoke all on function public\.washdesk_assert_unique_customer_keys\(jsonb\) from anon/i,'Internal validator execution is revoked from anon');
 assert.match(migration,/grant execute on function public\.washdesk_assert_unique_customer_keys\(jsonb\) to authenticated/i,'Authenticated canonical Owner merge retains execute permission');
