@@ -297,3 +297,14 @@ GitHub artifacts: [Android APK](https://github.com/zaid404sec/zaid404sec/actions
 - [ ] Firebase/provider credentials, Owner PDF samples and production website deployment approval — NOT CONFIGURED / NOT VERIFIED.
 - PR remains Open / Draft / Unmerged. No production write, deployment promotion or merge.
 - Next: UNIT-018 later invoice receipt regression with disposable PostgreSQL.
+
+---
+
+## UNIT-018 release evidence
+
+- [x] Exact ₹1,000 later-payment scenario on disposable PostgreSQL: ₹400 + ₹300, reverse ₹300, paid ₹400 / due ₹600, idempotent retries and reversed-payment exclusion from cash/UPI totals. Run #53168661640 PASS.
+- [x] Separate full settlement: ₹400 + ₹600 = paid ₹1,000 / due zero; cash/bank totals match. Run #53168661640 PASS.
+- [x] Owner RLS, existing FIFO/manual allocation and reversal tests pass; PR event run #53168666625 PASS.
+- [x] Full app source validation step passes; public read-only booking checks #53168666615 PASS.
+- [ ] Android APK and Windows EXE from source/test commit e63f6c7 must be built, extracted and hashes verified; installer run #53168666602 was still in progress at this checkpoint.
+- [ ] Physical platform acceptance, production migration, real account transactions, production signing and Owner approval remain pending.

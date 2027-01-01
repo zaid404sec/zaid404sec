@@ -1,3 +1,18 @@
+# AUTHORITATIVE RESUME OVERLAY — UNIT-018 COMPLETE — 1 JANUARY 2027
+
+PR #129 remains OPEN / DRAFT / UNMERGED.
+Branch: `work/pac-complete-implementation-20261227`
+Latest source/test checkpoint: `e63f6c7a2997de868992fa80628feafd565f4c03`
+Last source checkpoint rollback anchor for this unit: `0817c0df2f699f4fef56efb9b4080f4b8aff2c87`
+Completed units: UNIT-015, UNIT-016, UNIT-017, UNIT-018 (automated source/DB tests).
+Next: UNIT-019 — exact ₹2,650 multi-invoice outstanding collection and ₹2,000 FIFO/manual allocation.
+UNIT-018 isolated PostgreSQL run #53168661640 and PR run #53168666625 PASS; public read-only check #53168666615 PASS. See `AI_HANDOVER/PR129_UNIT_018_FINISH_CHECKPOINT_2027-01-01.md`.
+Installer run #53168666602 was still running at checkpoint creation; do not assert APK/EXE release artifact until job completion + extraction + hash verification.
+Physical UAT: 751 Android controls NOT TESTED; 746 Windows NOT TESTED + 5 N/A; zero accepted.
+No production migration/data write/deployment/merge/messages. Production signing credentials, Firebase/provider credentials, Owner backup/restore approval and device testing remain release gates.
+
+---
+
 # AUTHORITATIVE RESUME OVERLAY — UNIT-018 STARTED — 1 JANUARY 2027
 
 PR #129: OPEN / DRAFT / UNMERGED

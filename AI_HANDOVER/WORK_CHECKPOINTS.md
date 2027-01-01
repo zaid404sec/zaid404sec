@@ -647,3 +647,13 @@ Before each continuation, fetch PR #129 and its branch HEAD, read this file, rea
 - Preserve the existing saved-invoice payment UI and `washdesk_collect_customer_payment` / `washdesk_reverse_customer_payment` service.
 - Add exact disposable Postgres acceptance: ₹1,000 invoice; ₹400 + ₹300; reverse ₹300; net paid ₹400; due ₹600; retry same IDs no duplicates; customer/invoice/cash-bank reporting checks.
 - Existing Android 751 / Windows 746 controls all remain NOT TESTED (five Windows N/A), zero physical acceptance. No production migration or write.
+
+---
+
+## UNIT-018 FINISH — 1 January 2027 — saved-invoice later payment
+
+- Source/test commit: `e63f6c7a2997de868992fa80628feafd565f4c03`; rollback/start: `0817c0df2f699f4fef56efb9b4080f4b8aff2c87`.
+- Added isolated PostgreSQL acceptance for ₹1,000 saved invoice, ₹400+₹300 partials, reverse ₹300, verify ₹400 net / ₹600 due, idempotent retry, immutable history, cash ₹400/UPI ₹0; second invoice ₹400+₹600 = fully paid with ₹400 cash/₹600 bank.
+- Local AI/PostgreSQL push #53168661640 + PR #53168666625 PASS. Public website/read-only booking #53168666615 PASS. Installer #53168666602 still running at doc checkpoint.
+- Full source validation step passed; production/physical UAT not performed. 751 Android / 746 Windows NOT TESTED; 5 Windows N/A; zero accepted.
+- Next UNIT-019: exact ₹2,650 combined outstanding / ₹2,000 receipt / ₹650 remaining deterministic FIFO/manual allocation.

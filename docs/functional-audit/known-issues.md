@@ -41,3 +41,12 @@
 - No real Supplier Payment RPC, Customer Payment RPC, purchase stock posting or reversal was performed against production. Related migrations remain unapplied pending Owner backup, isolated restore and approval.
 - Physical acceptance remains NOT TESTED (751 Android, 746 Windows + 5 platform-only N/A; 0 accepted). Current Unit017 APK/EXE still require build and artifact verification; do not relabel Unit016 2.22.20 packages as current.
 - Android production signing and Windows Authenticode remain unavailable; Firebase/provider credentials and Owner PDF samples remain outstanding.
+
+---
+
+## UNIT-018 — completed automated acceptance / remaining gates
+
+- The existing saved-invoice later payment path has now passed the exact ₹1,000 partial/reversal/retry/full-settlement test in disposable PostgreSQL (#53168661640 and PR #53168666625).
+- This is not a real customer or production accounting transaction. Related migrations remain unapplied in production pending backup/restore and Owner approval.
+- APK/EXE from the current UNIT-018 checkpoint e63f6c7 must be separately verified from Installer #53168666602; no binary should be presumed matching until artifact extraction and SHA-256 checks.
+- Physical Android/Windows interactions remain NOT TESTED (751 Android; 746 Windows + five N/A; zero accepted). Production signing, Firebase/provider credentials and Owner UAT remain outstanding.

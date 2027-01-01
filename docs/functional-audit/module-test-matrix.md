@@ -262,3 +262,17 @@ Current inventory: 697 controls, all status columns remain NOT TESTED; 0 physica
 | Dated cash/online supplier outflows without credit voucher double-count | PASS — report regression, #53167542709 | NOT TESTED | NOT TESTED | NOT TESTED |
 
 Inventory remains 751: Android 751 NOT TESTED; Windows 746 NOT TESTED + 5 Android-only N/A; zero physically accepted. Automated source tests do not establish real production financial transactions or device acceptance.
+
+---
+
+## UNIT-018 — later payments against an existing invoice
+
+| Scenario | Automated result | Android physical | Windows physical | Production data |
+|---|---|---|---|---|
+| Saved ₹1,000 invoice + ₹400 cash + ₹300 UPI; due ₹300 | PASS — disposable PostgreSQL #53168661640 | NOT TESTED | NOT TESTED | NOT TESTED |
+| Reverse ₹300; net paid ₹400/due ₹600; history preserved | PASS — disposable PostgreSQL #53168661640 | NOT TESTED | NOT TESTED | NOT TESTED |
+| Same receipt/reversal retry; no duplicate row | PASS — disposable PostgreSQL #53168661640 | NOT TESTED | NOT TESTED | NOT TESTED |
+| Exclude reversed ₹300 from active UPI/cash report | PASS — disposable PostgreSQL #53168661640 | NOT TESTED | NOT TESTED | NOT TESTED |
+| Separate ₹1,000 invoice settled ₹400 cash + ₹600 bank | PASS — disposable PostgreSQL #53168661640 | NOT TESTED | NOT TESTED | NOT TESTED |
+
+The existing saved-invoice Owner-only UI/RPC implementation was retained. Production data was not touched; automated disposable DB tests are not physical UAT.
