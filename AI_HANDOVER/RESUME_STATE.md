@@ -1,3 +1,27 @@
+# AUTHORITATIVE RESUME OVERLAY — 1 JANUARY 2027
+Repository: zaid404sec/zaid404sec
+PR #129: OPEN / DRAFT / UNMERGED
+Branch: work/pac-complete-implementation-20261227
+Base: work/prime-auto-care-2.22.3-release
+Verified PR HEAD before this checkpoint commit: b94538c27fa9bb565327b089cdb5201eb38303b8
+Application source commit: 1753ee626c3f68900507e5b492915a363453c758
+Latest checked PR merge ref: dbbaaa8d68bd118813aad32455afc4d1be8102a1
+Application version: 2.22.20; Android package: com.washdesk.carwash.v53.
+
+CURRENT STATE: UNIT-015 source/model and automated CI/build batch is verified; Owner-authorized persisted purchase save, real stock ledger reconciliation, physical Android/Windows workflows and second-device sync remain NOT TESTED/BLOCKED. Do not reapply UNIT-015 source. Use the unit checkpoint at AI_HANDOVER/PR129_UNIT_015_SOURCE_BATCH_01_CHECKPOINT_2027-01-01.md as the current architecture, test and artifact record.
+
+NEXT DEVELOPMENT UNIT: UNIT-016 — create inventory item/unit in the existing multi-line Purchase form while preserving the draft. Keep UNIT-015 runtime/persistence acceptance open and include it in Owner UAT. UNIT-017 supplier payments and v2 purchase edit/cancel/delete remain later scope. No production writes, migrations, deployments or merge occurred.
+
+Artifacts and CI: Installer run 53147023774; website run 53147023763; Local AI run 53147023754. APK artifact 18404832711 (debug) inner SHA-256 9d20545bcb423c72868de464ad4d1247df2d582f3e6e66f32767fe7533b90180. EXE artifact 18403814176 (unsigned x64 NSIS) inner SHA-256 b37d6157c9861c1f427ec14d9cb8d7ae58050e3e830e856798f488505219f752. Functional control inventory: 716 rows; Android 716 NOT TESTED; Windows 711 NOT TESTED + 5 Android-only N/A; 0 physically accepted.
+
+ROLLBACK: preserve all history. The UNIT-015 start checkpoint is db08edcd6ab53d2625fef73b55c57743477b0fed. If a verified defect requires rollback, use forward revert commits (1753ee626c3f68900507e5b492915a363453c758, then 2b222685189d5223293cf682e01e867aefdb5bb6) after re-fetching the current head; never reset or force-push. The exact current PR branch head is authoritative after every commit.
+
+
+
+---
+
+# HISTORICAL RECORDS (retained below; newer resume override above takes precedence)
+
 # LIVE RESUME OVERRIDE — UNIT-015 BATCH 01 COMMITTED / CI PENDING
 
 Latest source head: \`1753ee626c3f68900507e5b492915a363453c758\`.

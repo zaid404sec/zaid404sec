@@ -1,3 +1,25 @@
+# Latest verified checkpoint — UNIT-015 source/build candidate (1 January 2027)
+
+- [x] UNIT-015 multi-line Purchase implementation source and regression committed (source commits 2b222685189d5223293cf682e01e867aefdb5bb6 and 1753ee626c3f68900507e5b492915a363453c758).
+- [x] Installer workflow #1732 / run 53147023774 succeeded: Android, Windows, Edge Function type-check and release-package jobs.
+- [x] Public website workflow #786 / run 53147023763 succeeded; checks were read-only and did not deploy.
+- [x] Local AI workflow #415 / run 53147023754 succeeded using disposable PostgreSQL.
+- [x] Six-line ₹2,320 purchase model, integer-paise totals, one movement per line, retry/rollback guards and legacy compatibility regression passed.
+- [x] Functional inventory reconciled to 716 controls. All 716 Status and Android-result fields are NOT TESTED; Windows has 711 NOT TESTED and 5 Android-only N/A; 0 controls physically accepted.
+- [x] APK candidate 2.22.20 / com.washdesk.carwash.v53 / versionCode 22220; SHA-256 9d20545bcb423c72868de464ad4d1247df2d582f3e6e66f32767fe7533b90180; debug-signed.
+- [x] Windows x64 NSIS installer SHA-256 b37d6157c9861c1f427ec14d9cb8d7ae58050e3e830e856798f488505219f752; unsigned.
+- [ ] Actual Owner-authorized multi-line purchase save, persisted stock movement query and cross-device reconciliation — NOT TESTED.
+- [ ] Physical Android install/touch/navigation and physical Windows install/upgrade/data preservation — NOT TESTED.
+- [ ] Original APK signing compatibility, Windows publisher signature and Android closed-app FCM — BLOCKED.
+- [ ] Production backup/restore, staging approval, production migrations/deployment and Owner UAT — NOT DONE / BLOCKED.
+
+Release decision remains NOT RELEASE READY. Artifacts are development candidates; do not replace the production Owner installation with the debug APK. Keep PR #129 draft and unmerged. Next development unit is UNIT-016; UNIT-015 runtime acceptance stays open.
+
+
+---
+
+# HISTORICAL RECORDS (retained below; newer resume override above takes precedence)
+
 # PRIME AUTO CARE — Release Acceptance Checklist
 
 ## Latest checkpoint update — UNIT-014 source/build evidence (1 January 2027)

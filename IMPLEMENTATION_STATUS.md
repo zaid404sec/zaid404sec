@@ -1,3 +1,28 @@
+# LIVE DELIVERY STATUS — UNIT-015 SOURCE / CI BATCH VERIFIED; OWNER ACCEPTANCE PENDING
+Date: 1 January 2027
+PR #129 remains OPEN / DRAFT / UNMERGED. Branch work/pac-complete-implementation-20261227; pre-checkpoint HEAD b94538c27fa9bb565327b089cdb5201eb38303b8; latest application source commit 1753ee626c3f68900507e5b492915a363453c758; app 2.22.20; Android package com.washdesk.carwash.v53.
+
+| Area | Current evidence | Status |
+|---|---|---|
+| UNIT-015 multi-line Purchase source/model | six-line ₹2,320 fixture, paise arithmetic, stable IDs, per-line movements, legacy read path, parent merge, retry/rollback guards | PASS at source/automated-test level |
+| Full npm run validate | passed in Android/Windows GitHub Actions jobs for PR run 53147023774 | PASS in CI |
+| Android build | APK 2.22.20 / versionCode 22220, package verified, artifact 18404832711 | PASS — DEBUG signed test candidate |
+| Windows build | x64 NSIS installer, artifact 18403814176 | PASS — unsigned test candidate |
+| Website checks | run 53147023763, read-only booking smoke test | PASS — no deployment |
+| Local AI/PostgreSQL | run 53147023754, isolated CRM/payment/vehicle/worker tests | PASS — disposable only |
+| Functional control inventory | 716 controls; Android 716 NOT TESTED; Windows 711 NOT TESTED + 5 Android-only N/A; zero physically accepted | NOT TESTED |
+| UNIT-015 actual Owner purchase save and persisted stock ledger | no real Owner session/staging transaction observed | BLOCKED / NOT TESTED |
+| Physical Android/Windows UAT and second-device sync | not executed | NOT TESTED |
+| APK production signing / EXE Authenticode / FCM closed-app push | missing secrets/certificate/configuration | BLOCKED |
+| Production migration/data/deployment/merge | none performed; approval gates not met | NOT PERFORMED / NOT RELEASE READY |
+
+Candidate binary SHA-256: APK 9d20545bcb423c72868de464ad4d1247df2d582f3e6e66f32767fe7533b90180; EXE b37d6157c9861c1f427ec14d9cb8d7ae58050e3e830e856798f488505219f752. Never install debug APK over the production Owner app. Next implementation unit: UNIT-016 in-context inventory item/unit creation; keep UNIT-015 runtime verification open.
+
+
+---
+
+# HISTORICAL RECORDS (retained below; newer resume override above takes precedence)
+
 # LIVE DELIVERY STATUS — UNIT-015 CODE COMMITTED / CI PENDING
 
 PR #129 / branch \`work/pac-complete-implementation-20261227\`; latest UNIT-015 source head \`1753ee626c3f68900507e5b492915a363453c758\`. Multi-line purchase creation UI, parent/line validation, per-line stock-movement planning and a single Owner-online snapshot/cloud commit are committed. First audit-count failure from prior head \`2b222685...\` was fixed by recording 19 new controls; source inventory is now 716. All 19 new controls remain NOT TESTED. Exact-head validation/build results for \`1753ee626...\` and new APK/EXE are pending. Continue at that head; do not assume CI pass from source commit. Unit014 release candidates do not include UNIT-015. No production schema/data/deployment changes.
