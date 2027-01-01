@@ -58,3 +58,9 @@ This implementation slice is source/test/build-complete on `6e1e2aa6306264ca550c
 - Evidence: installer #1684, website #738, local AI/PostgreSQL #350 all pass on the same source SHA. Full details/hashes in `PR129_CUSTOMER_COLLECTION_BALANCE_CHECKPOINT_2026-12-30.md`.
 - Production payment schema/RPCs remain absent; do not apply the existing gated payment migration until the verified complete Owner backup, isolated restore, migration/RLS review and explicit Owner approval exist. No production write occurred.
 - Required remaining: secure signing, production backup/restore/security/approval, then approved live synthetic collection / FIFO partial / reversal / retry / cross-device confirmation and physical Owner/staff UAT. This slice does not mark the 667-control audit complete.
+
+## Current resume pointer — UNIT-013 complete, UNIT-014 next (1 January 2027)
+
+- UNIT-013 source/test/build complete on `2d26d636360b276368abb17901453a00fc7866cd`; details and rollback boundary are in `AI_HANDOVER/PR129_UNIT_013_FINISH_CHECKPOINT_2027-01-01.md`.
+- Installer #1712, Website #766 and Local AI/PostgreSQL #391 pass on that exact source SHA. Vehicle migration remains gated and NOT deployed. Physical UAT not performed; all 697 control rows remain NOT TESTED.
+- Next UNIT-014: inspect existing purchases one-item object shape, movements, sync merge, supplier payments, backups and all reports/exports; design backwards-compatible parent/header + stable child lines, prove one atomic merge in disposable DB, and only then move to UNIT-015 UI. Existing flat purchase rows remain readable/editable.
