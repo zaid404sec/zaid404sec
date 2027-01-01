@@ -11,12 +11,12 @@ PASS requires actual execution and result verification. Source inspection, handl
 
 | Control type | Source declarations |
 |---|---:|
-| BUTTON | 288 |
-| FORM | 37 |
-| INPUT | 244 |
-| SELECT | 60 |
-| TEXTAREA | 16 |
-| **TOTAL** | **645** |
+| BUTTON | 308 |
+| FORM | 41 |
+| INPUT | 265 |
+| SELECT | 63 |
+| TEXTAREA | 20 |
+| **TOTAL** | **697** |
 
 ## Module matrix
 
@@ -232,3 +232,19 @@ New inventory items PAC-BUTTON-HTML-0272/0273, PAC-FORM-HTML-0037 and PAC-TEXTAR
 
 ## UNIT-012 confirmed open purchase gap
 Multi-line purchase is not implemented at the inspected source baseline. Record separate P0 tests for one header/multiple lines, one-line removal, in-context stock creation, conversion, atomic persistence, supplier payable and source-ledger reconciliation. Do not mark PASS from source declarations or builds.
+
+## UNIT-013 — Customer Vehicle Edit / Archive / Restore (1 January 2027)
+
+| Test | Automated evidence | Android / Windows physical evidence |
+|---|---|---|
+| Actual active/archive/normalized registration helpers | PASS — vehicle lifecycle regression in Installer #1712 | NOT TESTED |
+| Edit stable ID, mandatory reason, before/after audit | PASS — source/helper and event assertions | NOT TESTED |
+| Remove as soft archive; no hard delete | PASS — source regression and lifecycle audit assertions | NOT TESTED |
+| Restore conflict and active plate uniqueness | PASS — source regression + disposable PostgreSQL #391 | NOT TESTED |
+| Add/Edit/Archive/Restore requires online Owner cloud confirmation | PASS — source regression checks | NOT TESTED |
+| Archive migration fail-closed backup/restore/staging/approval gate | PASS — disposable PostgreSQL #391 | BLOCKED — not deployed; production release evidence/approval not supplied |
+| Active bill/booking/loyalty selectors exclude archive | PASS — source regression/validation | NOT TESTED |
+| Stable vehicle ID loyalty; legacy no-ID plate fallback | PASS — focused release regression and vehicle regression | NOT TESTED |
+| New vehicle and lost-ack retry operation identity | PASS — source regression | NOT TESTED |
+
+Current inventory: 697 controls, all status columns remain NOT TESTED; 0 physically accepted. The above automated tests do not change the device/UAT status of individual controls. The inventory count includes dynamically rendered modal controls and hidden operation fields.
