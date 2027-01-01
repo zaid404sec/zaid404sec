@@ -16,6 +16,8 @@ const app = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const prepare = fs.readFileSync(path.join(root, 'scripts/prepare-assets.mjs'), 'utf8');
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const inventory = fs.readFileSync(path.join(root, '..', 'docs/functional-audit/button-inventory.csv'), 'utf8');
+const cloudSetup = fs.readFileSync(path.join(root, 'cloud-sync-setup.sql'), 'utf8');
+const syncMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20270102000000_merge_staff_attendance_messages.sql'), 'utf8');
 
 assert.deepEqual(ATTENDANCE_MESSAGE_STATUSES, [
   'DRAFT', 'OPENED_IN_WHATSAPP', 'OWNER_CONFIRMED_SENT', 'SKIPPED', 'FAILED'
@@ -116,8 +118,6 @@ const requiredIds = [
   'PAC-BUTTON-HTML-STAFF-ATTENDANCE-MESSAGE-MARK-SENT',
   'PAC-BUTTON-HTML-STAFF-ATTENDANCE-MESSAGE-SKIP'
 ];
-const cloudSetup = fs.readFileSync(path.join(root, 'cloud-sync-setup.sql'), 'utf8');
-const syncMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20270102000000_merge_staff_attendance_messages.sql'), 'utf8');
 const inventoryLines = inventory.trimEnd().split(/\r?\n/);
 for (const id of requiredIds) {
   const rows = inventoryLines.filter(line => line.startsWith(id + ',') || line.startsWith('"'+id+'",'));
