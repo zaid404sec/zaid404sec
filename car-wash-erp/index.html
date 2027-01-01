@@ -5701,44 +5701,68 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     db.expenses=(db.expenses||[]).filter(item=>item.advanceId!==advance.id);
     if(!save())return;render();notify('Staff advance and its linked cash-ledger entry deleted.');
   }
+  function validateStaffAdvanceIssueInput(input,todayValue=today(),allowMissingTime=false){
+    const date=String(input?.date||'').trim(),time=String(input?.time||'').trim(),amount=Number(input?.amount);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return {ok:false,error:'Choose a valid staff advance date.'};
+    const check=new Date(date+'T12:00:00Z');
+    if(!Number.isFinite(check.getTime())||check.toISOString().slice(0,10)!==date)return {ok:false,error:'Choose a real calendar date.'};
+    if(date>String(todayValue))return {ok:false,error:'A staff advance cannot be dated in the future.'};
+    if(time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return {ok:false,error:'Enter a valid issue time in 24-hour HH:mm format.'};
+    if(!time&&!allowMissingTime)return {ok:false,error:'Enter the advance issue time in India time (IST).'};
+    const paise=Math.round((amount+Number.EPSILON)*100);
+    if(!Number.isFinite(amount)||amount<=0||!Number.isSafeInteger(paise)||Math.abs(amount-paise/100)>.000001)return {ok:false,error:'Enter a positive advance amount with no more than two decimal places.'};
+    const occurredAt=time?new Date(date+'T'+time+':00+05:30').getTime():null;
+    if(time&&(!Number.isFinite(occurredAt)||new Date(occurredAt).toISOString().slice(0,10)!==date))return {ok:false,error:'The issue date and time are invalid.'};
+    return {ok:true,date,time,amount:paise/100,occurredAt};
+  }
+  function hasDuplicateStaffAdvanceIssueReference(advances,reference,excludeId=''){
+    const key=String(reference||'').trim().toLocaleUpperCase('en-IN');
+    if(!key)return false;
+    return (Array.isArray(advances)?advances:[]).some(row=>
+      String(row?.id||'')!==String(excludeId||'')&&
+      String(row?.reference||'').trim().toLocaleUpperCase('en-IN')===key
+    );
+  }
   function addStaffAdvanceForm(preselectedStaffId='',advanceToEdit=null){
     db.staffAdvances=db.staffAdvances||[];
     if(!db.staff.length){notify('Add a staff member first.');closeModal();setPage('staff');return}
-    const editing=!!advanceToEdit,adjusted=editing?staffAdvanceRecoveredAmount(advanceToEdit):0,staffLocked=adjusted>.009;
+    const editing=!!advanceToEdit,adjusted=editing?staffAdvanceRecoveredAmount(advanceToEdit):0,hasHistory=editing&&(Array.isArray(advanceToEdit.adjustments)?advanceToEdit.adjustments.length>0:adjusted>.009),staffLocked=hasHistory||adjusted>.009;
     const selectedStaffId=advanceToEdit?.staffId||preselectedStaffId;
     openModal(editing?'Edit staff advance':'Give staff advance',`<form id="staff-advance-form"><div class="field-grid">
       <div class="field"><label>Staff member *</label><select name="staffId" required ${staffLocked?'disabled':''}>${db.staff.map(st=>`<option value="${esc(st.id)}" ${st.id===selectedStaffId?'selected':''}>${esc(st.name)}</option>`).join('')}</select>${staffLocked?`<input type="hidden" name="staffId" value="${esc(selectedStaffId)}" />`:''}</div>
-      <div class="field"><label>Date *</label><input name="date" type="date" value="${esc(advanceToEdit?.date||today())}" required /></div>
+      <div class="field"><label>Issue date *</label><input name="date" type="date" max="${today()}" value="${esc(advanceToEdit?.date||today())}" required /></div>
+      <div class="field"><label>Issue time (IST) ${editing&&!advanceToEdit?.time?'':'*'}</label><input name="time" type="time" value="${esc(advanceToEdit?.time||'')}" ${editing&&!advanceToEdit?.time?'':'required'} /></div>
       <div class="field"><label>Advance amount (₹) *</label><input name="amount" type="number" min="${Math.max(.01,adjusted)}" step=".01" value="${editing?Number(advanceToEdit.amount)||0:''}" required /></div>
-      <div class="field"><label>Payment mode</label><select name="mode">${['Cash','UPI','Bank Transfer','Card'].map(mode=>`<option ${mode===(advanceToEdit?.mode||'Cash')?'selected':''}>${mode}</option>`).join('')}</select></div>
+      <div class="field"><label>Payment mode</label><select name="mode">${['Cash','UPI','Bank Transfer','Card','Other'].map(mode=>`<option ${mode===(advanceToEdit?.mode||'Cash')?'selected':''}>${mode}</option>`).join('')}</select></div>
+      <div class="field"><label>Payment reference / UTR</label><input name="reference" maxlength="120" value="${esc(advanceToEdit?.reference||'')}" placeholder="UPI UTR / bank reference (optional)" ${staffLocked?'readonly':''} /></div>
       <div class="field full"><label>Reason / note</label><input name="reason" value="${esc(advanceToEdit?.reason||'')}" placeholder="Advance against monthly salary" /></div>
     </div><p class="help">${editing?'Changes update the matching cash-ledger entry. The amount cannot be reduced below what has already been adjusted against salary.':'The advance is recorded in the cash ledger and staff advance register. It is kept separate from operating expenses until it is adjusted against earned salary.'}${staffLocked?' The staff member is locked because part of this advance has already been adjusted against salary.':''}</p>
     <div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary">${editing?'Save changes':'Save staff advance'}</button></div></form>`);
     document.getElementById('staff-advance-form').addEventListener('submit',e=>{
-      e.preventDefault();const f=new FormData(e.target),staffId=String(f.get('staffId')||advanceToEdit?.staffId||''),st=db.staff.find(x=>x.id===staffId),amount=Number(f.get('amount'));
+      e.preventDefault();const form=e.target;if(form.dataset.submitting==='true')return;const f=new FormData(form),staffId=String(f.get('staffId')||advanceToEdit?.staffId||''),st=db.staff.find(x=>x.id===staffId),amount=Number(f.get('amount'));
       if(!st||!Number.isFinite(amount)||amount<=0){notify('Choose a staff member and enter a valid amount.');return}
-      const date=String(f.get('date')||today()),reason=String(f.get('reason')||'Advance against salary'),mode=String(f.get('mode')||'Cash');
+      const date=String(f.get('date')||today()),time=String(f.get('time')||advanceToEdit?.time||''),reason=String(f.get('reason')||'Advance against salary'),mode=String(f.get('mode')||advanceToEdit?.mode||'Cash'),reference=String(f.get('reference')||advanceToEdit?.reference||'').trim().slice(0,120);const validation=validateStaffAdvanceIssueInput({date,time,amount},today(),editing&&!time);if(!validation.ok){notify(validation.error);return}if(hasDuplicateStaffAdvanceIssueReference(db.staffAdvances,reference,advanceToEdit?.id||'')){notify('This payment reference is already used by another staff advance. Check the UTR / reference before saving.');return}
       if(editing){
         const current=(db.staffAdvances||[]).find(x=>x.id===advanceToEdit.id);if(!current){notify('This staff advance no longer exists. Refresh the Staff screen and retry.');return}
         const recovered=staffAdvanceRecoveredAmount(current);
         if(amount+.009<recovered){notify('The advance amount cannot be lower than the amount already adjusted against salary ('+INR(recovered)+').');return}
-        if(recovered>.009&&st.id!==current.staffId){notify('The staff member cannot be changed after an advance has been adjusted against salary.');return}
-        const updated={...current,staffId:st.id,staffName:st.name,date,amount,reason,mode,updatedAt:Date.now()};
+        if((Array.isArray(current.adjustments)&&current.adjustments.length>0)&&(st.id!==current.staffId||date!==String(current.date||'')||time!==String(current.time||'')||mode!==String(current.mode||'Cash')||reference!==String(current.reference||''))){notify('This advance has a recovery or salary-adjustment history. Its original staff member, issue date/time, payment mode and reference cannot be rewritten. Create a separate correction entry instead.');return}if(recovered>.009&&st.id!==current.staffId){notify('The staff member cannot be changed after an advance has been adjusted against salary.');return}
+        const updated={...current,staffId:st.id,staffName:st.name,date,time,occurredAt:validation.occurredAt??current.occurredAt??null,amount,reason,mode,reference,updatedAt:Date.now()};
         db.staffAdvances=db.staffAdvances.map(x=>x.id===current.id?updated:x);
         db.expenses=db.expenses||[];
         const linkedExpense=db.expenses.find(x=>x.advanceId===current.id);
-        if(linkedExpense)Object.assign(linkedExpense,{date,amount,paidTo:st.name,staffId:st.id,mode,note:reason,updatedAt:Date.now()});
-        else db.expenses.push({id:id(),date,category:'Staff Advance',amount,paidTo:st.name,staffId:st.id,advanceId:current.id,mode,note:reason,createdAt:Date.now()});
+        if(linkedExpense)Object.assign(linkedExpense,{date,time,occurredAt:updated.occurredAt,amount,paidTo:st.name,staffId:st.id,mode,reference,note:reason,updatedAt:Date.now()});
+        else db.expenses.push({id:id(),date,time,occurredAt:updated.occurredAt,category:'Staff Advance',amount,paidTo:st.name,staffId:st.id,advanceId:current.id,mode,reference,note:reason,createdAt:Date.now(),updatedAt:Date.now()});
         if(!save())return;closeModal();render();notify('Staff advance updated. The cash ledger was updated too.');return;
       }
-      const advance={id:id(),staffId:st.id,staffName:st.name,date,amount,recoveredAmount:0,reason,mode,createdAt:Date.now(),updatedAt:Date.now()};
+      const advance={id:id(),staffId:st.id,staffName:st.name,date,time,occurredAt:validation.occurredAt,amount:validation.amount,recoveredAmount:0,reason,mode,reference,createdAt:Date.now(),updatedAt:Date.now()};
       db.staffAdvances.push(advance);
-      db.expenses.push({id:id(),date,category:'Staff Advance',amount,paidTo:st.name,staffId:st.id,advanceId:advance.id,mode,note:reason,createdAt:Date.now()});
-      if(!save())return;closeModal();render();notify('Staff advance saved in the advance register and cash ledger.');
+      db.expenses.push({id:id(),date,time,occurredAt:validation.occurredAt,category:'Staff Advance',amount:validation.amount,paidTo:st.name,staffId:st.id,advanceId:advance.id,mode,reference,note:reason,createdAt:Date.now(),updatedAt:Date.now()});
+      form.dataset.submitting='true';const submitButton=form.querySelector('button[type=submit]');if(submitButton){submitButton.disabled=true;submitButton.textContent='Saving advance…'}if(!save()){if(submitButton){submitButton.disabled=false;submitButton.textContent='Retry save'}form.dataset.submitting='false';return}closeModal();render();notify('Staff advance saved with its issue time, payment mode, reference and linked cash-ledger record.');
     });
   }
   function saveBusiness(e){e.preventDefault();const f=new FormData(e.target);['name','phone','email','address','city','state','stateCode','invoicePrefix','upi','terms','website','googleBusinessProfileId','googleBusinessProfileUrl','googleAccountEmail'].forEach(k=>db.business[k]=String(f.get(k)||'').trim());const groupLink=String(f.get('whatsappGroupInviteLink')||'').trim();if(groupLink){try{const parsedGroupLink=new URL(groupLink);if(parsedGroupLink.protocol!=='https:'||parsedGroupLink.hostname!=='chat.whatsapp.com'){notify('Enter a valid WhatsApp group invite link beginning https://chat.whatsapp.com/.');return}}catch{notify('Enter a valid WhatsApp group invite link.');return}}db.business.whatsappGroupInviteLink=groupLink;db.business.openingTime=String(f.get('openingTime')||'08:00');db.business.closingTime=String(f.get('closingTime')||'20:00');const reminderTime=String(f.get('openingReminderTime')||deviceReminder.time||'07:50');const reminderEnabled=f.get('openingReminderEnabled')==='on';if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(db.business.openingTime)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(db.business.closingTime)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(reminderTime)){notify('Enter valid opening, closing and reminder times.');return}deviceReminder={enabled:reminderEnabled,time:reminderTime};try{saveDeviceReminder()}catch(error){notify('Could not save this phone’s reminder settings.');return}db.business.invoicePrefix=(db.business.invoicePrefix||'CW').slice(0,4).toUpperCase();if(!save())return;document.getElementById('avatar').textContent='P';void updateOpeningReminder(true).then(result=>{if(deviceReminder.enabled&&result?.permissionDenied)notify('Business profile saved, but Android notification permission is off. Enable notifications in Android app settings.');else if(result?.supported&&result.enabled)notify('Business profile saved. Daily reminder scheduled on this phone at '+deviceReminder.time+'.');else if(!result?.supported&&deviceReminder.enabled)notify('Business profile saved. The local reminder works in the Android APK.');else notify('Business profile saved.')}).catch(err=>{console.error('Opening reminder scheduling:',err);notify('Business profile saved, but the daily reminder could not be scheduled on this phone.')})}function saveTax(e){e.preventDefault();const f=new FormData(e.target);db.business.registered=f.get('registered')==='true';db.business.gstin=String(f.get('gstin')||'').trim().toUpperCase();if(db.business.registered&&db.business.gstin.length!==15){notify('Please enter a valid 15-character GSTIN, or choose Not registered.');return}if(!save())return;notify('Tax settings saved.')}
-  function pacBackupCounts(data){const keys=['customers','vehicles','invoices','payments','bookings','staff','attendance','staffAdvances','products','stockMovements','purchases','expenses','services','messageRecipients'];return Object.fromEntries(keys.map(k=>[k,Array.isArray(data?.[k])?data[k].length:0]))}
+  function pacBackupCounts(data){const keys=['customers','vehicles','invoices','payments','bookings','staff','attendance','staffAdvances','staffAttendanceMessages','products','stockMovements','purchases','expenses','services','messageRecipients'];return Object.fromEntries(keys.map(k=>[k,Array.isArray(data?.[k])?data[k].length:0]))}
   async function pacBackupSha256(value){if(!globalThis.crypto?.subtle||typeof TextEncoder==='undefined')throw new Error('Secure backup validation is unavailable in this browser. Update Android System WebView or use the Windows app.');const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')}
   async function pacBuildBackup(){const data=JSON.parse(JSON.stringify(db)),canonical=JSON.stringify(data),checksum=await pacBackupSha256(canonical);return {app:'Prime Auto Care',format:'prime-auto-care-portable-backup',backupVersion:1,createdAt:new Date().toISOString(),appVersion:'2.22.2',checksum,recordCounts:pacBackupCounts(data),data}}
   async function pacSaveBackupBlob(blob,filename){if(window.WashDeskFileSharer?.save){await window.WashDeskFileSharer.save({filename,contentType:'application/json',base64Data:await blobAsDataUrl(blob),android:{saveDirectory:'downloads',relativePath:'Download/Prime Auto Care'}});return 'Files app → Downloads → Prime Auto Care'}downloadBlob(blob,filename);return 'your Downloads folder'}

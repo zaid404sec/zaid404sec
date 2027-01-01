@@ -76,3 +76,10 @@ These invariants apply to every application client, backend function, dashboard,
 - New Bill creation does not silently publish a service to the public booking catalogue; that remains a separate Owner-controlled setting.
 - An invoice line stores a value snapshot of service ID, display description, applied rate, tax, discount and consumables. Later service-master edits must not rewrite issued invoices.
 - Inactive or vehicle-inapplicable services cannot be inserted as a new invoice line. Physical Android/Windows Owner acceptance remains separate from automated source tests.
+
+## Staff advance issue metadata and audit-preserving edits — UNIT-022
+- New staff advance records require an issue date and Asia/Kolkata issue time, record the payment mode and optional UTR/reference, and mirror these values to the linked Staff Advance cash-ledger row.
+- Issue dates cannot be future-dated and advance amounts are validated to paise precision. Non-empty UTR/reference values are unique case-insensitively across staff advances.
+- Historic records with no issue time remain explicitly undated; opening the edit form does not fabricate a timestamp for them.
+- Once any salary or cash-recovery adjustment history exists, the original staff member, issue date/time, payment mode and reference cannot be silently rewritten. Correct the record through an auditable correction flow instead.
+- The issue form blocks duplicate submissions and retains the original record if local save fails.
