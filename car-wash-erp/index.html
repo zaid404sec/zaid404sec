@@ -848,7 +848,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   function load(){try{const x=JSON.parse(localStorage.getItem(STORE));return reconcileStockLedger(x&&x.business?Object.assign(blank(),x):blank())}catch(e){return reconcileStockLedger(blank())}}
   function snapshotDatabase(){return JSON.stringify(db)}
   function restoreDatabase(snapshot){db=reconcileStockLedger(JSON.parse(snapshot))}
-  function save(options={}){let previousRaw=null;try{previousRaw=localStorage.getItem(STORE)||'{}';const previous=JSON.parse(previousRaw);reconcileStockLedger(db);['customers','vehicles','services','invoices','products','stockMovements','purchases','expenses','staff','staffAdvances','attendance','payments','messageRecipients'].forEach(k=>{const oldMap=new Map((previous[k]||[]).map(x=>[x.id,x]));(db[k]||[]).forEach(x=>{const old=oldMap.get(x.id);if(!old||JSON.stringify(old)!==JSON.stringify(x))x.updatedAt=Date.now()})});if(!previous.business||JSON.stringify(previous.business)!==JSON.stringify(db.business))db.business.updatedAt=Date.now();if(JSON.stringify(previous.settings||{})!==JSON.stringify(db.settings||{}))db.settings.updatedAt=Date.now();db.meta={...(db.meta||{}),stockLedgerVersion:1};db._deletedIds=db._deletedIds||{};if(options.persistLocal!==false){localStorage.setItem(STORE,JSON.stringify(db));if(options.scheduleCloudSync!==false)window.WashDeskCloud?.schedulePush?.(db)}return true}catch(e){if(previousRaw!==null){try{db=reconcileStockLedger(Object.assign(blank(),JSON.parse(previousRaw)))}catch(restoreError){console.error('Prime Auto Care local rollback failed:',restoreError)}}notify('Storage is full. The failed change was rolled back. Export a backup and remove old records before retrying.');return false}}
+  function save(options={}){let previousRaw=null;try{previousRaw=localStorage.getItem(STORE)||'{}';const previous=JSON.parse(previousRaw);reconcileStockLedger(db);['customers','vehicles','services','invoices','products','stockMovements','purchases','expenses','staff','staffAdvances','attendance','payments','messageRecipients'].forEach(k=>{const oldMap=new Map((previous[k]||[]).map(x=>[x.id,x]));(db[k]||[]).forEach(x=>{const old=oldMap.get(x.id),changed=!old||JSON.stringify(old)!==JSON.stringify(x);if(changed&&options.preserveUpdatedAt!==true)x.updatedAt=old?Math.max(Date.now(),(Number(old.updatedAt)||0)+1):Date.now()})});if(!previous.business||JSON.stringify(previous.business)!==JSON.stringify(db.business))db.business.updatedAt=Date.now();if(JSON.stringify(previous.settings||{})!==JSON.stringify(db.settings||{}))db.settings.updatedAt=Date.now();db.meta={...(db.meta||{}),stockLedgerVersion:1};db._deletedIds=db._deletedIds||{};if(options.persistLocal!==false){localStorage.setItem(STORE,JSON.stringify(db));if(options.scheduleCloudSync!==false)window.WashDeskCloud?.schedulePush?.(db)}return true}catch(e){if(previousRaw!==null){try{db=reconcileStockLedger(Object.assign(blank(),JSON.parse(previousRaw)))}catch(restoreError){console.error('Prime Auto Care local rollback failed:',restoreError)}}notify('Storage is full. The failed change was rolled back. Export a backup and remove old records before retrying.');return false}}
   async function commitPurchaseMutation(snapshot,label){
     const cloud=window.WashDeskCloud,workspace=cloud?.getWorkspace?.();
     const online=typeof navigator==='undefined'||navigator.onLine!==false;
@@ -874,6 +874,46 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       notify(label+' was rolled back because shared cloud sync was not confirmed. Refresh the workspace before retrying. '+String(error?.message||error||''));
       return false;
     }
+  }
+  async function commitOwnerVehicleMutation(snapshot,label){
+    const cloud=window.WashDeskCloud,workspace=cloud?.getWorkspace?.();
+    if(!cloud||typeof cloud.syncNow!=='function'||workspace?.role!=='owner'||!workspace?.workspace_id||!navigator.onLine){
+      restoreDatabase(snapshot);save({scheduleCloudSync:false,preserveUpdatedAt:true});
+      return {ok:false,error:'An online authenticated Workspace Owner cloud session is required. No vehicle change was confirmed.'};
+    }
+    cloud.cancelPendingPush?.();
+    if(!save({scheduleCloudSync:false,preserveUpdatedAt:true})){
+      restoreDatabase(snapshot);save({scheduleCloudSync:false,preserveUpdatedAt:true});
+      return {ok:false,error:'The local save failed. The vehicle record was restored.'};
+    }
+    try{
+      const confirmed=await cloud.syncNow(db);
+      if(confirmed!==true)throw new Error('The canonical Owner cloud did not confirm the vehicle update.');
+      return {ok:true};
+    }catch(error){
+      cloud.cancelPendingPush?.();
+      restoreDatabase(snapshot);save({scheduleCloudSync:false,preserveUpdatedAt:true});
+      cloud.schedulePush?.(db);
+      return {ok:false,uncertain:true,error:label+' was not confirmed. The local snapshot was restored; the server may have committed before an acknowledgement was lost. Keep this form and retry with the same operation ID, or refresh the Owner workspace before starting another change. '+String(error?.message||error||'')};
+    }
+  }
+  function requireOnlineVehicleOwner(action){
+    const workspace=window.WashDeskCloud?.getWorkspace?.()||null;
+    if(!workspace?.workspace_id||workspace.role!=='owner'){
+      notify(action+' requires an authenticated Workspace Owner connection. Staff access cannot edit customer vehicles.');return null;
+    }
+    if(!navigator.onLine){notify('Reconnect before '+action.toLowerCase()+'. No local-only vehicle change will be saved.');return null;}
+    if(typeof window.WashDeskCloud?.syncNow!=='function'){notify('The canonical cloud commit service is unavailable. No vehicle change was made.');return null;}
+    return workspace;
+  }
+  function vehicleLifecycleActor(workspace){
+    return {actorId:String(workspace?.owner_user_id||workspace?.user_id||workspace?.auth_user_id||''),actorLabel:'Owner'};
+  }
+  function vehicleLifecycleHistory(vehicle){
+    return Array.isArray(vehicle?.lifecycleHistory)?vehicle.lifecycleHistory:[];
+  }
+  function vehicleLifecycleEvent(operationId,operationAt,action,actor,reason,before,after){
+    return {id:operationId,action,at:operationAt,actorId:actor.actorId,actorLabel:actor.actorLabel,reason,before,after};
   }
   function notify(s,duration=5200){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);if(duration>0)toastTimer=setTimeout(()=>t.classList.remove('show'),duration)}
   window.addEventListener('washdesk-cloud-conflict',e=>{const message=String(e.detail||'');if(message)notify(message)});
@@ -938,20 +978,22 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     const key=normalizeMobile(value);if(!key)return null;
     return db.customers.find(c=>c.id!==excludeId&&normalizeMobile(c.phone)===key)||null;
   }
+  function isVehicleArchived(vehicle){return !!vehicle&&vehicle.archivedAt!==undefined&&vehicle.archivedAt!==null&&String(vehicle.archivedAt).trim()!==''}
+  function activeCustomerVehicles(customerId){return (db.vehicles||[]).filter(v=>String(v.customerId)===String(customerId)&&!isVehicleArchived(v))}
   function findVehicleByNumber(value,excludeId=''){
     const key=normalizeVehicleNumber(value);if(!key)return null;
-    return db.vehicles.find(v=>v.id!==excludeId&&normalizeVehicleNumber(v.number)===key)||null;
+    return db.vehicles.find(v=>v.id!==excludeId&&!isVehicleArchived(v)&&normalizeVehicleNumber(v.number)===key)||null;
   }
   function renderBillCustomerMatches(query=''){
     const box=document.getElementById('bill-customer-results');if(!box)return;
     const q=String(query||'').trim().toLowerCase(),digits=String(q).replace(/\D/g,''),reg=normalizeVehicleNumber(q);
     if(!q){box.innerHTML='<div class="customer-search-empty">Type a customer name, mobile number or vehicle number to search.</div>';return}
     const rows=db.customers.filter(c=>{
-      const vehicles=db.vehicles.filter(v=>v.customerId===c.id).map(v=>v.number);
+      const vehicles=activeCustomerVehicles(c.id).map(v=>v.number);
       return c.name.toLowerCase().includes(q)||String(c.city||'').toLowerCase().includes(q)||String(c.phone||'').toLowerCase().includes(q)||(digits.length>=3&&normalizeMobile(c.phone).includes(digits))||vehicles.some(v=>String(v||'').toLowerCase().includes(q)||(reg.length>=3&&normalizeVehicleNumber(v).includes(reg)));
     }).slice(0,8);
     box.innerHTML=rows.length?rows.map(c=>{
-      const count=db.vehicles.filter(v=>v.customerId===c.id).length,account=customerOutstandingSummary(c.id);
+      const count=activeCustomerVehicles(c.id).length,account=customerOutstandingSummary(c.id);
       return '<button type="button" class="customer-search-option" data-select-bill-customer="'+esc(c.id)+'"><span><b>'+esc(c.name)+'</b><small>'+esc(c.phone||'No mobile')+' · '+count+' vehicle(s)</small><small>Total collections '+INR(account.totalPaid)+' · Outstanding '+INR(account.outstanding)+'</small></span><span class="customer-search-pick">Select</span></button>';
     }).join(''):'<div class="customer-search-empty">No matching customer found. Use “＋ New customer” to add a new record.</div>';
   }
@@ -975,7 +1017,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   }
   function customerVehicleSegmentSummary(customer){
     if(!customer)return {private:false,taxi:false,both:false,label:'Not classified',vehicleCount:0};
-    const vehicles=(db.vehicles||[]).filter(v=>v.customerId===customer.id);
+    const vehicles=activeCustomerVehicles(customer.id);
     const invoices=(db.invoices||[]).filter(i=>!i.cancelled&&i.customerId===customer.id);
     const classes=[...vehicles,...invoices.map(i=>({type:i.vehicleType||''}))];
     const hasTaxi=classes.some(vehicleIsTaxi),hasPrivate=classes.some(vehicleIsPrivate);
@@ -989,7 +1031,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   }
   function eligibleTaxiRateCustomers(){return (db.customers||[]).filter(customer=>customerVehicleSegmentSummary(customer).taxi&&customer.waOptIn===true&&!!offerPhone(customer.phone)).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));}
   function vehicleEligibleForLoyalty(vehicle){
-    return !!vehicle&&vehicleIsPrivate(vehicle)&&!vehicleIsTaxi(vehicle)&&
+    return !!vehicle&&!isVehicleArchived(vehicle)&&vehicleIsPrivate(vehicle)&&!vehicleIsTaxi(vehicle)&&
       db.settings?.loyaltyProgram?.enabled!==false&&vehicle.freeServiceEnabled!==false;
   }
   function vehicleLoyaltySummary(vehicleId,customerId,vehicleNumber){
@@ -1025,7 +1067,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   function updateBillVehicleOptions(preferredId=''){
     const select=document.getElementById('bill-vehicle');if(!select)return;
     const customerId=document.getElementById('bill-customer')?.value||'';
-    const rows=db.vehicles.filter(v=>!customerId||v.customerId===customerId);
+    const rows=db.vehicles.filter(v=>!isVehicleArchived(v)&&(!customerId||v.customerId===customerId));
     select.innerHTML='<option value="">Select vehicle (optional)</option>'+rows.map(v=>`<option value="${esc(v.id)}">${esc(v.number)} · ${esc(v.type)}</option>`).join('');
     if(preferredId&&rows.some(v=>v.id===preferredId))select.value=preferredId;
   }
@@ -1136,8 +1178,8 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     }else if(/find|search|customer|vehicle|plate|phone|contact/.test(q)){
       const term=query.replace(/find|search|show|customer|vehicle|plate|phone|contact|number|details|profile/ig,' ').trim();const digits=String(term).replace(/\D/g,'');const phone=normalizeMobile(term),plate=normalizeVehicleNumber(term);
       const customer=(db.customers||[]).find(c=>String(c.name||'').toLowerCase().includes(term.toLowerCase())||(phone&&normalizeMobile(c.phone)===phone)||(digits&&invoiceSearchDigits(c.phone).includes(digits)));
-      const vehicle=(db.vehicles||[]).find(v=>plate&&normalizeVehicleNumber(v.number)===plate);
-      if(customer){const invoices=validInvoices.filter(i=>i.customerId===customer.id).sort((a,b)=>invoiceDateKey(b.date).localeCompare(invoiceDateKey(a.date)));const vehicles=(db.vehicles||[]).filter(v=>v.customerId===customer.id);answer='Customer: '+customer.name+'\\nPhone: '+(customer.phone||'Not saved')+'\\nVehicles: '+(vehicles.map(v=>v.number+(v.registrationCountry?' ('+v.registrationCountry+')':'')).join(', ')||'None linked')+'\\nBills: '+invoices.length+'\\nOutstanding: '+money(sumMoney(invoices,invoiceDue))+'\\nLast invoice: '+(invoices[0]?.number||'None')+' · '+(invoices[0]?.date||'—');}
+      const vehicle=(db.vehicles||[]).find(v=>!isVehicleArchived(v)&&plate&&normalizeVehicleNumber(v.number)===plate);
+      if(customer){const invoices=validInvoices.filter(i=>i.customerId===customer.id).sort((a,b)=>invoiceDateKey(b.date).localeCompare(invoiceDateKey(a.date)));const vehicles=activeCustomerVehicles(customer.id);answer='Customer: '+customer.name+'\\nPhone: '+(customer.phone||'Not saved')+'\\nVehicles: '+(vehicles.map(v=>v.number+(v.registrationCountry?' ('+v.registrationCountry+')':'')).join(', ')||'None linked')+'\\nBills: '+invoices.length+'\\nOutstanding: '+money(sumMoney(invoices,invoiceDue))+'\\nLast invoice: '+(invoices[0]?.number||'None')+' · '+(invoices[0]?.date||'—');}
       else if(vehicle){const owner=(db.customers||[]).find(c=>c.id===vehicle.customerId);answer='Vehicle: '+vehicle.number+'\\nRegistration region: '+(vehicle.registrationCountry||'Not recorded')+'\\nCustomer: '+(owner?.name||'Not linked')+'\\nType: '+(vehicle.type||'Not set')+'\\nModel: '+(vehicle.vehicleName||vehicle.make||'Not set');}
       else answer='No matching customer or vehicle found. Check the spelling, full phone country code or complete registration number.';
     }else if(/today|yesterday|daily|income|collection|closing/.test(q)){
@@ -1254,7 +1296,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   }
   function customerRowsForList(){
     const q=String(customerSearchText||'').trim().toLowerCase();
-    return [...(db.customers||[])].filter(c=>segmentMatches(c,customerSegmentFilter)&&(!q||[c.name,c.phone,c.city,...db.vehicles.filter(v=>v.customerId===c.id).map(v=>v.number)].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+    return [...(db.customers||[])].filter(c=>segmentMatches(c,customerSegmentFilter)&&(!q||[c.name,c.phone,c.city,...activeCustomerVehicles(c.id).map(v=>v.number)].join(' ').toLowerCase().includes(q))).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
   }
   function vehicleCategory(value){
     const label=String(value||'').trim().toLowerCase().replace(/[_-]+/g,' ');
@@ -1330,7 +1372,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
   function billing(){
     const customerOptions=db.customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.phone||'No phone')}</option>`).join('');
     const serviceOptions=db.services.map(s=>`<option value="${esc(s.id)}" ${serviceIsInactive(s)?'disabled':''}>${esc(serviceDisplayName(s))} · ${serviceIsInactive(s)?'Inactive':s.quoteRequired?'Quote required':INR(s.price)}</option>`).join('');
-    const vehicleOptions=db.vehicles.map(v=>`<option value="${esc(v.id)}">${esc(v.number)} · ${esc(v.type)}</option>`).join('');
+    const vehicleOptions=db.vehicles.filter(v=>!isVehicleArchived(v)).map(v=>`<option value="${esc(v.id)}">${esc(v.number)} · ${esc(v.type)}</option>`).join('');
     return `${pageHead('Create a new bill','Search for an existing customer or add a new customer before selecting the vehicle.','<button class="btn" data-nav="services">Manage services</button>')}
     <div class="invoice-layout"><div class="card">
       <div class="card-head"><h3>1. Customer & vehicle</h3><button class="btn small primary" data-action="quick-customer">＋ New customer</button></div>
@@ -1475,7 +1517,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     const serviceOverdue=all.map(c=>({customer:c,info:crmLastServiceInfo(c)})).filter(x=>x.info?.overdue);
     const taskRows=tasks.slice(0,30).map(t=>'<div class="crm-task-row"><div><b>'+esc(t.title||'Follow up')+'</b><small>'+esc(t.customerName)+' · '+esc(t.dueDate||'No date')+'</small></div><button class="btn small" data-crm-done="'+esc(t.id)+'" data-crm-customer="'+esc(t.customerId)+'">Done</button><button class="btn small" data-customer="'+esc(t.customerId)+'">Customer</button></div>').join('')||'<div class="empty">No follow-ups. Add one from a customer card.</div>';
     const overdueRows=serviceOverdue.map(({customer,info})=>{
-      const inv=info.invoice,vehicle=String(inv.vehicleNumber||db.vehicles.find(v=>v.customerId===customer.id)?.number||'');
+      const inv=info.invoice,vehicle=String(inv.vehicleNumber||activeCustomerVehicles(customer.id)[0]?.number||'');
       return '<div class="crm-task-row"><div><b>'+esc(customer.name)+'</b><small>'+esc(customer.phone||'No mobile')+' · Last service '+esc(invoiceDateKey(inv.date))+' · '+esc(vehicle||'Vehicle not linked')+' · '+info.daysOverdue+' day(s) overdue</small></div><button class="btn small" data-customer="'+esc(customer.id)+'">Customer</button><button class="btn small primary" data-crm-service-reminder="'+esc(customer.id)+'">Review reminder</button></div>';
     }).join('')||'<div class="empty">No customers are beyond the 7-day service interval.</div>';
     const leads=customers.map(c=>{
@@ -1558,7 +1600,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     }).join('')+'</div>':'<div class="empty">No follow-up messages have been recorded for this customer yet.</div>';
     openModal('Follow-up history · '+esc(c.name),'<p class="help">“Owner-confirmed sent” means you confirmed pressing Send in WhatsApp. Delivery and inbound replies are not available from the manual WhatsApp chat connection.</p>'+body);
   }
-  function crmOfflineDraft(c,rows){const open=rows.filter(i=>!i.cancelled&&invoiceDue(i)>0.009),due=sumMoney(open,invoiceDue),last=open[0]||rows[0],vehicle=last?.vehicleNumber||db.vehicles.find(v=>v.customerId===c.id)?.number||'',name=String(c.name||'Customer').trim(),visitCount=rows.length,service=(last?.lines||[]).map(line=>String(line.name||'').trim()).filter(Boolean).slice(0,2).join(' and ');if(due>0){return 'Hello '+name+', greetings from Prime Auto Care. Our saved records show a pending balance of '+INR(due)+' across '+open.length+' bill(s).'+(last?' Latest bill: '+(last.number||'—')+', dated '+(last.date||'—')+(vehicle?', vehicle '+vehicle:'')+'.':'')+' If you have already paid, please share the payment details so we can verify and update the ledger. Thank you.'}if(visitCount>0){return 'Hello '+name+', greetings from Prime Auto Care. Thank you for visiting us '+visitCount+' time(s).'+(service?' Your last recorded service was '+service+'.':'')+' Would you like help booking your next wash? We will be happy to assist.'}return 'Hello '+name+', greetings from Prime Auto Care. Thank you for your interest. Would you like help choosing a wash service or checking an available booking time? We will be happy to assist.'}
+  function crmOfflineDraft(c,rows){const open=rows.filter(i=>!i.cancelled&&invoiceDue(i)>0.009),due=sumMoney(open,invoiceDue),last=open[0]||rows[0],vehicle=last?.vehicleNumber||activeCustomerVehicles(c.id)[0]?.number||'',name=String(c.name||'Customer').trim(),visitCount=rows.length,service=(last?.lines||[]).map(line=>String(line.name||'').trim()).filter(Boolean).slice(0,2).join(' and ');if(due>0){return 'Hello '+name+', greetings from Prime Auto Care. Our saved records show a pending balance of '+INR(due)+' across '+open.length+' bill(s).'+(last?' Latest bill: '+(last.number||'—')+', dated '+(last.date||'—')+(vehicle?', vehicle '+vehicle:'')+'.':'')+' If you have already paid, please share the payment details so we can verify and update the ledger. Thank you.'}if(visitCount>0){return 'Hello '+name+', greetings from Prime Auto Care. Thank you for visiting us '+visitCount+' time(s).'+(service?' Your last recorded service was '+service+'.':'')+' Would you like help booking your next wash? We will be happy to assist.'}return 'Hello '+name+', greetings from Prime Auto Care. Thank you for your interest. Would you like help choosing a wash service or checking an available booking time? We will be happy to assist.'}
   function crmServiceReminderDraft(customerId){
     const c=db.customers.find(x=>x.id===customerId);if(!c)return;
     if(!c.waServiceOptIn){notify('Record the customer’s permission for WhatsApp service reminders before opening this reminder.');return}
@@ -1583,13 +1625,13 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     if(!rows.length)return empty('No customers yet','Add customers to build visit history and link vehicles.',{action:'add-customer',label:'Add first customer'});
     const mobile=rows.map(c=>{
       const inv=db.invoices.filter(i=>!i.cancelled&&i.customerId===c.id),segment=customerVehicleSegmentSummary(c),account=customerOutstandingSummary(c.id);
-      const vehicles=db.vehicles.filter(v=>v.customerId===c.id).map(v=>String(v.number||'')).filter(Boolean);
+      const vehicles=activeCustomerVehicles(c.id).map(v=>String(v.number||'')).filter(Boolean);
       const vehicleText=vehicles.length?vehicles.map(esc).join(', '):'No vehicle linked';
       return '<article class="customer-mobile-card"><div class="customer-mobile-head"><div><b>'+esc(c.name)+'</b><div class="help">'+esc(c.city||'')+' · '+esc(c.phone||'—')+'</div></div><span class="badge '+(segment.both?'amber':segment.taxi?'green':'')+'">'+esc(segment.label)+'</span></div><div class="customer-mobile-vehicles"><span>Vehicles</span><b>'+vehicleText+'</b></div><div class="customer-mobile-metrics"><div><small>Visits</small><b>'+inv.length+'</b></div><div><small>Billed</small><b>'+INR(sumMoney(inv,i=>i.grandTotal))+'</b></div><div><small>Total collections</small><b>'+INR(account.totalPaid)+'</b></div><div><small>Outstanding</small><b>'+INR(account.outstanding)+'</b></div></div><div class="customer-mobile-actions"><button class="btn small" data-wa-toggle="'+esc(c.id)+'">'+(c.waOptIn?'✓ Offer opted in':'Offers not opted in')+'</button><button class="btn small primary" data-customer="'+esc(c.id)+'">View customer</button></div></article>';
     }).join('');
     const desktop='<div class="customer-table-desktop table-wrap"><table><thead><tr><th>Customer</th><th>Phone</th><th>Vehicles</th><th>Type</th><th>Visits</th><th class="right">Billed</th><th class="right">Total collections</th><th class="right">Due</th><th>Offer permission</th><th>Action</th></tr></thead><tbody>'+
       rows.map(c=>{const inv=db.invoices.filter(i=>!i.cancelled&&i.customerId===c.id),segment=customerVehicleSegmentSummary(c),account=customerOutstandingSummary(c.id);
-        return '<tr><td><b>'+esc(c.name)+'</b><div class="help">'+esc(c.city||'')+'</div></td><td>'+esc(c.phone||'—')+'</td><td>'+(db.vehicles.filter(v=>v.customerId===c.id).map(v=>esc(v.number)).join(', ')||'—')+'</td><td><span class="badge '+(segment.both?'amber':segment.taxi?'green':'')+'">'+esc(segment.label)+'</span></td><td>'+inv.length+'</td><td class="right">'+INR(sumMoney(inv,i=>i.grandTotal))+'</td><td class="right">'+INR(account.totalPaid)+'</td><td class="right">'+INR(account.outstanding)+'</td><td><button class="btn small '+(c.waOptIn?'primary':'')+'" data-wa-toggle="'+esc(c.id)+'">'+(c.waOptIn?'✓ Opted in':'Not opted in')+'</button></td><td><button class="btn small" data-customer="'+esc(c.id)+'">View</button></td></tr>';
+        return '<tr><td><b>'+esc(c.name)+'</b><div class="help">'+esc(c.city||'')+'</div></td><td>'+esc(c.phone||'—')+'</td><td>'+(activeCustomerVehicles(c.id).map(v=>esc(v.number)).join(', ')||'—')+'</td><td><span class="badge '+(segment.both?'amber':segment.taxi?'green':'')+'">'+esc(segment.label)+'</span></td><td>'+inv.length+'</td><td class="right">'+INR(sumMoney(inv,i=>i.grandTotal))+'</td><td class="right">'+INR(account.totalPaid)+'</td><td class="right">'+INR(account.outstanding)+'</td><td><button class="btn small '+(c.waOptIn?'primary':'')+'" data-wa-toggle="'+esc(c.id)+'">'+(c.waOptIn?'✓ Opted in':'Not opted in')+'</button></td><td><button class="btn small" data-customer="'+esc(c.id)+'">View</button></td></tr>';
       }).join('')+'</tbody></table></div>';
     return '<div class="customer-mobile-list">'+mobile+'</div>'+desktop;
   }
@@ -2279,7 +2321,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     const eligible=(db.customers||[]).filter(c=>c[consentField]===true&&!!offerPhone(c.phone||'')&&segmentMatches(c,marketingSegmentFilter)&&(!marketingSearchText||[c.name,c.phone,c.city].join(' ').toLowerCase().includes(marketingSearchText))).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
     const selected=offerSelectedCustomerIds.filter(id=>eligible.some(c=>c.id===id));
     const list=eligible.length?eligible.map(c=>{
-      const segment=customerVehicleSegmentSummary(c),vehicles=db.vehicles.filter(v=>v.customerId===c.id).map(v=>v.number).filter(Boolean).join(', ')||'Vehicle not linked';
+      const segment=customerVehicleSegmentSummary(c),vehicles=activeCustomerVehicles(c.id).map(v=>v.number).filter(Boolean).join(', ')||'Vehicle not linked';
       const checked=offerSelectedCustomerIds.includes(c.id);
       return '<label class="marketing-customer-row"><input type="checkbox" data-offer-customer="'+esc(c.id)+'" '+(checked?'checked':'')+'><span class="marketing-customer-main"><b>'+esc(c.name)+'</b><small>'+esc(c.phone||'')+' · '+esc(vehicles)+'</small></span><span class="badge '+(segment.both?'amber':segment.taxi?'green':'')+'">'+esc(segment.label)+'</span></label>';
     }).join(''):'<div class="empty">No customers match this segment, channel consent and mobile-number filter. Review consent only after asking the customer, or switch the segment/channel.</div>';
@@ -2339,7 +2381,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     const serviceOptions=services.map(s=>'<option value="'+esc(s.id)+'" '+(currentService?.id===s.id?'selected':'')+'>'+esc(s.name||'Service')+'</option>').join('');
     const currentRate=currentService?String(Number(currentService.prices.taxi)||0):'';
     const rows=eligible.length?eligible.map(c=>{
-      const vehicles=(db.vehicles||[]).filter(v=>v.customerId===c.id&&vehicleIsTaxi(v)).map(v=>v.number).filter(Boolean).join(', ');
+      const vehicles=(db.vehicles||[]).filter(v=>v.customerId===c.id&&!isVehicleArchived(v)&&vehicleIsTaxi(v)).map(v=>v.number).filter(Boolean).join(', ');
       const segment=customerVehicleSegmentSummary(c);
       return '<tr><td><label class="taxi-customer-pick"><input type="checkbox" data-taxi-customer="'+esc(c.id)+'" '+(selected.has(c.id)?'checked':'')+'><span><b>'+esc(c.name||'Customer')+'</b><small>'+esc(c.phone||'')+'</small></span></label></td><td>'+esc(vehicles||'Taxi in invoice history')+'</td><td>'+esc(segment.label)+'</td></tr>';
     }).join(''):'<tr><td colspan="3">No Taxi customers currently have both a valid mobile number and recorded WhatsApp offer permission. Update consent only after asking the customer.</td></tr>';
@@ -3077,7 +3119,7 @@ async function loadBookingCenter(force=false){
     const existing=db.invoices.find(i=>i.bookingId===booking.id);
     if(existing){notify('An invoice already exists for this booking. Updating its booking status without creating a duplicate bill.');void updateBookingRecord(booking.id,'completed');return}
     const customer=db.customers.find(c=>normalizeMobile(c.phone)===normalizeMobile(booking.customer_phone||''));
-    const vehicle=db.vehicles.find(v=>normalizeVehicleNumber(v.number)===normalizeVehicleNumber(booking.vehicle_number||'')&&(!customer||v.customerId===customer.id));
+    const vehicle=db.vehicles.find(v=>!isVehicleArchived(v)&&normalizeVehicleNumber(v.number)===normalizeVehicleNumber(booking.vehicle_number||'')&&(!customer||v.customerId===customer.id));
     const bookingServiceKey=String(booking.service_type||'').trim().toLowerCase();
     const service=db.services.find(x=>[x.name,serviceDisplayName(x),x.publicBookingName].some(value=>String(value||'').trim().toLowerCase()===bookingServiceKey));
     openModal('Complete booking · '+esc(booking.booking_code||''),`<p class="success-note">This saves the customer and vehicle in your records, creates a normal invoice linked to this booking, and records payment method, paid amount and assigned staff. It will not create a duplicate invoice if you retry after a network interruption.</p><form id="booking-completion-form"><div class="field-grid"><div class="field"><label>Customer name</label><input name="customerName" required value="${esc(booking.customer_name||customer?.name||'')}" /></div><div class="field"><label>Mobile number</label><input name="phone" required value="${esc(booking.customer_phone||customer?.phone||'')}" /></div><div class="field"><label>Vehicle registration</label><input name="vehicleNumber" required value="${esc(booking.vehicle_number||vehicle?.number||'')}" /><div class="actions" style="margin-top:6px"><button type="button" class="btn small" data-action="scan-vehicle-number">📷 Scan plate</button></div></div><div class="field"><label>Vehicle name / model</label><input name="vehicleName" value="${esc(vehicle?.vehicleName||vehicle?.make||'')}" placeholder="Vehicle model" /></div><div class="field"><label>Vehicle category</label><input name="vehicleType" value="${esc(booking.vehicle_type||vehicle?.type||'')}" /></div><div class="field"><label>Service</label><input name="serviceName" required value="${esc(booking.service_type||service?.name||'')}" /></div><div class="field"><label>Bill amount (₹)</label><input name="total" type="number" min="0" step=".01" required value="${Number(service?.price)||0}" /></div><div class="field"><label>Amount received (₹)</label><input name="paid" type="number" min="0" step=".01" value="0" /></div><div class="field"><label>Payment mode</label><select name="paymentMode">${['Cash','UPI','Card','Bank Transfer','Other','Credit'].map(x=>`<option>${x}</option>`).join('')}</select></div></div><div class="field full" style="margin-top:12px"><label>Staff who completed the work (select all)</label>${staffChecklistHtml([], 'booking-completion-staff')}</div><div class="form-actions"><button type="button" class="btn" id="cancel-modal">Cancel</button><button type="submit" class="btn primary">Save invoice & complete booking</button></div></form>`);
@@ -3092,7 +3134,7 @@ async function loadBookingCenter(force=false){
       if(!name||!normalizeMobile(phone)||!normalizeVehicleNumber(vehicleNumber)||!serviceName||!Number.isFinite(total)||total<0||!Number.isFinite(amountPaid)||amountPaid<0||amountPaid>total+.009)throw new Error('Check customer, mobile, registration, service, total and payment amount.');
       const dbBefore=snapshotDatabase(),customerByPhone=findCustomerByMobile(phone);let customer=customerByPhone;
       if(!customer){customer={id:id(),name,phone,city:'Surat',state:'Gujarat',address:'',gstin:'',waOptIn:false,waServiceOptIn:false,smsOptIn:false,smsServiceOptIn:false,voiceOptIn:false,createdAt:Date.now(),updatedAt:Date.now()};db.customers.push(customer)}else{customer.name=name;customer.updatedAt=Date.now()}
-      let vehicle=db.vehicles.find(v=>normalizeVehicleNumber(v.number)===normalizeVehicleNumber(vehicleNumber));
+      let vehicle=db.vehicles.find(v=>!isVehicleArchived(v)&&normalizeVehicleNumber(v.number)===normalizeVehicleNumber(vehicleNumber));
       if(vehicle&&vehicle.customerId!==customer.id)throw new Error('This registration is already linked to another customer. Resolve the saved vehicle/customer record before completing this booking.');
       if(!vehicle){vehicle={id:id(),customerId:customer.id,number:vehicleNumber,type:String(f.get('vehicleType')||'Other'),make:vehicleName,vehicleName,freeServiceEnabled:true,createdAt:Date.now(),updatedAt:Date.now()};db.vehicles.push(vehicle)}
       else{vehicle.type=String(f.get('vehicleType')||vehicle.type);vehicle.vehicleName=vehicleName||vehicle.vehicleName||vehicle.make||'';vehicle.make=vehicle.vehicleName;vehicle.updatedAt=Date.now()}
@@ -3272,6 +3314,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     let custId=document.getElementById('bill-customer').value||null;
     const vehicleId=document.getElementById('bill-vehicle').value||null;
     const selectedVehicle=db.vehicles.find(v=>v.id===vehicleId)||null;
+    if(selectedVehicle&&isVehicleArchived(selectedVehicle)){billSaveReject('This vehicle is archived. Restore it from the customer profile before creating a new bill.');return}
     if(selectedVehicle&&!custId)custId=selectedVehicle.customerId;
     if(selectedVehicle&&custId&&selectedVehicle.customerId!==custId){billSaveReject('The selected vehicle does not belong to this customer.');return}
     const typedNumber=String(document.getElementById('bill-number').value||'').trim().toUpperCase();
