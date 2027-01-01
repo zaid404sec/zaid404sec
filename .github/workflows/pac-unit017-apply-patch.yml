@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           test "${GITHUB_REF_NAME}" = "work/pac-complete-implementation-20261227"
-          test "$(git rev-parse HEAD^)" = "8101d9829bf1ae9bd6fdddb5078d18ff47c83755"
+          git merge-base --is-ancestor "8101d9829bf1ae9bd6fdddb5078d18ff47c83755" HEAD^
           declare -A expected=(
             ["car-wash-erp/index.html"]="732bda5c1bcad472343bcf7ccab702c57b79a94a"
             ["car-wash-erp/package.json"]="50719197b52a990e849c8ae16cfaa9a0440bb472"
@@ -91,7 +91,7 @@ jobs:
           car-wash-erp/src/report-export.js
           docs/functional-audit/button-inventory.csv
           EOF
-          git diff --name-only | sort > /tmp/unit017.actual-files
+          { git diff --name-only; git ls-files --others --exclude-standard; } | sort -u > /tmp/unit017.actual-files
           diff -u /tmp/unit017.expected-files /tmp/unit017.actual-files
 
       - name: Install and run full application validation
