@@ -105,10 +105,11 @@ assert.match(skipFlow, /SKIPPED/);
 assert.match(prepare, /staff-attendance-message-model\.bundle\.js/);
 assert.match(prepare, /PrimeAutoCareAttendanceMessages/);
 assert.match(packageJson.scripts.validate, /pac-staff-attendance-manual-message-regression\.mjs/);
+assert.match(cloudSetup, /'messageRecipients', 'staffAttendanceMessages'/, 'canonical cloud setup includes the new sync collection');
 assert.match(app, /staffAttendanceMessages:\[\]/, 'blank database includes the attendance message collection');
 assert.match(app, /messageRecipients','staffAttendanceMessages'\]\.forEach/, 'local saves stamp attendance-message record updates');
 assert.match(app, /const collections=\[[^\]]*'messageRecipients','staffAttendanceMessages'\]/, 'client reconciliation merges attendance-message records by stable ID');
-assert.match(cloudSetup, /'messageRecipients', 'staffAttendanceMessages'/, 'canonical cloud setup includes the new sync collection');
+
 assert.match(syncMigration, /'messageRecipients', 'staffAttendanceMessages'/, 'additive migration includes the new sync collection');
 assert.match(syncMigration, /create or replace function public\.washdesk_merge_sync\(p_payload jsonb\)/, 'migration extends the existing merge function rather than creating a parallel store');
 const requiredIds = [
