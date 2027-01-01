@@ -106,7 +106,7 @@ begin
   from pg_proc where oid='public.washdesk_assert_unique_customer_keys(jsonb)'::regprocedure;
   if v_definer then raise exception 'Vehicle uniqueness validator must not be SECURITY DEFINER.'; end if;
   if v_volatility <> 'i' then raise exception 'Vehicle uniqueness validator must remain immutable.'; end if;
-  if not exists(select 1 from unnest(v_config) setting where setting='search_path=') then
+  if not exists(select 1 from unnest(v_config) as cfg(setting) where split_part(setting,'=',1)='search_path' and trim(both '"' from substr(setting,position('=' in setting)+1))='') then
     raise exception 'Vehicle uniqueness validator must pin an empty search_path.';
   end if;
   if not has_function_privilege('authenticated', 'public.washdesk_assert_unique_customer_keys(jsonb)', 'EXECUTE') then
