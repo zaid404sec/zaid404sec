@@ -1,3 +1,29 @@
+# LIVE DELIVERY STATUS — UNIT-016 SOURCE / CI / BUILD VERIFIED; OWNER ACCEPTANCE PENDING
+Date: 1 January 2027
+PR #129 is OPEN / DRAFT / UNMERGED. Branch `work/pac-complete-implementation-20261227`; Unit016 source commit `a6cf4a718243dd5a6f2ecec6786df40453329dbd`; app 2.22.20 / Android package `com.washdesk.carwash.v53`.
+
+| Area | Current evidence | Status |
+|---|---|---|
+| UNIT-015 multi-line Purchase source/model | Existing committed source and exact-head regression | PASS at source/automated-test level; real Owner posting N/T |
+| UNIT-016 in-context item/unit creation | Draft-safe UI/model, duplicate guard, explicit conversions, no opening stock, Owner online canonical commit and rollback | PASS at source/automated-test level |
+| `npm run validate` | Android + Windows build logs include the exact Unit016 regression PASS and full command chain | PASS in CI |
+| Android APK | Artifact 18408956134; 2.22.20 / versionCode 22220 / package v53 | PASS — DEBUG signed test candidate |
+| Windows installer | Artifact 18408802471; NSIS x64 target | PASS — unsigned test candidate |
+| Website checks | Run 53156632864; 3D/link and read-only public booking smoke | PASS — no deployment |
+| Local AI/PostgreSQL | Run 53156632894; disposable CRM/payment/vehicle/worker tests | PASS — disposable only |
+| Functional inventory | 731 controls; Android 731 N/T; Windows 726 N/T + 5 Android-only N/A; zero physically accepted | NOT TESTED |
+| Owner save/reopen/stock ledger/second device | No real Owner transaction or cross-device test observed | NOT TESTED |
+| Physical Android/Windows UAT | Not performed | NOT TESTED |
+| Signing / FCM / production backup/restore / migration / deployment | Original Android keystore, Authenticode cert, Firebase sender config, Owner backup/approval and provider credentials unavailable | BLOCKED |
+| Production database/data/deploy/merge | None performed | NOT PERFORMED |
+
+Inner binary SHA-256: APK `278666a4bbdbe71cd50a935b467f779cde30fe195d9f189e77090bee6fff4043`; EXE `b6ab99c7246e5a614087eb7bffe1e17c2bac7c0c2f1038670942dc2dea67dcd0`. Artifacts and release manifest record one shared PR source commit and version. Source/handover/checksum details are in `AI_HANDOVER/PR129_UNIT_016_FINISH_CHECKPOINT_2027-01-01.md`. Next: UNIT-017 supplier payment/edit/cancel/delete dependency-safe workflows. Release remains test-candidate only.
+
+
+---
+
+# HISTORICAL RECORDS (preserved below; newer checkpoint above takes precedence)
+
 # LIVE DELIVERY STATUS — UNIT-015 SOURCE / CI BATCH VERIFIED; OWNER ACCEPTANCE PENDING
 Date: 1 January 2027
 PR #129 remains OPEN / DRAFT / UNMERGED. Branch work/pac-complete-implementation-20261227; pre-checkpoint HEAD b94538c27fa9bb565327b089cdb5201eb38303b8; latest application source commit 1753ee626c3f68900507e5b492915a363453c758; app 2.22.20; Android package com.washdesk.carwash.v53.

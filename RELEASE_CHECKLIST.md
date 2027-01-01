@@ -1,3 +1,27 @@
+# Latest verified checkpoint — UNIT-016 source/build candidate (1 January 2027)
+
+- [x] UNIT-016: Purchase line `+ Create Item`, draft-preserving item master modal, normalized active name/SKU duplicate prevention, explicit unit conversions and retry-stable item ID/timestamp.
+- [x] New masters start with zero quantity/opening stock/cost; purchase posting is the only stock entry point. Non-stock-tracked purchase rows do not affect stock quantities/value.
+- [x] The exact Purchase header, voucher ID/time, every line ID and value, current focused line and selected row are restored after item save/cancel/failure.
+- [x] Owner-only online canonical commit boundary and local snapshot rollback on local/cloud failure; no local-only success message.
+- [x] Focused regression included in `npm run validate`; exact-head Android and Windows CI logs report the Unit016 test PASS.
+- [x] Functional-control inventory has 731 rows: 731 NOT TESTED overall and Android, Windows 726 NOT TESTED + 5 Android-only N/A; 0 physically accepted.
+- [x] Installer run #1735 / 53156632873 SUCCESS; APK + x64-target Windows installer and full package/handover built from PR head a6cf4a718243dd5a6f2ecec6786df40453329dbd / app 2.22.20.
+- [x] Public website workflow #789 / 53156632864 PASS (read-only booking smoke test).
+- [x] Local AI/PostgreSQL workflow #420 / 53156632894 PASS (disposable test databases).
+- [x] APK inner SHA-256: `278666a4bbdbe71cd50a935b467f779cde30fe195d9f189e77090bee6fff4043` (57,876,219 bytes; DEBUG signed).
+- [x] Windows EXE inner SHA-256: `b6ab99c7246e5a614087eb7bffe1e17c2bac7c0c2f1038670942dc2dea67dcd0` (107,755,150 bytes; x64 NSIS target, unsigned).
+- [ ] Physical Android/Windows acceptance, all 731 controls, Owner UAT and cross-device sync — NOT TESTED.
+- [ ] Real Owner transaction and persisted stock ledger/payable/report reconciliation — NOT TESTED.
+- [ ] Original Android release keystore, Windows Authenticode, FCM closed-app config, Owner backup/restore approval, provider credentials and deployment approval — BLOCKED / NOT CONFIGURED.
+
+Release status: TEST CANDIDATES ONLY — NOT PRODUCTION READY. Never install the debug APK over the existing Owner app. Keep PR #129 draft/unmerged. Next source unit is UNIT-017; Unit015/016 live Owner acceptance remains open.
+
+
+---
+
+# HISTORICAL RECORDS (preserved below; newer checkpoint above takes precedence)
+
 # Latest verified checkpoint — UNIT-015 source/build candidate (1 January 2027)
 
 - [x] UNIT-015 multi-line Purchase implementation source and regression committed (source commits 2b222685189d5223293cf682e01e867aefdb5bb6 and 1753ee626c3f68900507e5b492915a363453c758).

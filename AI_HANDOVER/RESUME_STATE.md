@@ -1,3 +1,29 @@
+# AUTHORITATIVE RESUME OVERLAY — UNIT-016 SOURCE / CI / BUILD VERIFIED — 1 JANUARY 2027
+PR #129: OPEN / DRAFT / UNMERGED
+Repository: zaid404sec/zaid404sec
+Branch: work/pac-complete-implementation-20261227
+Base: work/prime-auto-care-2.22.3-release
+UNIT-016 implementation source head: a6cf4a718243dd5a6f2ecec6786df40453329dbd
+UNIT-016 start commit: b65f11617e514c1e125e3590ce53a10317c0a2da
+Application version: 2.22.20 · Android package com.washdesk.carwash.v53 · versionCode 22220.
+
+UNIT-016 in-context inventory item/unit creation is complete at source/automated-test/build level. Do not reapply it. Read `AI_HANDOVER/PR129_UNIT_016_FINISH_CHECKPOINT_2027-01-01.md` before new work. Exact-head CI: installer #1735 / run 53156632873 PASS; website #789 / run 53156632864 PASS; Local AI #420 / run 53156632894 PASS. Source, APK and EXE artifacts and inner SHA-256 are in the finish checkpoint.
+
+NEXT DEVELOPMENT UNIT: UNIT-017 — supplier payment history and atomic receipt, v2 purchase edit/cancel/reversal/dependency-aware permanent delete. Before coding inspect existing legacy supplier payment handlers, purchase list/detail, stock movements/costing, purchase parent/lines, snapshot rollback, sync/merge, backup, reports and export consumers. Keep all v2 mutation actions disabled until line-aware dependency rules and tests pass. No production DDL/data/migration, deployment, external messages or merge without the full backup/restore/security/Owner approval gate.
+
+UNIT-015 real Owner save/stock ledger/retry/cross-device/physical acceptance and UNIT-016 Owner item creation/reopen/real purchase posting/stock ledger/cross-device/physical acceptance remain UAT tasks. Inventory is 731 controls, all NOT TESTED; Windows has five Android-only N/A; zero physically accepted.
+
+Current candidates are NOT production releases:
+- APK artifact 18408956134; inner SHA-256 278666a4bbdbe71cd50a935b467f779cde30fe195d9f189e77090bee6fff4043; debug signed.
+- Windows artifact 18408802471; inner SHA-256 b6ab99c7246e5a614087eb7bffe1e17c2bac7c0c2f1038670942dc2dea67dcd0; x64 NSIS target; unsigned.
+
+ROLLBACK: Unit016 start checkpoint b65f11617e514c1e125e3590ce53a10317c0a2da; source implementation commit a6cf4a718243dd5a6f2ecec6786df40453329dbd. If a verified source regression requires rollback, create one forward revert commit for a6cf4a718243dd5a6f2ecec6786df40453329dbd after re-fetching branch and checking dependencies. Never reset or force-push. The newest live branch head supersedes this static source SHA when documentation/checkpoint commits are added.
+
+
+---
+
+# HISTORICAL RECORDS (preserved below; newer checkpoint above takes precedence)
+
 # AUTHORITATIVE RESUME OVERLAY — UNIT-016 STARTED — 1 JANUARY 2027
 PR #129: OPEN / DRAFT / UNMERGED
 Branch: work/pac-complete-implementation-20261227
