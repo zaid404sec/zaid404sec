@@ -309,16 +309,29 @@ assert.equal(cashD1.cashRecoveryGross,200);assert.equal(cashD1.cashRecoveryRever
 cashProjectionAdvance.adjustments.push({id:'REV-C1',operationId:'REV-C1',type:'cash-recovery-reversal',date:'2026-12-03',amount:50,sourceAdjustmentKey:'RC-1',sourceAdjustmentId:'RC-1',sourceType:'cash-recovery',refundIssued:false,reason:'Incorrect receipt',reference:'REV-50'});
 const cashD2 = project({advances:[cashProjectionAdvance],expenses:[],staff:[{id:'S-1',name:'A'}],fromDate:'2026-12-03',toDate:'2026-12-03',salaryBasis:'salaryMonth'});
 assert.equal(cashD2.cashRecoveryGross,0);assert.equal(cashD2.cashRecoveryReversed,50);assert.equal(cashD2.netCashRecovery,-50);assert.equal(cashD2.closingOutstanding,350);assert.equal(cashD2.refundTotal,0,'receipt correction alone is not a refund');
-const refundExpense={id:'REF-1',date:'2026-12-03',category:'Staff Advance',amount:50,mode:'Cash',reference:'REFUND-50',staffAdvanceReversal:true,advanceReversalId:'REV-C1'};
+const refundExpense={id:'REF-1',date:'2026-12-03',category:'Staff Advance',amount:50,mode:'Cash',reference:'REFUND-50',staffId:'S-1',advanceId:'P-1',advanceAdjustmentKey:'RC-1',staffAdvanceReversal:true,advanceReversalId:'REV-C1'};
 cashProjectionAdvance.adjustments[cashProjectionAdvance.adjustments.length-1].refundIssued=true;cashProjectionAdvance.adjustments[cashProjectionAdvance.adjustments.length-1].refundReference='REFUND-50';
-const refundProjection=project({advances:[cashProjectionAdvance],expenses:[refundExpense,refundExpense],staff:[{id:'S-1',name:'A'}],fromDate:'2026-12-03',toDate:'2026-12-03',salaryBasis:'salaryMonth'});
-assert.equal(refundProjection.refundCashOutflow,50);assert.equal(refundProjection.refundTotal,50);assert.equal(refundProjection.duplicateRefundRows,1,'duplicate refund ledger rows are not double-counted');assert.equal(refundProjection.issued,0,'refund ledger rows do not count as new advances');
+const wrongAdvanceRefund={...refundExpense,id:'REF-WRONG-ADVANCE',advanceId:'P-WRONG'};
+const wrongSourceRefund={...refundExpense,id:'REF-WRONG-SOURCE',advanceAdjustmentKey:'OTHER-SOURCE'};
+const refundProjection=project({advances:[cashProjectionAdvance],expenses:[refundExpense,refundExpense,wrongAdvanceRefund,wrongSourceRefund],staff:[{id:'S-1',name:'A'}],fromDate:'2026-12-03',toDate:'2026-12-03',salaryBasis:'salaryMonth'});
+assert.equal(refundProjection.refundCashOutflow,50);assert.equal(refundProjection.refundTotal,50);assert.equal(refundProjection.duplicateRefundRows,1,'duplicate valid refund ledger rows are not double-counted');assert.equal(refundProjection.refunds.length,1,'wrong advance and source adjustment IDs are rejected');assert.equal(refundProjection.issued,0,'refund ledger rows do not count as new advances');
 const salaryProjectionAdvance={id:'P-2',staffId:'S-1',date:'2026-11-01',amount:500,mode:'Cash',reason:'Salary support',recoveredAmount:200,adjustments:[{id:'SAL-200',type:'salary-offset',date:'2026-11-30',salaryMonth:'2026-11',amount:200}]};
 const novemberProjection=project({advances:[salaryProjectionAdvance],expenses:[],staff:[{id:'S-1',name:'A'}],fromDate:'2026-11-01',toDate:'2026-11-30',salaryBasis:'salaryMonth'});
 assert.equal(novemberProjection.salaryOffsetGross,200);assert.equal(novemberProjection.salaryOffsetReversed,0);assert.equal(novemberProjection.closingOutstanding,300);assert.equal(novemberProjection.expectedClosingOutstanding,300);assert.equal(novemberProjection.reconciliationDifference,0);
 salaryProjectionAdvance.adjustments.push({id:'SAL-REV-75',type:'salary-offset-reversal',date:'2026-12-05',amount:75,sourceAdjustmentKey:'SAL-200',sourceAdjustmentId:'SAL-200',sourceType:'salary-offset',reason:'Payroll correction'});
 const decemberProjection=project({advances:[salaryProjectionAdvance],expenses:[],staff:[{id:'S-1',name:'A'}],fromDate:'2026-12-01',toDate:'2026-12-31',salaryBasis:'salaryMonth'});
 assert.equal(decemberProjection.salaryOffsetGross,0);assert.equal(decemberProjection.salaryOffsetReversed,75);assert.equal(decemberProjection.netSalaryOffset,-75);assert.equal(decemberProjection.closingOutstanding,375);assert.equal(decemberProjection.expectedClosingOutstanding,375);assert.equal(decemberProjection.reconciliationDifference,0);
+
+const undatedSalaryAdvance={id:'P-LEGACY',staffId:'S-1',date:'2026-11-01',amount:100,recoveredAmount:40,
+  adjustments:[{salaryMonth:'2026-11',amount:40}]};
+const undatedDay=project({advances:[undatedSalaryAdvance],expenses:[],staff:[{id:'S-1',name:'A'}],fromDate:'2026-11-30',toDate:'2026-11-30',salaryBasis:'postingDate'});
+assert.equal(undatedDay.salaryOffsetGross,0,'undated legacy offsets must not be assigned an invented posting date');
+assert.equal(undatedDay.salaryOffsets.length,0);
+const undatedMonth=project({advances:[undatedSalaryAdvance],expenses:[],staff:[{id:'S-1',name:'A'}],fromDate:'2026-11-01',toDate:'2026-11-30',salaryBasis:'salaryMonth'});
+assert.equal(undatedMonth.salaryOffsetGross,40,'legacy undated offsets remain included by their saved salary month');
+assert.equal(undatedMonth.salaryOffsets[0].Date,'','report preserves the missing posting date');
+assert.equal(undatedMonth.salaryOffsets[0].SalaryMonth,'2026-11');
+
 console.log('PASS: shared Staff Advance daily/monthly projections reconcile cash recovery, corrections, salary allocation, reversals, refunds and closing balances.');
 
 assert.match(app,/function staffAdvanceReportHtml\(\)[\s\S]*?buildStaffAdvancePeriodProjection\(/,
@@ -383,3 +396,12 @@ assert.match(salesExcelSource,/advanceAdjustments,advanceRefunds\}\)/,
   'general Excel sends ledger events and refunds to the workbook exporter');
 assert.match(app,/advanceAdjustments:report\.advanceAdjustments,advanceRefunds:report\.advanceRefunds/,
   'daily Excel receives the adjustment and refund rows from the same daily report projection');
+
+assert.match(app,/STAFF ADVANCE SALARY OFFSETS/,
+  'daily PDF renders a dedicated salary offset section');
+assert.match(app,/STAFF ADVANCE REVERSALS/,
+  'daily and monthly PDFs list reversals separately from source receipts and offsets');
+assert.match(app,/const advanceReversals=advanceProjection\.reversalEvents/,
+  'daily PDF receives only reversal events for the reversal table');
+assert.match(app,/const advanceSalaryOffsets=advanceProjection\.salaryOffsets/,
+  'daily PDF receives salary offset rows separately from cash recoveries');
