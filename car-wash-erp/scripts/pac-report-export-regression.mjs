@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const source = await readFile(new URL('../src/report-export.js', import.meta.url), 'utf8');
+const appSource = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const created = [];
 class FakeSheet {
   constructor(name) { this.name = name; this.rows = []; this.rowCount = 1; }
@@ -40,11 +41,31 @@ assert.equal(created.at(-1).title, 'Staff-Statement', 'staff statement title rem
 
 await window.WashDeskExcel.exportDailyBusinessReport({
   filename: 'Daily-Report.xlsx',
-  summary: {}, sales: [], collections: [], supplierPayments: [{Date:'2027-01-01',Supplier:'Synthetic',Purchase:'PO-1',Method:'Cash',Amount:1,Reference:'R1',Note:'test',PaymentId:'P1'}], expenses: []
+  summary: {'Operating Expenses':100,'Staff Payments':500,'Cash Staff Payments':500,'Online Staff Payments':0},
+  sales: [], collections: [],
+  supplierPayments: [{Date:'2027-01-01',Supplier:'Synthetic',Purchase:'PO-1',Method:'Cash',Amount:1,Reference:'R1',Note:'test',PaymentId:'P1'}],
+  expenses: [{Date:'2027-01-02',Category:'Electricity',Amount:100}],
+  salaryPayments: [{Date:'2027-01-02',Staff:'Synthetic Staff','Paid To':'Synthetic Staff',Description:'January payroll',Mode:'Cash',Amount:500,'Advance Adjustment':50,'Salary Month':'2027-01'}]
 });
 assert.equal(created.at(-1).title, 'Daily-Report', 'daily report title omits the .xlsx suffix');
+const salaryWorkbook = created.at(-1);
+assert.ok(salaryWorkbook.worksheets.some(sheet => sheet.name === 'Staff Salary Payments'),
+  'daily Excel workbook separates salary transactions from operating expenses');
+const salarySheet = salaryWorkbook.worksheets.find(sheet => sheet.name === 'Staff Salary Payments');
+assert.equal(salarySheet.rows[0].Amount, 500, 'daily Excel workbook carries the posted salary amount');
+assert.equal(salarySheet.rows[0]['Advance Adjustment'], 50, 'daily Excel workbook keeps the non-cash advance adjustment visible');
 assert.ok(source.includes("addSheet(workbook, 'Supplier Payments'"), 'daily Excel workbook includes dated supplier payment detail');
 assert.match(source,/supplierPayments = \[\]/);
+assert.ok(source.includes("addSheet(workbook, 'Staff Salary Payments'"),
+  'daily Excel exporter uses a distinct salary sheet');
+assert.match(appSource,/const salaryRows=dayExpenses\.filter\(e=>e\.category==='Salary'\)/,
+  'daily report reads payroll rows separately from operating expenses');
+assert.match(appSource,/e\.category!=='Staff Advance'&&e\.category!=='Salary'/,
+  'daily operating expense rows exclude posted salary transactions');
+assert.match(appSource,/'Operating Expenses':sumMoney\(businessRows/,
+  'daily operating expense total is calculated from the non-salary operating expense rows');
+assert.match(appSource,/'Staff Payments':sumMoney\(salaryRows/,
+  'staff payment total is calculated from the separate salary rows');
 
 
 await window.WashDeskExcel.exportWorkbook({
