@@ -10,7 +10,8 @@ This live section supersedes older statements below that say no Admin build targ
 - Branch: `work/pac-complete-implementation-20261227`
 - Base: `work/prime-auto-care-2.22.3-release`
 - Last verified application + website source: `c80b94c72f140359847c6e7810da2e7099261e12`
-- Last documentation checkpoints: `0b1951ddc11ec6e4914cbcfa1c8fb99c952c6c34`, then live resume update `a477175845f213ea4292be87dba7d6e7f3931f2b`
+- Last documentation checkpoints include Admin scope commit `00a3c7821d74ec927af0e7df05454d85bd8dffa0`, acceptance update `153e637f956582cc2540724d6f1bab3e3da53461` and resume update `1d601bcfb147923bc5885c7ad3124dcece5ee5a9`.
+- Full Admin owner requirements are committed at `AI_HANDOVER/OWNER_ADMIN_CONTROL_CENTRE_REQUIREMENTS_2027-01-02.md`.
 - Version 2.22.22; Business Android package `com.washdesk.carwash.v53`; Admin package `com.primeautocare.superadmin`.
 
 ## Latest CI evidence — workflow #1869
