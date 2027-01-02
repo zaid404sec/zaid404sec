@@ -1563,11 +1563,11 @@ if (!html.includes('exportWorkbook({filename,sales,daily,purchases,expenses,sala
   throw new Error('The app is not passing the Staff Advances register, append-only ledger events and actual refund rows to the Excel exporter.');
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-const requiredOfflineBundles = ['bookings.bundle.js','additional-work.bundle.js','marketing-crm.bundle.js','purchase-model.bundle.js','service-model.bundle.js','staff-attendance-message-model.bundle.js'];
+const brandingOfflineBundles = ['bookings.bundle.js','additional-work.bundle.js','marketing-crm.bundle.js','purchase-model.bundle.js','service-model.bundle.js','staff-attendance-message-model.bundle.js'];
 if (!sw.includes("'./prime-auto-care-logo.jpg'") ||
     !sw.includes("'./prime-auto-care-car-photo.jpg'") ||
     !sw.includes('prime-auto-care-shell-v58') ||
-    requiredOfflineBundles.some(bundle => !sw.includes("'./" + bundle + "'"))) {
+    brandingOfflineBundles.some(bundle => !sw.includes("'./" + bundle + "'"))) {
   throw new Error('The offline app cache is missing original Prime Auto Care branding, a required feature bundle or v58 cache version.');
 }
 console.log('PASS: staff advances are included in Excel exports and the offline cache contains branding plus all required feature bundles');
