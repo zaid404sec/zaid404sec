@@ -61,7 +61,11 @@ html=replaceOnce(html,"if(form.closest('#modal-body')){closeModal();setPage('das
 const oldMemberGate="if(workspace?.role==='member'&&p!=='bookings'){notify('Staff access is limited to Bookings. Only the Owner can open business settings and records.');p='bookings';}";
 const newOwnerGate="if(workspace?.role!=='owner'&&p!=='admin-centre'){notify('Only the verified Super Admin / Workspace Owner can open business records.');p='admin-centre';}";
 html=replaceOnce(html,oldMemberGate,newOwnerGate,'Admin-only route authorization');
-html=replaceOnce(html,'    if(!workspace)return false;',"    if(!workspace||workspace.role!=='owner'){\n      document.querySelectorAll('#nav button[data-page]').forEach(button=>{button.style.display=button.dataset.page==='admin-centre'?'':'none'});\n      if(page!=='admin-centre')page='admin-centre';\n      return false;\n    }",'Admin-only navigation visibility');
+const navStart=html.indexOf('function applyWorkspaceRoleNavigation(){');
+const navGate=html.indexOf('    if(!workspace)return false;',navStart);
+if(navStart<0||navGate<0)throw new Error('Could not find the role-navigation Owner gate.');
+const ownerGate="    if(!workspace||workspace.role!=='owner'){\n      document.querySelectorAll('#nav button[data-page]').forEach(button=>{button.style.display=button.dataset.page==='admin-centre'?'':'none'});\n      if(page!=='admin-centre')page='admin-centre';\n      return false;\n    }";
+html=html.slice(0,navGate)+ownerGate+html.slice(navGate+'    if(!workspace)return false;'.length);
 
 const snippet=await read('scripts/admin-centre-snippet.js.txt');
 html=replaceOnce(html,'  function render(preserveScroll=true){',snippet+'\n  function render(preserveScroll=true){','Admin Control Centre renderer');
