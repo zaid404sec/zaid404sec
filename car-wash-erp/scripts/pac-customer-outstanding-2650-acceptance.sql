@@ -38,7 +38,7 @@ $unit019_opening_balance$;
 
 -- FIFO: collect one ₹2,000 cash receipt against ₹2,650 across three saved invoices.
 set role authenticated;
-set request.jwt.claim.sub='11111111-1111-4111-8111-111111111111';
+set request.jwt.claim.sub='33333333-3333-4333-8333-333333333333';
 select public.washdesk_collect_customer_payment(
  'd1901900-0000-4000-8000-000000000001','unit019-fifo-customer',2000,'Cash',current_date,
  'UNIT019-FIFO-CASH-2000','₹2,650 outstanding; one ₹2,000 FIFO collection','Owner',
@@ -102,7 +102,7 @@ $unit019_fifo_reconcile$;
 
 -- Manual allocation: one ₹2,000 bank receipt distributed as ₹1,000 / ₹650 / ₹350.
 set role authenticated;
-set request.jwt.claim.sub='11111111-1111-4111-8111-111111111111';
+set request.jwt.claim.sub='33333333-3333-4333-8333-333333333333';
 select public.washdesk_collect_customer_payment(
  'd1901900-0000-4000-8000-000000000002','unit019-manual-customer',2000,'Bank Transfer',current_date,
  'UNIT019-MANUAL-BANK-2000','Owner-directed three-invoice allocation','Owner',
@@ -175,7 +175,7 @@ $unit019_manual_reconcile$;
 
 -- Invalid manual allocations must be rejected atomically without a header/child row.
 set role authenticated;
-set request.jwt.claim.sub='11111111-1111-4111-8111-111111111111';
+set request.jwt.claim.sub='33333333-3333-4333-8333-333333333333';
 do $unit019_invalid_manual$
 begin
   begin
