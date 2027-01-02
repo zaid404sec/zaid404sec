@@ -143,7 +143,7 @@ jobs:
     name: Super Admin Android APK
     runs-on: ubuntu-latest
     outputs:
-      signing_variant: \${{ steps.admin-android-signing.outputs.variant }}
+      signing_variant: ${{ steps.admin-android-signing.outputs.variant }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -168,7 +168,7 @@ jobs:
       - name: Configure Admin Firebase push build gate
         working-directory: car-wash-erp/.admin-build
         env:
-          FIREBASE_GOOGLE_SERVICES_JSON_BASE64: \${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
+          FIREBASE_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
         run: node scripts/configure-push-build.mjs
       - name: Prepare Admin assets and run variant regression
         working-directory: car-wash-erp/.admin-build
@@ -186,7 +186,7 @@ jobs:
       - name: Add matching Firebase Admin config when supplied
         working-directory: car-wash-erp/.admin-build
         env:
-          FIREBASE_GOOGLE_SERVICES_JSON_BASE64: \${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
+          FIREBASE_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           PACKAGE_NAME="$(node -p "require('./capacitor.config.json').appId")"
           if [ -n "$FIREBASE_GOOGLE_SERVICES_JSON_BASE64" ]; then
@@ -241,7 +241,7 @@ jobs:
           import re
           path = Path('android/gradle/wrapper/gradle-wrapper.properties')
           original = path.read_text()
-          normalized = original.replace(r'https\:', 'https\:'.replace('\\\\','')).replace(r'http\:', 'http:')
+          normalized = original.replace(r'https\:', 'https:').replace(r'http\:', 'http:')
           updated = re.sub(
               r'https://services\.gradle\.org/distributions/(gradle-[0-9.]+)-all\.zip',
               r'https://downloads.gradle.org/distributions/\1-bin.zip',
@@ -255,19 +255,19 @@ jobs:
         id: admin-android-signing
         working-directory: car-wash-erp/.admin-build
         env:
-          ANDROID_KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: node scripts/configure-android-signing.mjs
       - name: Build Super Admin APK
         working-directory: car-wash-erp/.admin-build/android
         shell: bash
         env:
-          ANDROID_BUILD_VARIANT: \${{ steps.admin-android-signing.outputs.variant }}
-          ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_BUILD_VARIANT: ${{ steps.admin-android-signing.outputs.variant }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ "$ANDROID_BUILD_VARIANT" = "release" ]; then
             task="assembleRelease"
