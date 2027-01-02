@@ -1378,7 +1378,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
       ${dashboardStat('Salary payable',INR(salaryPayable),'♧','Payroll for '+m,'salary|'+t)}
       ${dashboardStat('Advances outstanding',INR(advancesOpen),'↗','Open staff advance records','advances|'+t)}
     </div>
-    <div class="grid two" style="margin-top:16px"><div class="card"><div class="card-head"><h3>${t===today()?'Today’s':'Selected date’s'} vehicle count</h3><span>${todayInv.length} invoices</span></div><div class="stock-alert"><span>Commercial vehicles</span><b>${commercialBills}</b></div><div class="stock-alert"><span>Two-wheeler</span><b>${twoWheelerBills}</b></div><div class="stock-alert"><span>Four-wheeler (Private / Taxi / SUV)</span><b>${fourWheelerBills}</b></div><div class="stock-alert"><span>Other / not set</span><b>${otherVehicleBills}</b></div></div><div class="card"><div class="card-head"><h3>${t===today()?'Today’s':'Selected date’s'} collections</h3><span>Based on recorded payments</span></div><div class="stock-alert"><span>Cash received</span><b>${INR(cashCollected)}</b></div><div class="stock-alert"><span>UPI / QR received</span><b>${INR(upiCollected)}</b><span>Bank / card online</span><b>${INR(bankOnlineCollected)}</b></div><div class="stock-alert"><span>Other / Mixed mode</span><b>${INR(otherCollected)}</b></div></div></div>
+    <div class="grid two" style="margin-top:16px"><div class="card"><div class="card-head"><h3>${t===today()?'Today’s':'Selected date’s'} vehicle count</h3><span>${todayInv.length} invoices · <button class="btn small" type="button" data-dashboard-stat="vehicle-mix|${esc(t)}">View details</button></span></div><div class="stock-alert"><span>Commercial vehicles</span><b>${commercialBills}</b></div><div class="stock-alert"><span>Two-wheeler</span><b>${twoWheelerBills}</b></div><div class="stock-alert"><span>Four-wheeler (Private / Taxi / SUV)</span><b>${fourWheelerBills}</b></div><div class="stock-alert"><span>Other / not set</span><b>${otherVehicleBills}</b></div></div><div class="card"><div class="card-head"><h3>${t===today()?'Today’s':'Selected date’s'} collections</h3><span>Based on recorded payments</span></div><div class="stock-alert"><span>Cash received</span><b>${INR(cashCollected)}</b></div><div class="stock-alert"><span>UPI / QR received</span><b>${INR(upiCollected)}</b><span>Bank / card online</span><b>${INR(bankOnlineCollected)}</b></div><div class="stock-alert"><span>Other / Mixed mode</span><b>${INR(otherCollected)}</b></div></div></div>
     
     <div class="grid two"><div class="card weekly-sales-card"><div class="card-head"><div><h3>Weekly sales trend</h3><span class="help">Daily sales · Monday to Sunday</span></div><label class="muted" style="font-size:12px">Select week <input type="week" id="sales-chart-week" value="${esc(chartWeek)}" max="${isoWeekKey(today())}" /></label></div><div class="weekly-sales-total"><div><span>${chartInvoiceTotal} invoices this week</span><b>${INR(chartSalesTotal)}</b></div><small>${chartWeekStart} – ${days[6].key}</small></div>${chartInvoiceTotal?'<div class="chart weekly-sales-chart" aria-label="Daily sales chart for '+esc(chartWeek)+'">'+days.map(d=>'<button type="button" class="bar-col chart-day" data-sales-date="'+esc(d.key)+'" title="'+esc(d.key)+' · '+d.count+' invoices · '+INR(d.v)+'" aria-label="'+esc(d.key)+': '+d.count+' invoices, '+INR(d.v)+'"><div class="bar" style="height:'+Math.max(3,d.v/max*100)+'%"></div><small class="bar-value">'+(d.v?INR(d.v):'—')+'</small><span class="bar-label">'+d.label+'</span><small class="weekly-day-number">'+d.day+'</small><small class="help">'+d.count+' bills</small></button>').join('')+'</div>':empty('No sales in this week','Daily bars will appear after invoices are recorded.')}</div>
     <div class="card"><div class="card-head"><h3>Business snapshot</h3><span>${m} · As of ${t}</span></div>
@@ -3945,6 +3945,13 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       openDashboardInvoiceDrilldown('Sales invoices · '+selectedMonth,rows,'Invoices issued in the selected month up to '+date+'.');
       return;
     }
+    if(kind==='date-expenses'){
+      const rows=activeExpenses().filter(e=>invoiceDateKey(e.date)===date&&e.category!=='Staff Advance'&&e.category!=='Salary'&&e.expenseType!=='personal'&&!String(e.category||'').startsWith('Personal / Household · ')).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+      const total=sumMoney(rows,e=>e.amount);
+      const body=rows.length?'<div class="dashboard-drill-summary"><span>'+rows.length+' expense entry(ies) · '+esc(date)+'</span><b>'+INR(total)+'</b></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid to</th><th class="right">Amount</th></tr></thead><tbody>'+rows.map(e=>'<tr><td>'+esc(e.date||'—')+'</td><td>'+esc(e.category||'—')+'</td><td>'+esc(e.note||'—')+'</td><td>'+esc(e.paidTo||'—')+'</td><td class="right">'+INR(e.amount)+'</td></tr>').join('')+'</tbody></table></div>':empty('No operating expenses','No operating expense records were posted on this date.');
+      openModal('Operating expenses · '+date,body);
+      return;
+    }
     if(kind==='expenses'){
       const rows=activeExpenses().filter(e=>invoiceDateKey(e.date)<=date&&monthKey(e.date)===monthKey(date)&&e.category!=='Staff Advance'&&e.category!=='Salary'&&e.expenseType!=='personal'&&!String(e.category||'').startsWith('Personal / Household · ')).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
       const total=sumMoney(rows,e=>e.amount);
@@ -3952,7 +3959,35 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       openModal('Operating expenses · '+monthKey(date),body);
       return;
     }
-    if(kind==='salary'||kind==='advances'){setPage('staff');return}
+    if(kind==='salary'){
+      const selectedMonth=monthKey(date);
+      const rows=db.staff.map(st=>{
+        const payroll=staffPayrollBreakdown(st,selectedMonth,date);
+        return {staff:st,payroll,due:Math.max(0,Number(payroll.balanceBeforeAdvances)||0)};
+      }).filter(row=>row.payroll&&!row.payroll.notAvailable);
+      const total=sumMoney(rows,row=>row.due);
+      const body=rows.length?'<div class="dashboard-drill-summary"><span>'+rows.length+' staff member(s) · payroll accrued through '+esc(date)+'</span><b>'+INR(total)+'</b></div><p class="help">Salary payable is earned salary less posted salary settlements, before staff-advance offsets. Advance recovery is shown separately in Staff Advances.</p><div class="table-wrap"><table><thead><tr><th>Staff</th><th>Pay basis</th><th class="right">Earned</th><th class="right">Settled</th><th class="right">Salary payable</th></tr></thead><tbody>'+rows.map(row=>'<tr><td>'+esc(row.staff.name||'Staff')+'</td><td>'+esc(row.payroll.payMode==='daily'?'Daily · '+INR(row.payroll.payRate):'Monthly · '+INR(row.payroll.payRate))+'</td><td class="right">'+INR(row.payroll.earnedSalary)+'</td><td class="right">'+INR(row.payroll.settled)+'</td><td class="right"><b>'+INR(row.due)+'</b></td></tr>').join('')+'</tbody></table></div>':empty('No payroll records','No active staff payroll is available for this month.');
+      openModal('Salary payable · '+selectedMonth+' as of '+date,body);
+      return;
+    }
+    if(kind==='advances'){
+      const rows=(db.staffAdvances||[]).filter(a=>!a.date||String(a.date)<=date).map(a=>{
+        const detail=staffAdvanceAdjustmentBreakdown(a,date);
+        return {advance:a,detail,staff:db.staff.find(st=>st.id===a.staffId),due:staffAdvanceOutstandingAsOf(a,date)};
+      }).filter(row=>row.due>.009).sort((a,b)=>String(a.advance.date||'').localeCompare(String(b.advance.date||'')));
+      const total=sumMoney(rows,row=>row.due);
+      const body=rows.length?'<div class="dashboard-drill-summary"><span>'+rows.length+' open advance record(s) · as of '+esc(date)+'</span><b>'+INR(total)+'</b></div><div class="table-wrap"><table><thead><tr><th>Issue date</th><th>Staff</th><th>Reason</th><th class="right">Issued</th><th class="right">Cash recovery</th><th class="right">Salary offset</th><th class="right">Open balance</th><th>History</th></tr></thead><tbody>'+rows.map(row=>'<tr><td>'+esc(row.advance.date||'—')+'</td><td>'+esc(row.staff?.name||row.advance.staffName||'Staff')+'</td><td>'+esc(row.advance.reason||'—')+'</td><td class="right">'+INR(row.advance.amount)+'</td><td class="right">'+INR(row.detail.cashRecovery)+'</td><td class="right">'+INR(row.detail.salaryAdjustment)+'</td><td class="right"><b>'+INR(row.due)+'</b></td><td><button class="btn small" data-staff-advance-history="'+esc(row.advance.id)+'">History</button></td></tr>').join('')+'</tbody></table></div>':empty('No outstanding staff advances','All advance records are settled as of this date.');
+      openModal('Staff advances outstanding · '+date,body);
+      return;
+    }
+    if(kind==='vehicle-mix'){
+      const rows=db.invoices.filter(i=>!invoiceCancelledAsOf(i,date)&&invoiceDateKey(i.date)===date).sort((a,b)=>String(a.number||'').localeCompare(String(b.number||'')));
+      const counts={Commercial:0,'Two-wheeler':0,'Four-wheeler':0,Other:0};
+      for(const invoice of rows)counts[vehicleCategory(invoice.vehicleType)]++;
+      const body='<div class="dashboard-drill-summary"><span>'+rows.length+' active invoice(s) · '+esc(date)+'</span><b>'+INR(sumMoney(rows,invoiceRevenueAmount))+'</b></div><div class="grid two">'+Object.entries(counts).map(([name,count])=>'<div class="notice"><b>'+esc(name)+'</b><div>'+count+' invoice(s)</div></div>').join('')+'</div>'+(rows.length?'<div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Vehicle</th><th>Vehicle type</th><th class="right">Value</th></tr></thead><tbody>'+rows.map(i=>'<tr><td>'+esc(i.number||'—')+'</td><td>'+esc(invoiceCustomerName(i))+'</td><td>'+esc(i.vehicleNumber||'—')+'</td><td>'+esc(vehicleCategory(i.vehicleType))+'</td><td class="right">'+INR(invoiceRevenueAmount(i))+'</td></tr>').join('')+'</tbody></table></div>':'');
+      openModal('Vehicle visits · '+date,body);
+      return;
+    }
   }
   function invoiceSearchNormalize(value){return String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLocaleLowerCase('en-IN')}
   function invoiceSearchDigits(value){return String(value??'').replace(/\D/g,'')}
