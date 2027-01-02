@@ -729,3 +729,15 @@ The live branch was fetched before writing. Commit `a7f08fc0ee1ecc2cf318afbef822
 
 ## Next
 Start UNIT-022B from this remote checkpoint. Inspect every consumer of Staff Advance adjustments in recovery, payroll, daily/monthly register, PDF/Excel and sync/backup. Add append-only reversal/correction events, deterministic date/month balance logic and isolated regression fixtures. Do not mutate live production records.
+
+
+---
+
+## LATEST IMPLEMENTATION STATUS — UNIT-022B-01 — 2 JANUARY 2027
+- Current parent UNIT-022B: **IN PROGRESS**. Net adjustment/reversal calculation sub-unit 022B-01 is implemented and exact-head CI passed.
+- Tested source head: `5b6dc9072e34d97353985a558253c87d3b3bbc77`. Source commits: `e56c347bb0088756ca1a293a0eadf31fcbcdd196`, `f5c88e94cdb4c1da618261d658d5786d87896a31`, `d50e439426dcd9dcdda3fda9368fee374658800b`, `5b6dc9072e34d97353985a558253c87d3b3bbc77`.
+- Verification: installer #53253088611, public website #53253088616, Local AI/PostgreSQL #53253088609 and push Local AI #53253084909 all SUCCESS on source head `5b6dc…`.
+- Development artifacts were built: debug-signed APK / unsigned Windows installer; hashes and artifact IDs are in `PR129_UNIT_022B_01_FINISH_CHECKPOINT_2027-01-02.md`. Not a production release.
+- Still pending in parent UNIT-022B: real reversal UI/write, cash refund ledger entry, history, posted advance delete guard, daily/monthly/PDF/Excel reconciliation and cloud/physical tests.
+- 769 app controls remain NOT TESTED; 0 physical acceptances.
+- **Next:** UNIT-022B-02 — Owner reversal form/history and safe posted-advance lifecycle.

@@ -334,3 +334,17 @@ GitHub artifacts: [Android APK](https://github.com/zaid404sec/zaid404sec/actions
 - [ ] Production signing, physical Android/Windows UAT, full backup/restore/security approvals, migrations, FCM closed-app test and Owner signoff remain pending.
 
 **Release decision: NOT RELEASE READY.** Production remains unchanged; PR #129 stays Draft / Unmerged.
+
+
+---
+
+## UNIT-022B-01 development candidate build evidence — 2 January 2027
+
+- [x] Net adjustment/reversal calculation foundation and payroll period-end allocation source regressions passed Android `npm run validate` at `5b6dc9072e34d97353985a558253c87d3b3bbc77`.
+- [x] Installer #53253088611 passed all jobs; public website #53253088616 and Local AI/PostgreSQL #53253088609 passed.
+- [x] Debug APK built: inner SHA-256 `84b014238529bb3def5e1da4438163d794f15cb6d4e910fd3c54cd9c4d905089`; application id `com.washdesk.carwash.v53`, version 2.22.20.
+- [x] Windows EXE built: SHA-256 `694c00549f877b61bd6e30278ed204bd448d8d54d9b706ab9ba80b9b7e50e8c9`; unsigned because no code-signing certificate configured.
+- [ ] Reversal UI, cash refund ledger, posted-advance delete guard and daily/monthly/PDF/Excel reports remain to be implemented in UNIT-022B.
+- [ ] Physical Android/Windows UAT, original Android production signing key, Windows Authenticode, backup/restore/security approvals and Owner release approval remain pending.
+
+**Release decision: NOT RELEASE READY.** These are debug/unsigned development candidates only.

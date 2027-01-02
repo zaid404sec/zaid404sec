@@ -349,3 +349,14 @@ Part 1 implementation-source work is checkpointed; financial/staging/data/PDF/Ow
 # LATEST RESUME OVERRIDE — 2 JANUARY 2027
 
 PR #129 remains OPEN / DRAFT / UNMERGED on `work/pac-complete-implementation-20261227`. The verified live head before the checkpoint is `a7f08fc0ee1ecc2cf318afbef822b8cc3e309fa9`. The last application source commit is `5bc4701579209da8ace9d589682861ee8d6e00fa`; the head adds only the exact Search Console file. Units 020, 021 and 022A have source/CI finish checkpoints. Physical Android/Windows tests remain NOT TESTED; 769 controls, 0 physically accepted. GSC public URL remains unverified; exact-head preview failed `git_info_fail`; existing production deployment from `d3de566…` remains unchanged. Next: UNIT-022B Staff Advance reversal/register/monthly reconciliation.
+
+
+---
+
+# LATEST RESUME OVERRIDE — UNIT-022B-01 — 2 JANUARY 2027
+
+- PR #129 still OPEN / DRAFT / UNMERGED; tested application source head `5b6dc9072e34d97353985a558253c87d3b3bbc77`.
+- UNIT-022B-01 net adjustment/reversal helpers, typed salary offsets, payroll period-end allocation and focused regression are committed. Exact-head installer #53253088611, website #53253088616 and Local AI/PostgreSQL #53253088609 succeeded. Full details and all hashes are in `AI_HANDOVER/PR129_UNIT_022B_01_FINISH_CHECKPOINT_2027-01-02.md`.
+- APK is debug-signed; Windows EXE unsigned. No production binaries or physical Owner UAT are accepted.
+- Parent UNIT-022B remains in progress: next UNIT-022B-02 reversal UI/history and safe posted-advance lifecycle; then report/PDF/Excel reconciliation.
+- Production data and deployments untouched.
