@@ -6,7 +6,7 @@ const app = (await readFile(new URL('../index.html', import.meta.url), 'utf8')).
 
 function blockBetween(startMarker, endMarker, description) {
   const start = app.indexOf(startMarker);
-  const end = app.indexOf(endMarker, start);
+  const end = app.indexOf(endMarker, start + startMarker.length);
   assert.ok(start >= 0 && end > start, description + ' source block exists');
   return app.slice(start, end);
 }
