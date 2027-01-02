@@ -348,3 +348,16 @@ GitHub artifacts: [Android APK](https://github.com/zaid404sec/zaid404sec/actions
 - [ ] Physical Android/Windows UAT, original Android production signing key, Windows Authenticode, backup/restore/security approvals and Owner release approval remain pending.
 
 **Release decision: NOT RELEASE READY.** These are debug/unsigned development candidates only.
+
+
+---
+
+## UNIT-022B-02 development candidate — 2 January 2027
+- [x] Append-only Staff Advance reversal form/history and immutable issue records; source regression and full npm run validate pass.
+- [x] Active control inventory updated to 780 unique rows; Android 780 NOT TESTED; Windows 775 NOT TESTED + 5 Android-only N/A; zero physical acceptance.
+- [x] Installer #53255045040, website #53255045060 and Local AI/PostgreSQL #53255045058 succeeded on tested PR head 4afe731e182175add4800586f5eaf6be92aa58cd.
+- [x] Debug-signed APK and unsigned Windows EXE built; source/handover/full-release ZIPs assembled. Exact hashes are in AI_HANDOVER/PR129_UNIT_022B_02_FINISH_CHECKPOINT_2027-01-02.md.
+- [ ] Daily/monthly cash-flow, staff/payroll register and PDF/Excel reversal/refund reconciliation remains UNIT-022B-03.
+- [ ] Physical Android/Windows UAT, original Android signing key, Authenticode publisher cert and Owner release approval remain pending.
+
+**Release status: NOT READY FOR PRODUCTION.**

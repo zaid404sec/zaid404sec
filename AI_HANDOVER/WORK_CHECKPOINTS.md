@@ -852,3 +852,16 @@ Run: [#53253088611](https://github.com/zaid404sec/zaid404sec/actions/runs/532530
 - Parent UNIT-022B remains **IN PROGRESS**. Only sub-unit 022B-01 is source/CI complete.
 
 **Next exact sub-unit:** UNIT-022B-02 — Owner reversal form/history and safe posted-advance lifecycle, with idempotent save/rollback tests.
+
+
+---
+
+## UNIT-022B-02 — FINISH CHECKPOINT — 2 JANUARY 2027
+
+- Source implementation/test commits: 1f4a8ace0dff3cd62c4e2f379f19979c8c446d73, c2bffe0fb9589b3bb0b536d311de1a92191b54dc, a32c9d33e23e1484449dd87747073a52d0bdd2fa and 4afe731e182175add4800586f5eaf6be92aa58cd.
+- Added reversal UI/history, append-only source-linked reversal entries, optional real cash refund rows, duplicate/refund reference guards, save rollback and permanent issue edit/delete guards.
+- Updated active control inventory to 780 unique controls; Android 780 NOT TESTED; Windows 775 NOT TESTED + 5 Android-only N/A. Retired Edit/Delete IDs are separately retained.
+- Installer #53255045040, website #53255045060 and Local AI/PostgreSQL #53255045058 passed on exact tested head 4afe731e182175add4800586f5eaf6be92aa58cd.
+- Development artifact evidence and signing limits are recorded in PR129_UNIT_022B_02_FINISH_CHECKPOINT_2027-01-02.md.
+- Pending: daily/monthly cash flow and payroll/register/PDF/Excel reconciliation, actual cloud/second-device persistence, physical Android/Windows testing and Owner UAT.
+- Next: UNIT-022B-03.

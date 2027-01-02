@@ -360,3 +360,16 @@ PR #129 remains OPEN / DRAFT / UNMERGED on `work/pac-complete-implementation-202
 - APK is debug-signed; Windows EXE unsigned. No production binaries or physical Owner UAT are accepted.
 - Parent UNIT-022B remains in progress: next UNIT-022B-02 reversal UI/history and safe posted-advance lifecycle; then report/PDF/Excel reconciliation.
 - Production data and deployments untouched.
+
+
+---
+
+# LATEST RESUME OVERRIDE — UNIT-022B-02 — 2 JANUARY 2027
+
+PR #129 remains OPEN / DRAFT / UNMERGED on work/pac-complete-implementation-20261227. Exact tested app head: 4afe731e182175add4800586f5eaf6be92aa58cd.
+
+UNIT-022B-02 adds the Owner reversal form/history, linked append-only reversal events, optional actual cash refund row, and safe immutable issued-advance behaviour. Final exact-head CI: installer #53255045040 SUCCESS, website #53255045060 SUCCESS, Local AI/PostgreSQL #53255045058 SUCCESS. Finish details, artifacts and hashes: AI_HANDOVER/PR129_UNIT_022B_02_FINISH_CHECKPOINT_2027-01-02.md.
+
+Active controls 780 unique: Android 780 NOT TESTED; Windows 775 NOT TESTED + 5 N/A Android-only; overall 780 NOT TESTED; physical acceptance 0. Two retired Edit/Delete IDs retained in docs/functional-audit/retired-controls.csv.
+
+Parent UNIT-022B remains IN PROGRESS. Next: UNIT-022B-03 daily/monthly cash flow, payroll/register, PDF/Excel reporting of advance issue, cash recovery, salary offsets, reversals and actual cash refunds. No production DB, migration, deployment or business data has been modified.

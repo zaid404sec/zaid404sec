@@ -741,3 +741,14 @@ Start UNIT-022B from this remote checkpoint. Inspect every consumer of Staff Adv
 - Still pending in parent UNIT-022B: real reversal UI/write, cash refund ledger entry, history, posted advance delete guard, daily/monthly/PDF/Excel reconciliation and cloud/physical tests.
 - 769 app controls remain NOT TESTED; 0 physical acceptances.
 - **Next:** UNIT-022B-02 — Owner reversal form/history and safe posted-advance lifecycle.
+
+
+---
+
+## LATEST IMPLEMENTATION STATUS — UNIT-022B-02 — 2 JANUARY 2027
+- UNIT-022B-01 and UNIT-022B-02 source/automated sub-units are committed. Parent UNIT-022B remains IN PROGRESS because daily/monthly/PDF/Excel reconciliation remains unfinished.
+- Exact tested app head: 4afe731e182175add4800586f5eaf6be92aa58cd. Implementation chain for 022B-02: 1f4a8ace0dff3cd62c4e2f379f19979c8c446d73 → c2bffe0fb9589b3bb0b536d311de1a92191b54dc → a32c9d33e23e1484449dd87747073a52d0bdd2fa → 4afe731e182175add4800586f5eaf6be92aa58cd.
+- Installer #53255045040, website #53255045060 and Local AI/PostgreSQL #53255045058 all succeeded on exact PR head.
+- Development APK/EXE, source ZIP, complete handover and full release ZIP were generated from the same PR workflow. Debug/unsigned signing state and hashes are documented in AI_HANDOVER/PR129_UNIT_022B_02_FINISH_CHECKPOINT_2027-01-02.md.
+- Active control inventory: 780 unique controls; Android 780 NOT TESTED; Windows 775 NOT TESTED + five Android-only N/A; overall 780 NOT TESTED; physical acceptance 0. Two removed controls are recorded in retired-controls.csv.
+- Next: UNIT-022B-03 daily/monthly cash flow, payroll/register, PDF/Excel report reconciliation.
