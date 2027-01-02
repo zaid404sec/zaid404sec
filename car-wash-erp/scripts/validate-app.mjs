@@ -1043,7 +1043,7 @@ const payrollAdvanceStart = html.indexOf('function staffAdvanceIsReversal(item)'
 const payrollAdvanceEnd = html.indexOf('function deleteStaffAdvance(', payrollAdvanceStart);
 if (payrollAdvanceStart < 0 || payrollAdvanceEnd < 0) throw new Error('Staff advance date helpers for payroll tests not found.');
 const payrollAdvanceHelpers = html.slice(payrollAdvanceStart, payrollAdvanceEnd);
-const payrollTestSource = expenseHelperFunctions + String.fromCharCode(10) + payrollFunctions + String.fromCharCode(10) + payrollAdvanceHelpers + String.fromCharCode(10) + "function invoiceDateKey(value){return String(value??'').slice(0,10)} function monthKey(value){return value?String(value).slice(0,7):'2026-11'} function today(){return '2026-11-30'}";
+const payrollTestSource = expenseHelperFunctions + String.fromCharCode(10) + payrollFunctions + String.fromCharCode(10) + payrollAdvanceHelpers + String.fromCharCode(10) + "function invoiceDateKey(value){return String(value??'').slice(0,10)} function monthKey(value){return value?String(value).slice(0,7):'2026-11'}";
 const novemberPayroll = vm.runInNewContext(
   payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
   {
@@ -1074,8 +1074,7 @@ const effectivePayTests = vm.runInNewContext(
   {db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[{staffId:'staff-1',date:'2026-11-16',status:'Present',updatedAt:1},{staffId:'staff-1',date:'2026-12-01',status:'Present',updatedAt:2}],expenses:[]},today:()=> '2026-12-31',monthKey:date=>date?String(date).slice(0,7):'2026-12',sum:(rows,fn)=>rows.reduce((t,r)=>t+Number(fn?fn(r):r||0),0)}
 );
 if(effectivePayTests.nov.monthlySalary!==14000||effectivePayTests.dec.monthlySalary!==20000||effectivePayTests.nov.payMode!=='monthly'||effectivePayTests.dec.effectiveMonth!=='2026-12')throw new Error('December promotion must not rewrite November payroll: '+JSON.stringify(effectivePayTests));
-const dailyPayrollTestSource=payrollTestSource.replace("function today(){return '2026-11-30'}","function today(){return '2027-01-31'}");
-const dailyPayTest=vm.runInNewContext(dailyPayrollTestSource+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2027-01',mode:'daily',amount:800}]},'2027-01')",{db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[{staffId:'staff-1',date:'2027-01-01',status:'Present',updatedAt:1}],expenses:[]},today:()=> '2027-01-31',monthKey:date=>date?String(date).slice(0,7):'2027-01',sum:(rows,fn)=>rows.reduce((t,r)=>t+Number(fn?fn(r):r||0),0)});
+const dailyPayTest=vm.runInNewContext(payrollTestSource+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2027-01',mode:'daily',amount:800}]},'2027-01')",{db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[{staffId:'staff-1',date:'2027-01-01',status:'Present',updatedAt:1}],expenses:[]},today:()=> '2027-01-31',monthKey:date=>date?String(date).slice(0,7):'2027-01',sum:(rows,fn)=>rows.reduce((t,r)=>t+Number(fn?fn(r):r||0),0)});
 if(dailyPayTest.payMode!=='daily'||dailyPayTest.payRate!==800||dailyPayTest.dailyRate!==800||dailyPayTest.monthlySalary!==24800||dailyPayTest.earnedSalary!==800)throw new Error('Daily-wage payroll test failed: '+JSON.stringify(dailyPayTest));
 console.log('PASS: December pay changes preserve November rates; daily-wage staff accrue one daily rate per Present day');
 const excessAdvancePayroll = vm.runInNewContext(
