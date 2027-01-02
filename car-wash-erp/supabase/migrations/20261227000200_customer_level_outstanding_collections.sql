@@ -77,6 +77,31 @@ alter table public.washdesk_customer_payment_transactions enable row level secur
 revoke all on table public.washdesk_customer_payment_transactions from public,anon;
 grant select on table public.washdesk_customer_payment_transactions to authenticated;
 
+-- Keep workspace tables private: resolve the current Owner membership inside
+-- a narrow SECURITY DEFINER predicate rather than granting membership-table reads.
+create or replace function public.washdesk_customer_payment_owner_can_read(
+  p_workspace_id uuid,
+  p_owner_user_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select exists (
+    select 1
+    from public.washdesk_workspace_members m
+    join public.washdesk_workspaces w on w.id=m.workspace_id
+    where w.id=p_workspace_id
+      and m.auth_user_id=(select auth.uid())
+      and m.role='owner'
+      and w.owner_auth_user_id=p_owner_user_id
+  );
+$function$;
+revoke all on function public.washdesk_customer_payment_owner_can_read(uuid,uuid) from public,anon;
+grant execute on function public.washdesk_customer_payment_owner_can_read(uuid,uuid) to authenticated;
+
 drop policy if exists washdesk_customer_payment_owner_read
   on public.washdesk_customer_payment_transactions;
 create policy washdesk_customer_payment_owner_read
@@ -84,15 +109,7 @@ on public.washdesk_customer_payment_transactions
 for select
 to authenticated
 using (
-  exists (
-    select 1
-    from public.washdesk_workspace_members m
-    join public.washdesk_workspaces w on w.id = m.workspace_id
-    where m.workspace_id = washdesk_customer_payment_transactions.workspace_id
-      and m.auth_user_id = (select auth.uid())
-      and m.role = 'owner'
-      and w.owner_auth_user_id = washdesk_customer_payment_transactions.owner_user_id
-  )
+  public.washdesk_customer_payment_owner_can_read(workspace_id,owner_user_id)
 );
 
 create or replace function public.washdesk_collect_customer_payment(
