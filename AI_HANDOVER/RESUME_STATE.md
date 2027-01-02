@@ -1,4 +1,31 @@
-# LIVE RESUME OVERRIDE — 2027-01-02 — VERSION 2.22.22 — WEBSITE DEPLOYED / FOUR BUILDS PASS
+# CURRENT RESUME OVERRIDE — 2027-01-02 — VERSION 2.22.23 — ALL FOUR BUILD TARGETS PASS / PRODUCTION ACCEPTANCE PENDING
+
+This block supersedes every older build/version/head statement below. Preserve the historical checkpoints below; do not treat them as the current release.
+
+- Repository: `zaid404sec/zaid404sec`
+- PR #129: OPEN / DRAFT / UNMERGED
+- Branch: `work/pac-complete-implementation-20261227`
+- Current branch HEAD: `ef7895d92872b2fb70258af1a6b182ccb891b3af`
+- Version: `2.22.23`
+- Business Android: `com.washdesk.carwash.v53` (DEBUG APK)
+- Super Admin Android: `com.primeautocare.superadmin` (DEBUG APK)
+- Business and Admin Windows x64 installers: generated successfully; both unsigned.
+- CI run #1883 / `53304840366`: Business APK, Business Windows installer, Admin APK, Admin Windows installer, Edge Function type-check and source/full-release/handover packaging all PASS.
+- Key artifacts: Business APK `18468626422`; Admin APK `18468104717`; Business EXE `18468458192`; Admin EXE `18467608998`; source ZIP `18469021283`; full release ZIP `18468587656`; handover ZIP `18468247617`.
+- 2.22.23 fixes: purchase bundle runtime recovery, PWA cache v58 with required feature bundles, and an Admin-only Owner-gated UATX Test Centre with read-only Run Checks. UATX rollout remains PENDING, as requested.
+- Three error findings: missing customer-collection table/RPCs block customer-wide and later invoice receipts; multi-line purchase runtime recovery is patched and its generated browser bundle passes source/CI regression, but physical Owner purchase UAT remains open.
+- Production Supabase `jkjudmkqaebrgllemris`: read-only inspection found customer collection table and collection/reversal RPCs absent. Migration `20261227000200_customer_level_outstanding_collections.sql` remains unapplied.
+- Staging project `yhoontzxjndajxxyljxa`: ACTIVE_HEALTHY and inspected read-only; collection schema still absent. The backup SHA-256, restore proof, staging validation SHA-256 and auditable Owner approval reference required by the migration gate are not available. Never fabricate these values or bypass the gate.
+- No production DDL or business-data write was performed. Do not retry payment receipts until migration activation is verified.
+- The Admin Control Centre is still partial: its Owner-only landing page links into shared modules and the UATX diagnostics screen is functional; full A-to-Z Admin scope and physical control-by-control acceptance remain pending.
+- Physical Android/Windows UAT remains pending. DEBUG APKs must not be installed over production-signed apps; preserve all existing app data. Enable Android notification/app permissions manually in system settings.
+- Google Search Console Owner Verify click and external provider configuration/live tests (Firebase, WhatsApp, Google OAuth/Reviews, Meta) remain pending.
+- Release decision: DEVELOPMENT / UAT CANDIDATE ONLY — NOT APPROVED FOR PRODUCTION.
+
+---
+
+# HISTORICAL RESUME BASELINE — VERSION 2.22.22
+
 
 This is the authoritative resume section. It supersedes earlier head, Admin-build and Vercel statements below. Preserve the historical records; do not delete prior checkpoints.
 

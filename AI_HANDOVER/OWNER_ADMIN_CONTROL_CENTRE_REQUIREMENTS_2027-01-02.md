@@ -1,7 +1,7 @@
 # PRIME AUTO CARE — OWNER SUPER ADMIN CONTROL CENTRE REQUIREMENTS
 Date: 2 January 2027
 Repository: zaid404sec/zaid404sec · PR #129 · Branch: work/pac-complete-implementation-20261227
-Version baseline: 2.22.22 · Business Android: com.washdesk.carwash.v53 · Admin Android: com.primeautocare.superadmin
+Version baseline: 2.22.23 · Business Android: com.washdesk.carwash.v53 · Admin Android: com.primeautocare.superadmin
 Currency: INR (₹) · Timezone: Asia/Kolkata
 Delivery: separate Admin Android APK + Windows x64 EXE, connected to existing Business app, Supabase workspace, public website and customer booking site.
 
@@ -161,13 +161,19 @@ Required end-to-end demonstrations:
 9. Test Super Admin vs staff/manager/customer permission denial.
 
 ## 11. Delivery and current known status
-Required deliverables: separate Admin APK and Admin Windows EXE built from same tested source; Business APK and Business Windows EXE; full source/release ZIP; version/commit/workflow URLs/checksums; signer status; physical UAT and remaining blocker list.
+Required deliverables: separate Admin APK and Admin Windows EXE built from the same tested source; Business APK and Business Windows EXE; full source/release ZIP; version/commit/workflow URLs/checksums; signer status; physical UAT and remaining blocker list.
 
-At this baseline:
-- App version 2.22.22.
-- Separate Admin APK/EXE build targets passed CI in workflow #1869 / 53297472158.
-- Current Admin is a generated Owner-only app variant with a control-centre landing page and module links. It is not the full A-to-Z Admin system; feature acceptance remains partial/not tested.
-- Google verification file is live on production and returns exact HTTP 200. Owner Search Console Verify click remains pending.
-- Customer collection production migration is not applied pending backup, restore, staging and Owner approval.
-- Physical Android/Windows acceptance remains pending. Android APKs are DEBUG-signed, Windows EXEs unsigned.
+### 2.22.23 update — 2 January 2027
+- Current PR branch HEAD: `ef7895d92872b2fb70258af1a6b182ccb891b3af`; PR #129 remains OPEN / DRAFT / UNMERGED.
+- CI workflow #1883 / run `53304840366` passed both Admin build targets and both Business build targets. Admin APK artifact `18468104717`; Admin Windows installer artifact `18467608998`.
+- The Admin variant now has a real **UATX Test Centre** route. The screen is Owner-gated and the Run Checks control performs read-only checks of the app modules and customer-collection schema. Regression verifies the route, Owner restriction, action wiring and that it does not write financial/business records.
+- **UATX application rollout remains PENDING**, as requested. The Admin option is available now; this does not mean the full UATX test product has been rolled out.
+- The full A-to-Z Admin requirements remain PARTIAL / NOT ACCEPTED. The generated Admin build is still an Owner-only control-centre landing page with links into shared modules. Dedicated central template publishing, full theme management, complete website/SEO controls, all role/device controls, all external integration workflows and physical per-control acceptance are not complete.
+- Admin APK is DEBUG-signed; Admin Windows EXE is unsigned. Physical Owner install/login/device acceptance remains pending.
+
+### Earlier baseline — version 2.22.22
+- The Admin APK/EXE build targets existed and passed an earlier CI workflow. This was not proof of full feature completion.
+- At the earlier baseline, the Admin was a generated Owner-only app variant with a control-centre landing page and links into shared modules.
+- Customer collection production migration was not applied pending backup, isolated restore, staging validation and Owner approval evidence.
+- Physical Android/Windows acceptance remained pending.
 

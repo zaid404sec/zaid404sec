@@ -1,37 +1,46 @@
-# PRIME AUTO CARE / WASHDESK 2.22.8 — implementation candidate
+# PRIME AUTO CARE / WASHDESK — 2.22.23
 
-**Canonical repository:** https://github.com/zaid404sec/zaid404sec  
+**Existing project:** https://github.com/zaid404sec/zaid404sec  
 **Implementation PR:** https://github.com/zaid404sec/zaid404sec/pull/129  
 **Branch:** `work/pac-complete-implementation-20261227`  
-**Application version:** `2.22.8`  
-**Latest verified PR head when this file was last updated:** `060df03e37d9a30c17fdf36c4e4fdef0cb5dea2a`
+**Current candidate:** 2.22.23  
+**Business Android ID:** `com.washdesk.carwash.v53`  
+**Super Admin Android ID:** `com.primeautocare.superadmin`
 
-## Current state
+## Latest verified build
 
-PR #129 remains **Open / Draft / Unmerged**. The 28 December 2026 GitHub Actions run completed successfully for the Android APK, Windows installer, source/handover packaging, website checks, 3D website smoke test and public booking smoke test.
+GitHub Actions workflow #1883 / run [53304840366](https://github.com/zaid404sec/zaid404sec/actions/runs/53304840366) passed the Business APK, Business Windows x64 installer, Super Admin APK, Super Admin Windows x64 installer, Edge Function type-check and full source/release/handover packaging.
 
-- [GitHub Actions build artifacts](https://github.com/zaid404sec/zaid404sec/actions/runs/52244475108)
-- [Public website checks](https://github.com/zaid404sec/zaid404sec/actions/runs/52244475081)
-- [Current 558-item PAC implementation audit](AI_HANDOVER/PAC_IMPLEMENTATION_AUDIT_2026-12-28.md)
-- [Current 558-item PAC NO register](AI_HANDOVER/PAC_COMPLETE_NO_REGISTER.md)
-- [Recovered 360-item legacy crosswalk](AI_HANDOVER/PAC_360_CROSSWALK.md)
-- [365-item Owner acceptance crosswalk](AI_HANDOVER/PAC_365_CROSSWALK_2026-12-28.md)
-- [Execution plan](AI_HANDOVER/PAC_EXECUTION_PLAN.md)
-- [Release handover](AI_HANDOVER/RELEASE_HANDOVER_2.22.8.md)
+The build contains the purchase-model runtime recovery and PWA cache v58. The separate Admin variant includes an Owner-only UATX Test Centre with a read-only Run Checks action. UATX rollout itself is intentionally pending.
 
-## Public website
+## Downloads / artifacts
 
-- Existing production main site: https://prime-auto-care-sigma.vercel.app/
-- Existing production booking: https://prime-auto-care-sigma.vercel.app/booking/
+The workflow run contains:
+- Business Android APK — artifact `18468626422`
+- Super Admin Android APK — artifact `18468104717`
+- Business Windows installer — artifact `18468458192`
+- Super Admin Windows installer — artifact `18467608998`
+- Project source ZIP — artifact `18469021283`
+- Full release ZIP — artifact `18468587656`
+- Complete handover ZIP — artifact `18468247617`
 
-The latest PR #129 website checks passed, but a Vercel preview from the exact PR head has not been verified. Production still serves the earlier deployment; do not claim the current redesign is live until the PR preview and production promotion are separately verified.
+The CI APKs are **DEBUG-signed** because the original production Android keystore is not configured. The Windows installers are **unsigned** because no Authenticode certificate is configured. Treat all binaries as QA candidates; do not install a debug APK over the existing production-signed app.
 
-## Installation and release safety
+## Important remaining blockers
 
-- The CI Android APK is debug-signed; the original production signing key and installed-app certificate match are not available. Do not overwrite the existing production app. Treat the APK only as a separate QA candidate.
-- The Windows installer is unsigned; do not treat it as a trusted production installer.
-- No physical Android/Windows installation, Owner login, invoice-save end-to-end, multi-device synchronization, or owner UAT has been accepted.
-- No production Supabase migration or production data change was performed. Preserve all existing customer, vehicle, booking, invoice, payment, payroll and inventory data.
-- Do not enable live WhatsApp/Meta sends or promote production without the corresponding approvals and acceptance evidence.
+- Production customer-collection migration is not applied. Read-only production inspection confirms the collection transaction table and collection/reversal RPCs are missing. Do not retry or claim success for a customer-wide or later invoice receipt until the approved migration is safely installed and verified.
+- The SQL release gate requires a real backup SHA-256, verified isolated restore evidence, staging validation SHA-256 and an auditable Owner approval reference. No fake values or gate bypass.
+- The Admin app has the working UATX diagnostics option, but the entire A-to-Z Admin requirements are not yet implemented/physically accepted. See `AI_HANDOVER/OWNER_ADMIN_CONTROL_CENTRE_REQUIREMENTS_2027-01-02.md`.
+- Physical Android/Windows Owner UAT, production signing and external provider activation (Firebase/WhatsApp/Google/Meta) remain pending.
+- PR #129 remains open, draft and unmerged. No production database migration or business-data write occurred.
 
-**Release decision:** build CI passed; production release approval remains **NO**.
+## Existing website
+
+- Main site: https://prime-auto-care-sigma.vercel.app/
+- Customer booking: https://prime-auto-care-sigma.vercel.app/booking/
+
+The Google Search Console HTML verification file is publicly available, but the Owner must still complete the Verify action inside Search Console. Verification does not guarantee ranking or leads.
+
+## Release safety
+
+Preserve the existing Business app and its data. Do not uninstall, clear app data or replace the production-signed app with a debug build. Use a separate test device for the 2.22.23 QA APKs. Keep production migration and promotion blocked until the documented safety gates and Owner acceptance pass.
