@@ -336,7 +336,7 @@ console.log('PASS: shared Staff Advance daily/monthly projections reconcile cash
 
 assert.match(app,/function staffAdvanceReportHtml\(\)[\s\S]*?buildStaffAdvancePeriodProjection\(/,
   'staff advance monthly reconciliation screen uses the shared projection');
-assert.match(app,/Cash recovery reversals[\s\S]*?Gross cash recoveries[\s\S]*?Net cash recovery/,
+assert.match(app,/Gross cash recoveries[\s\S]*?Cash recovery reversals[\s\S]*?Net cash recovery/,
   'screen separates gross receipts, reversal corrections and net recoveries');
 assert.match(app,/Actual cash\/bank refunds[\s\S]*?Actual refunds appear only when the Owner confirmed/,
   'screen distinguishes a real cash/bank refund from a balance correction');
