@@ -1,0 +1,59 @@
+  function adminCentre(){
+    const workspace=window.WashDeskCloud?.getWorkspace?.()||null;
+    if(workspace?.role!=='owner'){
+      return pageHead('Super Admin Control Centre','Secure access to the shared Prime Auto Care business workspace')+
+        '<div class="notice pac-admin-access"><b>Super Admin authentication required</b><p>Sign in with the existing registered Owner account. Supabase must verify the canonical Owner role. Staff pairing codes cannot grant Admin access.</p><button type="button" class="btn primary" data-action="admin-owner-login">Sign in as Super Admin</button></div>';
+    }
+    const date=today();
+    const activeInvoices=(db.invoices||[]).filter(i=>!invoiceCancelledAsOf(i,date));
+    const openInvoices=activeInvoices.filter(i=>!i.complimentary&&invoiceDueAsOf(i,date)>.009);
+    const payments=(db.payments||[]).filter(p=>!paymentIsVoidedAsOf(p,date)&&invoiceDateKey(p.date)===date);
+    const module=(route,title,detail)=>'<button type="button" class="pac-admin-module" data-nav="'+route+'"><b>'+title+'</b><span>'+detail+'</span><em>Open module →</em></button>';
+    const group=(title,items)=>'<section class="pac-admin-section"><h3>'+title+'</h3><div class="pac-admin-module-grid">'+items.join('')+'</div></section>';
+    const metric=(label,value,detail,route)=>'<button type="button" class="pac-admin-kpi" data-nav="'+route+'"><span>'+label+'</span><strong>'+value+'</strong><small>'+detail+'</small></button>';
+    const customerCount=(db.customers||[]).length;
+    const vehicleCount=(db.vehicles||[]).filter(v=>!v.archivedAt&&!v.deletedAt).length;
+    const purchaseCount=(db.purchases||[]).filter(p=>!p.cancelledAt&&!p.voidedAt).length;
+    const staffCount=(db.staff||[]).filter(s=>!s.archivedAt&&!s.deletedAt).length;
+    const stockCount=(db.products||[]).filter(p=>!p.archivedAt&&!p.deletedAt).length;
+    const due=sumMoney(openInvoices,i=>invoiceDueAsOf(i,date));
+    const sales=sumMoney(activeInvoices.filter(i=>invoiceDateKey(i.date)===date),invoiceRevenueAmount);
+    const collected=sumMoney(payments,p=>p.amount);
+    const sections=[
+      group('Customers, CRM & growth',[
+        module('customers','Customers & vehicles','New/returning customers, missing numbers, vehicle profiles and visit history.'),
+        module('crm','CRM & follow-ups','Customer notes, contact history, consent and follow-up records.'),
+        module('ai-marketing-crm','AI Marketing & CRM','Supported leads, provider status and agent activity.'),
+        module('offers','Offers & WhatsApp','Consent-aware offers and message preparation.')
+      ]),
+      group('Bookings & operations',[
+        module('bookings','Bookings & devices','Appointments, approvals, booking settings and authorised devices.'),
+        module('services','Services & packages','Service catalogue, rates, packages and vehicle applicability.'),
+        module('inventory','Inventory & stock','Products, stock movements, adjustments and stock alerts.'),
+        module('purchases','Purchases & suppliers','Multi-line purchases, suppliers, payments and history.'),
+        module('expenses','Cash & expenses','Operating expenses and supported payment records.'),
+        module('staff','Staff, attendance & payroll','Attendance, salaries, advances, recoveries and staff messages.')
+      ]),
+      group('Accounts & documents',[
+        module('billing','New invoice','Create invoices and record payments received now.'),
+        module('invoices','Invoices, receipts & outstanding','Later/partial payments, receipts, payment history and balances.'),
+        module('reports','Business reports','Daily/monthly sales, payroll, advances, PDF and Excel.'),
+        module('dashboard','Dashboard & analysis','Record-backed figures, trends and drill-downs.')
+      ]),
+      group('Business configuration & design',[
+        module('settings','Business settings & design','Business profile, themes, invoice design, backups and supported settings.')
+      ])
+    ];
+    return pageHead('Super Admin Control Centre','One Owner identity · one shared business workspace · figures from saved records.')+
+      '<div class="pac-admin-banner"><div><span class="pac-admin-eyebrow">PRIME AUTO CARE · OWNER CONTROL</span><h2>Business control, in one place.</h2><p>Workspace: '+esc(workspace.business_name||'Prime Auto Care')+' · Owner role verified by Supabase.</p></div><span class="pac-admin-owner">SUPER ADMIN</span></div>'+
+      '<div class="pac-admin-kpis">'+
+        metric('Sales today',INR(sales),activeInvoices.filter(i=>invoiceDateKey(i.date)===date).length+' invoices · '+date,'dashboard')+
+        metric('Collections today',INR(collected),payments.length+' active payment records','invoices')+
+        metric('Customer outstanding',INR(due),openInvoices.length+' open invoices','customers')+
+        metric('Customers',String(customerCount),'Saved customer profiles','customers')+
+        metric('Vehicles',String(vehicleCount),'Active vehicle records','customers')+
+        metric('Purchases',String(purchaseCount),'Active purchase records','purchases')+
+        metric('Staff',String(staffCount),'Active staff profiles','staff')+
+        metric('Inventory items',String(stockCount),'Active product records','inventory')+
+      '</div>'+sections.join('');
+  }
