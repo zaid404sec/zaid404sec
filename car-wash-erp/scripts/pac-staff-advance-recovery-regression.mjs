@@ -275,3 +275,23 @@ assert.match(app, /staffAdvanceOutstandingAsOf\(a,selectedPayroll\.periodEnd\)>.
   'payroll allocation must use the selected period-end balance, not today\'s current balance');
 assert.match(app, /staffAdvanceOutstandingAsOf\(advance,selectedPayroll\.periodEnd\),take=Math\.min\(balance,remaining\)/,
   'salary offsets cannot consume a balance that only exists after the selected payroll period');
+
+assert.match(app, /function openStaffAdvanceReversalForm\(staffId,advanceId,sourceKey\)/,
+  'staff advance history exposes a real reversal form');
+assert.match(app, /type:validation\.reversalType,date:validation\.date,amount:validation\.amount,sourceAdjustmentKey:validation\.sourceAdjustmentKey/,
+  'reversal UI appends a linked correction event instead of modifying the source row');
+assert.match(app, /staffAdvanceReversal:true,advanceReversalId:operationId/,
+  'a real cash refund is recorded as a separately linked staff-advance cash-out entry');
+assert.match(app, /Issued staff advances are permanent financial records and cannot be deleted/,
+  'posted staff advances cannot be hard-deleted');
+assert.match(app, /if\(advanceToEdit\)\{notify\("An issued staff advance is a permanent financial record/,
+  'posted staff advances cannot be edited');
+assert.match(app, /data-staff-advance-reverse=/,
+  'advance history includes a Reverse remaining action for original adjustments');
+assert.match(app, /History \/ reverse/,
+  'staff advance register no longer exposes edit/delete for issued financial rows');
+
+assert.match(app, /data-staff-advance-history="\\$\\{esc\\(a\\.staffId\\)\\}"/,
+  'register history action carries the actual staff ID in its rendered attribute');
+assert.match(app, /data-staff-advance-recover="\\$\\{esc\\(a\\.staffId\\)\\}"/,
+  'register collection action carries the actual staff ID in its rendered attribute');
