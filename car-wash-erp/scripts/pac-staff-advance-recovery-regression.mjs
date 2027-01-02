@@ -320,3 +320,12 @@ salaryProjectionAdvance.adjustments.push({id:'SAL-REV-75',type:'salary-offset-re
 const decemberProjection=project({advances:[salaryProjectionAdvance],expenses:[],staff:[{id:'S-1',name:'A'}],fromDate:'2026-12-01',toDate:'2026-12-31',salaryBasis:'salaryMonth'});
 assert.equal(decemberProjection.salaryOffsetGross,0);assert.equal(decemberProjection.salaryOffsetReversed,75);assert.equal(decemberProjection.netSalaryOffset,-75);assert.equal(decemberProjection.closingOutstanding,375);assert.equal(decemberProjection.expectedClosingOutstanding,375);assert.equal(decemberProjection.reconciliationDifference,0);
 console.log('PASS: shared Staff Advance daily/monthly projections reconcile cash recovery, corrections, salary allocation, reversals, refunds and closing balances.');
+
+assert.match(app,/function staffAdvanceReportHtml\(\)[\s\S]*?buildStaffAdvancePeriodProjection\(/,
+  'staff advance monthly reconciliation screen uses the shared projection');
+assert.match(app,/Cash recovery reversals[\s\S]*?Gross cash recoveries[\s\S]*?Net cash recovery/,
+  'screen separates gross receipts, reversal corrections and net recoveries');
+assert.match(app,/Actual cash\/bank refunds[\s\S]*?Actual refunds appear only when the Owner confirmed/,
+  'screen distinguishes a real cash/bank refund from a balance correction');
+assert.match(app,/Expected closing balance:[\s\S]*?Calculated closing balance:[\s\S]*?Difference:/,
+  'screen exposes the month-end reconciliation difference');

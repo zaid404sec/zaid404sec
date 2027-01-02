@@ -2258,27 +2258,67 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     const month=document.getElementById('advance-month-filter')?.value||monthKey();
     const staffId=document.getElementById('advance-staff-filter')?.value||'all';
     const monthEnd=month+'-'+String(staffMonthDayCount(month)).padStart(2,'0');
-    const rows=(db.staffAdvances||[]).filter(a=>monthKey(a.date)===month&&(staffId==='all'||a.staffId===staffId));
-    const eligible=(db.staffAdvances||[]).filter(a=>a.date&&String(a.date)<=monthEnd&&(staffId==='all'||a.staffId===staffId));
+    const fromDate=month+'-01';
     const name=staffId==='all'?'All staff':(db.staff.find(s=>s.id===staffId)?.name||'Selected staff');
-    const totalIssued=sum(rows,a=>a.amount);
-    const issueBreakdowns=rows.map(a=>({advance:a,breakdown:staffAdvanceAdjustmentBreakdown(a,monthEnd)}));
-    const salaryAdjusted=sum(eligible,a=>staffAdvanceAdjustmentBreakdown(a,monthEnd).salaryAdjustment);
-    const cashRows=(db.staffAdvances||[]).flatMap(a=>(a.adjustments||[])
-      .filter(x=>x.type==='cash-recovery'&&x.date&&String(x.date)>=month+'-01'&&String(x.date)<=monthEnd&&(staffId==='all'||a.staffId===staffId))
-      .map(x=>({advance:a,receipt:x}))).sort((a,b)=>String(a.receipt.date).localeCompare(String(b.receipt.date))||(Number(a.receipt.createdAt)||0)-(Number(b.receipt.createdAt)||0));
-    const cashRecovered=sum(cashRows,row=>Number(row.receipt.amount)||0);
-    const openingAndIssuedOutstanding=sum(eligible,a=>staffAdvanceAdjustmentBreakdown(a,monthEnd).outstandingAtDate);
-    const undatedLegacy=sum(eligible,a=>staffAdvanceAdjustmentBreakdown(a,monthEnd).undatedAdjustment);
-    const issueBody=issueBreakdowns.length?issueBreakdowns.map(({advance:a,breakdown:b})=>'<tr><td>'+esc(a.date||'—')+'</td><td>'+esc(db.staff.find(st=>st.id===a.staffId)?.name||a.staffName||'Staff record')+'</td><td>'+esc(a.reason||'Staff advance')+'</td><td class="right">'+INR(b.issued)+'</td><td class="right">'+INR(b.salaryAdjustment)+'</td><td class="right">'+INR(b.cashRecovery)+'</td><td class="right">'+INR(b.undatedAdjustment)+'</td><td class="right strong">'+INR(b.outstandingAtDate)+'</td></tr>').join(''):'<tr><td colspan="8">No advances were issued in this month.</td></tr>';
-    const recoveryBody=cashRows.length?cashRows.map(({advance:a,receipt:x})=>'<tr><td>'+esc(x.date||'—')+'</td><td>'+esc(db.staff.find(st=>st.id===a.staffId)?.name||a.staffName||'Staff record')+'</td><td>'+esc(a.date||'—')+'</td><td>'+esc(x.mode||'—')+'</td><td>'+esc(x.reference||'—')+'</td><td>'+esc(x.receivedBy||x.recordedBy||'—')+'</td><td class="right strong">'+INR(x.amount)+'</td></tr>').join(''):'<tr><td colspan="7">No direct cash recoveries were received in this month.</td></tr>';
-    return '<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Staff advance reconciliation</h3><b>Advance grand total: '+INR(totalIssued)+'</b></div>'+
+    const projection=buildStaffAdvancePeriodProjection({
+      advances:db.staffAdvances||[],expenses:activeExpenses(),staff:db.staff||[],
+      fromDate,toDate:monthEnd,staffId,salaryBasis:'salaryMonth'
+    });
+    const issueRecords=(db.staffAdvances||[]).filter(a=>
+      a.date&&String(a.date)>=fromDate&&String(a.date)<=monthEnd&&
+      (staffId==='all'||String(a.staffId)===String(staffId))
+    );
+    const issueBody=issueRecords.length?issueRecords.map(a=>{
+      const b=staffAdvanceAdjustmentBreakdown(a,monthEnd);
+      return '<tr><td>'+esc(a.date)+'</td><td>'+esc(db.staff.find(st=>st.id===a.staffId)?.name||a.staffName||'Staff record')+
+        '</td><td>'+esc(a.reason||'Staff advance')+'</td><td class="right">'+INR(b.issued)+
+        '</td><td class="right">'+INR(b.salaryAdjustment)+'</td><td class="right">'+INR(b.cashRecovery)+
+        '</td><td class="right">'+INR(b.undatedAdjustment)+'</td><td class="right strong">'+INR(b.outstandingAtDate)+'</td></tr>';
+    }).join(''):'<tr><td colspan="8">No advances were issued in this month.</td></tr>';
+    const recoveryBody=projection.cashRecoveries.length?projection.cashRecoveries.map(x=>
+      '<tr><td>'+esc(x.Date)+'</td><td>'+esc(x.Staff)+'</td><td>'+esc(x.AdvanceDate||'—')+
+      '</td><td>'+esc(x.Mode)+'</td><td>'+esc(x.Reference||'—')+'</td><td>'+esc(x.ReceivedBy||'—')+
+      '</td><td class="right">'+INR(x.OriginalAmount)+'</td><td class="right">'+INR(x.ReversedByPeriodEnd)+
+      '</td><td class="right strong">'+INR(x.NetAtPeriodEnd)+'</td></tr>'
+    ).join(''):'<tr><td colspan="9">No direct cash recoveries were received in this month.</td></tr>';
+    const salaryBody=projection.salaryOffsets.length?projection.salaryOffsets.map(x=>
+      '<tr><td>'+esc(x.Date||'—')+'</td><td>'+esc(x.SalaryMonth||'—')+'</td><td>'+esc(x.Staff)+
+      '</td><td>'+esc(x.Reason)+'</td><td class="right">'+INR(x.Amount)+'</td><td>'+esc(x.Reference||'—')+'</td></tr>'
+    ).join(''):'<tr><td colspan="6">No salary offsets were allocated in this month.</td></tr>';
+    const reversalRows=[...projection.cashRecoveryReversals,...projection.salaryOffsetReversals];
+    const reversalBody=reversalRows.length?reversalRows.map(x=>
+      '<tr><td>'+esc(x.Date)+'</td><td>'+esc(x.Staff)+'</td><td>'+esc(x.Type)+'</td><td>'+esc(x.Reason)+
+      '</td><td>'+esc(x.Reference||'—')+'</td><td class="right">'+INR(x.OriginalAmount)+'</td></tr>'
+    ).join(''):'<tr><td colspan="6">No reversals were posted in this month.</td></tr>';
+    const refundBody=projection.refunds.length?projection.refunds.map(x=>
+      '<tr><td>'+esc(x.Date)+'</td><td>'+esc(x.Staff)+'</td><td>'+esc(x.Mode)+'</td><td>'+esc(x.Reference||'—')+
+      '</td><td>'+esc(x.Reason||'—')+'</td><td class="right">'+INR(x.Amount)+'</td></tr>'
+    ).join(''):'<tr><td colspan="6">No actual cash/bank refunds were posted in this month.</td></tr>';
+    const reconciliationOk=Math.abs(Number(projection.reconciliationDifference)||0)<.01;
+    const reconciliation=projection.expectedClosingOutstanding===null?''
+      :'<p class="'+(reconciliationOk?'success-note':'notice')+'">Expected closing balance: <b>'+INR(projection.expectedClosingOutstanding)+
+       '</b> · Calculated closing balance: <b>'+INR(projection.closingOutstanding)+
+       '</b> · Difference: <b>'+INR(projection.reconciliationDifference)+
+       '</b>'+(reconciliationOk?' · Reconciled':' · Review legacy/undated entries before treating this period as reconciled')+'</p>';
+    return '<div class="card" style="margin-bottom:16px"><div class="card-head"><h3>Staff advance reconciliation</h3><b>'+esc(name)+' · '+esc(month)+'</b></div>'+
       '<div class="toolbar"><label>Staff <select id="advance-staff-filter"><option value="all" '+(staffId==='all'?'selected':'')+'>All staff</option>'+db.staff.map(st=>'<option value="'+esc(st.id)+'" '+(staffId===st.id?'selected':'')+'>'+esc(st.name)+'</option>').join('')+'</select></label><label>Month <input id="advance-month-filter" type="month" value="'+esc(month)+'" /></label></div>'+
-      '<div class="grid stats"><div class="stat"><div class="stat-top"><span>Advances issued in month</span></div><div class="stat-value">'+INR(totalIssued)+'</div><div class="stat-foot">'+esc(name)+' · '+esc(month)+'</div></div><div class="stat"><div class="stat-top"><span>Salary offsets by month end</span></div><div class="stat-value">'+INR(salaryAdjusted)+'</div><div class="stat-foot">Non-cash salary adjustments</div></div><div class="stat"><div class="stat-top"><span>Cash recovered in month</span></div><div class="stat-value">'+INR(cashRecovered)+'</div><div class="stat-foot">Actual receipts by recovery date</div></div><div class="stat"><div class="stat-top"><span>Outstanding at month end</span></div><div class="stat-value">'+INR(openingAndIssuedOutstanding)+'</div><div class="stat-foot">Dated issue and recovery records</div></div></div>'+
-      (undatedLegacy>0.009?'<p class="notice">Undated legacy adjustments: '+INR(undatedLegacy)+'. These remain visible separately and are not assigned to a reporting month.</p>':'')+
-      '<h4>Advances issued in '+esc(month)+'</h4><div class="table-wrap"><table><thead><tr><th>Date issued</th><th>Staff</th><th>Reason</th><th class="right">Issued</th><th class="right">Salary adjusted</th><th class="right">Cash recovered</th><th class="right">Undated legacy</th><th class="right">Dated balance</th></tr></thead><tbody>'+issueBody+'</tbody></table></div>'+
-      '<h4 style="margin-top:18px">Direct cash recoveries received in '+esc(month)+'</h4><div class="table-wrap"><table><thead><tr><th>Received date</th><th>Staff</th><th>Advance issued</th><th>Method</th><th>Reference</th><th>Received by</th><th class="right">Amount received</th></tr></thead><tbody>'+recoveryBody+'</tbody></table></div>'+
-      '<p class="help">Salary offsets are non-cash settlements recorded with payroll. Direct cash recoveries appear by the date received and are not recorded as salary expense. Dated balances exclude any undated legacy amount shown above.</p></div>';
+      '<div class="grid stats">'+
+        '<div class="stat"><div class="stat-top"><span>Opening outstanding</span></div><div class="stat-value">'+INR(projection.openingOutstanding)+'</div><div class="stat-foot">As at '+esc(fromDate)+' minus one day</div></div>'+
+        '<div class="stat"><div class="stat-top"><span>Advances issued</span></div><div class="stat-value">'+INR(projection.issued)+'</div><div class="stat-foot">Actual issue date in '+esc(month)+'</div></div>'+
+        '<div class="stat"><div class="stat-top"><span>Gross cash recoveries</span></div><div class="stat-value">'+INR(projection.cashRecoveryGross)+'</div><div class="stat-foot">By actual receipt date</div></div>'+
+        '<div class="stat"><div class="stat-top"><span>Cash recovery reversals</span></div><div class="stat-value">'+INR(projection.cashRecoveryReversed)+'</div><div class="stat-foot">Non-cash balance corrections</div></div>'+
+        '<div class="stat"><div class="stat-top"><span>Net cash recovery</span></div><div class="stat-value">'+INR(projection.netCashRecovery)+'</div><div class="stat-foot">Gross receipts less reversals</div></div>'+
+        '<div class="stat"><div class="stat-top"><span>Net salary offset</span></div><div class="stat-value">'+INR(projection.netSalaryOffset)+'</div><div class="stat-foot">Non-cash; allocated by salary month</div></div>'+
+        '<div class="stat"><div class="stat-top"><span>Actual cash/bank refunds</span></div><div class="stat-value">'+INR(projection.refundTotal)+'</div><div class="stat-foot">Cash '+INR(projection.refundCashOutflow)+' · Online/bank '+INR(projection.refundOnlineOutflow)+'</div></div>'+
+        '<div class="stat"><div class="stat-top"><span>Closing outstanding</span></div><div class="stat-value">'+INR(projection.closingOutstanding)+'</div><div class="stat-foot">At '+esc(monthEnd)+'</div></div>'+
+      '</div>'+reconciliation+
+      (projection.undatedLegacy>.009?'<p class="notice">Undated legacy adjustments: '+INR(projection.undatedLegacy)+'. They remain visible separately and are not silently assigned to a month-end date.</p>':'')+
+      '<h4>Advances issued in '+esc(month)+'</h4><div class="table-wrap"><table><thead><tr><th>Date issued</th><th>Staff</th><th>Reason</th><th class="right">Issued</th><th class="right">Salary offset</th><th class="right">Cash recovered</th><th class="right">Undated legacy</th><th class="right">Balance at month end</th></tr></thead><tbody>'+issueBody+'</tbody></table></div>'+
+      '<h4 style="margin-top:18px">Cash recoveries received in '+esc(month)+'</h4><div class="table-wrap"><table><thead><tr><th>Receipt date</th><th>Staff</th><th>Advance date</th><th>Method</th><th>Reference</th><th>Received by</th><th class="right">Gross receipt</th><th class="right">Reversed</th><th class="right">Net by month end</th></tr></thead><tbody>'+recoveryBody+'</tbody></table></div>'+
+      '<h4 style="margin-top:18px">Salary offsets allocated to '+esc(month)+'</h4><div class="table-wrap"><table><thead><tr><th>Posting date</th><th>Salary month</th><th>Staff</th><th>Advance</th><th class="right">Gross offset</th><th>Reference</th></tr></thead><tbody>'+salaryBody+'</tbody></table></div>'+
+      '<h4 style="margin-top:18px">Reversals posted in '+esc(month)+'</h4><div class="table-wrap"><table><thead><tr><th>Reversal date</th><th>Staff</th><th>Type</th><th>Reason</th><th>Reference</th><th class="right">Amount reversed</th></tr></thead><tbody>'+reversalBody+'</tbody></table></div>'+
+      '<h4 style="margin-top:18px">Actual cash/bank refunds in '+esc(month)+'</h4><div class="table-wrap"><table><thead><tr><th>Refund date</th><th>Staff</th><th>Method</th><th>Reference</th><th>Reason</th><th class="right">Outflow</th></tr></thead><tbody>'+refundBody+'</tbody></table></div>'+
+      '<p class="help">A cash recovery correction is not automatically a cash refund. Actual refunds appear only when the Owner confirmed the refund and a matching linked cash-ledger row exists. Salary offsets and salary-offset reversals are non-cash. All original adjustment events remain unchanged.</p></div>';
   }
   function calculateStaffStatementBalance({grossAccrual,absenceDeduction,salaryPayments,advanceAdjustments,openAdvances}){
     const available=Math.max(0,Number(grossAccrual||0)-Number(absenceDeduction||0)-Number(salaryPayments||0)-Number(advanceAdjustments||0));
