@@ -6164,18 +6164,24 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const personalExpenses=personalRows.map(e=>({Date:e.date||dateKey,Account:e.paidTo||'Unassigned',
       'Expense Head':String(e.category||'').replace('Personal / Household · ',''),'Paid To':e.paidTo||'',
       Description:e.note||'',Mode:e.mode||'',Amount:Number(e.amount)||0}));
-    const advances=advanceRows.map(a=>{
-      const b=staffAdvanceAdjustmentBreakdown(a,dateKey);
-      return {Date:a.date||dateKey,Staff:db.staff.find(st=>st.id===a.staffId)?.name||a.staffName||'Staff',
-        Reason:a.reason||'Staff advance','Amount Issued':b.issued,'Salary Adjusted':b.salaryAdjustmentByDate,
-        'Cash Recovered':b.cashRecovery,'Undated Legacy Adjustment':b.undatedAdjustment,
-        'Outstanding (dated)':b.outstandingAtDate,Mode:a.mode||'',Status:b.outstandingAtDate>.009?'Open':'Adjusted'};
+    const advanceProjection=buildStaffAdvancePeriodProjection({
+      advances:db.staffAdvances||[],expenses:dayExpenses,staff:db.staff||[],
+      fromDate:dateKey,toDate:dateKey,salaryBasis:'postingDate'
     });
-    const advanceRecoveries=(db.staffAdvances||[]).flatMap(a=>(a.adjustments||[])
-      .filter(x=>x.type==='cash-recovery'&&x.date===dateKey)
-      .map(x=>({Date:x.date||dateKey,Staff:db.staff.find(st=>st.id===a.staffId)?.name||a.staffName||'Staff',
-        'Advance Date':a.date||'—',Reason:a.reason||'Staff advance',Mode:x.mode||'Other',
-        Reference:x.reference||'', 'Received By':x.receivedBy||x.recordedBy||'',Amount:Number(x.amount)||0})));
+    const advances=advanceProjection.issueRows.map(row=>{
+      const a=(db.staffAdvances||[]).find(item=>String(item.id||'')===row.AdvanceId),b=a?staffAdvanceAdjustmentBreakdown(a,dateKey):null;
+      return {Date:row.Date,Staff:row.Staff,Reason:row.Reason,'Amount Issued':row.Amount,
+        'Salary Adjusted':b?.salaryAdjustmentByDate||0,'Cash Recovered':b?.cashRecovery||0,
+        'Undated Legacy Adjustment':b?.undatedAdjustment||0,
+        'Outstanding (dated)':b?.outstandingAtDate||0,Mode:row.Mode,Status:(b?.outstandingAtDate||0)>.009?'Open':'Adjusted'};
+    });
+    const advanceRecoveries=advanceProjection.cashRecoveries.map(row=>({
+      Date:row.Date,Staff:row.Staff,'Advance Date':row.AdvanceDate||'—',Reason:row.Reason,
+      Mode:row.Mode,Reference:row.Reference||'','Received By':row.ReceivedBy||'',
+      Amount:row.OriginalAmount,ReversedByPeriodEnd:row.ReversedByPeriodEnd,NetAtPeriodEnd:row.NetAtPeriodEnd
+    }));
+    const advanceAdjustments=advanceProjection.adjustmentEvents;
+    const advanceRefunds=advanceProjection.refunds;
 
     const operatingExpenses=sumMoney(businessRows,e=>Number(e.amount)||0),personalExpenseTotal=sumMoney(personalRows,e=>Number(e.amount)||0);
     const modeIsCash=mode=>/^cash$/i.test(String(mode||'').trim());
@@ -6196,12 +6202,12 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const supplierPayments=purchaseModel?.buildSupplierPaymentReportRows?.(db.purchases||[],dateKey)||[];
     const cashPurchases=purchaseModel?.sumSupplierPaymentReportRows?.(supplierPayments,true)||0;
     const onlinePurchases=purchaseModel?.sumSupplierPaymentReportRows?.(supplierPayments,false)||0;
-    const cashAdvances=sumMoney(advanceRows.filter(a=>modeIsCash(a.mode)),a=>Number(a.amount)||0);
-    const onlineAdvances=sumMoney(advanceRows.filter(a=>!modeIsCash(a.mode)),a=>Number(a.amount)||0);
+    const cashAdvances=sumMoney(advanceProjection.issueRows.filter(a=>modeIsCash(a.Mode)),a=>a.Amount);
+    const onlineAdvances=sumMoney(advanceProjection.issueRows.filter(a=>!modeIsCash(a.Mode)),a=>a.Amount);
     const cashAdvanceRecoveries=sumMoney(advanceRecoveries.filter(a=>modeIsCash(a.Mode)),a=>a.Amount);
     const onlineAdvanceRecoveries=sumMoney(advanceRecoveries.filter(a=>!modeIsCash(a.Mode)),a=>a.Amount);
-    const cashOutflows=sumMoney([cashBusinessExpenses,cashPersonalExpenses,cashPurchases,cashAdvances],value=>value);
-    const onlineOutflows=sumMoney([onlineExpenses,onlinePurchases,onlineAdvances],value=>value);
+    const cashOutflows=sumMoney([cashBusinessExpenses,cashPersonalExpenses,cashPurchases,cashAdvances,advanceProjection.refundCashOutflow],value=>value);
+    const onlineOutflows=sumMoney([onlineExpenses,onlinePurchases,onlineAdvances,advanceProjection.refundOnlineOutflow],value=>value);
     const summary={
       'Report Date':dateKey,'Invoice Count':invoices.length,
       Sales:sumMoney(invoices,invoiceRevenueAmount),Collections:sumMoney(payments,p=>Number(p.amount)||0),
@@ -6217,13 +6223,24 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       'Cash Remaining From Today Activity':moneyFromPaise(moneyToPaise(cashReceived)+moneyToPaise(cashAdvanceRecoveries)-moneyToPaise(cashOutflows)),
       'Net Online Movement':moneyFromPaise(moneyToPaise(upiReceived)+moneyToPaise(otherOnlineReceived)+moneyToPaise(onlineAdvanceRecoveries)-moneyToPaise(onlineOutflows)),
       'Staff Payments':sumMoney(businessRows.filter(e=>e.category==='Salary'),e=>Number(e.amount)||0),
-      'Staff Advances Issued':sumMoney(advanceRows,a=>Number(a.amount)||0),
+      'Staff Advances Issued':advanceProjection.issued,
       'Staff Advances Cash Recovered':cashAdvanceRecoveries,
       'Staff Advances Online Recovered':onlineAdvanceRecoveries,
       'Staff Advances Recovered':sumMoney([cashAdvanceRecoveries,onlineAdvanceRecoveries],value=>value),
+      'Staff Advance Cash Recovery Reversals':advanceProjection.cashRecoveryReversed,
+      'Staff Advance Salary Offsets':advanceProjection.salaryOffsetGross,
+      'Staff Advance Salary Offset Reversals':advanceProjection.salaryOffsetReversed,
+      'Staff Advance Net Cash Recovery':advanceProjection.netCashRecovery,
+      'Staff Advance Net Salary Offset':advanceProjection.netSalaryOffset,
+      'Staff Advance Cash Refunds':advanceProjection.refundCashOutflow,
+      'Staff Advance Online / Bank Refunds':advanceProjection.refundOnlineOutflow,
+      'Staff Advances Opening Outstanding':advanceProjection.openingOutstanding,
+      'Staff Advances Closing Outstanding':advanceProjection.closingOutstanding,
+      'Staff Advance Reconciliation Difference':advanceProjection.reconciliationDifference,
       'Salary Advance Adjustments':sumMoney(dayExpenses.filter(e=>e.category==='Salary'),e=>Number(e.advanceAdjustment)||0)
     };
-    return {dateKey,summary,sales,collections,purchases:purchaseRows,supplierPayments,expenses,personalExpenses,advances,advanceRecoveries};
+    return {dateKey,summary,sales,collections,purchases:purchaseRows,supplierPayments,expenses,personalExpenses,advances,
+      advanceRecoveries,advanceAdjustments,advanceRefunds,advanceProjection};
   }
   async function exportDailyBusinessReportPdf(dateKey){
     try{
@@ -6244,7 +6261,9 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const expenseRows=report.expenses.map(r=>[r.Category,r['Paid To']||'—',r.Staff||'—',r.Description||'—',money(r.Amount)]);
       const personalRows=report.personalExpenses.map(r=>[r['Expense Head'],r.Account,r.Description||'—',money(r.Amount)]);
       const advanceRows=report.advances.map(r=>[r.Staff,r.Reason,money(r['Amount Issued']),money(r['Salary Adjusted']),money(r['Cash Recovered']),money(r['Undated Legacy Adjustment']),money(r['Outstanding (dated)'])]);
-      const advanceRecoveryRows=report.advanceRecoveries.map(r=>[r.Date,r.Staff,r['Advance Date'],r.Mode,r.Reference,r['Received By'],money(r.Amount)]);
+      const advanceRecoveryRows=report.advanceRecoveries.map(r=>[r.Date,r.Staff,r['Advance Date'],r.Mode,r.Reference,r['Received By'],money(r.Amount),money(r.ReversedByPeriodEnd||0),money(r.NetAtPeriodEnd??r.Amount)]);
+      const advanceAdjustmentRows=(report.advanceAdjustments||[]).map(r=>[r.Date,r.Staff,r.Type,r.Reason||'—',r.Reference||'—',money(r.OriginalAmount??r.Amount),money(r.Amount)]);
+      const advanceRefundRows=(report.advanceRefunds||[]).map(r=>[r.Date,r.Staff,r.Mode,r.Reference||'—',r.Reason||'—',money(r.Amount)]);
       const summaryRows=[
         ['Invoice count',String(report.summary['Invoice Count'])],['Sales',money(report.summary.Sales)],
         ['Collections',money(report.summary.Collections)],['New bill collections',money(report.summary['New Bill Collections'])],
@@ -6255,10 +6274,15 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         ['Purchases',money(report.summary.Purchases)],['Operating expenses',money(report.summary['Operating Expenses'])],
         ['Personal expenses',money(report.summary['Personal Expenses'])],['Staff payments',money(report.summary['Staff Payments'])],
         ['Staff advances issued',money(report.summary['Staff Advances Issued'])],
-        ['Staff advance cash recoveries',money(report.summary['Staff Advances Cash Recovered'])],
-        ['Staff advance online recoveries',money(report.summary['Staff Advances Online Recovered'])],
-        ['Staff salary advance adjustments',money(report.summary['Salary Advance Adjustments'])],
-        ['Cash remaining after staff recovery receipts',money(report.summary['Cash Remaining From Today Activity'])],
+        ['Staff advance cash recoveries (gross receipts)',money(report.summary['Staff Advances Cash Recovered'])],
+        ['Staff advance online recoveries (gross receipts)',money(report.summary['Staff Advances Online Recovered'])],
+        ['Staff advance cash recovery reversals (non-cash)',money(report.summary['Staff Advance Cash Recovery Reversals'])],
+        ['Staff advance salary offsets (non-cash)',money(report.summary['Staff Advance Salary Offsets'])],
+        ['Staff advance salary-offset reversals (non-cash)',money(report.summary['Staff Advance Salary Offset Reversals'])],
+        ['Actual staff advance cash refunds',money(report.summary['Staff Advance Cash Refunds'])],
+        ['Actual staff advance online / bank refunds',money(report.summary['Staff Advance Online / Bank Refunds'])],
+        ['Staff advances closing outstanding',money(report.summary['Staff Advances Closing Outstanding'])],
+        ['Cash remaining after staff recovery receipts and actual refunds',money(report.summary['Cash Remaining From Today Activity'])],
         ['Net online movement including advance recoveries',money(report.summary['Net Online Movement'])]
       ];
       const def={
@@ -6284,8 +6308,10 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
           ...section('BUSINESS EXPENSES',['Category','Paid To','Staff','Description','Amount'],expenseRows,[95,100,90,'*',75]),
           ...section('PERSONAL & HOUSEHOLD',['Expense Head','Account','Description','Amount'],personalRows,[130,120,'*',75]),
           ...section('STAFF ADVANCES ISSUED',['Staff','Reason','Issued','Salary adjusted','Cash recovered','Undated legacy','Dated balance'],advanceRows,[95,'*',65,70,70,70,75]),
-          ...section('STAFF ADVANCE CASH RECOVERIES',['Date received','Staff','Advance date','Method','Reference','Received by','Amount received'],advanceRecoveryRows,[60,85,60,65,'*',85,70]),
-          {text:'Note: This is an operational management report, not an audited Profit & Loss, Balance Sheet, GST return or tax filing.',fontSize:7,color:'#777777',margin:[0,14,0,0]}
+          ...section('STAFF ADVANCE CASH RECOVERIES',['Date received','Staff','Advance date','Method','Reference','Received by','Gross receipt','Reversed by period end','Net by period end'],advanceRecoveryRows,[60,85,60,65,'*',85,70,72,72]),
+          ...section('STAFF ADVANCE ADJUSTMENTS / REVERSALS',['Date','Staff','Event','Reason','Reference','Original / gross','Balance effect'],advanceAdjustmentRows,[60,85,90,'*',85,70,70]),
+          ...section('ACTUAL STAFF ADVANCE REFUNDS',['Date','Staff','Method','Reference','Reason','Cash / bank outflow'],advanceRefundRows,[60,85,75,'*','*',75]),
+          {text:'Note: A balance correction is not automatically a cash refund. Only a matching Owner-confirmed refund ledger row is reported as cash/bank outflow. This is an operational report, not an audited tax return.',fontSize:7,color:'#777777',margin:[0,14,0,0]}
         ]
       };
       const blob=await new Promise((resolve,reject)=>{try{pdfMake.createPdf(def).getBlob(resolve)}catch(error){reject(error)}});

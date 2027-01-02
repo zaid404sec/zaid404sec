@@ -329,3 +329,14 @@ assert.match(app,/Actual cash\/bank refunds[\s\S]*?Actual refunds appear only wh
   'screen distinguishes a real cash/bank refund from a balance correction');
 assert.match(app,/Expected closing balance:[\s\S]*?Calculated closing balance:[\s\S]*?Difference:/,
   'screen exposes the month-end reconciliation difference');
+
+assert.match(app,/const advanceProjection=buildStaffAdvancePeriodProjection\(\{/,
+  'daily business summary uses the shared advance projection');
+assert.match(app,/Staff Advance Cash Refunds/,
+  'daily cash flow includes real cash refunds separately');
+assert.match(app,/Staff Advance Online \/ Bank Refunds/,
+  'daily online/bank cash flow includes real refunds separately');
+assert.match(app,/STAFF ADVANCE ADJUSTMENTS \/ REVERSALS/,
+  'daily PDF displays adjustment and reversal events');
+assert.match(app,/ACTUAL STAFF ADVANCE REFUNDS/,
+  'daily PDF displays actual refunds separately');
