@@ -1,3 +1,78 @@
+# PRIME AUTO CARE / WASHDESK — LIVE RELEASE HANDOVER UPDATE
+Date: 2 January 2027
+Status: Development candidate / Owner acceptance pending — NOT production approved.
+
+This live section supersedes older statements below that say no Admin build target or no Vercel deployment exists. The historical version 2.22.22 handover remains below for audit history.
+
+## Live source / PR state
+- Repository: `zaid404sec/zaid404sec`
+- PR #129: OPEN / DRAFT / UNMERGED
+- Branch: `work/pac-complete-implementation-20261227`
+- Base: `work/prime-auto-care-2.22.3-release`
+- Last verified application + website source: `c80b94c72f140359847c6e7810da2e7099261e12`
+- Last documentation checkpoints: `0b1951ddc11ec6e4914cbcfa1c8fb99c952c6c34`, then live resume update `a477175845f213ea4292be87dba7d6e7f3931f2b`
+- Version 2.22.22; Business Android package `com.washdesk.carwash.v53`; Admin package `com.primeautocare.superadmin`.
+
+## Latest CI evidence — workflow #1869
+- Installer workflow #1869 / `53297472158`: SUCCESS for Business Android, Business Windows x64, Admin Android, Admin Windows x64, Edge Function type-check and complete source/release packaging.
+- Public website checks #923 / `53297472155`: SUCCESS.
+- Local AI / disposable PostgreSQL validation #598 / `53297472080`: SUCCESS.
+- These are build/automated-test results, not physical Owner acceptance or production approval.
+
+## Latest build artifacts
+All GitHub artifacts expire 2 April 2027.
+
+| Deliverable | Artifact ID | Extracted file SHA-256 / notes |
+|---|---:|---|
+| Business Android APK | 18465707513 | `4eabe26a0c7dc8f8143b9ff9f124aad265c07e98c9ac4ad13ca7544ead13ed6f`; DEBUG signed |
+| Super Admin Android APK | 18465646641 | `2fdc7ae79591412c50e7ff6497e491de09ef28873d426e4fc9e7e32b8d2ba8df`; DEBUG signed |
+| Business Windows installer | 18465501801 | reconstructed EXE SHA-256 `cd8ded7f8269c07309a3556333a45b79143708340046763cd5afa99140d5220c`; unsigned |
+| Business Windows EXE split parts | 18466185061 + 18464569054 | Join first part + second part in order to reconstruct exact EXE; the extracted combined EXE above was verified as a PE/MZ executable |
+| Super Admin Windows EXE | 18466275306 | Unsigned; download artifact ZIP from [workflow #1869](https://github.com/zaid404sec/zaid404sec/actions/runs/53297472158/artifacts/18466275306) and extract EXE |
+| Project Source ZIP | 18465183202 | `ecee536437909ac36db87663fcb9c2a6c9c0531db2eda69dc659b0a841524f14` |
+| Full Release ZIP | 18464774398 | Complete Business/Admin release bundle |
+| Complete Project Handover ZIP | 18466340328 | Handover/checkpoints |
+| Local AI Automation Setup | 18466101398 | Provider-dependent; not proof automations are enabled |
+
+Do not install the Business debug APK over the existing production-signed Business app, uninstall it, or clear its data. Use a separate test device. The original Android signing key is not configured. Both Windows installers are unsigned; Windows may display a publisher warning.
+
+## Website and Google Search Console — LIVE
+- Existing Vercel project `prime-auto-care`, deployment `dpl_FtCujqeDmQweh1pW5xbEjed358Lo` READY.
+- Existing production alias `https://prime-auto-care-sigma.vercel.app` points to this deployment.
+- Homepage HTTP 200.
+- Booking page HTTP 200.
+- Google verification file HTTP 200 with exact body `google-site-verification: googledc93e5ae9fdb32b5.html`.
+- `robots.txt` HTTP 200 and `sitemap.xml` HTTP 200.
+- Owner still needs to open Google Search Console, select the URL-prefix property `https://prime-auto-care-sigma.vercel.app/`, and press Verify using HTML file method.
+- The site has been deployed from the PR's static website files. It does not deploy the Business/Admin apps, apply Supabase migrations or enable OAuth/API providers.
+
+## Admin build scope — important distinction
+A separate Admin Android and Windows build target now exists and both CI build jobs passed in #1869. The generated Admin variant shares the existing Owner authentication/workspace model and links into current business modules. The current Admin landing/control-centre is not yet accepted as the full A-to-Z administration product requested by the Owner. Detailed Admin settings, complete working permissions, invoice/template designer, website controls, UI/UX theme editor, integrations and every requested module still require implementation and physical acceptance. Mark build PASS only; functional completeness NOT TESTED / PARTIAL.
+
+## Remaining release blockers
+- Production customer collection RPCs and transaction table are still absent. The migration `20261227000200_customer_level_outstanding_collections.sql` is not applied. Read-only Supabase inspection confirmed no matching collect/reverse functions and no transaction table.
+- No Supabase staging branch exists. No verified backup SHA, isolated restore proof, staging validation hash or explicit production approval has been recorded. Do not apply migration to production until all gates pass and Owner explicitly approves.
+- Physical Owner acceptance still required for Purchase save/edit/cancel/stock/supplier persistence, later invoice payments/receipts, staff attendance WhatsApp hand-off, dashboard values and PDF/Excel.
+- 787 controls remain physically NOT TESTED; zero physically accepted.
+- Real WhatsApp delivery, Google Business Profile/review OAuth, Firebase closed-app push and CRM/Meta automations remain blocked on provider credentials/permissions. Opening WhatsApp is not "Sent".
+- Android APKs DEBUG signed; Windows EXEs unsigned. Production signing keys are not configured.
+- Outstanding-statement sample PDF from Owner is still missing; PDF visual match remains blocked.
+- PR is Draft/Open/Unmerged. Do not merge or claim production readiness from CI alone.
+
+## Exact next tasks
+1. Re-fetch live PR HEAD; preserve branch history. The documentation commits mean HEAD moves after each doc update.
+2. Verify final #1869 artifact and package hashes from complete release; provide download links and installation warnings.
+3. Finish backup/restore and create or obtain approved staging procedure; apply collection migration only in staging first.
+4. Do not apply production migration without Owner's explicit approval.
+5. Perform Owner device UAT for the critical Purchase, invoice payment, receipt, attendance and payroll flows.
+6. Continue full Admin functionality and update all checklists honestly.
+7. Keep one-unit commit/test/checkpoint/rollback discipline.
+
+---
+
+## Historical handover record — version 2.22.22
+The previous handover below is retained for audit trail only. Any statements below about missing Admin build targets, missing Vercel deployment or unconfirmed Search Console URL are superseded by the live update above.
+
 # PRIME AUTO CARE / WASHDESK — RELEASE HANDOVER 2.22.22
 Date: 2 January 2027
 Status: Development candidate / Owner acceptance pending — NOT production approved.
