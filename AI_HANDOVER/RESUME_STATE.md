@@ -1,47 +1,73 @@
-# LIVE RESUME OVERRIDE — 2027-01-02 — VERSION 2.22.22
+# LIVE RESUME OVERRIDE — 2027-01-02 — VERSION 2.22.22 — WEBSITE DEPLOYED / FOUR BUILDS PASS
 
-This section supersedes older resume pointers below. Preserve the historical trail and continue the existing PR only.
+This is the authoritative resume section. It supersedes earlier head, Admin-build and Vercel statements below. Preserve the historical records; do not delete prior checkpoints.
 
-- Repository: zaid404sec/zaid404sec
+- Repository: `zaid404sec/zaid404sec`
 - PR #129: OPEN / DRAFT / UNMERGED
-- Branch: work/pac-complete-implementation-20261227
-- Base: work/prime-auto-care-2.22.3-release
-- Verified live PR head: ab2252fcca53974acdb0e2e650ee1b61b0e01f54
-- Application version: 2.22.22
-- Android package/version code: com.washdesk.carwash.v53 / 22222
-- Latest application change: 8114b4f1600ef4567f1404b0550cae9c07ed002e (later-payment receipt UI); subsequent commits f54f17dd82306c3485d886b0019228c4874a803f (control inventory) and ab2252fcca53974acdb0e2e650ee1b61b0e01f54 (version manifest/lock).
-- Installer workflow #1853 / 53287392545: SUCCESS (Android APK, Windows x64 installer, Edge type-check and source/release package).
-- Disposable PostgreSQL / local AI validation #580 / 53287392552: SUCCESS.
-- Public 3D website / booking smoke #907 / 53287392587: SUCCESS.
-- Push local AI/PostgreSQL validation #579 / 53287387839: SUCCESS.
-- APK artifact ID 18461607672; inner SHA-256 b58de3055c0edeb4cc0a13001dd8a591d3af97cbea726e7633fa9850dd616f59.
-- Windows installer artifact ID 18461747264; inner SHA-256 2c368c59fe3ef913bc25fa730b03f3293a98b8ab222d28785988eeada8cd0dfe.
-- Source artifact ID 18461478512; inner ZIP SHA-256 5cb3e82a579a33fbecbd4d18d1fb92cf2d8032cea3809e55ef7f40c0c9e3d1da.
-- Full release artifact ID 18460569860; inner ZIP SHA-256 e7ee9552aa3fe42a68c87c19dedccd1fe927e32a164474dcbc6dcc29e866c84c.
-- Current handover: AI_HANDOVER/RELEASE_HANDOVER_2.22.22.md.
-- Master acceptance: AI_HANDOVER/PR129_MASTER_ACCEPTANCE_CHECKLIST_2027-01-02.md.
-- Unit checkpoint: AI_HANDOVER/PR129_UNIT_025_FINISH_CHECKPOINT_2027-01-02.md.
+- Branch: `work/pac-complete-implementation-20261227`
+- Base: `work/prime-auto-care-2.22.3-release`
+- Last verified PR HEAD before this doc update: `0b1951ddc11ec6e4914cbcfa1c8fb99c952c6c34`
+- Application version: `2.22.22`
+- Business Android package/versionCode: `com.washdesk.carwash.v53 / 22222`
+- Separate Admin package: `com.primeautocare.superadmin`
+- Website source checkpoint: `c80b94c72f140359847c6e7810da2e7099261e12`
+- Latest doc-only commit before this resume update: `0b1951ddc11ec6e4914cbcfa1c8fb99c952c6c34`
 
-## Verified status and safety
-- UNIT-025 source/regression passed: confirmed later-payment receipts, full collection allocation details, current due and reversed-payment blocking; disposable PostgreSQL FIFO/manual, idempotency, reversal and Owner-RLS tests passed.
-- 787 interactive controls remain NOT TESTED physically (Windows 782 NOT TESTED + 5 Android-only N/A; zero accepted).
-- Android candidate is DEBUG signed; original production key is not configured. Do not uninstall or install over the existing app before certificate matching/data-continuity verification.
-- Windows installer is unsigned; no Authenticode certificate configured.
-- Production payment RPC/table absent; staging paused; verified backup SHA, isolated restore, staging validation hash and explicit Owner approval absent. Production migration NOT APPLIED.
-- Firebase closed-app push is not configured. Vercel production aliases were not promoted. Search Console public URL, Google Business Profile/review OAuth and external WhatsApp/Instagram delivery are not verified.
-- Separate Super Admin app remains NOT IMPLEMENTED; no separate Admin APK/EXE or target exists. The named Admin requirements/Coding AI prompt were not found in the recovered branch or accessible file library; the latest Owner message scope is captured in the current master checklist.
-- No production data/migration/deployment, external message, PR merge or force-push was performed.
+## Verified CI on website/SEO source checkpoint c80b94c
+- Installer workflow #1869 / `53297472158`: SUCCESS. Business Android APK, Business Windows installer, Super Admin Android APK, Super Admin Windows x64 EXE, Edge Function type-check and full release/source packaging all passed.
+- Public website checks #923 / `53297472155`: SUCCESS.
+- Local AI / disposable PostgreSQL validation #598 / `53297472080`: SUCCESS.
+- Latest artifacts (expire 2 April 2027):
+  - Business APK: artifact `18465707513`; extracted SHA-256 `4eabe26a0c7dc8f8143b9ff9f124aad265c07e98c9ac4ad13ca7544ead13ed6f`; DEBUG-signed.
+  - Admin APK: artifact `18465646641`; extracted SHA-256 `2fdc7ae79591412c50e7ff6497e491de09ef28873d426e4fc9e7e32b8d2ba8df`; DEBUG-signed.
+  - Business Windows installer: artifact `18465501801`; reconstructed from split artifacts `18466185061` + `18464569054`; SHA-256 `cd8ded7f8269c07309a3556333a45b79143708340046763cd5afa99140d5220c`; unsigned.
+  - Admin Windows EXE: artifact `18466275306`; unsigned.
+  - Source ZIP: artifact `18465183202`; SHA-256 `ecee536437909ac36db87663fcb9c2a6c9c0531db2eda69dc659b0a841524f14`.
+  - Full release ZIP: artifact `18464774398`.
+  - Complete handover ZIP: artifact `18466340328`.
+- CI proves automated validation and build/package completion only. It does not prove physical device UAT, Admin feature completeness, production payments or production signing.
+
+## Website and Google Search Console — production deployment completed
+- Existing Vercel project `prime-auto-care`; deployment `dpl_FtCujqeDmQweh1pW5xbEjed358Lo` READY and assigned existing alias `prime-auto-care-sigma.vercel.app`.
+- Homepage `/`: HTTP 200.
+- Booking page `/booking/`: HTTP 200.
+- Google verification file `/googledc93e5ae9fdb32b5.html`: HTTP 200 with exact body `google-site-verification: googledc93e5ae9fdb32b5.html`.
+- `/robots.txt`: HTTP 200; public crawling allowed; points to sitemap.
+- `/sitemap.xml`: HTTP 200; lists homepage and booking page.
+- Search Console account verification itself still requires Owner sign-in and clicking Verify for URL-prefix property `https://prime-auto-care-sigma.vercel.app/`. This step was not performed by this session.
+- This was a website-only static deployment from PR website source. No Supabase schema, app binary, financial data or customer data was changed.
+
+## Current acceptance and blockers
+- Purchase multi-line model, packaging guards and source regressions: PASS at automated/source level; real Owner purchase create/edit/cancel/stock persistence remains NOT TESTED.
+- Later invoice partial-payment logic, FIFO/manual allocation, idempotency and reversal: PASS in disposable PostgreSQL/source tests; physical Owner app/receipt print/share acceptance remains NOT TESTED.
+- Customer outstanding collection: PRODUCTION BLOCKED. Read-only Supabase inspection shows the collection/reversal RPCs and transaction table are absent. Migration `20261227000200_customer_level_outstanding_collections.sql` remains unapplied.
+- There is no Supabase staging branch. Do not apply the customer-collection migration until verified backup SHA-256, isolated restore proof, staging validation SHA and explicit Owner approval reference are recorded.
+- Legacy Owner/canonical owner identity regression passed in synthetic PostgreSQL; do not weaken authorization.
+- Staff attendance template/queue safeguards passed source tests; real WhatsApp send/delivery remains NOT TESTED. Opening WhatsApp is not proof of sent.
+- Staff advance source regressions and day/month PDF/Excel checks passed; actual Owner-ledger reconciliation remains NOT TESTED.
+- Dashboard date-aware source/drill-down tests passed; reconciliation to live Owner books remains NOT TESTED.
+- Separate Admin APK/EXE targets and builds now exist and passed CI. Admin variant is an Owner-only generated build with a Super Admin landing/control-centre and links to current business modules. The full requested A-to-Z working configuration/permissions/template/website/UI-UX control system is NOT COMPLETE / NOT ACCEPTED. Do not claim every Admin toggle or feature works.
+- 787 interactive controls remain NOT TESTED physically (Android 787; Windows 782 plus 5 Android-only N/A; zero physical acceptance).
+- Android builds are DEBUG-signed; original production keystore is not configured. Do not install over existing production Business app or uninstall/clear its data.
+- Business/Admin Windows EXEs are unsigned; no Authenticode certificate.
+- Firebase closed-app push is not configured. Google Business Profile/review OAuth and Meta/WhatsApp provider automations remain blocked on credentials/approvals.
+- Outstanding-statement reference PDF sample remains unavailable; visual parity has not been accepted.
+- PR remains Draft/Open/Unmerged. Do not merge or make additional production database changes without explicit Owner approval.
 
 ## Next execution order
-1. UNIT-026: obtain verified Owner-approved backup and isolated restore evidence; run the gated migration only in staging. Stop before production pending explicit approval.
-2. UNIT-027: physical Owner UAT on Android and Windows for purchase, invoice partial payments, receipt print/save, attendance message selection/handoff, dashboard drill-downs, PDF/Excel and install/data continuity.
-3. Continue P1 invoice template/statement and customer selector work; recover the missing outstanding-statement sample.
-4. Implement a separate secure Super Admin application using the same business backend, single existing Owner identity and server-side permission enforcement. No Admin APK/EXE exists.
-5. Verify website deployment, Search Console and provider integrations only with the needed credentials and Owner approval.
+1. Keep the PR/source head current and reconcile all stale status docs before further code changes.
+2. Obtain/verify backup and isolated restore evidence; prepare a safe staging environment; validate customer-collection migration in staging only. Stop before production until the Owner explicitly approves.
+3. Perform physical Owner UAT on Android and Windows for Purchase CRUD/stock, later invoice payment/receipt, staff attendance message selection/handoff, payroll reports and dashboard drill-downs.
+4. Finish the remaining invoice/outstanding/supplier/payroll templates and selectors.
+5. Expand and test the separate Admin Control Centre beyond the initial landing page into real shared-backend settings, configuration, permissions and controls across the requested modules.
+6. Finish Google Search Console Owner Verify click, then connect Google Business Profile/reviews only when OAuth/provider access is approved.
+7. Provide updated release candidate builds from one exact tested commit and record hashes/signing status. Do not claim production ready until physical UAT and production gates pass.
 
-No production DDL/data write, production deployment, PR merge, force-push or app data reset. Rollback using normal scoped git revert commits, never reset/rewrite shared history.
-
----
+## Resume discipline
+- Re-fetch PR #129 HEAD before each new change.
+- Use one small unit at a time; test, commit, push, update checklist and save exact SHA + rollback steps.
+- Never force-push, reset business data, delete posted financial rows, or silently apply production migrations.
+- For rollback, use scoped revert commits; never rewrite shared branch history.
 
 ---
 
