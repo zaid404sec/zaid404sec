@@ -814,11 +814,13 @@ const dailyReport=vm.runInNewContext(dailyMoneyHelpers+stockQuantityHelpers+acti
   sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
 });
 if(dailyReport.sales.length!==1||dailyReport.collections.length!==2||dailyReport.purchases.length!==1||
-   dailyReport.expenses.length!==2||dailyReport.personalExpenses.length!==1||dailyReport.advances.length!==1||
+   dailyReport.expenses.length!==1||dailyReport.salaryPayments.length!==1||dailyReport.personalExpenses.length!==1||dailyReport.advances.length!==1||
    dailyReport.summary['Invoice Count']!==1||dailyReport.summary.Sales!==500||
    dailyReport.summary.Collections!==300||dailyReport.summary['New Bill Collections']!==200||dailyReport.summary['Previous Outstanding Recovery']!==100||dailyReport.summary['Previous Outstanding Online Recovery']!==100||dailyReport.summary['Invoice Outstanding']!==300||
-   dailyReport.summary.Purchases!==120||dailyReport.summary['Operating Expenses']!==175||
+   dailyReport.summary.Purchases!==120||dailyReport.summary['Operating Expenses']!==75||
    dailyReport.summary['Personal Expenses']!==200||dailyReport.summary['Staff Payments']!==100||
+   dailyReport.summary['Cash Staff Payments']!==0||dailyReport.summary['Online Staff Payments']!==100||
+   dailyReport.salaryPayments[0].Amount!==100||dailyReport.salaryPayments[0]['Salary Month']!=='2026-11'||
    dailyReport.summary['Staff Advances Issued']!==300||
    dailyReport.summary['Staff Advances Cash Recovered']!==0||
    dailyReport.summary['Staff Advances Online Recovered']!==75||
