@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const app = (await readFile(new URL('../index.html', import.meta.url), 'utf8')).replace(/\r\n?/g, '\n');
+const controlInventory = await readFile(new URL('../../docs/functional-audit/button-inventory.csv', import.meta.url), 'utf8');
 
 function blockBetween(startMarker, endMarker, description) {
   const start = app.indexOf(startMarker);
@@ -39,6 +40,10 @@ assert.match(drilldownSource, /staffPayrollBreakdown\(st,selectedMonth,date\)/, 
 assert.match(drilldownSource, /staffAdvanceOutstandingAsOf\(a,date\)/, 'advance details use the selected date');
 assert.match(drilldownSource, /vehicleCategory\(invoice\.vehicleType\)/, 'vehicle details classify every saved invoice category');
 assert.match(app, /data-dashboard-stat="vehicle-mix\|\$\{esc\(t\)\}"/, 'vehicle mix exposes a working View details control');
+assert.ok(controlInventory.includes('PAC-BUTTON-HTML-DASHBOARD-VEHICLE-MIX-DETAILS'),
+  'vehicle mix drill-down is represented in the functional control inventory');
+assert.ok(controlInventory.includes('PAC-BUTTON-HTML-DASHBOARD-ADVANCE-HISTORY'),
+  'staff advance history drill-down is represented in the functional control inventory');
 for (const key of ['month-sales','expenses','date-expenses','salary','advances']) {
   assert.ok(dashboardSource.includes("'" + key + "|'+t"), key + ' dashboard card passes its selected date into the detail handler');
 }
