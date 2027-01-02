@@ -3,8 +3,8 @@
 update public.washdesk_sync
 set payload=jsonb_set(
   jsonb_set(payload,'{customers}',coalesce(payload->'customers','[]'::jsonb) || jsonb_build_array(
-    jsonb_build_object('id','unit019-fifo-customer','name','UNIT019 FIFO Customer'),
-    jsonb_build_object('id','unit019-manual-customer','name','UNIT019 Manual Customer')
+    jsonb_build_object('id','unit019-fifo-customer','name','UNIT019 FIFO Customer','createdAt',19001,'updatedAt',19001),
+    jsonb_build_object('id','unit019-manual-customer','name','UNIT019 Manual Customer','createdAt',19101,'updatedAt',19101)
   ),true),
   '{invoices}',coalesce(payload->'invoices','[]'::jsonb) || jsonb_build_array(
     jsonb_build_object('id','unit019-fifo-1','number','U019-FIFO-001','date','2026-01-01','createdAt',19001,'grandTotal',1000,'customerId','unit019-fifo-customer','cancelled',false,'complimentary',false),
