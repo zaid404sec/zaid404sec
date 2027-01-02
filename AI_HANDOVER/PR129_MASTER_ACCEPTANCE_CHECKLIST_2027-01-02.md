@@ -1,7 +1,7 @@
 # PRIME AUTO CARE — MASTER ACCEPTANCE CHECKLIST
 Date: 2 January 2027
 Repository: zaid404sec/zaid404sec · PR #129 · Branch work/pac-complete-implementation-20261227
-Last verified source head for current app and website: c80b94c72f140359847c6e7810da2e7099261e12 (PR metadata must be re-fetched after documentation commits)
+Last verified application + website source: c80b94c72f140359847c6e7810da2e7099261e12. PR metadata must be re-fetched after documentation commits.
 Candidate: 2.22.22 · Android package com.washdesk.carwash.v53
 
 ## Release decision
@@ -57,7 +57,7 @@ PASS means tested with named evidence. FAIL means tested and failed on this cand
 | Separate Super Admin Android APK | PASS — CI build only | Separate Admin APK build job/artifact exists; artifact 18463342358 passed in workflow #1868. Generated Admin variant still requires physical login and feature acceptance. |
 | Separate Super Admin Windows x64 EXE | PASS — CI build only | Separate Admin Windows job/artifact 18462654375 passed in #1868; installer is unsigned and requires physical install/feature acceptance. |
 | Connected Admin screens and permissions for requested modules | PARTIAL — NOT ACCEPTED | Separate generated Owner-only Admin variant now contains a Super Admin Control Centre landing page and links into existing modules using the shared Owner workspace. Full A–Z settings, website controls, theme editor, permissions and all requested working controls are not yet accepted. |
-| Earlier Admin Requirements / Coding AI Master Prompt file | PARTIAL | Requirements were supplied in this conversation and handover files; ensure they are committed into the repository for durable developer access. |
+| Owner Admin Control Centre requirements | PASS — durable specification committed | `AI_HANDOVER/OWNER_ADMIN_CONTROL_CENTRE_REQUIREMENTS_2027-01-02.md` is now part of PR #129. Full Admin implementation and every control's acceptance remain PARTIAL / NOT TESTED until proven on both platforms. |
 | Main website and booking source checks | PASS | Candidate source/link/asset/read-only availability checks passed in #907. |
 | Vercel preview/production deployment | PASS — website deployment only | Existing project prime-auto-care production deployment dpl_FtCujqeDmQweh1pW5xbEjed358Lo is READY and has alias prime-auto-care-sigma.vercel.app. Deployment is static website files from PR source commit c80b94c; app/backend were not deployed. |
 | Search Console verification file in website source | PASS | Exact verification HTML file is committed in branch source. |
