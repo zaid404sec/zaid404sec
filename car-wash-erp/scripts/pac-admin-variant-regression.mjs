@@ -36,4 +36,48 @@ assert.match(auth,/handles ' \+ scheme \+ '\:\/\/auth-callback/);
 assert.doesNotMatch(auth,/primeautocare28/,'Admin callback must not retain the Business application URI');
 assert.match(push,/capacitor\.appId/);
 assert.match(electron,/PrimeAutoCareSuperAdmin/);
+
+const adminStart=html.indexOf('function adminCentre(){');
+const adminEnd=html.indexOf('\n  function render(preserveScroll=true){',adminStart);
+assert.ok(adminStart>=0&&adminEnd>adminStart,'Admin Control Centre renderer is present before page dispatch');
+const adminSource=html.slice(adminStart,adminEnd).trim();
+const makeAdminRenderer=new Function('db','window','pageHead','today','invoiceCancelledAsOf','invoiceDueAsOf','paymentIsVoidedAsOf','invoiceDateKey','sumMoney','invoiceRevenueAmount','INR','esc',adminSource+'; return adminCentre;');
+const businessDate='2027-01-02';
+const fixtureDb={
+  invoices:[{id:'admin-invoice-1',date:businessDate,grandTotal:125,due:25,complimentary:false}],
+  payments:[{id:'admin-payment-1',date:businessDate,amount:70}],
+  customers:[{id:'admin-customer-1'}],
+  vehicles:[{id:'admin-vehicle-1'}],
+  purchases:[{id:'admin-purchase-1'}],
+  staff:[{id:'admin-staff-1'}],
+  products:[{id:'admin-stock-1'}]
+};
+const helpers={
+  pageHead:(title)=>'<header><h2>'+title+'</h2></header>',
+  today:()=>businessDate,
+  invoiceCancelledAsOf:()=>false,
+  invoiceDueAsOf:(invoice)=>invoice.due,
+  paymentIsVoidedAsOf:()=>false,
+  invoiceDateKey:(value)=>String(value||''),
+  sumMoney:(items,select)=>items.reduce((total,item)=>total+Number(select(item)||0),0),
+  invoiceRevenueAmount:(invoice)=>invoice.grandTotal,
+  INR:(value)=>'INR '+Number(value||0).toFixed(2),
+  esc:(value)=>String(value??'')
+};
+const guestWindow={WashDeskCloud:{getWorkspace:()=>({role:'member',business_name:'PAC Test'})}};
+const guestRenderer=makeAdminRenderer(fixtureDb,guestWindow,...Object.values(helpers));
+const guestHtml=guestRenderer();
+assert.match(guestHtml,/Super Admin authentication required/,'non-Owner cannot render the Super Admin dashboard');
+assert.doesNotMatch(guestHtml,/SUPER ADMIN<\\/span>/,'non-Owner does not receive the complete Admin control surface');
+const ownerWindow={WashDeskCloud:{getWorkspace:()=>({role:'owner',business_name:'PAC Test'})}};
+const ownerRenderer=makeAdminRenderer(fixtureDb,ownerWindow,...Object.values(helpers));
+const ownerHtml=ownerRenderer();
+assert.match(ownerHtml,/SUPER ADMIN/,'verified Owner receives the Super Admin control centre');
+assert.match(ownerHtml,/INR 125\\.00/,'sales KPI uses the fixture invoice total');
+assert.match(ownerHtml,/INR 70\\.00/,'collections KPI uses the fixture payment total');
+assert.match(ownerHtml,/INR 25\\.00/,'outstanding KPI uses the fixture invoice balance');
+for(const route of ['customers','crm','ai-marketing-crm','offers','bookings','services','inventory','purchases','expenses','staff','billing','invoices','reports','dashboard','settings']){
+  assert.ok(ownerHtml.includes('data-nav="'+route+'"'),'rendered Admin shortcut opens shared module '+route);
+}
+
 console.log('PASS: separate package ID, isolated local profile/auth scheme, one existing server-verified Owner, record-backed KPIs and links to shared business modules.');
