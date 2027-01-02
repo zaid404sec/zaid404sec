@@ -14,7 +14,7 @@ function blockBetween(startMarker, endMarker, description) {
 const paidSource = blockBetween('function staffSalaryPaid(', 'function staffMonthDayCount(', 'date-aware salary settlement');
 const advanceOffsetSource = blockBetween('function staffAdvanceSalaryOffsetNetForMonth(', 'function validateStaffAdvanceReversalInput(', 'date-aware salary advance offsets');
 const payrollSource = blockBetween('function staffPayrollBreakdown(', 'function staffAttendanceForDate(', 'date-aware payroll breakdown');
-const dashboardSource = blockBetween('function dashboard(){', 'function assistantAsk(', 'dashboard and detail actions');
+const dashboardSource = blockBetween('function dashboard(){', 'function statusBadge(', 'dashboard and detail actions');
 const drilldownSource = blockBetween('function openDashboardDrilldown(', 'function ', 'dashboard drilldown dispatcher');
 
 assert.match(paidSource, /asOfDate=today\(\)/, 'salary settlement accepts an explicit as-of date');
