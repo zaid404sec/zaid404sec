@@ -262,8 +262,8 @@ const tooPrecise = accounting.validateStaffAdvanceReversalInput(
   reversalAdvance, cashKey, { amount: '0.001', date: '2026-12-26', reason: 'Too much precision' }, '2026-12-27'
 );
 assert.equal(tooPrecise.ok, false, 'reversal amounts cannot exceed two decimal places');
-assert.match(app, /staffAdvanceSalaryOffsetNetForMonth\(a,month,monthEnd\)/,
-  'payroll settled totals use the net salary-offset events as of the payroll month end');
+assert.match(app, /staffAdvanceSalaryOffsetNetForMonth\(a,month,cutoff\)/,
+  'payroll settled totals use the net salary-offset events as of the selected business-date cutoff');
 assert.match(app, /type:'salary-offset'.*salaryMonth/,
   'new salary offsets receive a stable identity and an explicit event type');
 assert.match(app, /function staffAdvanceOpenAmount\(a\)\{return staffAdvanceOutstandingAsOf\(a,today\(\)\);\}/,
