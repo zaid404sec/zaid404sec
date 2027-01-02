@@ -43,7 +43,7 @@ $$;
 
 create or replace function public.washdesk_merge_sync_owner_internal(p_payload jsonb)
 returns jsonb language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_owner uuid; v_result jsonb;
 begin
   select w.owner_auth_user_id into v_owner
@@ -55,7 +55,7 @@ begin
   if not found then raise exception 'Canonical Owner sync row is missing.'; end if;
   return v_result;
 end;
-$;
+$$;
 
 insert into auth.users(id) values
  ('11111111-1111-4111-8111-111111111111'),
