@@ -84,13 +84,14 @@ on public.washdesk_customer_payment_transactions
 for select
 to authenticated
 using (
-  owner_user_id = (select auth.uid())
-  and exists (
+  exists (
     select 1
     from public.washdesk_workspace_members m
+    join public.washdesk_workspaces w on w.id = m.workspace_id
     where m.workspace_id = washdesk_customer_payment_transactions.workspace_id
       and m.auth_user_id = (select auth.uid())
       and m.role = 'owner'
+      and w.owner_auth_user_id = washdesk_customer_payment_transactions.owner_user_id
   )
 );
 
@@ -152,7 +153,10 @@ begin
   where m.auth_user_id=v_auth_user and m.role='owner'
   limit 1;
 
-  if v_owner_user is null or v_owner_user <> v_auth_user then
+-- The current authenticated Owner can differ from the legacy canonical sync UUID.
+-- Owner permission is established by the role='owner' workspace membership above;
+-- v_owner_user remains the canonical sync-row key for locks, idempotency and merges.
+  if v_owner_user is null then
     raise exception 'OWNER_ACCESS_REQUIRED: Only the signed-in Prime Auto Care Owner can collect customer payments.';
   end if;
 
@@ -493,7 +497,7 @@ begin
   where m.auth_user_id=v_auth_user and m.role='owner'
   limit 1;
 
-  if v_owner_user is null or v_owner_user <> v_auth_user then
+  if v_owner_user is null then
     raise exception 'OWNER_ACCESS_REQUIRED: Only the signed-in Prime Auto Care Owner can reverse a customer payment.';
   end if;
 
