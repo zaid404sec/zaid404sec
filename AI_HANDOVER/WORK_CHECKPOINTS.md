@@ -865,3 +865,78 @@ Run: [#53253088611](https://github.com/zaid404sec/zaid404sec/actions/runs/532530
 - Development artifact evidence and signing limits are recorded in PR129_UNIT_022B_02_FINISH_CHECKPOINT_2027-01-02.md.
 - Pending: daily/monthly cash flow and payroll/register/PDF/Excel reconciliation, actual cloud/second-device persistence, physical Android/Windows testing and Owner UAT.
 - Next: UNIT-022B-03.
+
+
+---
+
+# UNIT-022B-03 START — STAFF ADVANCE DAILY / MONTHLY / PDF / EXCEL RECONCILIATION
+
+**Start date:** 2 January 2027 (Asia/Kolkata)  
+**Repository:** `zaid404sec/zaid404sec` · **PR:** #129  
+**Branch:** `work/pac-complete-implementation-20261227`  
+**Start / rollback anchor:** `50e78f626b46656f998ca0bdcb8ac8774eff46e7`  
+**Last tested app source:** `4afe731e182175add4800586f5eaf6be92aa58cd`  
+**App:** 2.22.20 · `com.washdesk.carwash.v53`
+
+## Why this unit is required
+UNIT-022B-01 and 02 now support append-only linked reversal events and an optional separately linked cash-refund ledger entry. Source review shows report consumers still treat gross original adjustment values as current totals and classify every `category: 'Staff Advance'` row as an advance issued. Consequently real refunds may be counted as new advances, reversal events are missing from daily/monthly views, and the same totals can differ between screen, PDF and Excel.
+
+## Baseline findings at the start SHA
+1. `buildDateWiseBusinessReport(dateKey)` in `car-wash-erp/index.html`:
+   - Filters staff advance issues by issue date and counts cash recoveries by original receipt date.
+   - Cash recovery detail rows use gross `item.amount`, not the linked net amount after reversal.
+   - Does not return cash recovery reversals, salary offset reversals or real staff advance refund outflows.
+   - Cash and online outflows omit the separate refund row.
+2. Daily PDF and daily Excel consume that report object, so the same missing adjustment events flow into both exports.
+3. `staffAdvanceReportHtml()` in `car-wash-erp/index.html`:
+   - Counts gross monthly cash receipt rows and has no reversal/refund section or metrics.
+   - Uses the date-aware balance helper for the balance figure, but receipt totals are gross, producing an internal mismatch.
+4. `exportMonthlyBusinessReportPdf(month)`:
+   - Includes `Staff Advance` refund rows in business expenses and counts all `Staff Advance` rows as issued advances.
+   - Cash recovery detail is gross and reversal entries are absent.
+5. `exportSalesExcel(fromDate,toDate)`:
+   - Counts every `Staff Advance` expense row (including tagged refund outflows) as issued.
+   - Includes gross cash recoveries and currently categorises every non-cash adjustment as salary adjustment, including the new salary-offset-reversal event.
+6. `car-wash-erp/src/report-export.js` defines the daily/monthly/workbook output sheets; its current schemas lack explicit cash refunds and reversal columns/rows.
+7. `car-wash-erp/scripts/pac-report-export-regression.mjs` and the Staff Advance regression are the focused test entry points. `npm run validate` already runs both.
+
+## Scope
+- Unify the period/event rules for daily and month-end reporting: original cash receipt and refund by actual transaction date; cash receipt reversal by reversal date; salary offset by allocated salary month for month-end balance; salary-offset reversal from its effective reversal date; real refund only when `refundIssued === true` and an actual refund ledger row exists.
+- Distinguish gross receipts, receipt correction (non-refund), net cash recovery, salary offsets, salary-offset reversal and actual refund cash/bank outflow.
+- Exclude tagged refund entries from `Staff Advances Issued` and operating expense totals. Show refunds in their own cash/bank outflow lines.
+- Reconcile opening outstanding, issued, net cash recoveries, net salary offsets, adjustment reversals and closing balance for staff/month.
+- Update daily PDF, daily Excel, monthly PDF, general Excel and staff advance reconciliation view consistently.
+- Keep cash refunds as cash/bank outflows, not ordinary operating expenses; salary offset reversals are non-cash.
+- Preserve source events and historical as-of balances. No gross source row will be overwritten.
+
+## Expected test fixtures
+- Cash advance: issue ₹500, cash recovery ₹200 on day D1, reverse ₹50 on D2:
+  - As of D1 outstanding ₹300, cash recovery ₹200, cash refund ₹0.
+  - As of D2 outstanding ₹350, net recovery ₹150.
+  - With `refundIssued=false`, no cash/bank refund outflow is added.
+  - With `refundIssued=true` and an actual linked expense row ₹50, show refund outflow ₹50 exactly once; the expense must not increase issued advances or business operating expenses.
+- Salary advance: issue ₹500, November salary offset ₹200, reversal ₹75 on 5 December:
+  - November 30 closing outstanding remains ₹300.
+  - December 5 balance reflects net offset ₹125 and closing outstanding ₹375.
+  - The ₹75 reversal appears separately as a non-cash salary-offset reversal; it is not a new cash payment.
+- Multiple staff, multiple cash methods, month boundary, date range, duplicate IDs and 0.01 paise precision.
+- Verify daily summary/PDF/Excel agree for each date and month-end PDF/Excel agree for the same selected month.
+
+## Files in scope
+- `car-wash-erp/index.html`: `staffAdvanceReportHtml`, `buildDateWiseBusinessReport`, daily PDF/Excel projections, monthly PDF projection and `exportSalesExcel`.
+- `car-wash-erp/src/report-export.js`: report sheet schemas and money columns.
+- `car-wash-erp/scripts/pac-report-export-regression.mjs`: daily/monthly workbook contract regression.
+- `car-wash-erp/scripts/pac-staff-advance-recovery-regression.mjs`: event calculation/report source regressions.
+- `car-wash-erp/package.json`: only if separate focused test inclusion is necessary.
+- Related checkpoint/status/functional inventory files.
+
+## Must not change
+- No production database migration or business-data write.
+- No new accounting tables or destructive schema changes.
+- No changes to source recovery, issue or reversal event history.
+- No changes to customer invoices, purchases, expenses outside the tagged staff advance refund classification.
+- No deployment, production promotion, PR merge, signing or Owner UAT claim.
+
+## Status and next step
+**STARTED — no UNIT-022B-03 application source changes at this checkpoint.**  
+First implement a pure report projection helper and test the cash/salary event fixture. Then update each report/export consumer in small isolated commits, run focused tests and full validation, build both platforms, and make a separate finish checkpoint commit.
