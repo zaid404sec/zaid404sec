@@ -187,6 +187,8 @@ window.WashDeskExcel = {
       { header: 'Operating Expenses', key: 'Operating Expenses', width: 22 },
       { header: 'Personal Expenses', key: 'Personal Expenses', width: 21 },
       { header: 'Staff Payments', key: 'Staff Payments', width: 18 },
+      { header: 'Cash Staff Payments', key: 'Cash Staff Payments', width: 21 },
+      { header: 'Online Staff Payments', key: 'Online Staff Payments', width: 22 },
       { header: 'Staff Advances Issued', key: 'Staff Advances Issued', width: 24 },
       { header: 'Staff Advances Cash Recovered', key: 'Staff Advances Cash Recovered', width: 28 },
       { header: 'Staff Advances Online Recovered', key: 'Staff Advances Online Recovered', width: 30 },
@@ -201,7 +203,7 @@ window.WashDeskExcel = {
       { header: 'Staff Advances Closing Outstanding', key: 'Staff Advances Closing Outstanding', width: 31 },
       { header: 'Cash Remaining From Today Activity', key: 'Cash Remaining From Today Activity', width: 32 },
       { header: 'Net Online Movement', key: 'Net Online Movement', width: 22 }
-    ], ['Sales','Collections','Invoice Outstanding','Purchases','Cash Purchases','Online Purchases','Operating Expenses','Personal Expenses','Staff Payments','Staff Advances Issued','Staff Advances Cash Recovered','Staff Advances Online Recovered','Staff Advances Recovered','Salary Advance Adjustments','Staff Advance Cash Recovery Reversals','Staff Advance Salary Offsets','Staff Advance Salary Offset Reversals','Staff Advance Cash Refunds','Staff Advance Online / Bank Refunds','Staff Advances Opening Outstanding','Staff Advances Closing Outstanding','Cash Remaining From Today Activity','Net Online Movement']);
+    ], ['Sales','Collections','Invoice Outstanding','Purchases','Cash Purchases','Online Purchases','Operating Expenses','Personal Expenses','Staff Payments','Cash Staff Payments','Online Staff Payments','Staff Advances Issued','Staff Advances Cash Recovered','Staff Advances Online Recovered','Staff Advances Recovered','Salary Advance Adjustments','Staff Advance Cash Recovery Reversals','Staff Advance Salary Offsets','Staff Advance Salary Offset Reversals','Staff Advance Cash Refunds','Staff Advance Online / Bank Refunds','Staff Advances Opening Outstanding','Staff Advances Closing Outstanding','Cash Remaining From Today Activity','Net Online Movement']);
     addSheet(workbook, 'Sales Register', sales || [], [
       { header: 'Invoice', key: 'Invoice', width: 20 }, { header: 'Customer', key: 'Customer', width: 26 },
       { header: 'Mobile', key: 'Mobile', width: 16 }, { header: 'Vehicle', key: 'Vehicle', width: 16 },
