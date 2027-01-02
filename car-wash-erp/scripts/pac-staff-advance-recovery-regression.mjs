@@ -295,3 +295,28 @@ assert.ok(app.includes('data-staff-advance-history="${esc(a.staffId)}"'),
   'register history action carries the actual staff ID in its rendered attribute');
 assert.ok(app.includes('data-staff-advance-recover="${esc(a.staffId)}"'),
   'register collection action carries the actual staff ID in its rendered attribute');
+
+// Shared daily/monthly report projection: same helper feeds all report formats.
+const projectionStart = app.indexOf('function buildStaffAdvancePeriodProjection(');
+const projectionEnd = app.indexOf('function staffAdvanceReportHtml()', projectionStart);
+assert.ok(projectionStart >= 0 && projectionEnd > projectionStart, 'shared Staff Advance projection is present');
+const projectionSandbox = { ...accountingSandbox, ...accounting };
+vm.runInNewContext(app.slice(projectionStart, projectionEnd) + '\nglobalThis.__project = buildStaffAdvancePeriodProjection;\n', projectionSandbox);
+const project = projectionSandbox.__project;
+const cashProjectionAdvance = { id:'P-1',staffId:'S-1',date:'2026-12-01',amount:500,mode:'Cash',reason:'Emergency',recoveredAmount:200,adjustments:[{id:'RC-1',type:'cash-recovery',date:'2026-12-02',amount:200,mode:'Cash',reference:'R-200'}] };
+const cashD1 = project({advances:[cashProjectionAdvance],expenses:[],staff:[{id:'S-1',name:'A'}],fromDate:'2026-12-02',toDate:'2026-12-02',salaryBasis:'salaryMonth'});
+assert.equal(cashD1.cashRecoveryGross,200);assert.equal(cashD1.cashRecoveryReversed,0);assert.equal(cashD1.netCashRecovery,200);assert.equal(cashD1.closingOutstanding,300);assert.equal(cashD1.refundTotal,0);
+cashProjectionAdvance.adjustments.push({id:'REV-C1',operationId:'REV-C1',type:'cash-recovery-reversal',date:'2026-12-03',amount:50,sourceAdjustmentKey:'RC-1',sourceAdjustmentId:'RC-1',sourceType:'cash-recovery',refundIssued:false,reason:'Incorrect receipt',reference:'REV-50'});
+const cashD2 = project({advances:[cashProjectionAdvance],expenses:[],staff:[{id:'S-1',name:'A'}],fromDate:'2026-12-03',toDate:'2026-12-03',salaryBasis:'salaryMonth'});
+assert.equal(cashD2.cashRecoveryGross,0);assert.equal(cashD2.cashRecoveryReversed,50);assert.equal(cashD2.netCashRecovery,-50);assert.equal(cashD2.closingOutstanding,350);assert.equal(cashD2.refundTotal,0,'receipt correction alone is not a refund');
+const refundExpense={id:'REF-1',date:'2026-12-03',category:'Staff Advance',amount:50,mode:'Cash',reference:'REFUND-50',staffAdvanceReversal:true,advanceReversalId:'REV-C1'};
+cashProjectionAdvance.adjustments[cashProjectionAdvance.adjustments.length-1].refundIssued=true;cashProjectionAdvance.adjustments[cashProjectionAdvance.adjustments.length-1].refundReference='REFUND-50';
+const refundProjection=project({advances:[cashProjectionAdvance],expenses:[refundExpense,refundExpense],staff:[{id:'S-1',name:'A'}],fromDate:'2026-12-03',toDate:'2026-12-03',salaryBasis:'salaryMonth'});
+assert.equal(refundProjection.refundCashOutflow,50);assert.equal(refundProjection.refundTotal,50);assert.equal(refundProjection.duplicateRefundRows,1,'duplicate refund ledger rows are not double-counted');assert.equal(refundProjection.issued,0,'refund ledger rows do not count as new advances');
+const salaryProjectionAdvance={id:'P-2',staffId:'S-1',date:'2026-11-01',amount:500,mode:'Cash',reason:'Salary support',recoveredAmount:200,adjustments:[{id:'SAL-200',type:'salary-offset',date:'2026-11-30',salaryMonth:'2026-11',amount:200}]};
+const novemberProjection=project({advances:[salaryProjectionAdvance],expenses:[],staff:[{id:'S-1',name:'A'}],fromDate:'2026-11-01',toDate:'2026-11-30',salaryBasis:'salaryMonth'});
+assert.equal(novemberProjection.salaryOffsetGross,200);assert.equal(novemberProjection.salaryOffsetReversed,0);assert.equal(novemberProjection.closingOutstanding,300);assert.equal(novemberProjection.expectedClosingOutstanding,300);assert.equal(novemberProjection.reconciliationDifference,0);
+salaryProjectionAdvance.adjustments.push({id:'SAL-REV-75',type:'salary-offset-reversal',date:'2026-12-05',amount:75,sourceAdjustmentKey:'SAL-200',sourceAdjustmentId:'SAL-200',sourceType:'salary-offset',reason:'Payroll correction'});
+const decemberProjection=project({advances:[salaryProjectionAdvance],expenses:[],staff:[{id:'S-1',name:'A'}],fromDate:'2026-12-01',toDate:'2026-12-31',salaryBasis:'salaryMonth'});
+assert.equal(decemberProjection.salaryOffsetGross,0);assert.equal(decemberProjection.salaryOffsetReversed,75);assert.equal(decemberProjection.netSalaryOffset,-75);assert.equal(decemberProjection.closingOutstanding,375);assert.equal(decemberProjection.expectedClosingOutstanding,375);assert.equal(decemberProjection.reconciliationDifference,0);
+console.log('PASS: shared Staff Advance daily/monthly projections reconcile cash recovery, corrections, salary allocation, reversals, refunds and closing balances.');
