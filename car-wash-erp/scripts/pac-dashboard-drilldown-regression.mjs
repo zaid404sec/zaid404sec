@@ -30,6 +30,11 @@ for (const kind of ['date-expenses','expenses','salary','advances','vehicle-mix'
   assert.ok(drilldownSource.includes("if(kind==='" + kind + "')"), kind + ' has a real details view');
 }
 assert.match(drilldownSource, /invoiceDateKey\(e\.date\)===date/, 'selected-date expense details use exact-date filtering');
+
+assert.ok(drilldownSource.includes("invoiceDateKey(e.date)<=date&&monthKey(e.date)===monthKey(date)"),
+  'monthly expense details use the selected month and exclude later dates');
+assert.ok(drilldownSource.includes("e.category!=='Staff Advance'&&e.category!=='Salary'"),
+  'monthly expense details exclude advance movements and salary settlements');
 assert.match(drilldownSource, /staffPayrollBreakdown\(st,selectedMonth,date\)/, 'salary details use the selected date');
 assert.match(drilldownSource, /staffAdvanceOutstandingAsOf\(a,date\)/, 'advance details use the selected date');
 assert.match(drilldownSource, /vehicleCategory\(invoice\.vehicleType\)/, 'vehicle details classify every saved invoice category');
