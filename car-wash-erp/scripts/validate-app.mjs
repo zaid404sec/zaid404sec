@@ -1006,6 +1006,7 @@ const paid = vm.runInNewContext(salaryTestSource + String.fromCharCode(10) + "st
     { category:'Salary', staffId:'staff-2', salaryMonth:'2026-11', date:'2026-11-06', amount:3000 }
   ] },
   monthKey: date => date ? String(date).slice(0,7) : '2026-11',
+  today: () => '2026-11-30',
   sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
 });
 if (paid !== 5100) throw new Error('Staff salary plus advance adjustment aggregation test failed: ' + paid);
