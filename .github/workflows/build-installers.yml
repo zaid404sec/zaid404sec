@@ -98,6 +98,203 @@ jobs:
             car-wash-erp/release/*.zip
           if-no-files-found: error
 
+
+  admin-windows:
+    name: Super Admin Windows x64 EXE
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate separate Super Admin source variant
+        working-directory: car-wash-erp
+        run: node scripts/create-admin-variant.mjs
+      - name: Install Admin Windows dependencies
+        working-directory: car-wash-erp/.admin-build
+        shell: pwsh
+        run: |
+          $attempt = 0
+          do {
+            $attempt++
+            npm ci --no-audit --no-fund
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($attempt -ge 3) { exit $LASTEXITCODE }
+            Start-Sleep -Seconds (15 * $attempt)
+          } while ($true)
+      - name: Prepare and test Super Admin Windows payload
+        working-directory: car-wash-erp/.admin-build
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/generate-brand-assets.py
+          npm run prepare:assets
+          node scripts/pac-admin-variant-regression.mjs
+          npx electron-builder --win nsis --x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Prime-Auto-Care-Super-Admin-Windows-EXE
+          path: car-wash-erp/.admin-build/release/*.exe
+          if-no-files-found: error
+
+  admin-android:
+    name: Super Admin Android APK
+    runs-on: ubuntu-latest
+    outputs:
+      signing_variant: \${{ steps.admin-android-signing.outputs.variant }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate separate Super Admin source variant
+        working-directory: car-wash-erp
+        run: node scripts/create-admin-variant.mjs
+      - name: Generate Super Admin icons
+        working-directory: car-wash-erp/.admin-build
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/generate-brand-assets.py
+      - name: Install Admin Capacitor dependencies
+        working-directory: car-wash-erp/.admin-build
+        run: |
+          npm ci --omit=dev --no-audit --no-fund
+          npm install --omit=dev --no-save --no-audit --no-fund @capacitor/cli@^8 @capacitor/android@^8
+      - name: Configure Admin Firebase push build gate
+        working-directory: car-wash-erp/.admin-build
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON_BASE64: \${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: node scripts/configure-push-build.mjs
+      - name: Prepare Admin assets and run variant regression
+        working-directory: car-wash-erp/.admin-build
+        run: |
+          npm run prepare:assets
+          node scripts/pac-admin-variant-regression.mjs
+      - name: Create Admin WebView assets
+        working-directory: car-wash-erp/.admin-build
+        run: |
+          mkdir www
+          cp index.html manifest.webmanifest icon.svg prime-auto-care-icon-192.png prime-auto-care-icon-512.png prime-auto-care-logo.jpg prime-auto-care-car-photo.jpg pdfmake.bundle.min.js pdfmake-vfs.js invoice-native.bundle.js exceljs.bundle.min.js report-export.bundle.js cloud-sync.bundle.js ai-drafts.bundle.js notifications-native.bundle.js communications.bundle.js native-links.bundle.js bookings.bundle.js vehicle-scanner.bundle.js additional-work.bundle.js marketing-crm.bundle.js purchase-model.bundle.js service-model.bundle.js staff-attendance-message-model.bundle.js pac-app-uiux.css pac-platform.js cloud-sync-setup.sql www/
+      - name: Add Admin Android platform
+        working-directory: car-wash-erp/.admin-build
+        run: npx cap add android
+      - name: Add matching Firebase Admin config when supplied
+        working-directory: car-wash-erp/.admin-build
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON_BASE64: \${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          PACKAGE_NAME="$(node -p "require('./capacitor.config.json').appId")"
+          if [ -n "$FIREBASE_GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+            if node -e "const j=require('./android/app/google-services.json'); const pkg=j.client?.[0]?.client_info?.android_client_info?.package_name; if(pkg!==process.argv[1]) process.exit(1)" "$PACKAGE_NAME"; then
+              echo "Firebase Android config matches $PACKAGE_NAME."
+            else
+              rm -f android/app/google-services.json
+              echo "::warning::Firebase secret does not include the Admin package. Closed-app Admin push remains disabled."
+            fi
+          else
+            echo "::warning::Firebase Admin package config is not supplied. Closed-app push remains disabled."
+          fi
+      - name: Generate Admin notification sound
+        working-directory: car-wash-erp/.admin-build
+        run: node scripts/generate-notification-sound.mjs
+      - name: Set Super Admin Android version
+        working-directory: car-wash-erp/.admin-build
+        run: |
+          python - <<'PY'
+          import json, re
+          from pathlib import Path
+          version = json.loads(Path('package.json').read_text())['version']
+          major, minor, patch = (int(x) for x in version.split('.'))
+          version_code = major * 10000 + minor * 100 + patch
+          gradle = Path('android/app/build.gradle')
+          source = gradle.read_text()
+          source, code_count = re.subn(r"(?m)^\s*versionCode\s+\d+", f'        versionCode {version_code}', source, count=1)
+          source, name_count = re.subn(r"(?m)^\s*versionName\s+['\"][^'\"]+['\"]", f'        versionName "{version}"', source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit('Could not set Admin Android versionCode/versionName.')
+          gradle.write_text(source)
+          print(f'Admin Android versionName={version}, versionCode={version_code}')
+          PY
+      - name: Sync Admin application and configure native integrations
+        working-directory: car-wash-erp/.admin-build
+        run: |
+          npx cap sync android
+          node scripts/configure-android-auth-deeplink.mjs
+          node scripts/configure-android-whatsapp.mjs
+          python scripts/generate-brand-assets.py --android
+      - name: Set up Java 21 for Admin APK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Configure Admin Gradle binary distribution
+        working-directory: car-wash-erp/.admin-build
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path('android/gradle/wrapper/gradle-wrapper.properties')
+          original = path.read_text()
+          normalized = original.replace(r'https\:', 'https\:'.replace('\\\\','')).replace(r'http\:', 'http:')
+          updated = re.sub(
+              r'https://services\.gradle\.org/distributions/(gradle-[0-9.]+)-all\.zip',
+              r'https://downloads.gradle.org/distributions/\1-bin.zip',
+              normalized
+          )
+          if updated == normalized:
+              raise SystemExit('Could not update the Admin Gradle wrapper distribution URL: ' + normalized)
+          path.write_text(updated.replace('https:', r'https\:'))
+          PY
+      - name: Configure Admin Android signing from encrypted secrets (optional)
+        id: admin-android-signing
+        working-directory: car-wash-erp/.admin-build
+        env:
+          ANDROID_KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: node scripts/configure-android-signing.mjs
+      - name: Build Super Admin APK
+        working-directory: car-wash-erp/.admin-build/android
+        shell: bash
+        env:
+          ANDROID_BUILD_VARIANT: \${{ steps.admin-android-signing.outputs.variant }}
+          ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ "$ANDROID_BUILD_VARIANT" = "release" ]; then
+            task="assembleRelease"
+            apk="app/build/outputs/apk/release/app-release.apk"
+          else
+            task="assembleDebug"
+            apk="app/build/outputs/apk/debug/app-debug.apk"
+          fi
+          ./gradlew "$task"
+          test -f "$apk" || { echo "Admin APK was not produced at $apk"; exit 1; }
+          echo "artifact_path=car-wash-erp/.admin-build/android/$apk" >> "$GITHUB_OUTPUT"
+      - name: Verify compiled Super Admin APK package and Owner messaging plugin
+        working-directory: car-wash-erp/.admin-build
+        env:
+          APK_PATH: android/app/build/outputs/apk/debug/app-debug.apk
+        run: |
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            echo "APK_PATH=android/app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_ENV"
+            export APK_PATH=android/app/build/outputs/apk/release/app-release.apk
+          fi
+          node scripts/validate-android-whatsapp-apk.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Prime-Auto-Care-Super-Admin-Android-APK
+          path: car-wash-erp/.admin-build/android/app/build/outputs/apk/*/app-*.apk
+          if-no-files-found: error
+
   android:
     name: Android APK
     runs-on: ubuntu-latest
@@ -292,7 +489,7 @@ jobs:
 
   source:
     name: WashDesk source, handover and full release package
-    needs: [windows, android, backend-check]
+    needs: [windows, android, admin-windows, admin-android, backend-check]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -422,19 +619,34 @@ jobs:
         with:
           name: WashDesk-Windows-Installer
           path: build-artifacts/windows
+      - name: Download separate Super Admin Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: Prime-Auto-Care-Super-Admin-Android-APK
+          path: build-artifacts/admin-android
+      - name: Download separate Super Admin Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: Prime-Auto-Care-Super-Admin-Windows-EXE
+          path: build-artifacts/admin-windows
       - name: Assemble one complete release package with checksums
         run: |
           VERSION="$(python -c "import json; print(json.load(open('car-wash-erp/package.json'))['version'])")"
           APP_ID="$(python -c "import json; print(json.load(open('car-wash-erp/capacitor.config.json'))['appId'])")"
+          ADMIN_APP_ID="com.primeautocare.superadmin"
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [ "$APP_ID" != "com.washdesk.carwash.v53" ]; then
             echo "Release metadata mismatch: version=$VERSION appId=$APP_ID"
             exit 1
           fi
           apk="$(find build-artifacts/android -type f -name '*.apk' -print -quit)"
           exe="$(find build-artifacts/windows -type f -name '*.exe' -print -quit)"
-          test -n "$apk" || { echo 'Android APK artifact was not found.'; exit 1; }
-          test -n "$exe" || { echo 'Windows EXE artifact was not found.'; exit 1; }
-          mkdir -p release-package/Android release-package/Windows release-package/Automation
+          admin_apk="$(find build-artifacts/admin-android -type f -name '*.apk' -print -quit)"
+          admin_exe="$(find build-artifacts/admin-windows -type f -name '*.exe' -print -quit)"
+          test -n "$apk" || { echo 'Business Android APK artifact was not found.'; exit 1; }
+          test -n "$exe" || { echo 'Business Windows EXE artifact was not found.'; exit 1; }
+          test -n "$admin_apk" || { echo 'Super Admin Android APK artifact was not found.'; exit 1; }
+          test -n "$admin_exe" || { echo 'Super Admin Windows EXE artifact was not found.'; exit 1; }
+          mkdir -p release-package/Android release-package/Windows release-package/Admin/Android release-package/Admin/Windows release-package/Automation
           cat > release-package/WINDOWS-OWNER-ACCESS-RECOVERY.txt <<EOF
           PRIME AUTO CARE / WASHDESK ${VERSION} — WINDOWS OWNER ACCESS RECOVERY
 
@@ -478,6 +690,8 @@ jobs:
 
           cp "$apk" release-package/Android/Prime-Auto-Care-${VERSION}.apk
           cp "$exe" release-package/Windows/Prime-Auto-Care-Setup-${VERSION}-x64.exe
+          cp "$admin_apk" release-package/Admin/Android/Prime-Auto-Care-Super-Admin-${VERSION}.apk
+          cp "$admin_exe" release-package/Admin/Windows/Prime-Auto-Care-Super-Admin-Setup-${VERSION}-x64.exe
           cp "Prime-Auto-Care-Local-AI-Automation-Setup.zip" release-package/Automation/
           cp IMPLEMENTATION_STATUS.md release-package/IMPLEMENTATION_STATUS.md
           cp AI_HANDOVER/RELEASE_HANDOVER_2.22.22.md release-package/RELEASE_HANDOVER_2.22.22.md
@@ -513,13 +727,16 @@ jobs:
           PR_BASE_SHA="${pr_meta[4]:-}"
           CHECKOUT_SHA="$(git rev-parse HEAD)"
           ANDROID_SIGNING_VARIANT="${{ needs.android.outputs.signing_variant }}"
-          export VERSION APP_ID PR_NUMBER PR_HEAD_REF PR_HEAD_SHA PR_BASE_REF PR_BASE_SHA CHECKOUT_SHA ANDROID_SIGNING_VARIANT
+          export VERSION APP_ID ADMIN_APP_ID PR_NUMBER PR_HEAD_REF PR_HEAD_SHA PR_BASE_REF PR_BASE_SHA CHECKOUT_SHA ANDROID_SIGNING_VARIANT
 
           cat > release-package/START-HERE.txt <<EOF
           PRIME AUTO CARE / WASHDESK — VERSION ${VERSION}
           Android candidate: Android/Prime-Auto-Care-${VERSION}.apk
           Windows candidate: Windows/Prime-Auto-Care-Setup-${VERSION}-x64.exe
+          Super Admin Android candidate: Admin/Android/Prime-Auto-Care-Super-Admin-${VERSION}.apk
+          Super Admin Windows candidate: Admin/Windows/Prime-Auto-Care-Super-Admin-Setup-${VERSION}-x64.exe
           Android package ID: ${APP_ID}
+          Super Admin Android package ID: ${ADMIN_APP_ID}
           Android signing variant: ${ANDROID_SIGNING_VARIANT}
           PR number: ${PR_NUMBER}
           PR head branch: ${PR_HEAD_REF}
@@ -572,6 +789,7 @@ jobs:
               'application': 'Prime Auto Care / WashDesk',
               'app_version': os.environ['VERSION'],
               'android_application_id': os.environ['APP_ID'],
+          'super_admin_android_application_id': os.environ['ADMIN_APP_ID'],
               'pull_request_number': os.environ.get('PR_NUMBER') or None,
               'pull_request_head_branch': os.environ.get('PR_HEAD_REF') or None,
               'pull_request_head_sha': os.environ.get('PR_HEAD_SHA') or None,
@@ -602,8 +820,10 @@ jobs:
           test -f release-package/LEGACY_360_CROSSWALK_BLOCKER.md
           test -f release-package/OWNER_UAT_PLAN_2026-12-28.md
           test -f release-package/Prime-Auto-Care-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST-HISTORICAL-2.22.8.md
+          test -f release-package/Admin/Android/Prime-Auto-Care-Super-Admin-$VERSION.apk
+          test -f release-package/Admin/Windows/Prime-Auto-Care-Super-Admin-Setup-$VERSION-x64.exe
           test -f release-package/RELEASE-MANIFEST.json
-          python -c "import json; d=json.load(open('release-package/RELEASE-MANIFEST.json')); assert d['app_version']=='$VERSION' and d['android_application_id']=='$APP_ID' and d['github_checkout_sha']"
+          python -c "import json; d=json.load(open('release-package/RELEASE-MANIFEST.json')); assert d['app_version']=='$VERSION' and d['android_application_id']=='$APP_ID' and d['super_admin_android_application_id']=='$ADMIN_APP_ID' and d['github_checkout_sha']"
           grep -F "VERSION $VERSION" release-package/START-HERE.txt
           grep -F "Android package ID: $APP_ID" release-package/START-HERE.txt
           grep -F "PR head SHA:" release-package/START-HERE.txt
