@@ -270,3 +270,8 @@ assert.match(app, /function staffAdvanceOpenAmount\(a\)\{return staffAdvanceOuts
   'salary allocation uses the net advance balance after linked reversals');
 
 console.log('PASS: append-only cash-recovery and payroll-offset reversals, historical date boundaries, cumulative reversal limits, legacy salary rows and net payroll offsets.');
+
+assert.match(app, /staffAdvanceOutstandingAsOf\(a,selectedPayroll\.periodEnd\)>.009/,
+  'payroll allocation must use the selected period-end balance, not today\'s current balance');
+assert.match(app, /staffAdvanceOutstandingAsOf\(advance,selectedPayroll\.periodEnd\),take=Math\.min\(balance,remaining\)/,
+  'salary offsets cannot consume a balance that only exists after the selected payroll period');

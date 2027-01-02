@@ -5520,10 +5520,10 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       db.expenses.push({id:id(),date,category:'Salary',amount,advanceAdjustment:adjust,paidTo:st.name,staffId:st.id,salaryMonth,mode:String(f.get('mode')),note,createdAt:Date.now()});
       let remaining=adjust;
       if(remaining>0){
-        const openRows=(db.staffAdvances||[]).filter(a=>a.staffId===st.id&&(!a.date||String(a.date)<=selectedPayroll.periodEnd)&&staffAdvanceOpenAmount(a)>.009).sort((a,b)=>{const aCurrent=a.date&&String(a.date)>=selectedPayroll.startDate?1:0,bCurrent=b.date&&String(b.date)>=selectedPayroll.startDate?1:0;return bCurrent-aCurrent||String(a.date||'').localeCompare(String(b.date||''))||(a.createdAt||0)-(b.createdAt||0)});
+        const openRows=(db.staffAdvances||[]).filter(a=>a.staffId===st.id&&(!a.date||String(a.date)<=selectedPayroll.periodEnd)&&staffAdvanceOutstandingAsOf(a,selectedPayroll.periodEnd)>.009).sort((a,b)=>{const aCurrent=a.date&&String(a.date)>=selectedPayroll.startDate?1:0,bCurrent=b.date&&String(b.date)>=selectedPayroll.startDate?1:0;return bCurrent-aCurrent||String(a.date||'').localeCompare(String(b.date||''))||(a.createdAt||0)-(b.createdAt||0)});
         for(const advance of openRows){
           if(remaining<=.009)break;
-          const balance=staffAdvanceOpenAmount(advance),take=Math.min(balance,remaining);
+          const balance=staffAdvanceOutstandingAsOf(advance,selectedPayroll.periodEnd),take=Math.min(balance,remaining);
           advance.recoveredAmount=Math.round((staffAdvanceGrossAdjustmentAmount(advance)+take+Number.EPSILON)*100)/100;advance.updatedAt=Date.now();
           advance.adjustments=Array.isArray(advance.adjustments)?advance.adjustments:[];
           advance.adjustments.push({id:id(),type:'salary-offset',date,salaryMonth,amount:take,createdAt:Date.now()});
