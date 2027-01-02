@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://prime-auto-care-sigma.vercel.app/sitemap.xml

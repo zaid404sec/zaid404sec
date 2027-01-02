@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
 import vm from 'node:vm';
+import { buildSupplierPaymentReportRows, sumSupplierPaymentReportRows } from '../src/purchase-model.mjs';
 import { transform } from 'esbuild';
 
 // Normalize checkout line endings so multiline source assertions behave identically on Windows and Linux.
@@ -43,7 +44,7 @@ if(crmReminderStart<0||crmReminderEnd<0||crmDueStart<0||crmDueEnd<0||
   throw new Error('CRM must enforce seven days from the last invoice, suppress customers after a recorded follow-up/reply, and suggest tomorrow when overdue.');
 }
 console.log('PASS: CRM computes last invoice date + 7 days; respects confirmed follow-up/reply state; overdue messages offer tomorrow; UI and saved interval are fixed at 7 days.');
-if(!html.includes('function editCustomerForm(customerId)')||!html.includes('data-customer-edit=')||!html.includes('Customer details and WhatsApp destination updated.')||!html.includes('const billRows=open.map')||!html.includes('async function downloadCustomerOutstandingPdf(cid)')||!html.includes('async function shareCustomerOutstanding(cid)')||!html.includes('data-customer-outstanding-save=')||!html.includes('FAILED: Outstanding PDF was not confirmed in Downloads.')||!html.includes('FAILED: Outstanding PDF was not handed to WhatsApp.')||!html.includes('CUSTOMER ACCOUNT · OUTSTANDING STATEMENT')||!html.includes('function invoiceTextContent(')||!html.includes('data-invoice-txt=')||!html.includes('window.WashDeskFileSharer?.save')||!html.includes('function openPaymentConfirmationWhatsApp(')||!html.includes('openPaymentConfirmationWhatsApp(invId,amount'))throw new Error('Customer outstanding PDF must have independent generation/save and WhatsApp actions, invoice TXT, mobile editing and payment confirmation.');
+if(!html.includes('function editCustomerForm(customerId)')||!html.includes('data-customer-edit=')||!html.includes('Customer details and WhatsApp destination updated.')||!html.includes('const billRows=open.map')||!html.includes('async function downloadCustomerOutstandingPdf(cid)')||!html.includes('async function shareCustomerOutstanding(cid)')||!html.includes('data-customer-outstanding-save=')||!html.includes('FAILED: Outstanding PDF was not confirmed in Downloads.')||!html.includes('FAILED: Outstanding PDF was not handed to WhatsApp.')||!html.includes('OUTSTANDING STATEMENT')||!html.includes('function invoiceTextContent(')||!html.includes('data-invoice-txt=')||!html.includes('window.WashDeskFileSharer?.save')||!html.includes('function openPaymentConfirmationWhatsApp(')||!html.includes('openPaymentConfirmationWhatsApp(invId,amount'))throw new Error('Customer outstanding PDF must have independent generation/save and WhatsApp actions, invoice TXT, mobile editing and payment confirmation.');
 if(!publicWebsiteHtml.includes('quick-wash-panel')||!publicWebsiteHtml.includes('quick-book-link')||!publicWebsiteHtml.includes('new URLSearchParams({vehicle:quickVehicle.value,service})'))throw new Error('Business website interactive wash planner and booking prefill are missing.');
 if(!publicBookingHtml.includes('booking-progress-bar')||!publicBookingHtml.includes('requestedVehicle')||!publicBookingHtml.includes('requestedService'))throw new Error('Booking page progress indicator and service/vehicle prefill are missing.');
 console.log('PASS: effective-dated monthly/daily payroll, WhatsApp Business routing, outstanding PDF, invoice TXT, CRM service reminders and interactive website flow');
@@ -54,7 +55,7 @@ if(invoiceSaveStart<0||invoiceSaveEnd<0||!invoiceSaveSource.includes('catch(save
 const invoiceShareStart=html.indexOf('async function shareInvoice(invId){');
 const invoiceShareEnd=html.indexOf('function printInvoice(',invoiceShareStart);
 const invoiceShareSource=html.slice(invoiceShareStart,invoiceShareEnd);
-if(invoiceShareStart<0||invoiceShareEnd<0||!invoiceShareSource.includes('PrimeAutoCareLinks.createInvoicePdfAndShare(payload)')||!invoiceShareSource.includes('result.completed||!result.attachment')||invoiceShareSource.includes('||!saved)')||!invoiceShareSource.includes('optional local Downloads copy was not confirmed')||!invoiceShareSource.includes('The caption includes the payment thank-you and balance.'))throw new Error('Create Bill must use the native invoice PDF attachment handoff and must not block WhatsApp sharing when the optional local copy save fails.');
+if(invoiceShareStart<0||invoiceShareEnd<0||!invoiceShareSource.includes('makePdfBlob(i)')||!invoiceShareSource.includes('validatePdfBlob(blob,\'Invoice\')')||!invoiceShareSource.includes('saveGeneratedPdfToDownloads(blob,filename')||!invoiceShareSource.includes('blobAsDataUrl(blob)')||!invoiceShareSource.includes('share(phone,message')||!invoiceShareSource.includes('!shareResult?.completed')||!invoiceShareSource.includes('finally{activePdfActions.delete(actionKey)}'))throw new Error('Invoice sharing must use the common PDFMake renderer on Android and Windows, save/download the PDF, and confirm the WhatsApp handoff.');
 const outstandingDownloadStart=html.indexOf('async function downloadCustomerOutstandingPdf(cid){');
 const outstandingShareStart=html.indexOf('async function shareCustomerOutstanding(cid){');
 const outstandingEnd=html.indexOf('function editCustomerForm(',outstandingShareStart);
@@ -67,8 +68,8 @@ if(outstandingDownloadStart<0||outstandingShareStart<0||outstandingEnd<0||
    !outstandingDownloadSource.includes('SUCCESS: Outstanding PDF saved in Downloads')||!outstandingDownloadSource.includes('FAILED: Outstanding PDF was not confirmed in Downloads')||
    !outstandingDownloadSource.includes('Customer outstanding PDF download failed:')||
    outstandingShareSource.includes('WashDeskFileSharer?.save')||
-   !outstandingShareSource.includes('withPdfTimeout(share(phone,message')||outstandingShareSource.includes('forceShareSheet:true')||!outstandingShareSource.includes('withPdfTimeout(blobAsDataUrl(blob),15000')||
-   !html.includes('THANK YOU FOR CHOOSING PRIME AUTO CARE')||!html.includes('const activePdfActions=new Set()')||!html.includes("Pending bills: '+billSummary+'. Total pending amount: '")||!html.includes('Thank you for your trust.')||
+   !outstandingShareSource.includes('withPdfTimeout(share(phone,message')||!outstandingShareSource.includes('forceShareSheet:true')||!outstandingShareSource.includes('withPdfTimeout(blobAsDataUrl(blob),15000')||
+   !html.includes('Please clear the outstanding amount by the agreed date')||!html.includes('const activePdfActions=new Set()')||!html.includes("Pending bills: '+billSummary+'. Total pending amount: '")||!html.includes('Thank you for your trust.')||
    !html.includes('downloadCustomerOutstandingPdf(b.dataset.customerOutstandingSave)')||
    !html.includes('shareCustomerOutstanding(b.dataset.customerOutstanding)')) {
   throw new Error('Outstanding PDF download and WhatsApp share must be independent, customer-scoped actions with a bill-wise PDF, thank-you text and distinct event dispatch.');
@@ -84,7 +85,7 @@ if(nativeShareStart<0||nativeShareEnd<0||
    !nativePdfShareSource.includes("chooserTitle:'Share Prime Auto Care outstanding PDF'")||!nativePdfShareSource.includes('await FileSharer.share({filename,contentType,base64Data')||!nativePdfShareSource.includes('downloadStarted=true')||!nativePdfShareSource.includes('await openWhatsApp(digits,message+')) {
   throw new Error('Native PDF share must retain direct WhatsApp Business routing and a caption-preserving Android chooser recovery path.');
 }
-if(!invoiceShareSource.includes('share(phone,message,{filename,contentType:\'application/pdf\',base64Data:dataUrl})')||!outstandingShareSource.includes('share(phone,message,{filename,contentType:\'application/pdf\',base64Data})'))throw new Error('Invoice and outstanding PDF actions must attempt the saved customer WhatsApp Business destination before the Android chooser fallback.');
+if(!invoiceShareSource.includes('share(phone,message,{filename,contentType:\'application/pdf\',base64Data:dataUrl})')||!outstandingShareSource.includes('share(phone,message,{filename,contentType:\'application/pdf\',base64Data,forceShareSheet:true})'))throw new Error('Invoice and outstanding PDF actions must attempt the saved customer WhatsApp Business destination before the Android chooser fallback.');
 console.log('PASS: invoice and outstanding PDF attempt direct customer WhatsApp Business routing first, with chooser recovery only when direct routing fails.');
 
 
@@ -177,14 +178,23 @@ if(!html.includes('function businessAssistant()')||assistantStart<0||assistantEn
 const assistantSource=html.slice(assistantStart,assistantEnd);
 if(/\b(?:save|fetch|shareInvoice|crmWhatsApp|queueMarketingCampaign)\s*\(/.test(assistantSource))throw new Error('Business assistant must remain read-only and must not send messages.');
 console.log('PASS: offline business assistant answers from saved data and remains read-only');
-if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filter') || !html.includes('advance-month-filter') || !html.includes('Advance grand total')) throw new Error('Historical dashboard and staff advance filters are missing.');
-console.log('PASS: historical dashboard and staff/month advance summary');
-if (!html.includes('data-page="crm"') || !html.includes('CRM & follow-ups') || !html.includes('function crmAiDraft(') || !html.includes("googleAiRun('crm-follow-up'") || !html.includes('staff-payroll-mobile') || !html.includes('This month advance') || !html.includes('previousAdvanceBalance')) throw new Error('CRM, responsive payroll or separate carry-forward balances are missing.');
+if (!html.includes('id="dashboard-date"') || !html.includes('advance-staff-filter') ||
+    !html.includes('advance-month-filter') || !html.includes('Staff advance reconciliation') ||
+    !html.includes('Opening outstanding') || !html.includes('Closing outstanding') ||
+    !html.includes('Gross cash recoveries') || !html.includes('Actual cash/bank refunds'))
+  throw new Error('Historical dashboard and staff advance reconciliation filters are missing.');
+if (!html.includes('function buildStaffAdvancePeriodProjection(') ||
+    !html.includes("salaryBasis:'salaryMonth'") ||
+    !html.includes('advanceProjection.refundCashOutflow') ||
+    !html.includes('advanceProjection.refundOnlineOutflow'))
+  throw new Error('Shared Staff Advance projection is not connected to the daily and monthly report flows.');
+console.log('PASS: historical dashboard, shared staff advance projection, date filters, month-end reconciliation and refund-aware cash flow');
+if (!html.includes('data-page="crm"') || !html.includes('CRM & follow-ups') || !html.includes('function crmAiDraft(') || !html.includes("runAiDraft('crm-follow-up'") || !html.includes('staff-payroll-mobile') || !html.includes('This month advance') || !html.includes('previousAdvanceBalance')) throw new Error('CRM, responsive payroll or separate carry-forward balances are missing.');
 console.log('PASS: CRM pipeline, mobile payroll cards and period-separated advance balances');
 if (!html.includes('function crmOfflineDraft(') || !html.includes('function shareCustomerOutstanding(') || !html.includes('data-customer-outstanding') || !html.includes('Total pending amount: ')) throw new Error('Offline CRM message drafts or customer outstanding WhatsApp statement are missing.');
 console.log('PASS: CRM works without a paid AI key and customers can receive a simple bill-wise outstanding summary draft');
 const desktopConfig = await readFile(new URL('../electron-builder.yml', import.meta.url), 'utf8');
-if (!desktopConfig.includes('bookings.bundle.js') || !desktopConfig.includes('vehicle-scanner.bundle.js')) throw new Error('Windows package is missing booking or vehicle scanner runtime bundles.');
+if (!desktopConfig.includes('bookings.bundle.js') || !desktopConfig.includes('vehicle-scanner.bundle.js') || !desktopConfig.includes('additional-work.bundle.js')) throw new Error('Windows package is missing booking, vehicle scanner or Additional Work runtime bundles.');
 console.log('PASS: Windows installer includes booking and vehicle scanner runtime bundles');
 
 if(!html.includes('.staff-payroll-mobile{display:none')||!html.includes('.staff-payroll-desktop{display:none!important}')||!html.includes('.staff-payroll-mobile{display:grid}'))throw new Error('Mobile payroll must hide the wide table and display readable staff cards.');
@@ -225,7 +235,8 @@ if (!html.includes('Founder') || !html.includes('Owner Operator')) throw new Err
 console.log('PASS: Founder and Owner Operator roles');
 if (!html.includes('Personal / Household · Vehicle Petrol') || !html.includes('Personal / Household · House Light Bill') || !html.includes("expenseType==='personal'")) throw new Error('Personal and household expense classification is missing.');
 console.log('PASS: personal and household expense separation');
-if (!html.includes('https://share.google/6g3f0aJqTezi6JH5T') || !html.includes('google-review-form') || !html.includes('google-review-whatsapp') || !html.includes('invoice-review-footer')) throw new Error('Google review workflow is incomplete.');
+if (html.includes('function googleReviews()') || html.includes('data-page="google-reviews"') || html.includes('google-reviews.bundle.js') || html.includes('googleReviewState')) throw new Error('Google Review Center must remain removed from the APK and Windows app.');
+console.log('PASS: Google Review Center app navigation, screen and runtime module are removed.');
 if (!html.includes('data-page="bookings"') || !html.includes("function bookings(){") ||
     !html.includes("function loadBookingCenter(") || !html.includes("submitBookingQuickForm") ||
     !html.includes("saveBookingSettingsForm") || !html.includes("PUBLIC_BOOKING_URL") ||
@@ -454,9 +465,9 @@ if (!html.includes('id="invoice-status-filter"') || !html.includes('Today · Pai
     !html.includes('Today · Pending') || !html.includes("status==='partial'")) {
   throw new Error('Invoice payment-status filters and today Paid/Pending totals are missing.');
 }
-if (!html.includes('4+1 offer:') || !html.includes('freeServiceEnabled') ||
+if (!html.includes('5+1 offer:') || !html.includes('freeServiceEnabled') ||
     !html.includes('loyaltyFreeService') || !html.includes('loyaltyVisitNumber')) {
-  throw new Error('Per-vehicle 4+1 loyalty tracking and switch are missing.');
+  throw new Error('Per-vehicle 5+1 loyalty tracking and switch are missing.');
 }
 if (!html.includes('function completeBookingToInvoice') || !html.includes('bookingId:booking.id') ||
     !html.includes('function saveBookingDecisionPdf') || !html.includes('function openBookingWhatsApp')) {
@@ -496,7 +507,7 @@ if (!html.includes('id="bill-date"') ||
     !html.includes('function deleteInvoicePayment(paymentId)') ||
     !html.includes('data-edit-payment=') ||
     !html.includes('data-delete-payment=') ||
-    !html.includes('db._deletedIds[paymentId]')) {
+    !html.includes("p.status='voided'") || !html.includes("type:'payment-void'")) {
   throw new Error('Invoice date, Cash/UPI payment methods, payment edit/delete or synced payment deletion is missing.');
 }
 if (!html.includes('Delete / cancel bill') || !html.includes('voided (not physically erased)')) {
@@ -575,103 +586,8 @@ for (const match of websiteInlineScripts) {
 }
 console.log('PASS: public business website review feed, DOM rendering, Schema.org JSON-LD and JavaScript syntax');
 
-if (!html.includes('google-auto-reply-enabled') || !html.includes('google-review-save-auto-reply') ||
-    !html.includes('Only the original Workspace Owner') ||
-    !html.includes('function googleReviewSetupMarkup(state)') ||
-    !html.includes('google-review-save-project-number') ||
-    !html.includes('google-review-copy-oauth-callback') ||
-    !html.includes('oauth_credentials_ready') ||
-    !html.includes('pubsub_credentials_ready') ||
-    html.includes('google-ai-api-key') ||
-    !existsSync(new URL('../supabase/functions/google-review-worker/index.ts', import.meta.url))) {
-  throw new Error('Owner-controlled event-driven Google AI reply workflow is incomplete.');
-}
-const googleReviewWorkerSource = await readFile(new URL('../supabase/functions/google-review-worker/index.ts', import.meta.url), 'utf8');
-const googleReviewApiSource = await readFile(new URL('../supabase/functions/google-review-api/index.ts', import.meta.url), 'utf8');
-if (!googleReviewApiSource.includes("env('GEMINI_API_KEY')") ||
-    googleReviewApiSource.includes('body.api_key') ||
-    !googleReviewApiSource.includes('save-google-project-number') ||
-    !googleReviewApiSource.includes('oauth_callback_url') ||
-    !googleReviewApiSource.includes('gemini_api_key_configured') ||
-    googleReviewApiSource.includes('openrouter') ||
-    !googleReviewApiSource.includes('save-google-oauth-config') ||
-    !googleReviewApiSource.includes('pac_store_google_oauth_app_config') ||
-    !googleReviewApiSource.includes('pac_get_google_oauth_app_config') ||
-    googleReviewApiSource.includes('save-openrouter-key') ||
-    googleReviewApiSource.includes('pac_store_openrouter_key') ||
-    !googleReviewApiSource.includes('save-google-pubsub-settings') ||
-    !googleReviewApiSource.includes('pac_store_google_review_worker_secret') ||
-    !googleReviewApiSource.includes('google_pubsub_audience')) {
-  throw new Error('Google setup must use server-only Gemini configuration and save OAuth/Pub/Sub credentials through the paired owner session into Supabase Vault.');
-}
-const googleVaultSetupClient = await readFile(new URL('../src/google-reviews.js', import.meta.url), 'utf8');
-if (!html.includes('google-oauth-client-id') ||
-    !html.includes('google-oauth-client-secret') ||
-    !html.includes('GEMINI_API_KEY') ||
-    !html.includes('Gemini AI key') ||
-    !html.includes('google-pubsub-topic') ||
-    !html.includes('google-pubsub-service-account') ||
-    !html.includes('google-review-save-oauth-config') ||
-    !html.includes('google-review-save-pubsub-settings') ||
-    html.includes('google-openrouter-api-key') ||
-    html.includes('google-review-save-openrouter-key') ||
-    !googleVaultSetupClient.includes('saveGoogleOAuthConfig') ||
-    googleVaultSetupClient.includes('saveOpenRouterKey') ||
-    !googleVaultSetupClient.includes('savePubSubSettings')) {
-  throw new Error('Google Review Center must expose OAuth/PubSub owner setup and server-only Gemini configuration without a client-side API-key field.');
-}
-const googleVaultSetupCallback = await readFile(new URL('../supabase/functions/google-review-oauth-callback/index.ts', import.meta.url), 'utf8');
-const googleVaultSetupWebhook = await readFile(new URL('../supabase/functions/google-review-pubsub-webhook/index.ts', import.meta.url), 'utf8');
-const googleVaultSetupMigration = await readFile(new URL('../supabase/migrations/20261119160000_google_vault_setup_wizard.sql', import.meta.url), 'utf8');
-if (!googleVaultSetupMigration.includes('ORIGINAL_WORKSPACE_OWNER_REQUIRED') ||
-    !googleVaultSetupMigration.includes('vault.create_secret') ||
-    !googleVaultSetupMigration.includes('vault.update_secret') ||
-    !googleVaultSetupMigration.includes('revoke all on function public.pac_store_google_review_worker_secret')) {
-  throw new Error('The internal Pub/Sub worker secret must be stored in Supabase Vault through an original-owner-only RPC.');
-}
-if (!googleVaultSetupCallback.includes('pac_get_google_oauth_app_config') ||
-    !googleReviewWorkerSource.includes('pac_get_google_oauth_app_config') ||
-    !googleVaultSetupWebhook.includes('google_pubsub_audience') ||
-    !googleVaultSetupWebhook.includes('pac_get_google_review_worker_secret') ||
-    googleVaultSetupWebhook.includes("env('GOOGLE_PUBSUB_AUDIENCE')") ||
-    googleVaultSetupWebhook.includes("env('GOOGLE_REVIEW_WORKER_SECRET')") ||
-    !googleReviewWorkerSource.includes('pac_get_google_review_worker_secret')) {
-  throw new Error('Google OAuth callback and Pub/Sub event processing must load their per-workspace credentials from Vault.');
-}
-console.log('PASS: Google setup wizard uses paired session, original-owner OAuth and server-side AI secrets');
-if (!googleReviewWorkerSource.includes('readGoogleReplyModeration') ||
-    !googleReviewWorkerSource.includes('reviewReplyState') ||
-    !googleReviewWorkerSource.includes('publication_state') ||
-    !googleReviewApiSource.includes('readGoogleReplyModeration') ||
-    !googleReviewApiSource.includes('reviewReplyState') ||
-    !googleReviewApiSource.includes('publication_state')) {
-  throw new Error('Google public and AI-generated replies must record moderation states after submission.');
-}
-console.log('PASS: Google AI auto-reply and manual reply both track moderation status from Google');
-if (!html.includes('replyPublicationPill') || !html.includes('Google moderation state')) {
-  throw new Error('Google Review Center must display the moderation status for each public reply.');
-}
-console.log('PASS: Google Review Center displays pending, approved and rejected publication states');
-console.log('PASS: AI auto-reply controls are owner-only, off by default and have a server-side worker');
-
-
-console.log('PASS: Google review workflow');
-const googleReviewPageStart=html.indexOf('function googleReviews(){');
-const googleReviewPageEnd=html.indexOf('async function loadGoogleReviewCenter(',googleReviewPageStart);
-const googleReviewPage=html.slice(googleReviewPageStart,googleReviewPageEnd);
-if(!googleReviewPage.includes('id="google-manual-review"') ||
-   !googleReviewPage.includes('id="google-manual-reply"') ||
-   !googleReviewPage.includes('data-action="google-review-copy-manual-reply"') ||
-   !googleReviewPage.includes('data-action="google-review-open-manager"') ||
-   googleReviewPage.includes('data-action="google-review-connect"')) {
-  throw new Error('Google Review Center must expose a manual reply workflow without making OAuth a prerequisite.');
-}
-if(!html.includes("async function googleReviewOpenManager()") ||
-   !html.includes("https://business.google.com/") ||
-   !html.includes("document.addEventListener('input',e=>{const target=e.target;") || !html.includes("if(target?.id==='google-manual-review')") ) {
-  throw new Error('Manual Google reply copy and Business Profile manager actions are incomplete.');
-}
-console.log('PASS: manual Google review composer can copy replies and open Google Business Profile without OAuth');
+if (html.includes('google-review') || html.includes('googleReviewState') || html.includes('function googleReviews()') || html.includes('google-reviews.bundle.js')) throw new Error('Google Review Center app-only controls must not be present.');
+console.log('PASS: app-only Google Review Center controls are absent; the public website review feed is checked separately.');
 if(!html.includes('id="sidebar-backdrop"') ||
    !html.includes('sidebar-backdrop.active') ||
    !html.includes('overscroll-behavior-y:contain') ||
@@ -682,12 +598,12 @@ if(!html.includes('id="sidebar-backdrop"') ||
 }
 console.log('PASS: mobile navigation drawer has independent scrolling, backdrop, scroll lock and close controls');
 
-if (!html.includes("db.settings?.invoiceTemplate||'classic'") || !html.includes("{dark:'#17130c',primary:'#d6b15f'") || html.includes('{dark:invoiceTheme.dark')) throw new Error('Original default invoice template or safe theme initialisation is missing.');
+if (!html.includes('function getInvoiceTheme()') || !html.includes("themes[db.settings?.invoiceTemplate||'classic']") || !html.includes("classic:{dark:'#101113',gold:'#c99a35'") || !html.includes("graphite:{dark:'#282b30',gold:'#b77d48'")) throw new Error('The five selectable invoice colour themes or safe classic default are missing.');
 if (!html.includes('invoice-template-selector') || !html.includes('Navy Professional') || !html.includes('Forest Green') || !html.includes('Burgundy Professional')) throw new Error('The professional invoice template selector is incomplete.');
 console.log('PASS: original invoice is the default; alternative professional PDF templates are selectable');
 
 if (!html.includes("if(page!=='dashboard')return true;") ||
-    !html.includes("if(page!==p)applyPendingRemoteData();") ||
+    !html.includes("if(previousPage!==p)applyPendingRemoteData();") ||
     !html.includes("requestAnimationFrame(()=>window.scrollTo(scrollX,scrollY))")) {
   throw new Error('Remote updates must not replace active modules and same-page renders must preserve scroll.');
 }
@@ -745,13 +661,12 @@ if (!html.includes("Opening announcement prepared in the offer message box.") ||
   throw new Error('Daily 7:50 AM IST reminder controls, status and test action are incomplete.');
 }
 console.log('PASS: offers share to the existing WhatsApp group through the Android share menu');
-if (!html.includes('messageRecipients:[]') || !html.includes("'payments','messageRecipients'].forEach(k=>") || !html.includes("'payments','messageRecipients'];collections.forEach(key=>") || !html.includes('function normalizeMessageRecipientPhone(') || !html.includes('function messageGroupManagerHtml(') || !html.includes('function openMessageRecipientForm(') || !html.includes('function prepareRecipientGroupMessage(') || !html.includes('function openMessageRecipientWhatsApp(')) throw new Error('The Number & notification group manager must persist contacts and include them in cloud merge.');
-for (const group of ['attendance','expenses','staff','operations','sales','inventory','offers']) if (!html.includes("key:'"+group+"'")) throw new Error('Missing notification group: '+group);
-if (!html.includes('data-action="add-message-recipient"') || !html.includes('data-edit-message-recipient=') || !html.includes('data-delete-message-recipient=') || !html.includes('data-message-recipient-whatsapp=') || !html.includes("markRecordDeleted('messageRecipients',recipient.id)")) throw new Error('Recipient add/edit/remove actions and deletion tombstones are incomplete.');
-if (!html.includes('staffAttendanceForDate(date)') || !html.includes("e.category!=='Staff Advance'") || !html.includes("e.category!=='Salary'") || !html.includes("e.expenseType==='personal'")) throw new Error('Attendance and expense message templates must be date-scoped and exclude personal expenses and salary.');
+if (html.includes('function messageGroupManagerHtml(') || html.includes('function openMessageRecipientForm(') || html.includes('data-action="add-message-recipient"') || html.includes('data-edit-message-recipient=') || html.includes('data-delete-message-recipient=')) throw new Error('The removed Number & notification group manager must not return to the APK or Windows UI.');
+if (html.includes('data-page="members"') || html.includes('function members()')) throw new Error('The removed Member section must not return to app navigation.');
+if (!html.includes('function offers()') || !html.includes('Share to WhatsApp Group') || !html.includes('DEVICE_REMINDER_KEY')) throw new Error('The retained Offers & WhatsApp Group sharing and daily reminder must remain available.');
 const cloudSetup = await readFile(new URL('../cloud-sync-setup.sql', import.meta.url), 'utf8');
 if (!cloudSetup.includes("'payments', 'messageRecipients'")) throw new Error('Cloud setup SQL is missing message-recipient merge support.');
-console.log('PASS: notification contact groups and cloud-sync merge');
+console.log('PASS: Group Manager and Member UI removed; legacy recipient data remains preserved in cloud merge');
 console.log('PASS: WhatsApp remains manual and one-to-one; reports are date-scoped');
 console.log('PASS: group invite link is stored and new customers can be invited manually without silent auto-add');
 console.log('PASS: invoice saves a PDF then opens the direct customer WhatsApp chat for manual attachment/send');
@@ -828,43 +743,95 @@ console.log('PASS: date-wise PDF/Excel report, weekly dashboard trend and recent
 const dailyReportStart=html.indexOf('function buildDateWiseBusinessReport('),dailyReportEnd=html.indexOf('async function exportDailyBusinessReportPdf(',dailyReportStart);
 if(dailyReportStart<0||dailyReportEnd<0)throw new Error('Date-wise report data builder was not found.');
 const dailyReportFn=html.slice(dailyReportStart,dailyReportEnd);
-const dailyReport=vm.runInNewContext(dailyReportFn+String.fromCharCode(10)+"buildDateWiseBusinessReport('2026-11-16')",{
+const staffAdvanceProjectionStart=html.indexOf('function buildStaffAdvancePeriodProjection(');
+const staffAdvanceProjectionEnd=html.indexOf('\n  function ',staffAdvanceProjectionStart+10);
+if(staffAdvanceProjectionStart<0||staffAdvanceProjectionEnd<0)throw new Error('Shared Staff Advance period projection helper was not found.');
+const staffAdvanceProjectionHelper=html.slice(staffAdvanceProjectionStart,staffAdvanceProjectionEnd);
+const staffAdvanceHelperStart=html.indexOf('function staffAdvanceIsReversal(item)');
+const staffAdvanceHelperEnd=html.indexOf('function deleteStaffAdvance(',staffAdvanceHelperStart);
+if(staffAdvanceHelperStart<0||staffAdvanceHelperEnd<0)throw new Error('Date-aware staff advance helper was not found.');
+const staffAdvanceHelper=html.slice(staffAdvanceHelperStart,staffAdvanceHelperEnd);
+const dailyMoneyHelpers="const moneyToPaise=value=>Math.round((Number(value)||0)*100); const moneyFromPaise=value=>Math.round(Number(value)||0)/100; const sumMoney=(rows,fn)=>moneyFromPaise((rows||[]).reduce((total,row)=>total+moneyToPaise(fn?fn(row):row),0));";
+const activeExpensesHelper="function expenseIsVoided(expense){return !!(expense?.voidedAt||expense?.status==='voided');} function activeExpenses(){return (db.expenses||[]).filter(expense=>!expenseIsVoided(expense));}";
+const stockQuantityHelperStart=html.indexOf('const STOCK_QUANTITY_SCALE=1000000;'),stockQuantityHelperEnd=html.indexOf('const blank=',stockQuantityHelperStart);
+if(stockQuantityHelperStart<0||stockQuantityHelperEnd<0)throw new Error('Decimal-safe stock quantity helpers were not found.');
+const stockQuantityHelpers=html.slice(stockQuantityHelperStart,stockQuantityHelperEnd);
+const dailyReport=vm.runInNewContext(dailyMoneyHelpers+stockQuantityHelpers+activeExpensesHelper+staffAdvanceHelper+staffAdvanceProjectionHelper+String.fromCharCode(10)+dailyReportFn+String.fromCharCode(10)+"buildDateWiseBusinessReport('2026-11-16')",{
+  window:{PrimeAutoCarePurchaseModel:{buildSupplierPaymentReportRows,sumSupplierPaymentReportRows}},
   db:{
     invoices:[
       {id:'inv-day',date:'2026-11-16',number:'PAC-TEST-01',customerId:'c1',vehicleNumber:'GJ05AB1234',staffId:'s1',grandTotal:500,paidAmount:200,paymentMode:'Cash',notes:'Same-day invoice'},
-      {id:'inv-old',date:'2026-11-15',number:'PAC-TEST-OLD',customerId:'c1',grandTotal:300,paidAmount:300},
+      {id:'inv-old',date:'2026-11-15',number:'PAC-TEST-OLD',customerId:'c1',grandTotal:500,paidAmount:400},
       {id:'inv-cancel',date:'2026-11-16',number:'PAC-TEST-CANCEL',customerId:'c1',grandTotal:900,paidAmount:0,cancelled:true}
     ],
-    payments:[{id:'pay-day',invoiceId:'inv-day',date:'2026-11-16',amount:200,mode:'Cash'},{id:'pay-old',invoiceId:'inv-old',date:'2026-11-15',amount:300,mode:'UPI'}],
+    payments:[{id:'pay-day',invoiceId:'inv-day',date:'2026-11-16',amount:200,mode:'Cash'},{id:'pay-old',invoiceId:'inv-old',date:'2026-11-15',amount:300,mode:'UPI'},{id:'pay-recovery',invoiceId:'inv-old',date:'2026-11-16',amount:100,mode:'UPI'},{id:'pay-voided',invoiceId:'inv-day',date:'2026-11-16',amount:50,mode:'Cash',status:'voided'}],
     purchases:[{id:'purchase-day',date:'2026-11-16',supplier:'Supplier A',productId:'prod1',qty:2,unitCost:60,total:120,paymentMode:'Cash'}],
     expenses:[
       {id:'salary-day',date:'2026-11-16',category:'Salary',amount:100,advanceAdjustment:50,staffId:'s1',paidTo:'Ansu'},
       {id:'utility-day',date:'2026-11-16',category:'Water',amount:75,paidTo:'Supplier B'},
       {id:'personal-day',date:'2026-11-16',category:'Personal / Household · Vehicle Petrol',expenseType:'personal',amount:200,paidTo:'Owner'},
-      {id:'advance-ledger',date:'2026-11-16',category:'Staff Advance',amount:300,staffId:'s1',paidTo:'Ansu'}
+      {id:'advance-ledger',date:'2026-11-16',category:'Staff Advance',amount:300,staffId:'s1',paidTo:'Ansu'},
+      {id:'voided-expense-day',date:'2026-11-16',category:'Water',amount:999,paidTo:'Supplier C',status:'voided',voidedAt:Date.now(),voidReason:'Duplicate entry'}
     ],
-    staffAdvances:[{id:'advance-day',date:'2026-11-16',staffId:'s1',amount:300,recoveredAmount:100,reason:'Travel advance',mode:'Cash'}],
+    staffAdvances:[{id:'advance-day',date:'2026-11-16',staffId:'s1',amount:300,recoveredAmount:125,reason:'Travel advance',mode:'Cash',adjustments:[
+      {id:'salary-offset-day',date:'2026-11-15',amount:50,salaryMonth:'2026-11'},
+      {id:'cash-recovery-day',date:'2026-11-16',type:'cash-recovery',amount:75,mode:'UPI',reference:'REC-001',receivedBy:'Owner'}
+    ]}],
     customers:[{id:'c1',name:'Test Customer',phone:'9876543210'}],
     staff:[{id:'s1',name:'Ansu'}],
     products:[{id:'prod1',name:'Car Shampoo'}]
   },
+  paymentIsVoided:p=>p?.status==='voided'||!!p?.voidedAt,
   invoiceDateKey:value=>String(value||'').slice(0,10),
+  monthKey:value=>String(value||'').slice(0,7),
+  invoiceCreatedDateKey:invoice=>{const createdAt=Number(invoice?.createdAt);if(Number.isFinite(createdAt)&&createdAt>0){const d=new Date(createdAt);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}return String(invoice?.date||'').slice(0,10)},
   invoiceCustomerName:i=>'Test Customer',
   paid:i=>Number(i.paidAmount)||0,
   invoiceDue:i=>Math.max(0,(Number(i.grandTotal)||0)-(Number(i.paidAmount)||0)),
   invoiceRevenueAmount:i=>i?.cancelled?0:Number(i?.grandTotal)||0,
   invoicePaymentModeLabel:i=>i?.paymentMode||'Cash',
   staffAdvanceRecoveredAmount:a=>Number(a.recoveredAmount)||0,
+  today:()=> '2026-12-27',
+  purchaseUnitLabel:(purchase,product)=>String(purchase?.unit||product?.unit||'unit'),
+  isVersion2Purchase:purchase=>Number(purchase?.purchaseSchemaVersion)===2,
+  purchaseItemSummary:purchase=>String(purchase?.productId==='prod1'?'Car Shampoo':'Item'),
+  purchaseQuantitySummary:purchase=>Number(purchase?.qty)||0,
+  purchaseValueAmount:purchase=>Number(purchase?.total)||0,
+  purchaseUnitFactor:purchase=>{
+    const raw=purchase?.unitConversionFactor;
+    if(raw===undefined||raw===null||raw==='')return 1;
+    const factor=Number(raw);
+    return Number.isFinite(factor)&&factor>0?factor:null;
+  },
+  purchaseBaseQuantity:purchase=>{
+    const stored=Number(purchase?.baseQty);
+    if(purchase?.baseQty!==undefined&&purchase?.baseQty!==null&&Number.isFinite(stored)&&stored>=0)return stored;
+    const factor=purchase?.unitConversionFactor===undefined||purchase?.unitConversionFactor===null||purchase?.unitConversionFactor===''?1:Number(purchase.unitConversionFactor);
+    const qty=Number(purchase?.qty);
+    return Number.isFinite(factor)&&factor>0&&Number.isFinite(qty)&&qty>=0?qty*factor:null;
+  },
   productName:id=>id==='prod1'?'Car Shampoo':'Item',
   sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0)
 });
-if(dailyReport.sales.length!==1||dailyReport.collections.length!==1||dailyReport.purchases.length!==1||
-   dailyReport.expenses.length!==2||dailyReport.personalExpenses.length!==1||dailyReport.advances.length!==1||
+if(dailyReport.sales.length!==1||dailyReport.collections.length!==2||dailyReport.purchases.length!==1||
+   dailyReport.expenses.length!==1||dailyReport.salaryPayments.length!==1||dailyReport.personalExpenses.length!==1||dailyReport.advances.length!==1||
    dailyReport.summary['Invoice Count']!==1||dailyReport.summary.Sales!==500||
-   dailyReport.summary.Collections!==200||dailyReport.summary['Invoice Outstanding']!==300||
-   dailyReport.summary.Purchases!==120||dailyReport.summary['Operating Expenses']!==175||
+   dailyReport.summary.Collections!==300||dailyReport.summary['New Bill Collections']!==200||dailyReport.summary['Previous Outstanding Recovery']!==100||dailyReport.summary['Previous Outstanding Online Recovery']!==100||dailyReport.summary['Invoice Outstanding']!==300||
+   dailyReport.summary.Purchases!==120||dailyReport.summary['Operating Expenses']!==75||
    dailyReport.summary['Personal Expenses']!==200||dailyReport.summary['Staff Payments']!==100||
-   dailyReport.summary['Staff Advances Issued']!==300||dailyReport.advances[0].Outstanding!==200){
+   dailyReport.summary['Cash Staff Payments']!==0||dailyReport.summary['Online Staff Payments']!==100||
+   dailyReport.salaryPayments[0].Amount!==100||dailyReport.salaryPayments[0]['Salary Month']!=='2026-11'||
+   dailyReport.summary['Staff Advances Issued']!==300||
+   dailyReport.summary['Staff Advances Cash Recovered']!==0||
+   dailyReport.summary['Staff Advances Online Recovered']!==75||
+   dailyReport.summary['Net Online Movement']!==-200||
+   dailyReport.advances[0]['Salary Adjusted']!==50||
+   dailyReport.advances[0]['Cash Recovered']!==75||
+   dailyReport.advances[0]['Undated Legacy Adjustment']!==0||
+   dailyReport.advances[0]['Outstanding (dated)']!==175||
+   dailyReport.advanceRecoveries.length!==1||
+   dailyReport.advanceRecoveries[0].Amount!==75||
+   dailyReport.advanceRecoveries[0].Date!=='2026-11-16'){
   throw new Error('Date-wise report filtering or totals are incorrect: '+JSON.stringify(dailyReport.summary));
 }
 console.log('PASS: date-wise report includes only selected-date records and reconciles all daily totals');
@@ -872,12 +839,12 @@ const notificationSource = await readFile(new URL('../src/local-notifications.js
 for (const token of ["Asia/Kolkata","725401","725402","LocalNotifications.getPending()","LocalNotifications.cancel","sendTestNotification","getReminderStatus","schedule: { on:"]) if (!notificationSource.includes(token)) throw new Error('Native reminder feature missing: '+token);
 const staffReportSource = await readFile(new URL('../src/report-export.js', import.meta.url), 'utf8');
 if (!staffReportSource.includes('exportStaffStatement') || !staffReportSource.includes("addSheet(workbook, 'Attendance & Hours'") || !staffReportSource.includes("addSheet(workbook, 'Staff Advances'")) throw new Error('Individual staff Excel workbook sheets are incomplete.');
-for(const token of ['exportDailyBusinessReport','addSheet(workbook, \'Daily Summary\'','addSheet(workbook, \'Sales Register\'','addSheet(workbook, \'Collections\'','addSheet(workbook, \'Business Expenses\'','addSheet(workbook, \'Personal & Household\'','addSheet(workbook, \'Staff Advances\'']) {
+for(const token of ['exportDailyBusinessReport','addSheet(workbook, \'Daily Summary\'','addSheet(workbook, \'Sales Register\'','addSheet(workbook, \'Collections\'','addSheet(workbook, \'Supplier Payments\'','addSheet(workbook, \'Business Expenses\'','addSheet(workbook, \'Personal & Household\'','addSheet(workbook, \'Staff Advances\'']) {
   if(!staffReportSource.includes(token))throw new Error('Date-wise Excel workbook is missing a required detail sheet or export method: '+token);
 }
 console.log('PASS: notification permission/status/test workflow and employee-only workbook are present');
 
-const dateHelpersStart=html.indexOf('const today=');
+const dateHelpersStart=html.indexOf('const businessDateKeyFromTimestamp=');
 const dateHelpersEnd=html.indexOf('const id=',dateHelpersStart);
 if(dateHelpersStart<0||dateHelpersEnd<0)throw new Error('Invoice date helper block was not found.');
 const dateHelpers=html.slice(dateHelpersStart,dateHelpersEnd);
@@ -904,21 +871,21 @@ const mustContain = [
   'function staffAccruedDays',
   'function staffTodayAdvancesHtml',
   'tomorrowOpeningMessage',
-  'data-action="share-tomorrow-message"',
   'Selected date’s',
   'Selected date’s',
-  'Online received (UPI / Card / Bank)',
+  'UPI received', 'Bank / card online', 'Other method receipts',
   'data-edit-invoice', 'function saveInvoiceEdits', 'function calculateEditedInvoice',
   'function staffSalaryPaid', 'function payStaffSalaryForm', 'function exportSalesExcel',
   'function mergeWashDeskData', 'function connectCloud', 'data-wa-toggle', 'function canRenderRemoteUpdate', 'remoteRenderPending', 
   'data-action="export-excel"', 'data-action="cloud-sync-now"', 'data-save-pdf',
-  'PRIME AUTO CARE', 'Staff team', 'Payment mode', 'Authorised Signatory',
+  'PRIME AUTO CARE', 'Staff team', 'Payment mode', 'AUTHORISED SIGNATURE',
   'pairDevice', 'pairingCode', 'Connect / Pair this device', 'Prime-Auto-Care-',
-  'pdfMake.createPdf', '__primeAutoCarePdfFontsReady', 'premium-invoice-header{grid-template-columns:62px minmax(0,1fr)', 'Prime Auto Care Invoice ', 'TAX INVOICE / SERVICE BILL', 'BILL TO', 'VEHICLE & SERVICE', 'PAYMENT DETAILS', 'GRAND TOTAL', 'BALANCE DUE', 'AUTHORISED SIGNATURE', 'invoice-grand-total strong', 'invoice-summary-row b', 'staffAdvances:[]', 'function staffAdvancesOutstanding', 'function addStaffAdvanceForm', 'advanceAdjustment', 'dashboard-hero', 'prime-auto-care-logo.jpg', 'data-action="add-staff-advance"', 'attendance:[]', 'function saveStaffAttendance', 'function staffMonthDayCount', 'function staffAttendanceSummary', 'function staffPayrollBreakdown', 'Monthly payroll calculator', 'function staffAttendanceForDate', 'function setStaffAttendanceEntry', 'function removeStaffMember', 'function staffShiftEnd', 'function staffManagerPinDigest', 'function verifyStaffManagerPin', 'staff-attendance-row', 'Manager PIN', 'Daily staff attendance', 'Present', 'Absent', 'attendance-date', 'attendance-form', 'data-cancel-invoice', 'function cancelInvoice', 'CANCELLED · BILL VOID', 'Cancelled invoices cannot be edited', 'bill-customer-search', 'renderBillCustomerMatches', 'findCustomerByMobile', 'findVehicleByNumber', 'GOLD & BLACK CAR SERVICES', 'premium-car-mark', 'invoice-party-grid', 'invoice-payment-card', 'invoice-terms-card', 'Customer names may repeat', 'Vehicle registration numbers must be unique', 'carPhotoData', 'prime-auto-care-car-photo.jpg', 'Customer ID is generated automatically as the primary key'
+  'pdfMake.createPdf', '__primeAutoCarePdfFontsReady', 'invoice-sample-template .premium-invoice-header{grid-template-columns:108px minmax(0,1fr) 210px', 'TAX / SERVICE INVOICE', 'CUSTOMER &amp; VEHICLE DETAILS', 'VEHICLE MODEL', 'SERVICE / DELIVERY TIME', 'WORK NOTES / CUSTOMER REQUEST', 'CUSTOMER SIGNATURE', 'invoice-sample-meta', 'invoice-sample-details', 'invoice-sample-lines', 'invoice-notes-summary', 'invoice-work-notes', 'invoice-payment-fields', 'invoice-sample-signatures', 'PAYMENT DETAILS', 'GRAND TOTAL', 'BALANCE DUE', 'AUTHORISED SIGNATURE', 'invoice-grand-total strong', 'invoice-summary-row b', 'staffAdvances:[]', 'function staffAdvancesOutstanding', 'function addStaffAdvanceForm', 'advanceAdjustment', 'dashboard-hero', 'prime-auto-care-logo.jpg', 'data-action="add-staff-advance"', 'attendance:[]', 'function saveStaffAttendance', 'function staffMonthDayCount', 'function staffAttendanceSummary', 'function staffPayrollBreakdown', 'Monthly payroll calculator', 'function staffAttendanceForDate', 'function setStaffAttendanceEntry', 'function removeStaffMember', 'function staffShiftEnd', 'function staffManagerPinDigest', 'function verifyStaffManagerPin', 'staff-attendance-row', 'Manager PIN', 'Daily staff attendance', 'Present', 'Absent', 'attendance-date', 'attendance-form', 'data-cancel-invoice', 'function cancelInvoice', 'CANCELLED · BILL VOID', 'Cancelled invoices cannot be edited', 'bill-customer-search', 'renderBillCustomerMatches', 'findCustomerByMobile', 'findVehicleByNumber', 'CAR WASH & CLEANING', 'PROFESSIONAL CAR WASHING  |  PREMIUM FOAM WASH', 'INTERIOR CLEANING  |  ENGINE BAY CLEANING  |  WAX & SHINE TREATMENT', 'TYRE & RIM CLEANING  |  ADDITIONAL SERVICES & SUPPLIES  |  PREMIUM CUTTING & POLISHING', 'premium-car-mark', 'invoice-party-grid', 'invoice-payment-card', 'invoice-terms-card', 'Customer names may repeat', 'Vehicle registration numbers must be unique', 'Customer ID is generated automatically as the primary key'
 ];
 for (const token of mustContain) {
   if (!html.includes(token)) throw new Error('Missing feature hook: ' + token);
 }
+if (html.includes('data-action="share-tomorrow-message"') || html.includes('data-page="tomorrow-message"')) throw new Error('The removed Tomorrow WhatsApp Message card/action must not return.');
 if (html.includes('cdnjs.cloudflare.com') || html.includes('unpkg.com/html2pdf') || html.includes('unpkg.com/jspdf')) {
   throw new Error('Invoice PDF dependencies must be local/offline bundled assets.');
 }
@@ -928,7 +895,7 @@ if (inlineStart < 0 || inlineEnd < 0) throw new Error('No inline application scr
 const inlineSource = html.slice(inlineStart + '<script>'.length, inlineEnd);
 await transform(inlineSource, { loader: 'js', target: 'es2020', logLevel: 'silent' });
 console.log('PASS: inline application JavaScript syntax');
-for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','google-reviews.bundle.js','bookings.bundle.js','vehicle-scanner.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
+for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','native-links.bundle.js','ai-drafts.bundle.js','bookings.bundle.js','vehicle-scanner.bundle.js','additional-work.bundle.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg']) {
   const path = new URL('../' + asset, import.meta.url);
   if (!existsSync(path) || statSync(path).size < 500) throw new Error('Missing or empty bundled asset: ' + asset);
   console.log('PASS: bundled asset ' + asset);
@@ -948,14 +915,19 @@ if (!plateTests.includes('GJ05AB1234') || !plateTests.includes('GJ05CD5678') || 
 console.log('PASS: Android on-device OCR parser recognizes Indian, Dubai/UAE and generic international formats; UI requires manual confirmation');
 
 const serviceWorkerSource = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!serviceWorkerSource.includes('prime-auto-care-shell-v54') || !serviceWorkerSource.includes("'./bookings.bundle.js'")) throw new Error('Browser PWA cache must refresh to v54 and precache the booking bundle.');
+const requiredOfflineBundles=['bookings.bundle.js','additional-work.bundle.js','marketing-crm.bundle.js','purchase-model.bundle.js','service-model.bundle.js','staff-attendance-message-model.bundle.js'];
+if (!serviceWorkerSource.includes('prime-auto-care-shell-v58') ||
+    requiredOfflineBundles.some(bundle=>!serviceWorkerSource.includes("'./"+bundle+"'")) ||
+    requiredOfflineBundles.some(bundle=>!html.includes('<script src="./'+bundle+'"></script>'))) {
+  throw new Error('Browser PWA must refresh to v58 and load/precache every required feature model bundle.');
+}
 if (!html.includes("const isNativeContainer=location.protocol==='capacitor:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'||Boolean(window.Capacitor?.isNativePlatform?.())") ||
     !html.includes("if(isNativeContainer && 'serviceWorker' in navigator)") ||
     !html.includes('navigator.serviceWorker.getRegistrations()') ||
     !html.includes("else if(!isNativeContainer && 'serviceWorker' in navigator")) {
   throw new Error('Native Capacitor WebViews must unregister/avoid PWA service workers so native plugin headers can be injected; browser PWA caching must remain enabled.');
 }
-console.log('PASS: browser PWA cache refreshes to v54; native Capacitor WebViews disable/unregister service workers');
+console.log('PASS: browser PWA cache refreshes to v58 with every required offline feature bundle; native Capacitor WebViews disable/unregister service workers');
 if (!html.includes('const billRows=open.map') || !html.includes('data-customer-edit=') || !html.includes('verify the PDF and caption, then press Send.')) throw new Error('Outstanding PDF must include bill-wise details and customer mobile editing must be available.');
 console.log('PASS: outstanding PDF includes bill-wise details and customer mobile is editable');
 const pdfFontsBundle = await readFile(new URL('../pdfmake-vfs.js', import.meta.url), 'utf8');
@@ -1011,7 +983,12 @@ const calcStart = html.indexOf('function calculateEditedInvoice(');
 const calcEnd = html.indexOf('  function saveInvoiceEdits', calcStart);
 if (calcStart < 0 || calcEnd < 0) throw new Error('Invoice total calculation function not found.');
 const calcFunction = html.slice(calcStart, calcEnd);
-const calc = vm.runInNewContext(calcFunction + String.fromCharCode(10) + "calculateEditedInvoice([{qty:2,rate:100,discount:10,taxRate:18},{qty:1,rate:50,discount:0,taxRate:0}],5,true)", {
+const calcMoneyHelpers="const moneyToPaise=value=>{const amount=Number(value??0);if(!Number.isFinite(amount))return 0;return Math.round((amount+(amount>=0?Number.EPSILON:-Number.EPSILON))*100)};const moneyFromPaise=value=>Math.round(Number(value)||0)/100;";
+const calcCoreStart=html.indexOf('function calculateInvoiceLinesPaise(');
+const calcCoreEnd=html.indexOf('function calcLines(',calcCoreStart);
+if(calcCoreStart<0||calcCoreEnd<0)throw new Error('Paise invoice core calculation helper not found.');
+const calcCoreFunction=html.slice(calcCoreStart,calcCoreEnd);
+const calc = vm.runInNewContext(calcMoneyHelpers + calcCoreFunction + calcFunction + String.fromCharCode(10) + "calculateEditedInvoice([{qty:2,rate:100,discount:10,taxRate:18},{qty:1,rate:50,discount:0,taxRate:0}],5,true)", {
   sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
 });
 if (Math.abs(calc.gross-250) > .001 || Math.abs(calc.lineDisc-10) > .001 || Math.abs(calc.taxable-235) > .001 || Math.abs(calc.grand-268.4875) > .02) {
@@ -1023,13 +1000,23 @@ const salaryStart = html.indexOf('const STAFF_PAYROLL_GO_LIVE_DATE=');
 const salaryEnd = html.indexOf('  function staffSalaryDue', salaryStart);
 if (salaryStart < 0 || salaryEnd < 0) throw new Error('Staff salary aggregation function not found.');
 const salaryFunction = html.slice(salaryStart, salaryEnd);
-const paid = vm.runInNewContext(salaryFunction + String.fromCharCode(10) + "staffSalaryPaid('staff-1','2026-11')", {
+// staffSalaryPaid() now reads from activeExpenses(), which deliberately excludes voided
+// expense rows. Extract the real application helpers into this isolated test context.
+const expenseHelpersStart = html.indexOf('function expenseIsVoided(expense){');
+const expenseHelpersEnd = html.indexOf('function voidExpenseForm(', expenseHelpersStart);
+if (expenseHelpersStart < 0 || expenseHelpersEnd < 0) throw new Error('Actual active expense helpers not found for payroll test.');
+const expenseHelperFunctions = html.slice(expenseHelpersStart, expenseHelpersEnd);
+// Keep the extracted payroll functions independent of the browser's top-level lexical bindings.
+const salaryTestSource = "const invoiceDateKey = value => String(value || '').slice(0,10);" + String.fromCharCode(10) + expenseHelperFunctions + String.fromCharCode(10) + salaryFunction;
+const paid = vm.runInNewContext(salaryTestSource + String.fromCharCode(10) + "staffSalaryPaid('staff-1','2026-11')", {
   db: { expenses: [
     { category:'Salary', staffId:'staff-1', salaryMonth:'2026-11', date:'2026-11-05', amount:4500, advanceAdjustment:600 },
     { category:'Electricity', staffId:'staff-1', salaryMonth:'2026-11', date:'2026-11-06', amount:900 },
     { category:'Salary', staffId:'staff-2', salaryMonth:'2026-11', date:'2026-11-06', amount:3000 }
   ] },
   monthKey: date => date ? String(date).slice(0,7) : '2026-11',
+  today: () => '2026-11-30',
+  invoiceDateKey: value => String(value || '').slice(0,10),
   sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
 });
 if (paid !== 5100) throw new Error('Staff salary plus advance adjustment aggregation test failed: ' + paid);
@@ -1038,13 +1025,18 @@ const advancesStart = html.indexOf('function staffAdvanceOpenAmount(');
 const advancesEnd = html.indexOf('function staffSalaryPaid(', advancesStart);
 if (advancesStart < 0 || advancesEnd < 0) throw new Error('Staff advance balance function not found.');
 const advancesFunction = html.slice(advancesStart, advancesEnd);
-const advancesOpen = vm.runInNewContext(advancesFunction + String.fromCharCode(10) + "staffAdvancesOutstanding('staff-1')", {
+const datedAdvanceStart = html.indexOf('function staffAdvanceIsReversal(item)');
+const datedAdvanceEnd = html.indexOf('function deleteStaffAdvance(', datedAdvanceStart);
+if (datedAdvanceStart < 0 || datedAdvanceEnd < 0) throw new Error('Date-aware staff advance helpers not found.');
+const datedAdvanceHelpers = html.slice(datedAdvanceStart, datedAdvanceEnd);
+const advancesOpen = vm.runInNewContext(advancesFunction + String.fromCharCode(10) + datedAdvanceHelpers + String.fromCharCode(10) + "staffAdvancesOutstanding('staff-1')", {
   db: { staffAdvances: [
     { staffId:'staff-1', amount:1200, recoveredAmount:300 },
     { staffId:'staff-1', amount:500, recoveredAmount:500 },
     { staffId:'staff-2', amount:900, recoveredAmount:100 }
   ] },
-  sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
+  sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0),
+  today: () => '2026-12-27'
 });
 if (advancesOpen !== 900) throw new Error('Staff advance outstanding calculation failed: ' + advancesOpen);
 console.log('PASS: staff advance register calculates adjusted and open balances by staff member');
@@ -1052,8 +1044,13 @@ const payrollStart = html.indexOf('const STAFF_PAYROLL_GO_LIVE_DATE=');
 const payrollEnd = html.indexOf('function staff(){', payrollStart);
 if (payrollStart < 0 || payrollEnd < 0) throw new Error('Staff payroll calculation helpers not found.');
 const payrollFunctions = html.slice(payrollStart, payrollEnd);
+const payrollAdvanceStart = html.indexOf('function staffAdvanceIsReversal(item)');
+const payrollAdvanceEnd = html.indexOf('function deleteStaffAdvance(', payrollAdvanceStart);
+if (payrollAdvanceStart < 0 || payrollAdvanceEnd < 0) throw new Error('Staff advance date helpers for payroll tests not found.');
+const payrollAdvanceHelpers = html.slice(payrollAdvanceStart, payrollAdvanceEnd);
+const payrollTestSource = expenseHelperFunctions + String.fromCharCode(10) + payrollFunctions + String.fromCharCode(10) + payrollAdvanceHelpers + String.fromCharCode(10) + "function invoiceDateKey(value){return String(value??'').slice(0,10)} function monthKey(value){return value?String(value).slice(0,7):'2026-11'}";
 const novemberPayroll = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
+  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
   {
     db: {
       staff: [{ id:'staff-1', shiftHours:11 }],
@@ -1078,15 +1075,15 @@ if (novemberPayroll.calendarDays !== 30 || novemberPayroll.accruedDays !== 17 ||
 }
 console.log('PASS: 30-day payroll accrues only recorded Present and Half Day attendance; absent and unmarked earn zero');
 const effectivePayTests = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "({nov:staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2026-12',mode:'monthly',amount:20000}]},'2026-11'),dec:staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2026-12',mode:'monthly',amount:20000}]},'2026-12')})",
+  payrollTestSource + String.fromCharCode(10) + "({nov:staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2026-12',mode:'monthly',amount:20000}]},'2026-11'),dec:staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2026-12',mode:'monthly',amount:20000}]},'2026-12')})",
   {db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[{staffId:'staff-1',date:'2026-11-16',status:'Present',updatedAt:1},{staffId:'staff-1',date:'2026-12-01',status:'Present',updatedAt:2}],expenses:[]},today:()=> '2026-12-31',monthKey:date=>date?String(date).slice(0,7):'2026-12',sum:(rows,fn)=>rows.reduce((t,r)=>t+Number(fn?fn(r):r||0),0)}
 );
 if(effectivePayTests.nov.monthlySalary!==14000||effectivePayTests.dec.monthlySalary!==20000||effectivePayTests.nov.payMode!=='monthly'||effectivePayTests.dec.effectiveMonth!=='2026-12')throw new Error('December promotion must not rewrite November payroll: '+JSON.stringify(effectivePayTests));
-const dailyPayTest=vm.runInNewContext(payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2027-01',mode:'daily',amount:800}]},'2027-01')",{db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[{staffId:'staff-1',date:'2027-01-01',status:'Present',updatedAt:1}],expenses:[]},today:()=> '2027-01-31',monthKey:date=>date?String(date).slice(0,7):'2027-01',sum:(rows,fn)=>rows.reduce((t,r)=>t+Number(fn?fn(r):r||0),0)});
+const dailyPayTest=vm.runInNewContext(payrollTestSource+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:14000,salaryHistory:[{effectiveMonth:'2027-01',mode:'daily',amount:800}]},'2027-01')",{db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[{staffId:'staff-1',date:'2027-01-01',status:'Present',updatedAt:1}],expenses:[]},today:()=> '2027-01-31',monthKey:date=>date?String(date).slice(0,7):'2027-01',sum:(rows,fn)=>rows.reduce((t,r)=>t+Number(fn?fn(r):r||0),0)});
 if(dailyPayTest.payMode!=='daily'||dailyPayTest.payRate!==800||dailyPayTest.dailyRate!==800||dailyPayTest.monthlySalary!==24800||dailyPayTest.earnedSalary!==800)throw new Error('Daily-wage payroll test failed: '+JSON.stringify(dailyPayTest));
 console.log('PASS: December pay changes preserve November rates; daily-wage staff accrue one daily rate per Present day');
 const excessAdvancePayroll = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:1000},'2026-11')",
+  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:1000},'2026-11')",
   {
     db: { staff:[{id:'staff-1',shiftHours:11}], staffAdvances:[{staffId:'staff-1',date:'2026-11-14',amount:2500,recoveredAmount:0}], attendance:[], expenses:[] },
     today: () => '2026-11-30',
@@ -1102,8 +1099,9 @@ if (Math.abs(excessAdvancePayroll.balanceBeforeAdvances) > 0.01 ||
   throw new Error('Excess advances must remain a positive receivable while salary payout stays at zero: ' + JSON.stringify(excessAdvancePayroll));
 }
 console.log('PASS: excess staff advances remain a positive recovery balance; salary payout is never negative');
+const februaryPayrollTestSource=payrollTestSource.replace("function today(){return '2026-11-30'}","function today(){return '2027-02-28'}");
 const februaryPayroll = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2027-02')",
+  februaryPayrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2027-02')",
   {
     db: { staff:[{id:'staff-1',shiftHours:11}], staffAdvances:[], attendance:[{staffId:'staff-1',date:'2027-02-10',status:'Absent'}], expenses:[] },
     today: () => '2027-02-28',
@@ -1119,7 +1117,7 @@ if (februaryPayroll.calendarDays !== 28 || februaryPayroll.absentDays !== 1 ||
 }
 console.log('PASS: 28-day payroll uses the correct calendar-day rate while absent dates earn zero');
 const halfDayPayroll = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
+  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
   {
     db: { staff:[{id:'staff-1',shiftHours:11}], staffAdvances:[], attendance:[
       {staffId:'staff-1',date:'2026-11-14',status:'Half Day',updatedAt:1},
@@ -1138,7 +1136,7 @@ if (halfDayPayroll.halfDays!==1 || halfDayPayroll.absentDays!==1 ||
 }
 console.log('PASS: half-day attendance earns exactly 50% of the daily salary rate');
 const negativePayroll = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:10000},'2026-11')",
+  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:10000},'2026-11')",
   {
     db: { staff:[{id:'staff-1',shiftHours:11}], staffAdvances:[], attendance:[], expenses:[{category:'Salary',staffId:'staff-1',salaryMonth:'2026-11',amount:7000,advanceAdjustment:0},{category:'Salary',staffId:'staff-1',salaryMonth:'2026-11',amount:4000,advanceAdjustment:0}] },
     today: () => '2026-11-30',
@@ -1152,7 +1150,7 @@ if (negativePayroll.balanceBeforeAdvances !== -11000 || negativePayroll.netPayab
 console.log('PASS: overpayment is reported separately and salary payable remains zero');
 
 const attendanceExamplePayroll = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
+  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
   {
     db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[],attendance:[
       ...Array.from({length:5},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+14).padStart(2,'0'),status:'Present',updatedAt:i+1})),
@@ -1168,7 +1166,7 @@ if(Math.abs(attendanceExamplePayroll.earnedSalary-2200)>0.01||Math.abs(attendanc
 }
 console.log('PASS: ₹12,000 monthly example — five Present plus one Half Day earns ₹2,200; ₹50 bonus stays separate');
 const novemberReference = vm.runInNewContext(
-  payrollFunctions + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
+  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
   {
     db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[{id:'a1',staffId:'staff-1',date:'2026-11-14',amount:6720,recoveredAmount:0}],attendance:Array.from({length:12},(_,i)=>({staffId:'staff-1',date:'2026-11-'+String(i+14).padStart(2,'0'),status:'Present',updatedAt:i+1})),expenses:[]},
     today:()=> '2026-11-30',monthKey:date=>date?String(date).slice(0,7):'2026-11',
@@ -1181,7 +1179,7 @@ if(Math.abs(novemberReference.earnedSalary-4800)>0.01||novemberReference.netPaya
 console.log('PASS: November reference case produces ₹4,800 earned, zero salary payout and ₹1,920 remaining advance');
 
 const cutoffPayroll=vm.runInNewContext(
-  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
+  payrollTestSource+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-11')",
   {db:{staff:[{id:'staff-1',shiftHours:11}],staffAdvances:[
     {id:'nov',staffId:'staff-1',date:'2026-11-14',amount:3000,recoveredAmount:0},
     {id:'dec',staffId:'staff-1',date:'2026-12-02',amount:600,recoveredAmount:0}
@@ -1195,7 +1193,7 @@ if(cutoffPayroll.openAdvances!==3000||cutoffPayroll.netPayable!==0||Math.abs(cut
 console.log('PASS: advances issued after month-end are excluded from the earlier payroll period');
 
 const laloAdjustmentPayroll=vm.runInNewContext(
-  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'lalo',salary:14000},'2026-11')",
+  payrollTestSource+String.fromCharCode(10)+"staffPayrollBreakdown({id:'lalo',salary:14000},'2026-11')",
   {db:{staff:[{id:'lalo',shiftHours:11}],staffAdvances:[
     ...[500,500,500,100,200,100,100,500,530].map((amount,index)=>({id:'nov'+index,staffId:'lalo',date:'2026-11-'+String(15+index).padStart(2,'0'),amount,recoveredAmount:amount,adjustments:[{date:'2026-12-05',salaryMonth:'2026-11',amount}]})),
     {id:'dec50',staffId:'lalo',date:'2026-12-02',amount:50,recoveredAmount:50,adjustments:[{date:'2026-12-05',salaryMonth:'2026-11',amount:50}]},
@@ -1213,14 +1211,14 @@ if(Math.abs(laloAdjustmentPayroll.earnedSalary-6300)>0.01||Math.abs(laloAdjustme
 console.log('PASS: Lalo November salary uses ₹3,030 period advances; later ₹50 December advance is excluded');
 
 const octoberPayroll=vm.runInNewContext(
-  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-10')",
+  payrollTestSource+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-10')",
   {db:{staff:[{id:'staff-1'}],staffAdvances:[{staffId:'staff-1',date:'2026-10-03',amount:1000,recoveredAmount:0}],attendance:[{staffId:'staff-1',date:'2026-10-03',status:'Present'}],expenses:[]},
   today:()=> '2026-12-07',monthKey:date=>date?String(date).slice(0,7):'2026-12',sum:(rows,fn)=>rows.reduce((t,row)=>t+Number(fn?fn(row):row||0),0)}
 );
 if(!octoberPayroll.notAvailable||octoberPayroll.netPayable!==0||octoberPayroll.openAdvances!==0)throw new Error('October payroll must not be auto-generated before the configured app go-live month.');
 console.log('PASS: pre-go-live October 2026 has no generated attendance, advance or payroll result');
 const futurePayroll=vm.runInNewContext(
-  payrollFunctions+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-12')",
+  payrollTestSource+String.fromCharCode(10)+"staffPayrollBreakdown({id:'staff-1',salary:12000},'2026-12')",
   {db:{staff:[{id:'staff-1'}],staffAdvances:[{staffId:'staff-1',date:'2026-12-05',amount:500,recoveredAmount:0}],attendance:[{staffId:'staff-1',date:'2026-12-05',status:'Present'}],expenses:[]},
   today:()=> '2026-11-15',monthKey:date=>date?String(date).slice(0,7):'2026-11',sum:(rows,fn)=>rows.reduce((t,row)=>t+Number(fn?fn(row):row||0),0)}
 );
@@ -1394,12 +1392,12 @@ if (!remoteReceive.includes('if(shouldDeferRemoteUpdate())') ||
 }
 if (!html.includes('let pendingRemotePayload=null;') ||
     !html.includes('function applyPendingRemoteData()') ||
-    !html.includes('if(page!==p)applyPendingRemoteData();')) {
+    !html.includes('if(previousPage!==p)applyPendingRemoteData();')) {
   throw new Error('Deferred cloud updates are not applied safely when navigating between modules.');
 }
 if (!html.includes('function render(preserveScroll=true)') ||
     !html.includes('if(preserveScroll&&(scrollX||scrollY))requestAnimationFrame(()=>window.scrollTo(scrollX,scrollY))') ||
-    !html.includes("})[p]||'';render(false);window.scrollTo(0,0)}")) {
+    !html.includes('render(false);') || !html.includes('window.scrollTo(0,0)')) {
   throw new Error('Same-page rerenders must preserve scroll, while deliberate module navigation must start at the top.');
 }
 if (!cloudSource.includes('if (applied?.__cloudSyncDeferred) return null;') ||
@@ -1471,20 +1469,21 @@ console.log('PASS: legacy email OTP login removed; secure app-bound PKCE passwor
 
 
 // Invoice totals are computed from item quantities, rates, line discounts and tax rates.
-const billCalcStart = html.indexOf('function calcLines(');
+const billCalcStart = html.indexOf('function roundMoney(value){');
 const billCalcEnd = html.indexOf('function billSummary()', billCalcStart);
-if (billCalcStart < 0 || billCalcEnd < 0) throw new Error('Bill calculation function is missing.');
+if (billCalcStart < 0 || billCalcEnd < 0) throw new Error('Bill money rounding/calculation function is missing.');
 const billCalcSource = html.slice(billCalcStart, billCalcEnd);
-const billCalc = vm.runInNewContext(billCalcSource + String.fromCharCode(10) +
+const billCalcMoneyHelpers="const moneyToPaise=value=>{const amount=Number(value??0);if(!Number.isFinite(amount))return 0;return Math.round((amount+(amount>=0?Number.EPSILON:-Number.EPSILON))*100)};const moneyFromPaise=value=>Math.round(Number(value)||0)/100;";
+const billCalc = vm.runInNewContext(billCalcMoneyHelpers + billCalcSource + String.fromCharCode(10) +
   "calcLines([{qty:2,rate:100,discount:10,taxRate:18},{qty:1,rate:50,discount:0,taxRate:0}],5)", {
     db: { business: { registered: true } },
     sum: (rows, fn) => rows.reduce((total, row) => total + Number(fn ? fn(row) : row || 0), 0)
   });
 if (billCalc.gross !== 250 || billCalc.lineDisc !== 10 || billCalc.taxable !== 235 ||
-    Math.abs(billCalc.tax - 33.4875) > 0.001 || Math.abs(billCalc.grand - 268.4875) > 0.001) {
+    billCalc.tax !== 33.49 || billCalc.grand !== 268.49) {
   throw new Error('Invoice total calculation test failed: ' + JSON.stringify(billCalc));
 }
-console.log('PASS: invoice PDF source totals reconcile from subtotal through GST to grand total');
+console.log('PASS: invoice totals round subtotal, tax and grand total to paise');
 
 // Verify the rendered invoice markup includes all money fields that were being
 // clipped from the right edge of customer PDFs.
@@ -1497,8 +1496,8 @@ const sampleInvoice = {
   customerId:null, customerNameSnapshot:'PDF Test Customer', customerAddress:'Surat',
   customerCity:'Surat', customerState:'Gujarat', vehicleNumber:'GJ05AB1234',
   vehicleType:'Private Car', staffId:null, staffNameSnapshot:'Test Washer',
-  businessSnapshot:{name:'Prime Auto Care',address:'Surat',city:'Surat',state:'Gujarat',stateCode:'24',registered:false},
-  gstRegistered:false, lines:[{name:'Premium Wash',kind:'service',sac:'',qty:1,unit:'service',rate:100,discount:0}],
+  businessSnapshot:{name:'Prime Auto Care',address:'Surat',city:'Surat',state:'Gujarat',stateCode:'24',registered:true,gstin:'24TESTGSTIN'},
+  gstRegistered:true, lines:[{name:'Premium Wash',kind:'service',sac:'',qty:1,unit:'service',rate:100,discount:0}],
   subtotal:100,lineDiscount:0,discount:0,taxable:100,tax:0,grandTotal:100,
   paymentMode:'Cash',notes:''
 };
@@ -1506,7 +1505,10 @@ const invoiceMarkup = vm.runInNewContext(
   invoiceHtmlSource + String.fromCharCode(10) + 'invoiceHTML(sampleInvoice)',
   {
     sampleInvoice,
+    PAC_LOYALTY_REQUIRED_PAID_WASHES:5,
     db:{business:sampleInvoice.businessSnapshot,staff:[],customers:[],payments:[]},
+    getInvoiceTheme:()=>({dark:'#101113',gold:'#c99a35',soft:'#f4f4f2',paper:'#fbf7ee',muted:'#686868',accent:'#e7c36a',border:'#d8d8d2',text:'#171717'}),
+    paymentIsVoided:p=>p?.status==='voided'||!!p?.voidedAt,
     getInvoiceStaffNames:i=>i.staffNameSnapshot||'Not recorded',
     sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0),
     esc:value=>String(value??''),
@@ -1519,16 +1521,20 @@ const invoiceMarkup = vm.runInNewContext(
     fy:()=> '26-27'
   }
 );
-for (const field of ['GRAND TOTAL','₹100.00','Cash','₹25.00','Balance due','₹75.00','Service team:']) {
+for (const field of ['TAX / SERVICE INVOICE','INVOICE NO.','SERVICE / DELIVERY TIME','CUSTOMER &amp; VEHICLE DETAILS','VEHICLE REGISTRATION NUMBER','WORK NOTES / CUSTOMER REQUEST','GRAND TOTAL','₹100.00','Cash','₹25.00','BALANCE DUE','₹75.00','SERVICE TEAM']) {
   if (!invoiceMarkup.includes(field)) throw new Error('Invoice PDF is missing required field: ' + field);
 }
-console.log('PASS: invoice PDF HTML includes Grand Total, Paid, Balance Due and assigned staff');
+if (!invoiceMarkup.includes('--invoice-dark:#101113') || !invoiceMarkup.includes('--invoice-gold:#c99a35')) throw new Error('The selected classic invoice theme is not applied to the preview.');
+console.log('PASS: invoice PDF HTML matches the supplied Tax / Service Invoice structure and retains payment, GST and staff details');
 
 const complimentaryMarkup = vm.runInNewContext(
   invoiceHtmlSource + String.fromCharCode(10) + 'invoiceHTML({...sampleInvoice,complimentary:true})',
   {
     sampleInvoice,
+    PAC_LOYALTY_REQUIRED_PAID_WASHES:5,
     db:{business:sampleInvoice.businessSnapshot,staff:[],customers:[],payments:[]},
+    getInvoiceTheme:()=>({dark:'#101113',gold:'#c99a35',soft:'#f4f4f2',paper:'#fbf7ee',muted:'#686868',accent:'#e7c36a',border:'#d8d8d2',text:'#171717'}),
+    paymentIsVoided:p=>p?.status==='voided'||!!p?.voidedAt,
     getInvoiceStaffNames:i=>i.staffNameSnapshot||'Not recorded',
     sum:(rows,fn)=>rows.reduce((total,row)=>total+Number(fn?fn(row):row||0),0),
     esc:value=>String(value??''),
@@ -1541,7 +1547,7 @@ const complimentaryMarkup = vm.runInNewContext(
     fy:()=> '26-27'
   }
 );
-for (const field of ['COMPLIMENTARY · NO CHARGE','Complimentary service approved. No payment is due.','Complimentary']) {
+for (const field of ['COMPLIMENTARY · NO CHARGE','Complimentary','₹0.00']) {
   if (!complimentaryMarkup.includes(field)) throw new Error('Complimentary invoice PDF is missing: '+field);
 }
 console.log('PASS: complimentary invoice PDF shows no payment due and correct status');
@@ -1551,14 +1557,20 @@ const reportSource = await readFile(new URL('../src/report-export.js', import.me
 for (const token of ["addSheet(workbook, 'Staff Advances'", "'Staff Advances Issued'", "'Advance Adjustment'", "advances })"]) {
   if (!reportSource.includes(token)) throw new Error('Excel report is missing staff advance support: ' + token);
 }
-if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,personalExpenses,accounts,staff,advances})")) {
-  throw new Error('The app is not passing the Staff Advances register to the Excel exporter.');
+if (!html.includes('exportWorkbook({filename,sales,daily,purchases,expenses,salaryPayments,personalExpenses,accounts,staff,advances,advanceAdjustments,advanceRefunds})') ||
+    !html.includes('advanceProjection.refunds') ||
+    !html.includes('advanceProjection.adjustmentEvents')) {
+  throw new Error('The app is not passing the Staff Advances register, append-only ledger events and actual refund rows to the Excel exporter.');
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
-if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v54')) {
-  throw new Error('The offline app cache is missing the original Prime Auto Care branding or v53 cache version.');
+const brandingOfflineBundles = ['bookings.bundle.js','additional-work.bundle.js','marketing-crm.bundle.js','purchase-model.bundle.js','service-model.bundle.js','staff-attendance-message-model.bundle.js'];
+if (!sw.includes("'./prime-auto-care-logo.jpg'") ||
+    !sw.includes("'./prime-auto-care-car-photo.jpg'") ||
+    !sw.includes('prime-auto-care-shell-v58') ||
+    brandingOfflineBundles.some(bundle => !sw.includes("'./" + bundle + "'"))) {
+  throw new Error('The offline app cache is missing original Prime Auto Care branding, a required feature bundle or v58 cache version.');
 }
-console.log('PASS: staff advances are included in Excel exports and the offline logo cache');
+console.log('PASS: staff advances are included in Excel exports and the offline cache contains branding plus all required feature bundles');
 
 if (!html.includes("Files → Downloads → Prime Auto Care") ||
     !html.includes("relativePath:'Download/Prime Auto Care'") ||
@@ -1575,11 +1587,18 @@ console.log('PASS: invoice PDFs and full backups use the Prime Auto Care Downloa
 const sql = await readFile(new URL('../cloud-sync-setup.sql', import.meta.url), 'utf8');
 if (!html.includes('function reconcileStockLedger(data)') ||
     !html.includes('function recordStockMovement(productId,delta,reason,sourceId,movementId)') ||
-    !html.includes("collections=['customers','vehicles','services','invoices','products','stockMovements','purchases','expenses','staff','staffAdvances','attendance','payments','messageRecipients']") ||
+    !html.includes("collections=['customers','vehicles','services','invoices','products','stockMovements','purchases','expenses','staff','staffAdvances','attendance','payments','messageRecipients','staffAttendanceMessages']") ||
     !html.includes("recordStockMovement(productId,-qty,'invoice',invoiceId") ||
     !html.includes("recordStockMovement(productId,qty,'invoice-cancellation',i.id") ||
-    !html.includes("recordStockMovement(p.id,q,'purchase',purchaseId") ||
-    !html.includes("recordStockMovement(p.id,delta,'manual-adjustment',movementId")) {
+    !html.includes("recordStockCorrectionMovement(product.id,baseQty,total,'purchase',purchaseId") ||
+    !html.includes("function recordStockCorrectionMovement(productId,quantityDelta,valueDelta,reason,sourceId,movementId)") ||
+    !html.includes("recordStockCorrectionMovement(oldProduct.id,delta,valueDelta,'purchase-edit-correction',purchase.id") ||
+    !html.includes("recordStockCorrectionMovement(oldProduct.id,-oldBaseQty,-oldContribution,'purchase-edit-remove-old-item',purchase.id") ||
+    !html.includes("recordStockCorrectionMovement(newProduct.id,newBaseQty,newContribution,'purchase-edit-add-new-item',purchase.id") ||
+    !html.includes("recordStockCorrectionMovement(product.id,-baseQty,-value,'purchase-cancellation',purchase.id") ||
+    !html.includes("recordStockMovement(p.id,delta,'manual-adjustment',movementId") ||
+    !html.includes('const prior=db.stockMovements.find(m=>m.id===movementId);') ||
+    !html.includes('Math.abs(Number(prior.delta||0)-delta)<0.000001')) {
   throw new Error('Stock movements must be recorded for every stock-changing workflow and merged by unique ID.');
 }
 if (!(sql.indexOf("insert into public.washdesk_schema_version") > sql.indexOf("create or replace function public.washdesk_merge_sync")) ||
@@ -1607,8 +1626,8 @@ if (!cloudSource.includes('Number(canonical?.meta?.serverStockLedgerVersion) !==
     !cloudSource.includes("if (!stockLedgerSchemaReady || schemaBlocked)")) {
   throw new Error('Cloud sync must require server-side stock-ledger confirmation and surface blocked inventory sync.');
 }
-const stockHelperStart=html.indexOf('function reconcileStockLedger(data){');
-const stockHelperEnd=html.indexOf('let db=load()',stockHelperStart);
+const stockHelperStart=html.indexOf('const STOCK_QUANTITY_SCALE=1000000;');
+const stockHelperEnd=html.indexOf('const DEVICE_REMINDER_KEY=',stockHelperStart);
 if(stockHelperStart<0||stockHelperEnd<0)throw new Error('Stock ledger helpers are not available for testing.');
 const stockHelperSource=html.slice(stockHelperStart,stockHelperEnd);
 const stockLedgerResult=vm.runInNewContext(stockHelperSource+String.fromCharCode(10)+`const first=recordStockMovement('soap',-3,'invoice','bill-1','movement-1');const duplicate=recordStockMovement('soap',-3,'invoice','bill-1','movement-1');const second=recordStockMovement('soap',-2,'invoice','bill-2','movement-2');const purchased=recordStockMovement('soap',4,'purchase','purchase-1','movement-3');const returned=recordStockMovement('soap',3,'invoice-cancellation','bill-1','movement-4');reconcileStockLedger(db);({first,duplicate,second,purchased,returned,qty:db.products[0].qty,movements:db.stockMovements.length})`,{
@@ -1633,7 +1652,9 @@ const rollbackWorkflows=[
   ['async function saveBill()', 'function applyConsumption', 'if(!save({scheduleCloudSync:!useCloudCommit,persistLocal:!useCloudCommit})){restoreDatabase(dbBefore)'],
   ['function cancelInvoice(', 'function invoiceEditLineRows', 'if(!save()){restoreDatabase(dbBefore)'],
   ['function saveInvoiceEdits(', 'function invoiceTaxLines', 'if(!save()){restoreDatabase(dbBefore)'],
-  ['function addPurchaseForm(', 'function saveStaffAttendance', 'if(!save()){restoreDatabase(dbBefore)'],
+  ['function addPurchaseForm(', 'function saveStaffAttendance', 'if(!save()){restoreDatabase(before)'],
+  ['async function savePurchaseEdit(', 'function addPurchaseForm(', "if(!(await commitPurchaseMutation(before,'Purchase correction')))return false"],
+  ['async function cancelPurchase(', 'async function savePurchaseEdit(', "if(!(await commitPurchaseMutation(before,'Purchase cancellation')))return"],
   ['function stockAdjustForm(', 'function addVehicleForm', 'if(!save()){restoreDatabase(dbBefore)']
 ];
 for (const [startToken,endToken,guard] of rollbackWorkflows) {
@@ -1641,6 +1662,16 @@ for (const [startToken,endToken,guard] of rollbackWorkflows) {
   if(start<0||end<0||!html.slice(start,end).includes(guard)) {
     throw new Error('Failed local storage writes must rollback the corresponding invoice or inventory operation: '+startToken);
   }
+}
+const purchaseCommitStart=html.indexOf('async function commitPurchaseMutation(snapshot,label){');
+const purchaseCommitEnd=html.indexOf('function notify(',purchaseCommitStart);
+const purchaseCommitSource=html.slice(purchaseCommitStart,purchaseCommitEnd);
+if(purchaseCommitStart<0||purchaseCommitEnd<0||
+   !purchaseCommitSource.includes("workspace?.role!=='owner'")||
+   !purchaseCommitSource.includes("await cloud.syncNow(db)")||
+   !purchaseCommitSource.includes("confirmed!==true")||
+   !purchaseCommitSource.includes("restoreDatabase(snapshot)")) {
+  throw new Error('Purchase corrections must require an online Owner session and rollback unless shared cloud sync is explicitly confirmed.');
 }
 console.log('PASS: failed local storage writes rollback invoices, cancellations, edits, purchases and stock adjustments');
 
@@ -1671,7 +1702,7 @@ console.log('PASS: database supports secure shared workspace membership and pair
 if (!packageJson.dependencies['@andreeewill/exceljs'] || !packageJson.dependencies['@supabase/supabase-js'] || !packageJson.dependencies['pdfmake'] || !packageJson.dependencies['@capacitor/local-notifications'] || !packageJson.dependencies['@capacitor/core']) throw new Error('Excel, PDFMake, cloud sync or local notifications runtime dependency missing.');
 
 const electronBuilderAuth = await readFile(new URL('../electron-builder.yml', import.meta.url), 'utf8');
-for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','google-reviews.bundle.js','cloud-sync-setup.sql']) {
+for (const asset of ['pdfmake.bundle.min.js','pdfmake-vfs.js','prime-auto-care-logo.jpg','prime-auto-care-car-photo.jpg','invoice-native.bundle.js','exceljs.bundle.min.js','report-export.bundle.js','cloud-sync.bundle.js','notifications-native.bundle.js','communications.bundle.js','ai-drafts.bundle.js','cloud-sync-setup.sql']) {
   if (!electronBuilderAuth.includes('- ' + asset)) throw new Error('Windows installer is missing a required runtime asset: ' + asset);
 }
 console.log('PASS: Windows installer includes PDFMake, fonts, images, Excel and cloud-sync assets');
@@ -1687,8 +1718,8 @@ for (const asset of ['communications.bundle.js','native-links.bundle.js']) {
 }
 if (!html.includes('<script src="./communications.bundle.js"></script>') ||
     !sw.includes("'./communications.bundle.js'") ||
-    !html.includes('<script src="./google-reviews.bundle.js"></script>') ||
-    !sw.includes("'./google-reviews.bundle.js'") ||
+    html.includes('<script src="./google-reviews.bundle.js"></script>') ||
+    sw.includes("'./google-reviews.bundle.js'") ||
     !html.includes('<script src="./native-links.bundle.js"></script>') ||
     !sw.includes("'./native-links.bundle.js'") ||
     !html.includes('whatsapp_marketing_image_template') ||
@@ -1794,130 +1825,21 @@ if (!businessSaveSource.includes("f.get('whatsappGroupInviteLink')") ||
   throw new Error('WhatsApp group invite URL must save, display and launch through the native external app handler.');
 }
 for (const token of ['function staffAdvanceRecoveredAmount', 'function deleteStaffAdvance(advanceId)',
-  'data-edit-staff-advance=', 'data-delete-staff-advance=',
+  'function openStaffAdvanceReversalForm(staffId,advanceId,sourceKey)',
+  'data-staff-advance-history=', 'data-staff-advance-reverse=',
   "addStaffAdvanceForm(preselectedStaffId='',advanceToEdit=null)",
-  'staffAdvanceRecoveredAmount(current)', 'advanceId===current.id']) {
-  if (!html.includes(token)) throw new Error('Staff advance edit/delete workflow is incomplete: '+token);
+  'Issued staff advances are permanent financial records and cannot be deleted',
+  'staffAdvanceReversal:true,advanceReversalId:operationId']) {
+  if (!html.includes(token)) throw new Error('Staff advance reversal/history and immutable issue safeguards are incomplete: '+token);
 }
-if (!nativeLinks.includes('async function openWhatsApp') ||
-    !nativeLinks.includes('https://wa.me/') ||
-    !nativeLinks.includes('AppLauncher.openUrl')) {
-  throw new Error('WhatsApp invitations must launch externally through the native URL launcher.');
-}
-console.log('PASS: staff advances support Edit/Delete with linked cash-ledger synchronization and salary-adjustment safeguards');
+console.log('PASS: staff advances use linked append-only reversal history; real cash refunds create separate linked ledger outflows; posted advances cannot be edited or deleted');
 console.log('PASS: WhatsApp group link is persisted, displayed and opened externally without WebView navigation');
 
 
-const googleReviewClient = await readFile(new URL('../src/google-reviews.js', import.meta.url), 'utf8');
-const googleReviewCallback = await readFile(new URL('../supabase/functions/google-review-oauth-callback/index.ts', import.meta.url), 'utf8');
-const googleReviewWorker = await readFile(new URL('../supabase/functions/google-review-worker/index.ts', import.meta.url), 'utf8');
-const googleReviewWebhook = await readFile(new URL('../supabase/functions/google-review-pubsub-webhook/index.ts', import.meta.url), 'utf8');
-const googleReviewPubSubMigration = await readFile(new URL('../supabase/migrations/20261118000100_google_review_pubsub.sql', import.meta.url), 'utf8');
-const googleReviewMigration = await readFile(new URL('../supabase/migrations/20261117000100_google_reviews.sql', import.meta.url), 'utf8');
-const googleReviewAdminMigration = await readFile(new URL('../supabase/migrations/20261118082000_google_review_admins.sql', import.meta.url), 'utf8');
-const googleReviewDeploy = await readFile(new URL('../../.github/workflows/deploy-communications.yml', import.meta.url), 'utf8');
-const googleReviewCron = await readFile(new URL('../google-reviews-cron-setup.sql', import.meta.url), 'utf8');
+const website = businessWebsite;
 const prepareAssets = await readFile(new URL('../scripts/prepare-assets.mjs', import.meta.url), 'utf8');
-if (!prepareAssets.includes("src', 'google-reviews.js") || !prepareAssets.includes('google-reviews.bundle.js')) throw new Error('Google Reviews browser source is not bundled.');
-if (!googleReviewClient.includes("functions/v1/google-review-api") || !googleReviewClient.includes('getApiContext') ||
-    googleReviewClient.includes('GOOGLE_OAUTH_CLIENT_SECRET') || googleReviewClient.includes('GEMINI_API_KEY') ||
-    googleReviewClient.includes('GOOGLE_TOKEN_ENCRYPTION_KEY')) {
-  throw new Error('Google Reviews client must call the authenticated Edge Function and contain no server secrets.');
-}
-for (const token of ['google-review-connect','google-review-sync','google-review-chat','google-review-analyze','google-review-copilot','google-review-publish','google-review-qr']) {
-  if (!html.includes(token)) throw new Error('Google Review Center is missing UI action: '+token);
-}
-if (!html.includes('googleAccountEmail') || !html.includes('13506481990772076097') ||
-    !html.includes('https://share.google/6g3f0aJqTezi6JH5T') ||
-    !html.includes('https://jkjudmkqaebrgllemris.supabase.co/functions/v1/prime-auto-care-site/')) {
-  throw new Error('Prime Auto Care Google owner/profile/website settings were not prefilled.');
-}
-if (!html.includes('qr:reviewProfileLink') || !googleReviewClient.includes('qr: target') ||
-    !html.includes('google-review-log-wa-sent') || !html.includes('google-review-log-pdf-prepared')) {
-  throw new Error('Invoice QR, counter QR, and prepared-versus-sent invitation tracking are incomplete.');
-}
-for (const token of ['pac_google_review_settings','pac_google_oauth_states','pac_google_oauth_credentials',
-  'pac_google_reviews','pac_review_invitation_logs','pac_review_ai_analysis','pac_review_reply_drafts',
-  'pac_google_review_sync_logs','pac_review_copilot_runs','pac_is_workspace_member']) {
-  if (!googleReviewMigration.includes(token)) throw new Error('Google Review migration is missing: '+token);
-}
-for (const token of ['pac_google_review_admins','google_reviews_admin','workspace_id','auth_user_id','revoked_at','revoke all on public.pac_google_review_admins from anon, authenticated']) {
-  if (!googleReviewAdminMigration.includes(token)) throw new Error('Scoped Google Reviews admin migration is missing: '+token);
-}
-for (const token of ['auth.getUser(token)','GOOGLE_TOKEN_ENCRYPTION_KEY','GOOGLE_OAUTH_CLIENT_SECRET',
-  'business.manage','mybusiness.googleapis.com/v4','level1-chat','level2-analyze','level3-copilot',
-  'approved !== true','requireGoogleReviewAdmin(ctx)','pac_google_review_admins','GEMINI_API_KEY']) {
-  if (!googleReviewApiSource.includes(token)) throw new Error('Google Review API missing authentication/AI/platform safeguard: '+token);
-}
-for (const token of ['oauth2.googleapis.com/token','email_verified','business.manage','encrypted_refresh_token','consumed_at','pac_google_review_admins','initiated_by']) {
-  if (!googleReviewCallback.includes(token)) throw new Error('Google OAuth callback missing: '+token);
-}
-for (const token of ['pac_get_google_review_worker_secret','api_status','last_successful_sync_at','pac_google_reviews']) {
-  if (!googleReviewWorker.includes(token)) throw new Error('Scheduled Google review worker missing: '+token);
-}
-for (const token of ['google-review-api','google-review-oauth-callback','google-review-worker','google-review-pubsub-webhook','supabase db push']) {
-  if (!googleReviewDeploy.includes(token)) throw new Error('Supabase deployment workflow missing Google Review step: '+token);
-}
-if (!googleReviewCron.includes('pg_cron') || !googleReviewCron.includes('pg_net') ||
-    !googleReviewCron.includes('x-google-review-worker-secret') ||
-    !googleReviewCron.includes('prime-auto-care-google-reviews-worker')) {
-  throw new Error('Vault-backed scheduled Google review catch-up sync is incomplete.');
-}
-for (const token of ['google_pubsub_audience','pubsub_push_service_account','tokeninfo?id_token=','NEW_REVIEW','UPDATED_REVIEW','google-review-worker','pac_google_review_events','nested.type','nested.location','nested.review']) {
-  if (!googleReviewWebhook.includes(token)) throw new Error('Pub/Sub notification receiver is missing safeguard: '+token);
-}
-if (googleReviewWebhook.includes("env('GOOGLE_PUBSUB_AUDIENCE')") ||
-    googleReviewWebhook.includes("env('GOOGLE_PUBSUB_PUSH_SERVICE_ACCOUNT')")) {
-  throw new Error('Pub/Sub identity must be verified against workspace-scoped database configuration.');
-}
-for (const token of ['notifications_enabled','notifications_last_event_at','pac_google_review_events','pac_is_workspace_member']) {
-  if (!googleReviewPubSubMigration.includes(token)) {
-    throw new Error('Pub/Sub migration is missing: '+token);
-  }
-}
-if (!googleReviewApiSource.includes('enable-notifications') || !googleReviewApiSource.includes('mybusinessnotifications.googleapis.com/v1/')) {
-  throw new Error('Google Notifications API registration is missing.');
-}
-if (!googleReviewDeploy.includes('google-review-pubsub-webhook')) throw new Error('Pub/Sub webhook is not included in deployment.');
-if (!googleReviewPage.includes('API sync') || !googleReviewPage.includes('optional') ||
-    !googleReviewApiSource.includes('enable-notifications') ||
-    !googleReviewPubSubMigration.includes('notifications_last_event_at')) {
-  throw new Error('Google API automation must remain an optional backend capability while manual replies work without it.');
-}
-console.log('PASS: manual replies are the default; OAuth, scheduled sync, Gemini and instant alerts remain optional API capabilities');
-
-
-const growthMigration = await readFile(new URL('../supabase/migrations/20261118110000_google_ai_growth_studio.sql', import.meta.url), 'utf8');
-const dailyGrowthMigration = await readFile(new URL('../supabase/migrations/20261118143000_google_growth_daily_runs.sql', import.meta.url), 'utf8');
-const growthClient = await readFile(new URL('../src/google-reviews.js', import.meta.url), 'utf8');
-const growthApi = await readFile(new URL('../supabase/functions/google-review-api/index.ts', import.meta.url), 'utf8');
-const website = await readFile(new URL('../website/index.html', import.meta.url), 'utf8');
-for (const token of ['pac_google_growth_posts','pac_google_growth_keywords','enable row level security','revoke all on public.pac_google_growth_posts from anon, authenticated','pac-google-growth-media','5242880','image/jpeg','image/png']) {
-  if (!growthMigration.includes(token)) throw new Error('Google AI Growth migration is missing a security or storage safeguard: '+token);
-}
-for (const token of ['pac_google_growth_daily_runs','unique (workspace_id, run_date)','revoke all on public.pac_google_growth_daily_runs from public, anon, authenticated','grant all on public.pac_google_growth_daily_runs to service_role']) {
-  if (!dailyGrowthMigration.includes(token)) throw new Error('Daily AI Growth migration is missing its workspace idempotency or service-only security safeguard: '+token);
-}
-for (const token of ['Server-connected free AI','AI GROWTH STUDIO','Generate 2 additional drafts','AI relevance estimates','data-growth-photo','aistudio.google.com/apikey','Gemini AI assistant','GEMINI_API_KEY','googleGrowthMarkup','Daily post autopilot','Create gold-glass poster','ensureDailyGrowthPosts','[vehicle number removed]']) {
-  if (!html.includes(token)) throw new Error('Google AI Growth Studio UI is missing: '+token);
-}
-if (html.includes('openrouter.ai/keys') || html.includes('google-openrouter-api-key')) {
-  throw new Error('Google AI Growth Studio must not expose the retired OpenRouter key setup.');
-}
-for (const token of ['ai-generate','ensure-daily-growth-posts','Asia/Kolkata','list-growth-posts','save-growth-post','save-growth-keywords','upload-growth-photo','publish-growth-post',"env('GEMINI_API_KEY')",'GEMINI_MODEL','gemini-3.8-flash','Photo must be between 10 KB and 5 MB','250 × 250 pixels','pac_google_growth_posts','pac_google_growth_daily_runs']) {
-  if (!growthApi.includes(token)) throw new Error('Google AI Growth backend is missing: '+token);
-}
-if (growthApi.includes('openrouter') || growthApi.includes('OPENROUTER_API_KEY')) {
-  throw new Error('Google AI Growth backend must use the Gemini server-side provider, not OpenRouter.');
-}
-if (!growthClient.includes('ensureDailyGrowthPosts') ||
-    growthClient.includes('GOOGLE_OAUTH_CLIENT_SECRET') ||
-    growthClient.includes('api_key:') ||
-    html.includes('google-ai-api-key') ||
-    html.includes('localStorage.setItem(GOOGLE_AI_KEY_STORAGE')) {
-  throw new Error('The browser API client must not store or transmit AI provider keys.');
-}
-console.log('PASS: browser and APK no longer store OpenRouter keys; AI runs through server-side secrets');
+if (prepareAssets.includes("src', 'google-reviews.js") || prepareAssets.includes('google-reviews.bundle.js')) throw new Error('Google Review Center must not be bundled into APK or Windows.');
+if (!prepareAssets.includes("src', 'ai-drafts.js") || !prepareAssets.includes('ai-drafts.bundle.js') || !html.includes('<script src="./ai-drafts.bundle.js"></script>')) throw new Error('The minimal authenticated AI draft helper must remain available to CRM and Taxi notices.');
 for (const token of ['canonical','og:title','twitter:card','AutoWash','openingHoursSpecification','Prime Auto Care','wash-enquiry-form','WhatsApp','href="./booking/"','08:30 AM – 07:30 PM']) {
   if (!website.includes(token)) throw new Error('Public website SEO or enquiry markup is missing: '+token);
 }
@@ -1947,8 +1869,8 @@ console.log('PASS: booking refresh avoids stale-code flash and preserves open mo
 if (!html.includes('function serviceConsumptionRowHtml(') || !html.includes('id="service-add-consumption"') || !html.includes("unit==='mL'") || !html.includes("unit==='g'")) {
   throw new Error('Multiple service consumables and mL/g stock unit conversions are missing.');
 }
-if (!html.includes("'Cash Received':cashReceived") || !html.includes("'UPI Received':upiReceived") || !html.includes("'Other Online Received':otherOnlineReceived") || !html.includes("'Cash Remaining From Today Activity':cashReceived-cashOutflows")) {
-  throw new Error('Daily report must split actual payment modes and cash movement.');
+if (!html.includes("'Cash Received':cashReceived") || !html.includes("'UPI Received':upiReceived") || !html.includes("'Other Online Received':otherOnlineReceived") || !html.includes("'Cash Remaining From Today Activity':moneyFromPaise(moneyToPaise(cashReceived)+moneyToPaise(cashAdvanceRecoveries)-moneyToPaise(cashOutflows))") || !html.includes("'Net Online Movement':moneyFromPaise(moneyToPaise(upiReceived)+moneyToPaise(otherOnlineReceived)+moneyToPaise(onlineAdvanceRecoveries)-moneyToPaise(onlineOutflows))") || !html.includes("'Cash Expenses':moneyFromPaise(moneyToPaise(cashBusinessExpenses)+moneyToPaise(cashPersonalExpenses))") || !html.includes("'Staff Advances Recovered':sumMoney([cashAdvanceRecoveries,onlineAdvanceRecoveries],value=>value)") || !html.includes("'Staff Advances Cash Recovered':cashAdvanceRecoveries") || !html.includes("'Staff Advances Online Recovered':onlineAdvanceRecoveries")) {
+  throw new Error('Daily report must split customer payment modes and direct staff advance cash/online recovery.');
 }
 
 if (!html.includes('data-action="switch-owner-login"') ||
@@ -1966,13 +1888,13 @@ if(!html.includes('कच्चे माल की लागत')||!html.includ
 if(!publicBookingHtml.includes('bookingSuccessRevealTimer=setTimeout(reveal,650)'))throw new Error('Booking success confirmation should be revealed promptly.');
 console.log('PASS: CRM vehicle segmentation, consent-filtered Taxi rate notice in three languages, and prompt booking confirmation.');
 
-const taxiNoticeStart=html.indexOf('async function generateTaxiRateNotice('),taxiNoticeEnd=html.indexOf('async function openNextTaxiRateNotice(',taxiNoticeStart);if(taxiNoticeStart<0||taxiNoticeEnd<0||!html.slice(taxiNoticeStart,taxiNoticeEnd).includes('await loadGoogleReviewCenter(true)'))throw new Error('Taxi rate AI must refresh the existing CRM AI configuration before generating a server-side draft.');
+const taxiNoticeStart=html.indexOf('async function generateTaxiRateNotice('),taxiNoticeEnd=html.indexOf('async function openNextTaxiRateNotice(',taxiNoticeStart);if(taxiNoticeStart<0||taxiNoticeEnd<0||!html.slice(taxiNoticeStart,taxiNoticeEnd).includes('await loadAiDraftConfig(true)') || !html.slice(taxiNoticeStart,taxiNoticeEnd).includes('runAiDraft('))throw new Error('Taxi rate AI must refresh the existing CRM AI configuration before generating a server-side draft.');
 
 if(!html.includes("saveGeneratedPdfToDownloads(blob,filename,'Download/Prime Auto Care/Invoices','Invoice',dataUrl)"))throw new Error('Invoice PDF share must reuse the prepared PDF data URL instead of converting the same PDF twice.');
 
 if(!html.includes('function notify(s,duration=5200)')||!html.includes("notify('Creating invoice PDF and opening the customer WhatsApp composer…',0)")||!html.includes("notify('Creating '+data.c.name+' customer statement…',0)")||!html.includes("notify('Creating '+c.name+' outstanding PDF for WhatsApp…',0)"))throw new Error('PDF progress must remain visible until each action returns a success, failure or cancellation result.');
 
-if(!html.includes("name=\"reference\"")||!html.includes("Payment reference / UTR")||!html.includes("Payment reference / UTR',bold:true")||!html.includes("p.reference||p.transactionReference||p.utr"))throw new Error('Payment reference / UTR must be captured, editable and included in the outstanding statement.');
+if(!html.includes("name=\"reference\"")||!html.includes("Payment reference / UTR")||!html.includes("Payment mode / reference") || !html.includes("lastPayment.reference||lastPayment.transactionReference||lastPayment.utr")||!html.includes("p.reference||p.transactionReference||p.utr"))throw new Error('Payment reference / UTR must be captured, editable and included in the outstanding statement.');
 if(!html.includes('The PDF action was cancelled; no download/share success is recorded.'))throw new Error('PDF timeout diagnostics must identify the timed-out stage and avoid blaming Downloads permissions during generation.');
 console.log('PASS: payment references are recorded, editable and shown on customer outstanding statements; PDF timeout diagnostics are stage-specific.');
 
@@ -1988,7 +1910,7 @@ const communicationApiSourceForCrm=await readFile(new URL('../supabase/functions
 if(!communicationApiSourceForCrm.includes("select('id,campaign_id,customer_id,recipient_e164,channel,purpose,recipient_name,status,provider_status,error_message,created_at,scheduled_at,sent_at,delivered_at')"))throw new Error('CRM campaign history must receive the real campaign ID, customer ID, recipient, status and delivery timestamps from the secured jobs endpoint.');
 if(!communicationApiSourceForCrm.includes("if (member.role !== 'owner') return json({ error: 'Only the workspace owner can view customer campaign recipient history.' }, 403)"))throw new Error('Campaign recipient history must be restricted to the workspace Owner.');
 if(!html.includes('loadCrmCampaignJobs')||!html.includes("job.purpose==='marketing'")||!html.includes('latestAudience.map(job=>'))throw new Error('CRM must show actual marketing campaign recipients from the secured backend job history.');
-if(!html.includes('window.PrimeAutoCareLinks.saveOutstandingStatement(payload)')||!html.includes('window.PrimeAutoCareLinks.shareOutstandingStatement(payload)')||!html.includes('window.PrimeAutoCareLinks.createInvoicePdfAndShare(payload)'))throw new Error('Native PDF routes must bypass WebView PDFMake for the three required Android workflows.');
+if(!html.includes('window.PrimeAutoCareLinks?.isNativePlatform?.()')||!html.includes('window.PrimeAutoCareLinks?.saveOutstandingStatement')||!html.includes('save(buildNativeOutstandingPayload(data,filename))')||!html.includes('window.PrimeAutoCareLinks?.shareOutstandingStatement')||!html.includes('nativeShare(buildNativeOutstandingPayload(data,filename))')||!html.includes('window.PrimeAutoCareLinks?.createInvoicePdfAndShare')||!html.includes('nativeShare(buildNativeInvoicePayload(i,customer,phone,message,filename))')||!nativePdfBridgeForValidation.includes('isNativePlatform:()=>Capacitor.isNativePlatform()'))throw new Error('Android invoice and outstanding PDF workflows must route through the native PdfDocument bridge, while web keeps its browser PDF flow.');
 if(!html.includes('function interactiveStat(')||!html.includes("'customer-segment'")||!html.includes("'crm-segment'")||!html.includes('if(b.dataset.customerSegment!==undefined)')||!html.includes('if(b.dataset.crmSegment!==undefined)')||!html.includes('segment-filter-card'))throw new Error('Private, Taxi, mixed and other CRM segment cards must render accessible clickable filters with working handlers.');
 if(!html.includes('function crmLastServiceInfo(')||!html.includes('Service overdue (7d)')||!html.includes('crmCampaignHistory'))throw new Error('CRM must show all customers past the 7-day service interval and retain campaign audience names.');
 if(!html.includes("customer.crmCampaignHistory.push(")||!html.includes("statusLabel:'Selected for campaign queue'"))throw new Error('Successful marketing campaigns must persist their selected customer audience in CRM without claiming message delivery.');

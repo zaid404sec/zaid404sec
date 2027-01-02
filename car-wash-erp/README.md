@@ -1,21 +1,24 @@
-# Prime Auto Care / WashDesk 2.22.0 — current release candidate
+# Prime Auto Care / WashDesk 2.22.13 — current development candidate
 
-The active release candidate is maintained on `update/prime-auto-care-premium-3d-release` and tracked in PR #120:
-https://github.com/zaid404sec/zaid404sec/pull/120
+The active implementation is PR #129 on `work/pac-complete-implementation-20261227`:
+https://github.com/zaid404sec/zaid404sec/pull/129
 
-Read these first:
-1. `docs/AI-HANDOVER-2.22.0.md`
-2. `docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md`
-3. `docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md`
-4. `docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt`
+The current candidate is **Open / Draft / Unmerged**. Latest verified GitHub Actions run (28 December 2026) passed Android APK, Windows installer, source/handover packaging, website, 3D and public booking smoke checks. These are CI build checks, not physical installation or production acceptance.
 
-Current preview:
-- Public website: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/
-- Booking: https://prime-auto-care-25wbkqphx-mz03200786-2785s-projects.vercel.app/booking/
+Current public production routes (not yet updated from PR #129):
+- Main: https://prime-auto-care-sigma.vercel.app/
+- Booking: https://prime-auto-care-sigma.vercel.app/booking/
 
-This is a preview. Production domains and Supabase data are unchanged. Do not install a debug-signed APK over an existing installation without matching certificate verification. Do not enable concurrent 4+1 redemption until the atomic server-side ledger is implemented.
+Read first:
+1. `../AI_HANDOVER/RELEASE_HANDOVER_2.22.8.md`
+2. `../AI_HANDOVER/PAC_EXECUTION_PLAN.md`
+3. `../AI_HANDOVER/PAC_IMPLEMENTATION_AUDIT_2026-12-28.md`
+4. `../AI_HANDOVER/PAC_COMPLETE_NO_REGISTER.md`
+
+**Release blockers:** Android APK is debug-signed and not proven compatible with the installed production certificate; Windows EXE is unsigned; Vercel PR preview and visual review are not verified; no physical device UAT has passed. Production Supabase was not migrated or reset. Keep existing installations and production data intact.
 
 ---
+
 
 # Prime Auto Care / WashDesk 2.20.6 — candidate update
 

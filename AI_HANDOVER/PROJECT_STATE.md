@@ -1,10 +1,26 @@
+# CURRENT CONTINUATION CHECKPOINT — 28 DECEMBER 2026
+
+Current implementation is PR #129, branch `work/pac-complete-implementation-20261227`, application source SHA `e12b24321da455c7488546d0da9e24f6a5d3b39d`, candidate 2.22.9 and Android package `com.washdesk.carwash.v53`. Historical version snapshots below are not the current candidate.
+
+- Workflow #1325 passed Android APK, Windows EXE installer, Edge Function type-check and source/handover/release packaging.
+- Part 1 is PARTIAL: PAC 176 rows (4 existing YES / 172 NO); LEG 106 (2 YES / 104 NO); Owner-365 remains separate (4 YES / 361 NO). CI does not promote acceptance statuses.
+- Source improvements: stable-ID service labels; distinct public booking labels; inactive-service guard; saved-invoice customer-linked atomic payment receipts with selected-invoice allocation and retry identifiers; dashboard receipt grouping; date/version/PDF validator corrections.
+- Isolated transaction staging, service/customer migrations, cross-device financial reconciliation, PDF/WhatsApp device checks and Owner UAT remain open. No production write/migration/deployment promotion or PR merge.
+- APK uses Android Debug signer; original production keystore unavailable. Windows publisher signature not verified.
+- Original two-page invoice PDF sample recovered/inspected; separate outstanding-statement sample not located.
+- Exact Master Completion Mandate, complete five-phase handover package and Part 2–5 work orders were not accessible in the current conversation or repository snapshot. The previous ChatGPT reference was not accessible as authenticated conversation content. Do not claim these were reviewed or infer later requirements.
+
+See `AI_HANDOVER/RESUME_STATE.md` and `AI_HANDOVER/PART_1_CHECKPOINT_2026-12-28.md`.
+
+---
+
 # 2.21.0 UPDATE CANDIDATE — 16 December 2026
 
 - Branch: `update/prime-auto-care-premium-3d-release`
 - Target version: 2.21.0
 - Android package: `com.washdesk.carwash.v52`
 - Production baseline remains recorded as 2.20.13 until a new release is verified and promoted.
-- Implemented on branch: new procedural Three.js public/booking hero, booking rate guide, quote-only service enquiries, 08:30–19:30 defaults, private 4 paid + 1 free local loyalty calculations and Owner enable/disable control.
+- Implemented on branch: new procedural Three.js public/booking hero, booking rate guide, quote-only service enquiries, 08:30–19:30 defaults, private 5 paid + 1 free local loyalty calculations and Owner enable/disable control.
 - Production Supabase settings were read-only checked; hours already 08:30–19:30. No live database mutation or migration was applied.
 - Android CI workflow now supports the original release keystore through encrypted GitHub Actions secrets. It falls back to debug APK only when all signing secrets are absent. APK certificate compatibility still must be checked.
 - CI run, artifact downloads/checksums, Vercel preview and real-device acceptance are pending.

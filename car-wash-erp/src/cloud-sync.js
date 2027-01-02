@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
+import { retryTransientRpc } from './cloud-sync-retry.mjs';
 
 const CONFIG_KEY = 'prime-auto-care-cloud-config-v2';
 const WORKSPACE_KEY = 'prime-auto-care-workspace-v2';
@@ -192,7 +193,8 @@ function normalizeWorkspace(data) {
   return {
     workspace_id: value.workspace_id,
     owner_user_id: value.owner_user_id,
-    role: value.role || 'member',
+    // The immutable workspace owner id is authoritative. Historical membership rows may still say 'member' after an old pairing migration; never demote the registered Owner because of that stale role value.
+    role: user?.id && String(value.owner_user_id) === String(user.id) ? 'owner' : (value.role || 'member'),
     business_name: value.business_name || 'Prime Auto Care'
   };
 }
@@ -497,7 +499,14 @@ async function publishPayloadNow(payload) {
   const body = clone(payload);
   setStatus(navigator.onLine ? 'Syncing changes…' : 'Offline · saved on this device');
   try {
-    const { data, error } = await supabase.rpc('washdesk_merge_sync', { p_payload: body });
+    // Full-workspace snapshots can exceed the database's default statement timeout.
+    // The merge function deduplicates by stable record ID, so retries submit the
+    // exact same snapshot and never invent a second invoice/payment/stock movement.
+    const response = await retryTransientRpc(
+      () => supabase.rpc('washdesk_merge_sync', { p_payload: body }),
+      { attempts: 3, baseDelayMs: 700 }
+    );
+    const { data, error } = response || {};
     if (error) throw error;
     const canonical = data && typeof data === 'object' ? data : body;
     if (Number(canonical?.meta?.serverStockLedgerVersion) !== 1) {
@@ -578,6 +587,11 @@ function queueQueuedPush(delay = 700) {
     queuedPayload = null;
     await publishPayload(snapshot);
   }, delay);
+}
+function cancelPendingPush() {
+  clearTimeout(pushTimer);
+  queuedPayload = null;
+  return true;
 }
 function schedulePush(payload) {
   if (!user || !workspace || !supabase || workspace.role !== 'owner') return;
@@ -785,16 +799,12 @@ async function syncInvoicePayload(payload, invoiceMeta = {}) {
       syncing = true;
       setStatus('Committing invoice and payment atomically…');
       const args = { p_payload: clone(payload), p_invoice_id: invoiceId, p_invoice_date: invoiceDate, p_prefix: String(invoiceMeta.prefix || 'CW'), p_min_next_value: Math.max(1, Number(invoiceMeta.minNextValue) || 1) };
-      let response;
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        response = await supabase.rpc('washdesk_commit_invoice', args);
-        if (!response.error) break;
-        const code = String(response.error.code || '');
-        const message = String(response.error.message || response.error || '');
-        const transient = ['57014','55P03','40P01','40001','08000','08003','08006'].includes(code) || /statement timeout|lock timeout|deadlock|connection reset|network error|fetch failed/i.test(message);
-        if (!transient || attempt === 1) throw response.error;
-        await new Promise(resolve => setTimeout(resolve, 650));
-      }
+      // The stable invoice ID is reused by the RPC's idempotency ledger on retry.
+      const response = await retryTransientRpc(
+        () => supabase.rpc('washdesk_commit_invoice', args),
+        { attempts: 3, baseDelayMs: 650 }
+      );
+      if (response?.error) throw response.error;
       const result = response && response.data;
       if (!result || result.ok !== true || result.invoice_id !== invoiceId || !result.payload || typeof result.invoice_number !== 'string') throw new Error('Supabase did not return a confirmed atomic invoice commit.');
       const canonical = result.payload;
@@ -829,6 +839,127 @@ async function nextInvoiceNumber({ prefix, date, minNext }) {
   if (typeof data !== 'string' || !data) throw new Error('The shared invoice counter returned an invalid number.');
   return data;
 }
+async function collectCustomerPayment(input = {}) {
+  if (!supabase || !user || !workspace) return { ok: false, error: 'The shared cloud session is not connected. Sign in as the Workspace Owner and reconnect.' };
+  if (workspace.role !== 'owner') return { ok: false, error: 'Only the Workspace Owner can collect customer payments.' };
+  if (!navigator.onLine) return { ok: false, error: 'Reconnect to the internet before collecting a customer outstanding payment. No local-only receipt was created.' };
+  const args = {
+    p_payment_id: String(input.paymentId || ''),
+    p_customer_id: String(input.customerId || ''),
+    p_amount: Number(input.amount),
+    p_payment_method: String(input.paymentMethod || ''),
+    p_payment_date: String(input.paymentDate || ''),
+    p_transaction_reference: String(input.reference || ''),
+    p_notes: String(input.notes || ''),
+    p_recorded_by_label: String(input.recordedBy || 'Owner'),
+    p_idempotency_key: String(input.idempotencyKey || ''),
+    p_manual_allocations: Array.isArray(input.allocations) ? input.allocations : null
+  };
+  try {
+    return await serializeCloudWrite(async () => {
+      clearTimeout(pushTimer);
+      queuedPayload = null;
+      syncing = true;
+      setStatus('Recording customer payment and allocating invoices atomically…');
+      let response;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        response = await supabase.rpc('washdesk_collect_customer_payment', args);
+        if (!response.error) break;
+        const code = String(response.error.code || '');
+        const message = String(response.error.message || response.error || '');
+        const transient = ['57014','55P03','40P01','40001','08000','08003','08006'].includes(code) || /statement timeout|lock timeout|deadlock|connection reset|network error|fetch failed/i.test(message);
+        // A newly installed RPC may exist in PostgreSQL before PostgREST has
+        // refreshed its function cache. Retry once after the migration's
+        // NOTIFY pgrst, 'reload schema' signal has had time to propagate.
+        const schemaCacheNotReady = code === 'PGRST202' && /schema cache|could not find the function/i.test(message);
+        if ((!transient && !schemaCacheNotReady) || attempt === 1) throw response.error;
+        await new Promise(resolve => setTimeout(resolve, schemaCacheNotReady ? 1200 : 650));
+      }
+      const result = response && response.data;
+      if (!result || result.ok !== true || !result.payload || !result.payment_id) {
+        throw new Error(result?.error || 'Supabase did not confirm the customer payment. No success was reported.');
+      }
+      const canonical = result.payload;
+      lastPayloadString = stableStringify(canonical);
+      lastSyncError = '';
+      try {
+        const markerResult = await supabase.from('washdesk_sync').select('updated_at').eq('user_id', workspace.owner_user_id).maybeSingle();
+        lastRemoteUpdatedAt = String(markerResult.data && markerResult.data.updated_at || '');
+      } catch { lastRemoteUpdatedAt = ''; }
+      const local = applyRemote(canonical);
+      if (local && stableStringify(local) !== lastPayloadString) {
+        queuedPayload = local;
+        queueQueuedPush(900);
+      }
+      setStatus(result.duplicate
+        ? 'Connected · existing customer payment confirmed (duplicate submission prevented)'
+        : 'Connected · customer payment and invoice allocations committed');
+      return result;
+    }).finally(() => { syncing = false; });
+  } catch (error) {
+    const rawMessage = String(error && error.message || error || 'Customer payment could not be confirmed.');
+    const code = String(error && error.code || '');
+    const functionMissing = code === '42883' || /function .* does not exist/i.test(rawMessage);
+    const schemaCacheUnavailable = code === 'PGRST202' || /schema cache|could not find the function/i.test(rawMessage);
+    const message = functionMissing
+      ? 'The customer-payment database function is not installed. No receipt was recorded. Install the approved customer-collection migration before retrying.'
+      : schemaCacheUnavailable
+        ? 'Supabase could not find the customer-payment RPC in the Data API schema cache after retrying. No receipt was recorded. Verify that the migration is installed, that its RPC argument names match this app, and run the PostgREST schema reload command before retrying.'
+        : rawMessage;
+    lastSyncError = message;
+    setStatus('Customer payment was not confirmed in the shared workspace · retry with the same open form');
+    return { ok: false, error: message };
+  }
+}
+async function reverseCustomerPayment(paymentId, reason) {
+  if (!supabase || !user || !workspace) return { ok: false, error: 'The shared cloud session is not connected.' };
+  if (workspace.role !== 'owner') return { ok: false, error: 'Only the Workspace Owner can reverse a customer payment.' };
+  if (!navigator.onLine) return { ok: false, error: 'Reconnect before reversing a customer payment.' };
+  try {
+    return await serializeCloudWrite(async () => {
+      clearTimeout(pushTimer);
+      queuedPayload = null;
+      syncing = true;
+      setStatus('Reversing customer payment with an audit reason…');
+      const { data, error } = await supabase.rpc('washdesk_reverse_customer_payment', {
+        p_payment_id: String(paymentId || ''),
+        p_reason: String(reason || '')
+      });
+      if (error) throw error;
+      if (!data || data.ok !== true || !data.payload) throw new Error('Supabase did not confirm the payment reversal.');
+      const canonical = data.payload;
+      lastPayloadString = stableStringify(canonical);
+      lastSyncError = '';
+      const local = applyRemote(canonical);
+      if (local && stableStringify(local) !== lastPayloadString) {
+        queuedPayload = local;
+        queueQueuedPush(900);
+      }
+      setStatus(data.duplicate
+        ? 'Connected · payment was already reversed'
+        : 'Connected · customer payment reversed and audit history preserved');
+      return data;
+    }).finally(() => { syncing = false; });
+  } catch (error) {
+    const message = String(error && error.message || error || 'Customer payment reversal failed.');
+    lastSyncError = message;
+    setStatus('Payment reversal was not confirmed · refresh and retry');
+    return { ok: false, error: message };
+  }
+}
+async function getCustomerPaymentHistory(customerId) {
+  if (!supabase || !user || !workspace) throw new Error('Connect this device to the shared Prime Auto Care cloud first.');
+  if (workspace.role !== 'owner') throw new Error('Only the Workspace Owner can view customer payment history.');
+  const { data, error } = await supabase
+    .from('washdesk_customer_payment_transactions')
+    .select('payment_id,customer_id,customer_name,payment_date,amount,payment_method,transaction_reference,notes,previous_outstanding,remaining_outstanding,recorded_by,recorded_by_label,allocation_details,status,reversal_reason,reversed_at,created_at')
+    .eq('workspace_id', workspace.workspace_id)
+    .eq('customer_id', String(customerId))
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
 async function disconnect() {
   clearTimeout(pushTimer);
   clearInterval(pollingTimer);
@@ -847,6 +978,35 @@ async function disconnect() {
   localStorage.removeItem(WORKSPACE_KEY);
   setStatus('This device disconnected · local records remain safe');
 }
+function subscribeWorkspaceChanges(table, listener, onStatus) {
+  if (!['marketing_leads','agent_activity_logs'].includes(String(table))) {
+    throw new Error('Only the approved Prime Auto Care marketing tables can be subscribed.');
+  }
+  if (!supabase || !user || !workspace) {
+    throw new Error('Connect this device to the shared Prime Auto Care cloud first.');
+  }
+  if (workspace.role !== 'owner') {
+    throw new Error('Only the Workspace Owner can view AI Marketing & CRM data.');
+  }
+  if (typeof listener !== 'function') throw new Error('A Realtime update callback is required.');
+  const filter = 'workspace_id=eq.' + workspace.workspace_id;
+  const channel = supabase.channel('pac-ai-marketing-' + table + '-' + workspace.workspace_id)
+    .on('postgres_changes', {
+      event: '*',
+      schema: 'public',
+      table,
+      filter
+    }, payload => {
+      try { listener(payload); } catch (error) { console.warn('AI Marketing Realtime listener:', error); }
+    })
+    .subscribe(status => {
+      try { onStatus?.(status); } catch { /* UI status callback only */ }
+    });
+  return () => {
+    if (supabase) void supabase.removeChannel(channel);
+  };
+}
+
 async function getApiContext() {
   if (!supabase) initialize(readConfig());
   if (!user) await ensureSession();
@@ -864,6 +1024,7 @@ async function getApiContext() {
 }
 window.WashDeskCloud = {
   getApiContext,
+  subscribeWorkspaceChanges,
   signInOwner,
   requestOwnerPasswordRecovery,
   completeOwnerPasswordRecovery,
@@ -871,8 +1032,12 @@ window.WashDeskCloud = {
   pairBookingDevice,
   resume,
   schedulePush,
+  cancelPendingPush,
   syncNow,
   syncInvoicePayload,
+  collectCustomerPayment,
+  reverseCustomerPayment,
+  getCustomerPaymentHistory,
   nextInvoiceNumber,
   disconnect,
   getStatus: () => statusText,

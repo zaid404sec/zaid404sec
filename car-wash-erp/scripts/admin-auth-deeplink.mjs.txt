@@ -1,0 +1,32 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const config = JSON.parse(await readFile(path.resolve('capacitor.config.json'), 'utf8'));
+const scheme = String(config.androidAuthScheme || 'primeautocareadmin').trim().toLowerCase();
+if (!/^[a-z][a-z0-9.+-]{2,}$/.test(scheme)) throw new Error('Invalid Android Owner auth callback scheme.');
+const manifestPath = path.resolve('android/app/src/main/AndroidManifest.xml');
+let xml = await readFile(manifestPath, 'utf8');
+const activityMatch = xml.match(/<activity\b(?=[^>]*android:name=["']\.MainActivity["'])[^>]*>[\s\S]*?<\/activity>/);
+if (!activityMatch) throw new Error('Could not find the generated Capacitor .MainActivity in AndroidManifest.xml');
+let activity = activityMatch[0];
+const openingTag = activity.match(/^<activity\b[^>]*>/)?.[0];
+if (!openingTag) throw new Error('Could not read the MainActivity opening tag.');
+let updatedOpening = openingTag;
+if (/android:launchMode=/.test(updatedOpening)) updatedOpening = updatedOpening.replace(/android:launchMode=["'][^"']+["']/, 'android:launchMode="singleTask"');
+else updatedOpening = updatedOpening.replace(/>$/, ' android:launchMode="singleTask">');
+activity = activity.replace(openingTag, updatedOpening);
+const filter = [
+  '            <intent-filter>',
+  '                <action android:name="android.intent.action.VIEW" />',
+  '                <category android:name="android.intent.category.DEFAULT" />',
+  '                <category android:name="android.intent.category.BROWSABLE" />',
+  '                <data android:scheme="' + scheme + '" android:host="auth-callback" />',
+  '            </intent-filter>'
+].join('\n');
+if (!activity.includes('android:scheme="' + scheme + '"')) activity = activity.replace('</activity>', filter + '\n        </activity>');
+xml = xml.replace(activityMatch[0], activity);
+await writeFile(manifestPath, xml, 'utf8');
+if (!xml.includes('android:scheme="' + scheme + '"') || !xml.includes('android:host="auth-callback"') || !activity.includes('android:launchMode="singleTask"')) {
+  throw new Error('Prime Auto Care email-link deep-link route was not installed correctly for ' + scheme + '.');
+}
+console.log('PASS: Android MainActivity handles ' + scheme + '://auth-callback email links');

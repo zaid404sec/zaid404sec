@@ -1,0 +1,226 @@
+name: Prime Auto Care Local AI Package Validation
+on:
+  pull_request:
+    paths:
+      - 'ai-marketing-automation/**'
+      - 'car-wash-erp/supabase/migrations/**'
+      - 'car-wash-erp/supabase/functions/**'
+      - 'car-wash-erp/website/**'
+      - 'car-wash-erp/src/marketing-crm.js'
+      - 'car-wash-erp/scripts/pac-ai-marketing-regression.mjs'
+      - 'car-wash-erp/scripts/pac-purchase-correction-regression.mjs'
+      - 'car-wash-erp/scripts/pac-ai-crm-migration-test.sql'
+      - 'car-wash-erp/scripts/pac-customer-payment-migration-test.sql'
+      - 'car-wash-erp/scripts/pac-invoice-later-payment-acceptance.sql'
+      - 'car-wash-erp/scripts/pac-customer-outstanding-2650-acceptance.sql'
+      - 'car-wash-erp/index.html'
+      - 'car-wash-erp/package.json'
+      - 'docs/functional-audit/button-inventory.csv'
+      - '.github/workflows/ai-marketing-automation-validation.yml'
+  push:
+    branches:
+      - work/pac-complete-implementation-20261227
+    paths:
+      - 'ai-marketing-automation/**'
+      - 'car-wash-erp/supabase/migrations/**'
+      - 'car-wash-erp/supabase/functions/**'
+      - 'car-wash-erp/website/**'
+      - 'car-wash-erp/src/marketing-crm.js'
+      - 'car-wash-erp/scripts/pac-ai-marketing-regression.mjs'
+      - 'car-wash-erp/scripts/pac-purchase-correction-regression.mjs'
+      - 'car-wash-erp/scripts/pac-ai-crm-migration-test.sql'
+      - 'car-wash-erp/scripts/pac-customer-payment-migration-test.sql'
+      - 'car-wash-erp/scripts/pac-invoice-later-payment-acceptance.sql'
+      - 'car-wash-erp/scripts/pac-customer-outstanding-2650-acceptance.sql'
+      - 'car-wash-erp/index.html'
+      - 'car-wash-erp/package.json'
+      - 'docs/functional-audit/button-inventory.csv'
+      - '.github/workflows/ai-marketing-automation-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-windows-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PowerShell syntax
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem ai-marketing-automation -Filter '*.ps1' -Recurse
+          if ($files.Count -lt 9) { throw "Expected all nine Owner PowerShell actions, including secure pairing and restore." }
+          foreach ($file in $files) {
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count) { $errors | Format-List | Out-String | Write-Error; throw "PowerShell parse failed: $($file.Name)" }
+          }
+          $modulePath = Resolve-Path ai-marketing-automation/Backup-Crypto.psm1
+          $tokens = $null; $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile($modulePath.Path, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count) { $errors | Format-List | Out-String | Write-Error; throw "PowerShell module parse failed." }
+          Import-Module $modulePath.Path -Force
+          $cryptoTest = Join-Path $env:RUNNER_TEMP 'pac-backup-crypto-test'
+          New-Item -ItemType Directory -Force -Path $cryptoTest | Out-Null
+          $plain = Join-Path $cryptoTest 'source.zip'
+          $cipher = Join-Path $cryptoTest 'source.pacbackup'
+          $restored = Join-Path $cryptoTest 'restored.zip'
+          Set-Content -LiteralPath $plain -Value 'Prime Auto Care encrypted backup round-trip test' -Encoding UTF8
+          Protect-PacBackupArchive -InputPath $plain -OutputPath $cipher -Password 'PAC-CI-Backup-Test-2026!'
+          Unprotect-PacBackupArchive -InputPath $cipher -OutputPath $restored -Password 'PAC-CI-Backup-Test-2026!'
+          if ((Get-FileHash $plain -Algorithm SHA256).Hash -ne (Get-FileHash $restored -Algorithm SHA256).Hash) { throw "Backup encryption round-trip did not preserve bytes." }
+          $wrongPasswordRejected = $false
+          try { Unprotect-PacBackupArchive -InputPath $cipher -OutputPath (Join-Path $cryptoTest 'wrong.zip') -Password 'Wrong-Backup-Password-2026!' | Out-Null } catch { $wrongPasswordRejected = $true }
+          if (-not $wrongPasswordRejected) { throw "Backup crypto accepted an incorrect password." }
+          Remove-Item -LiteralPath $cryptoTest -Recurse -Force
+
+      - name: Validate Compose syntax without starting containers
+        run: docker compose --env-file ai-marketing-automation/.env.example -f ai-marketing-automation/docker-compose.yml config --quiet
+      - name: Enforce local-only and no unofficial WhatsApp stack
+        shell: pwsh
+        run: |
+          $compose = Get-Content ai-marketing-automation/docker-compose.yml -Raw
+          if ($compose -match 'evolution-api|baileys') { throw "Unofficial WhatsApp Web stack must not be packaged." }
+          if ($compose -notmatch '127\.0\.0\.1:\$\{N8N_PORT') { throw "n8n must bind to loopback only." }
+          if ($compose -notmatch 'N8N_LISTEN_ADDRESS:\s*0\.0\.0\.0') { throw "n8n must listen on all interfaces inside the isolated container." }
+          if ($compose -notmatch 'OLLAMA_BASE_URL:\s*http://host\.docker\.internal:11434') { throw "n8n must use native Windows Ollama through the host gateway." }
+          if ($compose -match '(?m)^\s*-\s*(?:127\.0\.0\.1:|0\.0\.0\.0:)?11434:11434\s*$') { throw "Ollama must not be exposed by Docker." }
+          if ($compose -notmatch 'runner-gateway:' -or $compose -notmatch 'PAC_AGENT_WEBHOOK_TOKEN:') { throw "The internal paired-token gateway is missing." }
+          if ($compose -match '(?s)n8n:.*?PAC_AGENT_WEBHOOK_TOKEN') { throw "The paired token must never be exposed to n8n workflows." }
+          if ($compose -notmatch 'N8N_BLOCK_ENV_ACCESS_IN_NODE:\s*"?true"?') { throw "n8n environment access must remain blocked." }
+          node --check ai-marketing-automation/runner-gateway/server.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Runner gateway JavaScript syntax check failed." }
+          $workflowFiles = Get-ChildItem ai-marketing-automation/workflows -Filter '*.json'
+          if ($workflowFiles.Count -lt 3) { throw "Expected all three bundled workflow templates." }
+          foreach ($file in $workflowFiles) {
+            $data = Get-Content $file.FullName -Raw | ConvertFrom-Json
+            if ($data.active -ne $false) { throw "Workflow must remain inactive: $($file.Name)" }
+            $raw = Get-Content $file.FullName -Raw
+            if ($raw -match 'evolution-api|baileys|x-pac-agent-token|PAC_AGENT_WEBHOOK_TOKEN|https://wa\.me/') { throw "Workflow contains an unsafe sender or secret: $($file.Name)" }
+            if ($file.Name -eq '1_whatsapp_ai_sales_agent.json' -and ($raw -notmatch 'list_approved_drafts' -or $raw -notmatch 'queue_approved_whatsapp_draft')) { throw "Sales workflow must use the Owner-approved Meta delivery queue." }
+            if ($file.Name -eq '2_daily_followup_and_reviews.json' -and ($raw -notmatch "ai_draft_status:'awaiting_approval'" -or $raw -match 'FOLLOWUP_SENT')) { throw "Daily follow-ups must create Owner-review drafts, never claim an unsent follow-up was sent." }
+          }
+          $envExample = Get-Content ai-marketing-automation/.env.example -Raw
+          if (-not $envExample.Contains('PAC_BACKEND_MODE=offline-demo') -or $envExample.Contains('yhoontzxjndajxxyljxa') -or $envExample.Contains('jkjudmkqaebrgllemris')) { throw "Local package must default to offline-demo with no Supabase URL." }
+          $setup = Get-Content ai-marketing-automation/Setup-Prime-Auto-Care-AI.ps1 -Raw
+          $pair = Get-Content ai-marketing-automation/Pair-Prime-Auto-Care-AI.ps1 -Raw
+          if ($setup -notmatch 'reported GPU memory' -or $setup -notmatch 'estimated download') { throw "Hardware-aware setup checks and model size estimate are missing." }
+          if ($setup -notmatch 'PAC_BACKEND_MODE=offline-demo' -or $setup -match 'yhoontzxjndajxxyljxa|jkjudmkqaebrgllemris' -or $setup -notmatch 'ollamaReady') { throw "Setup must default to offline-demo, contain no cloud project URL, and keep Ollama optional." }
+          if ($pair -notmatch 'runner_heartbeat' -or $pair -notmatch 'PAC_BACKEND_MODE=paired' -or $pair -match 'yhoontzxjndajxxyljxa|jkjudmkqaebrgllemris') { throw "Pairing must use a real Owner endpoint/heartbeat without a hard-coded project." }
+          $backup = Get-Content ai-marketing-automation/Backup-Prime-Auto-Care-AI.ps1 -Raw
+          $restore = Get-Content ai-marketing-automation/Restore-Prime-Auto-Care-AI.ps1 -Raw
+          if ($backup -notmatch 'Protect-PacBackupArchive' -or $restore -notmatch 'Unprotect-PacBackupArchive') { throw "Encrypted backup/restore functions are not wired." }
+          foreach ($token in @('n8n.dump','pac_agent_runtime.dump','format_version=2','LOCAL_ONLY')) { if ($backup -notmatch [regex]::Escape($token)) { throw "Encrypted backup does not include $token." } }
+          foreach ($token in @('n8n.dump','pac_agent_runtime.dump','format_version -ne 2','LOCAL_ONLY')) { if ($restore -notmatch [regex]::Escape($token)) { throw "Restore does not validate/restore $token." } }
+          $workerMigration = Get-Content ai-marketing-automation/postgres/upgrade-agent-runtime.sql -Raw
+          $workerTest = Get-Content ai-marketing-automation/postgres/test-agent-runtime.sql -Raw
+          if ($workerMigration -notmatch 'pac_agent_worker' -or $workerMigration -notmatch 'pac_agent_runtime' -or $workerMigration -notmatch 'NOCREATEDB' -or $workerMigration -notmatch 'NOCREATEROLE') { throw "Least-privilege worker database is incomplete." }
+          foreach ($token in @('schema_migrations','agent_jobs','agent_job_attempts','agent_run_events','agent_draft_cache')) { if ($workerMigration -notmatch $token) { throw "Local worker schema is missing $token." } }
+          if ($workerTest -notmatch 'has_database_privilege' -or $workerTest -notmatch 'offline-demo') { throw "Local worker privilege and synthetic tests are incomplete." }
+          if ($compose -notmatch 'agent-db-migrate:' -or $compose -notmatch 'upgrade-agent-runtime.sql') { throw "Compose must run the idempotent local worker database migration." }
+          if ($compose -match '(?m)^\s*-\s*(?:127\.0\.0\.1:|0\.0\.0\.0:)?5432:5432\s*$') { throw "PostgreSQL port 5432 must not be published." }
+          $readiness = Get-Content ai-marketing-automation/Check-Prime-Auto-Care-PC.ps1 -Raw
+          if ($readiness -notmatch 'wsl.exe --status') { throw "WSL2 readiness detection is missing." }
+          $stop = Get-Content ai-marketing-automation/Stop-Prime-Auto-Care-AI.ps1 -Raw
+          if ($stop -match 'down\s+-v') { throw "Normal Stop must preserve persistent volumes." }
+          $ignore = Get-Content ai-marketing-automation/.gitignore -Raw
+          if ($ignore -notmatch '(?m)^\.env$') { throw "Local secrets file must be gitignored." }
+          $all = Get-ChildItem ai-marketing-automation -Recurse -File | Where-Object { $_.Extension -in '.ps1','.yml','.md','.json','.example' } | Get-Content -Raw
+          if ($all -match 'SUPABASE_SERVICE_ROLE_KEY\s*=\s*eyJ') { throw "Service-role secret must not appear in package." }
+          Write-Host "Local-only package safety checks passed."
+
+  validate-ai-crm-migration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: pac-test
+          POSTGRES_DB: pac_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pac_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply CRM migration and verify Owner-only RLS/RPC behavior in disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_test
+        run: psql -v ON_ERROR_STOP=1 -f car-wash-erp/scripts/pac-ai-crm-migration-test.sql
+      - name: Create a separate disposable customer-payment database
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+        run: createdb pac_payment
+      - name: Apply customer-payment migration and test FIFO, idempotency, reversal and Owner RLS
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_payment
+        run: psql -v ON_ERROR_STOP=1 -f car-wash-erp/scripts/pac-customer-payment-migration-test.sql
+      - name: Create separate disposable vehicle lifecycle database
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+        run: createdb pac_vehicles
+      - name: Verify vehicle archive migration fails closed without Owner release evidence
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_vehicles
+        run: |
+          if psql -v ON_ERROR_STOP=1 -f car-wash-erp/supabase/migrations/20270101000100_pac_vehicle_archive_uniqueness.sql > /tmp/pac-vehicle-gate.log 2>&1; then
+            echo "Vehicle migration unexpectedly passed without release evidence."
+            exit 1
+          fi
+          grep -q "PAC_RELEASE_GATE_BLOCKED" /tmp/pac-vehicle-gate.log
+      - name: Apply vehicle archive migration and test active plate uniqueness in disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_vehicles
+        run: psql -v ON_ERROR_STOP=1 -f car-wash-erp/scripts/pac-vehicle-archive-migration-test.sql
+      - name: Create disposable n8n database for local worker isolation test
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_test
+        run: createdb n8n
+      - name: Provision versioned local agent database and restricted worker role
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: n8n
+        run: psql -v ON_ERROR_STOP=1 -v worker_password=PAC-CI-Worker-Password-2026! -f ai-marketing-automation/postgres/upgrade-agent-runtime.sql
+      - name: Test local worker privilege boundary and synthetic queue state
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: pac-test
+          PGDATABASE: pac_agent_runtime
+        run: psql -v ON_ERROR_STOP=1 -f ai-marketing-automation/postgres/test-agent-runtime.sql

@@ -23,7 +23,7 @@
 - No destructive database reset, no replacement Owner account, no new workspace, no erasing local/offline records.
 - Never include credentials, keystores, signing passwords, private keys or access tokens in Git, archives, logs or chat.
 - Android updates over the existing package require an exact signing-certificate match. Debug builds are not automatically compatible.
-- The 4 paid + 1 free reward must be for the same customer and same normalized vehicle registration; taxi/commercial/fleet are excluded. No unapproved service price may be invented.
+- The 5 paid + 1 free reward must be for the same customer and same normalized vehicle registration; taxi/commercial/fleet are excluded. No unapproved service price may be invented.
 - The 2.21.0 loyalty UI calculation is not yet protected by an atomic server-side ledger; multi-device concurrent redemptions remain a release gate.
 - Do not alter production Vercel aliases or the live Supabase schema until preview, CI and acceptance checks pass.
 

@@ -5,6 +5,8 @@ import { NATIVE_PUSH_CONFIGURED } from './push-config.js';
 
 const OPENING_REMINDER_ID = 725401;
 const TEST_REMINDER_ID = 725402;
+const STAFF_ATTENDANCE_REMINDER_ID = 725403;
+const STAFF_OUTSTANDING_REMINDER_ID = 725404;
 const CHANNEL_ID = 'prime-auto-care-opening-reminder-v2';
 const BOOKING_ALERT_CHANNEL_ID = 'prime-auto-care-booking-alerts-v2';
 const INDIA_TIME_ZONE = 'Asia/Kolkata';
@@ -38,10 +40,21 @@ async function registerListeners() {
   if (listenerRegistered || !Capacitor.isNativePlatform()) return;
   listenerRegistered = true;
   await LocalNotifications.addListener('localNotificationActionPerformed', action => {
-    if (action?.notification?.extra?.action === 'openingAnnouncement') window.dispatchEvent(new CustomEvent('prime-auto-care-opening-reminder'));
+    const kind=String(action?.notification?.extra?.action||'');
+    if(kind==='openingAnnouncement')window.dispatchEvent(new CustomEvent('prime-auto-care-opening-reminder'));
+    if(kind==='staffAttendanceReminder')window.dispatchEvent(new CustomEvent('prime-auto-care-staff-attendance-reminder'));
+    if(kind==='staffOutstandingReminder')window.dispatchEvent(new CustomEvent('prime-auto-care-staff-outstanding-reminder'));
+    if(kind==='bookingAlert'){
+      const extra=action?.notification?.extra||{};
+      window.dispatchEvent(new CustomEvent('prime-auto-care-booking-notification-open',{detail:{
+        bookingId:String(extra.bookingId||''),bookingCode:String(extra.bookingCode||''),bookingDate:String(extra.bookingDate||'')
+      }}));
+    }
   });
   await LocalNotifications.addListener('localNotificationReceived', notification => {
     if (notification?.id === OPENING_REMINDER_ID) window.dispatchEvent(new CustomEvent('prime-auto-care-opening-reminder-received'));
+    if (notification?.id === STAFF_ATTENDANCE_REMINDER_ID) window.dispatchEvent(new CustomEvent('prime-auto-care-staff-attendance-reminder-received'));
+    if (notification?.id === STAFF_OUTSTANDING_REMINDER_ID) window.dispatchEvent(new CustomEvent('prime-auto-care-staff-outstanding-reminder-received'));
   });
 }
 
@@ -66,7 +79,7 @@ async function registerPushListeners() {
     await PushNotifications.addListener('pushNotificationActionPerformed', action => {
       const data = action?.notification?.data || {};
       window.dispatchEvent(new CustomEvent('prime-auto-care-booking-notification-open', {
-        detail: { bookingId: String(data.booking_id || ''), bookingCode: String(data.booking_code || '') }
+        detail: { bookingId: String(data.booking_id || ''), bookingCode: String(data.booking_code || ''), bookingDate: String(data.booking_date || '') }
       }));
     });
   } catch (error) {
@@ -89,7 +102,8 @@ async function requestNativePushRegistration() {
   }
 
   try {
-    const permission = await PushNotifications.checkPermissions();
+    let permission = await PushNotifications.checkPermissions();
+    if (permission.receive === 'prompt') permission = await PushNotifications.requestPermissions();
     if (permission.receive !== 'granted') return { pushPermissionDenied: true, pushSetupRequired: false };
     await registerPushListeners();
     await PushNotifications.register();
@@ -187,7 +201,7 @@ export async function sendBookingAlertNotification(booking = {}) {
       channelId: BOOKING_ALERT_CHANNEL_ID,
       sound: 'prime_booking_alert.wav',
       autoCancel: true,
-      extra: { action: 'bookingAlert', bookingId: String(booking.booking_id || ''), bookingCode, isUrgent: urgent },
+      extra: { action: 'bookingAlert', bookingId: String(booking.booking_id || booking.id || ''), bookingCode, bookingDate: date, isUrgent: urgent },
       schedule: { at: new Date(Date.now() + 250), allowWhileIdle: true }
     }]});
     return { supported: true, scheduled: true, id };
@@ -268,8 +282,53 @@ export async function syncOpeningReminderIfPermitted(settings = {}) {
   if (!Capacitor.isNativePlatform()) return { supported: false, enabled: false };
   return scheduleOpeningReminder({ ...settings, requestPermission: false });
 }
-window.PrimeAutoCareNotifications = { scheduleOpeningReminder, syncOpeningReminderIfPermitted, getReminderStatus, sendTestNotification, requestBookingAlertPermission, sendBookingAlertNotification, isNative: () => Capacitor.isNativePlatform(), pushRegistrationRequested: () => pushRegistrationRequested, nativePushConfigured: () => NATIVE_PUSH_CONFIGURED };
-// Never register FCM during module startup. Booking/local notifications must stay
-// safe on reinstall, permission restoration and every subsequent cold launch.
-// FCM is attempted only after an explicit Bookings notification opt-in and only
-// when this Android build contains a validated Firebase configuration.
+
+async function scheduleStaffReminder({enabled,time,requestPermission=true,kind='attendance'}={}) {
+  if(!Capacitor.isNativePlatform())return {supported:false,enabled:false};
+  const id=kind==='outstanding'?STAFF_OUTSTANDING_REMINDER_ID:STAFF_ATTENDANCE_REMINDER_ID;
+  await LocalNotifications.cancel({notifications:[{id}]});
+  if(!enabled)return {supported:true,enabled:false,kind};
+  const value=String(time|| (kind==='outstanding'?'18:30':'09:15'));
+  const match=value.match(/^([0-9]{2}):([0-9]{2})$/);
+  if(!match||Number(match[1])>23||Number(match[2])>59)throw new Error('Choose a valid staff reminder time.');
+  let permission=await LocalNotifications.checkPermissions();
+  if(permission.display!=='granted'&&requestPermission)permission=await LocalNotifications.requestPermissions();
+  if(permission.display!=='granted')return {supported:true,enabled:false,permissionDenied:true,kind};
+  await registerListeners();await ensureChannel();
+  const local=deviceTimeForIndia(value);
+  const attendance=kind==='attendance';
+  const title=attendance?'Staff attendance · Prime Auto Care':'Staff advance review · Prime Auto Care';
+  const body=attendance
+    ?'Open Staff & Payroll to record today’s attendance and check missing shifts. No attendance is changed automatically.'
+    :'Review outstanding staff advances in Staff & Payroll. No employee message or automatic salary deduction is sent.';
+  const action=attendance?'staffAttendanceReminder':'staffOutstandingReminder';
+  await LocalNotifications.schedule({notifications:[{
+    id,title,body,channelId:CHANNEL_ID,sound:'prime_booking_alert.wav',autoCancel:true,
+    extra:{action,kind,timeZone:INDIA_TIME_ZONE,requestedTime:value},
+    schedule:{on:{hour:local.hour,minute:local.minute},allowWhileIdle:true}
+  }]});
+  return {supported:true,enabled:true,kind,time:value,timeZone:INDIA_TIME_ZONE,nextRun:displayIndiaTime(nextIndiaTime(value))};
+}
+export async function scheduleStaffAttendanceReminder(settings={}) {
+  return scheduleStaffReminder({...settings,kind:'attendance',time:settings.time||'09:15'});
+}
+export async function scheduleStaffOutstandingReviewReminder(settings={}) {
+  return scheduleStaffReminder({...settings,kind:'outstanding',time:settings.time||'18:30'});
+}
+export async function getStaffReminderStatus({kind='attendance',enabled=true,time}={}) {
+  if(!Capacitor.isNativePlatform())return {supported:false,enabled:false};
+  const id=kind==='outstanding'?STAFF_OUTSTANDING_REMINDER_ID:STAFF_ATTENDANCE_REMINDER_ID;
+  const permission=await LocalNotifications.checkPermissions();
+  const pending=await LocalNotifications.getPending();
+  const scheduled=(pending?.notifications||[]).some(item=>item.id===id);
+  return {supported:true,enabled:!!enabled&&scheduled&&permission.display==='granted',scheduled,permissionDenied:permission.display!=='granted',timeZone:INDIA_TIME_ZONE,nextRun:displayIndiaTime(nextIndiaTime(time||(kind==='outstanding'?'18:30':'09:15')))};
+}
+window.PrimeAutoCareNotifications = { scheduleOpeningReminder, syncOpeningReminderIfPermitted, getReminderStatus, sendTestNotification, requestBookingAlertPermission, sendBookingAlertNotification, scheduleStaffAttendanceReminder, scheduleStaffOutstandingReviewReminder, getStaffReminderStatus, isNative: () => Capacitor.isNativePlatform(), pushRegistrationRequested: () => pushRegistrationRequested, nativePushConfigured: () => NATIVE_PUSH_CONFIGURED };
+// Attach native action listeners on every launch so tapping a notification that
+// starts a cold app can be routed into the correct booking. This does not request
+// notification permission or register an FCM token; token registration remains
+// explicit and requires a validated Firebase configuration.
+if (Capacitor.isNativePlatform()) {
+  void registerListeners().catch(error => console.warn('Local notification action listener failed:', error?.message || error));
+  void registerPushListeners().catch(error => console.warn('Remote notification action listener failed:', error?.message || error));
+}

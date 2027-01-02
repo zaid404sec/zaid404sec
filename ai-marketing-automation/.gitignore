@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+n8n-data/
+backups/
+*.zip
+*.bak
+*.log
+
+.local-state/

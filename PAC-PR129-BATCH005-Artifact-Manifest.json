@@ -1,0 +1,49 @@
+{
+  "project_id": "PAC-PR129-20261229",
+  "batch_id": "BATCH-005",
+  "repository": "zaid404sec/zaid404sec",
+  "pull_request": 129,
+  "branch": "work/pac-complete-implementation-20261227",
+  "source_commit": "6fbeafba74d8f3563ba969086c9429907932c8b4",
+  "workflow": {
+    "run_number": 1479,
+    "run_id": 52679287565,
+    "url": "https://github.com/zaid404sec/zaid404sec/actions/runs/52679287565",
+    "conclusion": "success"
+  },
+  "application": {
+    "version": "2.22.20",
+    "android_version_code": 22220,
+    "android_package_id": "com.washdesk.carwash.v53"
+  },
+  "artifacts": [
+    {
+      "platform": "Android",
+      "file": "Prime-Auto-Care-2.22.20-debug-test.apk",
+      "bytes": 57846907,
+      "sha256": "294753516ff02dce4f452a45a3f4c09cf9b62dba3eabadba911c3545e7411c13",
+      "signing": "debug-signed; not verified for in-place update",
+      "github_artifact_id": 18209964728,
+      "github_artifact_url": "https://github.com/zaid404sec/zaid404sec/actions/runs/52679287565/artifacts/18209964728",
+      "artifact_zip_sha256": "64e872acd37b88dd2a41f169c96a079afcb33a3e2fd0a67a8325de733679d61a"
+    },
+    {
+      "platform": "Windows x64",
+      "file": "Prime-Auto-Care-Setup-2.22.20-x64.exe",
+      "bytes": 107741324,
+      "sha256": "e1ed011f585e52e48f21b3eb9e52c654e869fdaaf5ed592772ccf2dacc61449b",
+      "signing": "unsigned; no Authenticode certificate table",
+      "github_artifact_id": 18211062971,
+      "github_artifact_url": "https://github.com/zaid404sec/zaid404sec/actions/runs/52679287565/artifacts/18211062971",
+      "artifact_zip_sha256": "20582d14a821dca9e6929988f476d563089355f52e15c3f79afde51254f3ac81"
+    }
+  ],
+  "not_verified": [
+    "645-control platform end-to-end audit",
+    "Physical Android install/touch and background push/deep-link",
+    "Physical Windows install/upgrade/notification/data-preservation",
+    "Real website booking persistence to APK and EXE",
+    "Live finance ledger reconciliation and Owner UAT"
+  ],
+  "release_state": "test candidates only; not release-ready"
+}

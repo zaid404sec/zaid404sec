@@ -23,14 +23,23 @@ function createWindow() {
       sandbox: true
     }
   });
+  const canOpenExternal = value => {
+    try {
+      const parsed = new URL(value);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return true;
+      if (parsed.protocol === 'tel:') return /^tel:\+?[0-9]{7,16}$/i.test(value);
+      if (parsed.protocol === 'mailto:') return /^mailto:[^@\s?]+@[^@\s?]+\.[^@\s?]+(?:\?subject=[^\r\n]*)?$/i.test(value);
+      return false;
+    } catch { return false; }
+  };
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://') || url.startsWith('http://')) {
+    if (canOpenExternal(url)) {
       void shell.openExternal(url).catch(error => console.error('Open external link:', error));
     }
     return { action: 'deny' };
   });
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (url !== mainWindow.webContents.getURL() && (url.startsWith('https://') || url.startsWith('http://'))) {
+    if (url !== mainWindow.webContents.getURL() && canOpenExternal(url)) {
       event.preventDefault();
       void shell.openExternal(url).catch(error => console.error('Open external link:', error));
     }

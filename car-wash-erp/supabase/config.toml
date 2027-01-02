@@ -23,3 +23,12 @@ verify_jwt = false
 
 [functions.booking-api]
 verify_jwt = false
+
+[functions.agent-webhook]
+verify_jwt = false
+
+[functions.lead-capture]
+verify_jwt = false
+
+[functions.local-runner-pair]
+verify_jwt = true

@@ -1,0 +1,1208 @@
+{
+  "name": "Prime Auto Care - WhatsApp AI Sales Agent (Consent Gated)",
+  "nodes": [
+    {
+      "id": "w1-newlead",
+      "name": "New Supabase Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "prime-auto-care-new-lead",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "w1-newlead"
+    },
+    {
+      "id": "w1-wa-inbound",
+      "name": "Optional inbound provider webhook - disabled pending official Meta setup",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "prime-auto-care-whatsapp-inbound",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "w1-wa-inbound",
+      "disabled": true
+    },
+    {
+      "id": "w1-normalize",
+      "name": "Normalize Lead or WhatsApp Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const wrap=$json||{};\nconst body=wrap.body&&typeof wrap.body==='object'?wrap.body:wrap;\nconst record=body.record||body.new||body.lead||{};\nconst data=body.data||body;\nconst key=data.key||body.key||{};\nconst remoteJid=String(key.remoteJid||data.remoteJid||'');\nconst inbound=!!(remoteJid||data.message||body.messages);\nconst rawPhone=record.phone||body.phone||remoteJid.replace(/@s\\.whatsapp\\.net|@c\\.us/g,'');\nlet digits=String(rawPhone||'').replace(/\\D/g,'');\nif(digits.startsWith('00'))digits=digits.slice(2);\nif(digits.length===10&&/^[6-9]/.test(digits))digits='91'+digits;\nelse if(digits.length===11&&digits.startsWith('0'))digits='91'+digits.slice(1);\nif(digits.length<8||digits.length>15)throw new Error('A valid customer phone number is required.');\nconst message=String(data.message?.conversation||data.message?.extendedTextMessage?.text||data.message?.imageMessage?.caption||body.text||body.message||'').slice(0,3000);\nconst optOut= inbound&&/^(stop|unsubscribe|remove me|do not message|dont message|opt out|opt-out|optout)$/i.test(message.trim());\nconst source=String(record.source||body.source||(inbound?'WhatsApp_Inbound':'Vercel_Main'));\nconst leadName=String(record.name||record.customer_name||data.pushName||body.name||'Prime Auto Care customer').slice(0,120);\nconst email=String(record.email||body.email||'').slice(0,254);\n// An inbound WhatsApp message is not proof of marketing consent. Only a separate trusted lead capture event may carry a recorded opt-in.\nconst explicitOptIn=!inbound&&(record.whatsapp_opt_in===true||body.whatsapp_opt_in===true);\nconst interested=/\\b(interested|please book|book it|i want|yes,? i|confirm a booking|need a wash|let'?s do it)\\b/i.test(message);\nreturn [{json:{name:leadName,phone:'+'+digits,email,source,message,whatsapp_opt_in:explicitOptIn,opt_out_request:optOut,event_kind:inbound?'whatsapp_inbound':'new_lead',interested,booking_url:'https://prime-auto-care-sigma.vercel.app/booking/'}}];"
+      }
+    },
+    {
+      "id": "w1-find",
+      "name": "Find Existing Lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'find_lead_by_phone',phone:$node[\"Normalize Lead or WhatsApp Event\"].json.phone}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w1-exists",
+      "name": "Lead Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "w1-exists-condition",
+              "leftValue": "={{ !!$json.lead?.id }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "w1-create",
+      "name": "Create New Lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        260
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'create_lead',lead:{name:$node[\"Normalize Lead or WhatsApp Event\"].json.name,phone:$node[\"Normalize Lead or WhatsApp Event\"].json.phone,email:$node[\"Normalize Lead or WhatsApp Event\"].json.email,source:$node[\"Normalize Lead or WhatsApp Event\"].json.source,whatsapp_opt_in:$node[\"Normalize Lead or WhatsApp Event\"].json.whatsapp_opt_in}}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w1-context",
+      "name": "Prepare AI Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const found=$json.lead||null;\nconst input=$node[\"Normalize Lead or WhatsApp Event\"].json;\nconst lead=found;\nif(!lead?.id)throw new Error('Lead record could not be resolved after lookup/create.');\nreturn [{json:{...input,lead_id:lead.id,whatsapp_opt_in:lead.whatsapp_opt_in===true&&!lead.whatsapp_opt_out_at,lead_status:lead.status||'New',customer_name:lead.name||input.name,customer_phone:lead.phone||input.phone}}];"
+      }
+    },
+    {
+      "id": "w1-ollama",
+      "name": "Draft Cautious AI Customer Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1400,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/chat",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({\n  model:'llama3.2',\n  stream:false,\n  format:'json',\n  options:{temperature:0.15},\n  messages:[\n    {\n      role:'system',\n      content:'You are a cautious customer-service drafting assistant for PRIME AUTO CARE in Fulwadi, Surat, Gujarat. Follow the approved Prime Auto Care service policy and the live authenticated service catalogue supplied in the user context. Only describe services present in that catalogue. Never invent or quote a numeric price; the catalogue response deliberately omits all numeric rates. Say the team will confirm exact price after vehicle/customer class is known. Never offer PPF. Never invent promotions, availability, booking confirmation, warranties, guarantees, discounts or service claims. If a record is quote_required, state that a team quote is required. If public_booking_enabled is false, do not imply an online booking slot is available. Private-customer loyalty is five paid eligible washes + one free; Taxi/Commercial customers are excluded. If the catalogue is unavailable or a question cannot be answered from verified fields, say the team will confirm. Return valid JSON with keys reply and summary only.'\n    },\n    {\n      role:'user',\n      content:'Customer: '+$node[\"Prepare AI Context\"].json.customer_name+\n        '\\\\nMessage: '+$node[\"Prepare AI Context\"].json.message+\n        '\\\\nVerified service area: Fulwadi, Surat, Gujarat.'+\n        '\\\\nApproved business rules: '+JSON.stringify($node[\"Fetch Approved Service Catalogue\"].json.business_rules||{})+\n        '\\\\nLive approved service catalogue (current Owner workspace): '+JSON.stringify($node[\"Fetch Approved Service Catalogue\"].json.services||[])+\n        '\\\\nBooking page: '+$node[\"Prepare AI Context\"].json.booking_url+\n        '\\\\nDraft one short accurate reply and one-sentence summary. Do not state that a booking is confirmed. Do not state any numeric price.'\n    }\n  ]\n}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "w1-parse",
+      "name": "Parse AI Draft and Consent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1640,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const context=$node[\"Prepare AI Context\"].json;\nconst raw=String($json.message?.content||'').trim();\nlet parsed={};\ntry{parsed=JSON.parse(raw)}catch{parsed={reply:raw,summary:'AI prepared a customer response draft using the supplied enquiry.'}}\nconst reply=String(parsed.reply||'').trim().slice(0,1200);\nconst summary=String(parsed.summary||'AI reply draft prepared.').trim().slice(0,3000);\nif(!reply)throw new Error('Ollama returned an empty reply draft.');\nconst waitSeconds=30+Math.floor(Math.random()*61);\nreturn [{json:{...context,reply,summary,waitSeconds}}];"
+      }
+    },
+    {
+      "id": "w1-update-summary",
+      "name": "Save AI Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1880,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'update_lead',lead_id:$node[\"Parse AI Draft and Consent\"].json.lead_id,status:'AI_Explained',ai_summary:$node[\"Parse AI Draft and Consent\"].json.summary,ai_draft_text:$node[\"Parse AI Draft and Consent\"].json.reply,ai_draft_status:'awaiting_approval'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w1-optin",
+      "name": "Recorded WhatsApp Opt-In?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2120,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "w1-optin-condition",
+              "leftValue": "={{ $node['Parse AI Draft and Consent'].json.whatsapp_opt_in === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "w1-draft-only",
+      "name": "Keep Draft - No Marketing Consent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2360,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const x=$node[\"Parse AI Draft and Consent\"].json;return [{json:{lead_id:x.lead_id,status:'draft_only',reply_draft:x.reply,note:'No explicit WhatsApp opt-in is recorded. No message was sent.'}}];"
+      }
+    },
+    {
+      "id": "w1-waitdata",
+      "name": "Prepare Consent-Gated Send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2360,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const x=$node[\"Parse AI Draft and Consent\"].json;return [{json:{...x,number:x.customer_phone.replace(/\\D/g,'')}}];"
+      },
+      "disabled": true
+    },
+    {
+      "id": "w1-wait",
+      "name": "Wait 30-90 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2600,
+        0
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $json.waitSeconds }}",
+        "unit": "seconds"
+      },
+      "disabled": true
+    },
+    {
+      "id": "w1-send",
+      "name": "Retired direct WhatsApp sender - use approved draft queue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2840,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'queue_approved_whatsapp_draft',lead_id:$node[\"Prepare Consent-Gated Send\"].json.lead_id,draft_version:$node[\"Prepare Consent-Gated Send\"].json.draft_version}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "onError": "continueErrorOutput",
+      "disabled": true
+    },
+    {
+      "id": "w1-status",
+      "name": "Update Lead After Send",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'update_lead',lead_id:$node[\"Prepare Consent-Gated Send\"].json.lead_id,status:$node[\"Prepare Consent-Gated Send\"].json.interested?'Interested':'AI_Explained',last_contacted_at:new Date().toISOString(),next_followup_at:new Date(Date.now()+48*3600000).toISOString()}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "disabled": true
+    },
+    {
+      "id": "w1-log-ai",
+      "name": "Log AI_EXPLAINED",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3320,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'log_activity',action_type:'AI_EXPLAINED',lead_id:$node[\"Prepare Consent-Gated Send\"].json.lead_id,description:'AI customer reply sent after recorded WhatsApp opt-in.'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "disabled": true
+    },
+    {
+      "id": "w1-interest-before-consent",
+      "name": "Positive Interest Detected?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2100,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "w1-interest-condition",
+              "leftValue": "={{ $node['Parse AI Draft and Consent'].json.interested === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "w1-mark-interested",
+      "name": "Mark Lead Interested",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2340,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'update_lead',lead_id:$node['Parse AI Draft and Consent'].json.lead_id,status:'Interested'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w1-log-interest-early",
+      "name": "Log LEAD_INTERESTED",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2580,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'log_activity',action_type:'LEAD_INTERESTED',lead_id:$node['Parse AI Draft and Consent'].json.lead_id,description:'Customer reply was classified as positive interest.'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "id": "8f26b6aa-8e17-4e1a-b7c5-pacpoll000001",
+      "name": "Poll New Supabase Leads (Every 2 Minutes)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        3740,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'list_new_leads'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "8f26b6aa-8e17-4e1a-b7c5-pacpoll000002",
+      "name": "Load Unprocessed Supabase Leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3960,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const leads=Array.isArray($json.leads)?$json.leads:[];return leads.map(lead=>({json:{body:{lead}}}));"
+      },
+      "id": "8f26b6aa-8e17-4e1a-b7c5-pacpoll000003",
+      "name": "Split Pending Lead Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4180,
+        700
+      ]
+    },
+    {
+      "id": "w1-optout-gate",
+      "name": "WhatsApp Opt-Out Request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        -120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "w1-optout-condition",
+              "leftValue": "={{ $json.opt_out_request === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "w1-optout-record",
+      "name": "Record WhatsApp Opt-Out",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        -240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'opt_out_whatsapp',phone:$node[\"Normalize Lead or WhatsApp Event\"].json.phone}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w1-optout-no-reply",
+      "name": "Opt-Out Recorded - Do Not Reply",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        940,
+        -240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "w1-consent-recheck",
+      "name": "Recheck WhatsApp Consent Before Send",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2840,
+        -160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'find_lead_by_phone',phone:$node[\"Prepare Consent-Gated Send\"].json.customer_phone}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "disabled": true
+    },
+    {
+      "id": "w1-consent-recheck-gate",
+      "name": "Consent Still Active Immediately Before Send?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        -160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "w1-consent-recheck-condition",
+              "leftValue": "={{ $json.lead?.whatsapp_opt_in === true && !$json.lead?.whatsapp_opt_out_at }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "id": "w1-consent-revoked",
+      "name": "Consent Revoked During Wait - Do Not Send",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3320,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "w1-service-catalogue",
+      "name": "Fetch Approved Service Catalogue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1380,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'get_service_catalogue_for_ai'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w1-owner-approval-info",
+      "name": "Owner Approval Required - No Automatic Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2360,
+        520
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const x=$node[\"Parse AI Draft and Consent\"].json;return [{json:{lead_id:x.lead_id,status:'awaiting_owner_approval',whatsapp_opt_in:x.whatsapp_opt_in===true,note:'The response is saved in the Owner AI Draft Approval Queue. No customer message has been sent.'}}];"
+      }
+    },
+    {
+      "id": "w1-poll-approved",
+      "name": "Poll Owner-Approved Consented Drafts (Every 5 Minutes)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        700
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 */5 * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "w1-load-approved",
+      "name": "Load Owner-Approved Consented Drafts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        700
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'list_approved_drafts'}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w1-split-approved",
+      "name": "Split Approved Drafts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        700
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const leads=Array.isArray($json.leads)?$json.leads:[];return leads.map(lead=>({json:{lead}}));"
+      }
+    },
+    {
+      "id": "w1-queue-approved",
+      "name": "Queue Approved Draft Through Official Meta Worker",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        700
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'queue_approved_whatsapp_draft',lead_id:$json.lead.id,draft_version:$json.lead.ai_draft_version}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New Supabase Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead or WhatsApp Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead or WhatsApp Event": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp Opt-Out Request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Lead": {
+      "main": [
+        [
+          {
+            "node": "Lead Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Exists?": {
+      "main": [
+        [
+          {
+            "node": "Prepare AI Context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create New Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create New Lead": {
+      "main": [
+        [
+          {
+            "node": "Prepare AI Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare AI Context": {
+      "main": [
+        [
+          {
+            "node": "Fetch Approved Service Catalogue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Cautious AI Customer Reply": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Draft and Consent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Draft and Consent": {
+      "main": [
+        [
+          {
+            "node": "Save AI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save AI Summary": {
+      "main": [
+        [
+          {
+            "node": "Positive Interest Detected?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recorded WhatsApp Opt-In?": {
+      "main": [
+        [
+          {
+            "node": "Owner Approval Required - No Automatic Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Keep Draft - No Marketing Consent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Consent-Gated Send": {
+      "main": [
+        [
+          {
+            "node": "Wait 30-90 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 30-90 Seconds": {
+      "main": [
+        [
+          {
+            "node": "Recheck WhatsApp Consent Before Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Lead After Send": {
+      "main": [
+        [
+          {
+            "node": "Log AI_EXPLAINED",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Lead Interested": {
+      "main": [
+        [
+          {
+            "node": "Log LEAD_INTERESTED",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log LEAD_INTERESTED": {
+      "main": [
+        [
+          {
+            "node": "Recorded WhatsApp Opt-In?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log AI_EXPLAINED": {
+      "main": [
+        []
+      ]
+    },
+    "Positive Interest Detected?": {
+      "main": [
+        [
+          {
+            "node": "Mark Lead Interested",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recorded WhatsApp Opt-In?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll New Supabase Leads (Every 2 Minutes)": {
+      "main": [
+        [
+          {
+            "node": "Load Unprocessed Supabase Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Unprocessed Supabase Leads": {
+      "main": [
+        [
+          {
+            "node": "Split Pending Lead Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Pending Lead Records": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead or WhatsApp Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Opt-Out Request?": {
+      "main": [
+        [
+          {
+            "node": "Record WhatsApp Opt-Out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find Existing Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record WhatsApp Opt-Out": {
+      "main": [
+        [
+          {
+            "node": "Opt-Out Recorded - Do Not Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recheck WhatsApp Consent Before Send": {
+      "main": [
+        [
+          {
+            "node": "Consent Still Active Immediately Before Send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consent Still Active Immediately Before Send?": {
+      "main": [
+        [
+          {
+            "node": "Owner Approval Required - No Automatic Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Consent Revoked During Wait - Do Not Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Approved Service Catalogue": {
+      "main": [
+        [
+          {
+            "node": "Draft Cautious AI Customer Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Owner-Approved Consented Drafts (Every 5 Minutes)": {
+      "main": [
+        [
+          {
+            "node": "Load Owner-Approved Consented Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Owner-Approved Consented Drafts": {
+      "main": [
+        [
+          {
+            "node": "Split Approved Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Approved Drafts": {
+      "main": [
+        [
+          {
+            "node": "Queue Approved Draft Through Official Meta Worker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none"
+  },
+  "versionId": "00000000-0000-4000-8000-000000000001",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Consent hardening: inbound WhatsApp payloads never grant marketing opt-in; workflows remain inactive pending Owner/provider approval."
+  },
+  "tags": []
+}

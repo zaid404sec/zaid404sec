@@ -3,9 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#17130c">
-<meta name="description" content="Request a Prime Auto Care car wash appointment in Surat. Choose your vehicle, service, date and available time slot.">
-<title>Book a Wash | Prime Auto Care</title>
+<meta name="theme-color" content="#193a33">
+<meta name="robots" content="index,follow">
+<meta name="description" content="Request a car wash appointment at Prime Auto Care in Fulwadi, Surat. Choose your vehicle, service, preferred date and available time. Your request stays pending until our team confirms it.">
+<meta name="pac-turnstile-site-key" content="">
+<link rel="canonical" href="https://prime-auto-care-sigma.vercel.app/booking/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_IN">
+<meta property="og:site_name" content="Prime Auto Care">
+<meta property="og:title" content="Book Your Car Wash | Prime Auto Care">
+<meta property="og:description" content="Choose your vehicle, wash service, preferred date and available time. Send an appointment request to Prime Auto Care in Surat. Your request remains pending until our team confirms it.">
+<meta property="og:url" content="https://prime-auto-care-sigma.vercel.app/booking/">
+<meta property="og:image" content="https://raw.githubusercontent.com/zaid404sec/zaid404sec/main/car-wash-erp/prime-auto-care-car-photo.jpg">
+<meta property="og:image:secure_url" content="https://raw.githubusercontent.com/zaid404sec/zaid404sec/main/car-wash-erp/prime-auto-care-car-photo.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="240">
+<meta property="og:image:height" content="128">
+<meta property="og:image:alt" content="Prime Auto Care vehicle wash service in Fulwadi, Surat. Share this page to request a car wash appointment.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Book Your Car Wash | Prime Auto Care">
+<meta name="twitter:description" content="Choose your vehicle, wash service, preferred date and available time. Your appointment request remains pending until Prime Auto Care confirms it.">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/zaid404sec/zaid404sec/main/car-wash-erp/prime-auto-care-car-photo.jpg">
+<meta name="twitter:image:alt" content="Prime Auto Care vehicle wash service in Fulwadi, Surat.">
+<title>Book Your Car Wash | Prime Auto Care</title>
 <style>
 :root{color-scheme:light;--ink:#211a10;--muted:#786d5d;--gold:#b58b43;--gold2:#e8cb8e;--line:rgba(169,132,65,.2);--paper:#f5f0e5;--glass:rgba(255,253,247,.83)}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 12% 0%,#fff9eb 0,transparent 36%),linear-gradient(140deg,#f7f2e9,#eae0cf);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
@@ -87,6 +107,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
 @media(max-width:820px){.pac-3d-stage{right:-7%;top:24%;width:100%;height:74%;opacity:.9}}
 
 </style>
+<link rel="stylesheet" href="../pac-booking-uiux.css">
 </head>
 <body>
 <div class="shell">
@@ -107,10 +128,11 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
 <div class="main-grid">
   <main class="glass">
     <div class="card-title"><h2>Appointment details</h2><span class="step">STEP 01 / 02</span></div>
-    <form id="booking-form">
+    <form id="booking-form" data-pac-lead-form>
       <div class="form-grid">
         <div class="field"><label for="customer_name">Customer name *</label><input id="customer_name" name="customer_name" autocomplete="name" maxlength="80" required placeholder="Your full name"></div>
         <div class="field"><label for="customer_phone">Mobile number *</label><input id="customer_phone" name="customer_phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder="+91 77779 70261 or +971…"></div>
+        <div class="field"><label for="booking_email">Email (optional)</label><input id="booking_email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"></div>
         <div class="field"><label for="vehicle_number">Vehicle registration *</label><input id="vehicle_number" name="vehicle_number" maxlength="20" autocapitalize="characters" required placeholder="GJ05AB1234"></div>
         <div class="field"><label for="vehicle_type">Vehicle category *</label><select id="vehicle_type" name="vehicle_type" required><option value="">Choose vehicle</option></select></div>
         <div class="field"><label for="service_type">Wash service *</label><select id="service_type" name="service_type" required><option value="">Choose service</option></select></div>
@@ -123,6 +145,8 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
         </div>
         <div class="field full"><label for="notes">Notes (optional)</label><textarea id="notes" name="notes" maxlength="600" placeholder="Anything we should know about your vehicle?"></textarea></div>
         <div class="field full" style="flex-direction:row;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fffaf0"><input id="is_urgent" name="is_urgent" type="checkbox" style="width:18px;min-height:18px;margin:2px 0 0;accent-color:#b58b43"><label for="is_urgent" style="font-size:12px;line-height:1.5">This request is urgent / I need the earliest suitable appointment<br><span class="hint">We will highlight your request for the booking desk. The selected time remains pending until Prime Auto Care confirms it.</span></label></div>
+        <div class="field full" style="flex-direction:row;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.045)"><input id="booking_whatsapp_opt_in" name="whatsapp_opt_in" type="checkbox" style="width:18px;min-height:18px;margin:2px 0 0;accent-color:#b58b43"><label for="booking_whatsapp_opt_in" style="font-size:12px;line-height:1.5">I agree to receive WhatsApp follow-ups and service updates from Prime Auto Care. (Optional; unchecked by default.)</label></div>
+        <div class="field full"><div data-pac-turnstile-host></div><p class="hint" data-pac-lead-status role="status" aria-live="polite">Booking requests continue to work. Secure CRM lead capture will be enabled after the website anti-spam key is configured.</p></div>
         <div class="hp" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
         <div class="field full"><button class="submit" id="submit-btn" type="submit">Send booking request</button></div>
       </div>
@@ -134,7 +158,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
     <section class="glass"><h3>Your booking summary</h3><div class="booking-progress" role="progressbar" aria-label="Booking details completed" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><span id="booking-progress-bar"></span></div><small class="hint" id="booking-progress-label">0 of 7 booking details completed</small><div class="side-row"><span>Vehicle</span><b id="summary-vehicle">Not selected</b></div><div class="side-row"><span>Service</span><b id="summary-service">Not selected</b></div><div class="side-row"><span>Date</span><b id="summary-date">Not selected</b></div><div class="side-row"><span>Time</span><b id="summary-time">Not selected</b></div><div class="side-row"><span>Indicative wash price</span><b id="booking-price">Select vehicle and service</b></div></section>
     <section class="glass"><h3>Prime Auto Care</h3><div class="side-row"><span>Hours</span><b id="business-hours">08:30 – 19:30</b></div><div class="side-row"><span>Location</span><b>Fulwadi, Surat</b></div><div class="side-row"><span>WhatsApp Business</span><b>+91 77779 70261</b></div><div class="side-row"><span>Email</span><b><a href="mailto:primeautoconsult@gmail.com">primeautoconsult@gmail.com</a></b></div><p style="margin-top:12px">Our team will review your request and contact you to confirm availability.</p></section>
     <section class="trust"><span aria-hidden="true">✓</span><span><b>Private booking details.</b><br>Your name, mobile number and vehicle registration are sent securely to the Prime Auto Care booking system.</span></section>
-    <section class="glass"><h3>Additional service enquiries</h3><p>Engine Cleaning is handled as a separate enquiry so our team can confirm availability and the current rate. Interior Cleaning and Cutter Polish require inspection and an owner-approved quote. These services are not submitted as standard wash appointments.</p><a class="pill" href="../#enquire">Request an inspection & quote ↗</a></section>
+    <section class="glass"><h3>Additional service enquiries</h3><p>Engine Bay Cleaning, Tyre &amp; Rim Cleaning and Additional Services &amp; Supplies are handled as enquiries so our team can confirm scope, availability and any applicable rate. Interior Cleaning and Premium Cutting & Polishing require inspection and an owner-approved quote. These options are not submitted as standard wash appointments.</p><a class="pill" href="../#enquire">Request an inspection & quote ↗</a></section>
   </aside>
 </div>
 <div class="booking-success-overlay" id="booking-success" role="dialog" aria-modal="true" aria-labelledby="booking-success-title" aria-hidden="true">
@@ -267,7 +291,18 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
     if(!selectedSlot){showMessage('Choose one of the available start times.',true);return}
     if(String(data.website||'').trim()){showMessage('The request could not be submitted.',true);return}
     const signature=[data.customer_phone,data.vehicle_number,data.vehicle_type,data.service_type,data.booking_date,selectedSlot].map(x=>String(x||'').trim().toLowerCase()).join('|');
-    try{const prior=JSON.parse(sessionStorage.getItem('pac-booking-last-success')||'null');if(prior&&prior.signature===signature&&Date.now()-Number(prior.at||0)<45000){showSuccess({booking_code:prior.booking_code||'already received'});showMessage('This request was just submitted. Your reference is '+(prior.booking_code||'already received')+'.');return}}catch{}
+    try{const prior=JSON.parse(sessionStorage.getItem('pac-booking-last-success')||'null');if(prior&&prior.signature===signature&&Date.now()-Number(prior.at||0)<45000){
+      showSuccess({booking_code:prior.booking_code||'already received'});
+      showMessage('This request was just submitted. Your reference is '+(prior.booking_code||'already received')+'.');
+      // Re-try only the CRM lead upsert for the previously accepted booking.
+      // The original booking is not submitted again and remains pending.
+      const crm=window.PrimeAutoCareLeadCapture;
+      if(crm?.captureBookingAfterSuccess)void crm.captureBookingAfterSuccess({booking_code:prior.booking_code||'already received'},{form,name:data.customer_name,phone:data.customer_phone,email:data.email,whatsappOptIn:data.whatsapp_opt_in==='on'}).catch(error=>{
+        const status=form.querySelector('[data-pac-lead-status]');
+        if(status){status.textContent=error?.message||'Secure CRM capture is not available. Your booking request remains received.';status.dataset.state='error';}
+      });
+      return
+    }}catch{}
     formSubmitting=true;
     const submit=$('submit-btn');submit.disabled=true;submit.textContent='Sending request…';
     try{
@@ -279,6 +314,13 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
       const b=result.booking||{};
       try{sessionStorage.setItem('pac-booking-last-success',JSON.stringify({signature,booking_code:b.booking_code||'received',at:Date.now()}))}catch{}
       showSuccess(b);
+      // CRM lead capture happens only after the booking API has accepted the
+      // pending request. It never confirms a slot or creates a second booking.
+      const crm=window.PrimeAutoCareLeadCapture;
+      if(crm?.captureBookingAfterSuccess)void crm.captureBookingAfterSuccess(b,{form,name:data.customer_name,phone:data.customer_phone,email:data.email,whatsappOptIn:data.whatsapp_opt_in==='on'}).catch(error=>{
+        const status=form.querySelector('[data-pac-lead-status]');
+        if(status){status.textContent=error?.message||'Secure CRM capture is not available. Your booking request remains received.';status.dataset.state='error';}
+      });
       form.reset();selectedSlot='';$('start_time').value='';$('booking_date').min=localDate();$('booking_date').value=localDate();
       $('summary-vehicle').textContent='Not selected';$('summary-service').textContent='Not selected';$('summary-date').textContent='Not selected';$('summary-time').textContent='Not selected';
       setSlots([]);
@@ -289,6 +331,13 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(74,100,145,.22),transpare
   void init();
 })();
 </script>
+<script src="../pac-lead-capture.js"></script>
 <script type="module" src="../pac-3d-scene.js"></script>
+
+<script type="module">
+  const env = import.meta.env || {};
+  window.PAC_SUPABASE_URL = env.VITE_SUPABASE_URL || '';
+  window.PAC_TURNSTILE_SITE_KEY = env.VITE_PAC_TURNSTILE_SITE_KEY || '';
+</script>
 </body>
 </html>

@@ -1,0 +1,369 @@
+{
+  "name": "Prime Auto Care - Instagram Content and DM Drafts (Manual Approval)",
+  "nodes": [
+    {
+      "id": "w3-schedule",
+      "name": "Daily Instagram Content Drafts",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 8 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "w3-content",
+      "name": "Create Daily Reels and Caption Drafts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/chat",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({model:'llama3.2',stream:false,format:'json',options:{temperature:0.25},messages:[{role:'system',content:'You are a cautious customer-service copywriter for Prime Auto Care in Surat, Gujarat. Use only verified information in the supplied context. Never invent prices, promotions, availability, bookings, service guarantees or claims. Keep replies concise and friendly. Return valid JSON with keys reply and summary.'},{role:'user',content:'Create three original Instagram Reels concepts for Prime Auto Care, Fulwadi, Surat. Services: regular car wash, foam wash, wax & shine, exterior wash; special cleaning only by enquiry. Return JSON: {posts:[{hook,script,caption,hashtags,shotList}]}. Do not invent prices, discounts, customer stories, reviews or guaranteed results. Use local Surat wording naturally.'}]}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "w3-content-output",
+      "name": "Format Instagram Draft Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const raw=String($json.message?.content||'').trim();let p={};try{p=JSON.parse(raw)}catch{p={draft:raw}}return [{json:{created_at:new Date().toISOString(),status:'draft_only',content:p,note:'Drafts are shown in this execution. No post was published.'}}];"
+      }
+    },
+    {
+      "id": "w3-ig-comment",
+      "name": "Instagram Graph Event Webhook (Test Only)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        320
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "prime-auto-care-instagram-comments-test",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "w3-ig-comment"
+    },
+    {
+      "id": "w3-normalize",
+      "name": "Extract Voluntarily Shared Contact",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const body=$json.body||$json;const entry=body.entry?.[0]||{};const change=entry.changes?.[0]?.value||body.value||body;const text=String(change.text||change.message?.text||change.comment_text||'').slice(0,2000);const username=String(change.from?.username||change.username||'Instagram customer').slice(0,100);const commentId=String(change.id||change.comment_id||'');const phoneMatch=text.match(/(?:\\+?\\d[\\d\\s().-]{7,}\\d)/);const emailMatch=text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i);let phone=phoneMatch?phoneMatch[0].replace(/[^\\d+]/g,''):'';return [{json:{username,text,comment_id:commentId,phone,email:emailMatch?emailMatch[0]:'',has_contact:!!phone,source:'Instagram_DM',whatsapp_opt_in:false}}];"
+      }
+    },
+    {
+      "id": "w3-dm-draft",
+      "name": "Draft Helpful Instagram Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/chat",
+        "authentication": "none",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({model:'llama3.2',stream:false,format:'json',options:{temperature:0.25},messages:[{role:'system',content:'You are a cautious customer-service copywriter for Prime Auto Care in Surat, Gujarat. Use only verified information in the supplied context. Never invent prices, promotions, availability, bookings, service guarantees or claims. Keep replies concise and friendly. Return valid JSON with keys reply and summary.'},{role:'user',content:'A person commented or messaged Prime Auto Care: '+$node[\"Extract Voluntarily Shared Contact\"].json.text+'\\\\nWrite a polite, short response inviting them to use https://prime-auto-care-sigma.vercel.app/booking/ or send a service enquiry. Do not ask for personal information publicly; suggest the official form for contact details.'}]}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "w3-parse-dm",
+      "name": "Prepare Reply and Lead Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const x=$node[\"Extract Voluntarily Shared Contact\"].json;const raw=String($json.message?.content||'').trim();let p={};try{p=JSON.parse(raw)}catch{p={reply:raw}}return [{json:{...x,reply:String(p.reply||'').slice(0,600),manual_approval_required:true,whatsapp_opt_in:false}}];"
+      }
+    },
+    {
+      "id": "w3-contact",
+      "name": "Phone Voluntarily Provided?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "w3-contact-condition",
+              "leftValue": "={{ $json.has_contact === true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "w3-create-lead",
+      "name": "Create Instagram Lead (No WhatsApp Opt-In)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner-gateway:8787/agent-webhook",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({operation:'create_lead',lead:{name:$node[\"Prepare Reply and Lead Data\"].json.username,phone:$node[\"Prepare Reply and Lead Data\"].json.phone,email:$node[\"Prepare Reply and Lead Data\"].json.email,source:'Instagram_DM',whatsapp_opt_in:false}}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "w3-no-contact",
+      "name": "No Contact Details - Do Not Create Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        440
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return [{json:{status:'reply_draft_only',message:$node[\"Prepare Reply and Lead Data\"].json.reply,booking_url:'https://prime-auto-care-sigma.vercel.app/booking/',note:'No phone was voluntarily supplied. No CRM lead was created and no DM was sent.'}}];"
+      }
+    },
+    {
+      "id": "w3-meta-private-reply",
+      "name": "Meta Graph API Private Reply (Disabled - Configure and Approve First)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1640,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://graph.facebook.com/' + $json.graph_api_version + '/' + $json.comment_id + '/private_replies' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "={{ $json.reply }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "disabled": true
+    },
+    {
+      "id": "w3-manual-note",
+      "name": "No Automatic Instagram DM",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        440
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Daily Instagram Content Drafts": {
+      "main": [
+        [
+          {
+            "node": "Create Daily Reels and Caption Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Daily Reels and Caption Drafts": {
+      "main": [
+        [
+          {
+            "node": "Format Instagram Draft Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram Graph Event Webhook (Test Only)": {
+      "main": [
+        [
+          {
+            "node": "Extract Voluntarily Shared Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Voluntarily Shared Contact": {
+      "main": [
+        [
+          {
+            "node": "Draft Helpful Instagram Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Helpful Instagram Reply": {
+      "main": [
+        [
+          {
+            "node": "Prepare Reply and Lead Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Reply and Lead Data": {
+      "main": [
+        [
+          {
+            "node": "Phone Voluntarily Provided?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phone Voluntarily Provided?": {
+      "main": [
+        [
+          {
+            "node": "Create Instagram Lead (No WhatsApp Opt-In)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Contact Details - Do Not Create Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Instagram Lead (No WhatsApp Opt-In)": {
+      "main": [
+        [
+          {
+            "node": "Meta Graph API Private Reply (Disabled - Configure and Approve First)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Contact Details - Do Not Create Lead": {
+      "main": [
+        [
+          {
+            "node": "No Automatic Instagram DM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none"
+  },
+  "versionId": "00000000-0000-4000-8000-000000000001",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

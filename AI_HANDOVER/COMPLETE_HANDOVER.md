@@ -387,7 +387,7 @@ This section records the verified state for continuing the Prime Auto Care WashD
 See `car-wash-erp/docs/RELEASE_2.15.0_STABILITY_FEATURES.md` for full release scope, source map, data safety and known external dependencies.
 
 Primary code:
-- `car-wash-erp/index.html`: invoices, vehicle-model input, multi-staff assignments, daily invoice status cards/filters, per-vehicle 4+1 scheme, booking completion-to-invoice, staff timekeeping and statements.
+- `car-wash-erp/index.html`: invoices, vehicle-model input, multi-staff assignments, daily invoice status cards/filters, per-vehicle 5+1 scheme, booking completion-to-invoice, staff timekeeping and statements.
 - `car-wash-erp/src/cloud-sync.js`: stable payload comparison, debounced latest-snapshot scheduling, Realtime-first sync and metadata-only 120-second fallback.
 - `car-wash-erp/website/booking/index.html`: large public pending receipt and rapid duplicate-submit guard.
 - `car-wash-erp/supabase/functions/booking-api/index.ts`: public duplicate-pending request guard.

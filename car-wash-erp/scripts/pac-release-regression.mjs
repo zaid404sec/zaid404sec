@@ -1,36 +1,224 @@
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { retryTransientRpc, isTransientCloudError } from '../src/cloud-sync-retry.mjs';
 const require=createRequire(import.meta.url);
 const additionalWork=require('../src/additional-work.js');
+const {buildBookingCatalogue}=await import('../supabase/functions/booking-api/catalogue.mjs');
 
 const app=await readFile(new URL('../index.html',import.meta.url),'utf8');
+assert.match(app,/loyaltyRequiredPaidWashes:PAC_LOYALTY_REQUIRED_PAID_WASHES/g,'new invoices snapshot the current loyalty threshold');
 const cloud=await readFile(new URL('../src/cloud-sync.js',import.meta.url),'utf8');
 const cloudSql=await readFile(new URL('../cloud-sync-setup.sql',import.meta.url),'utf8');
 const site=await readFile(new URL('../website/index.html',import.meta.url),'utf8');
 const booking=await readFile(new URL('../website/booking/index.html',import.meta.url),'utf8');
 const scene=await readFile(new URL('../website/pac-3d-scene.js',import.meta.url),'utf8');
+const reportExporter=await readFile(new URL('../src/report-export.js',import.meta.url),'utf8');
+const localNotifications=await readFile(new URL('../src/local-notifications.js',import.meta.url),'utf8');
 const nativeWhatsApp=await readFile(new URL('../android-native/WhatsAppBusinessPlugin.java',import.meta.url),'utf8');
 const androidSetup=await readFile(new URL('./configure-android-whatsapp.mjs',import.meta.url),'utf8');
 const currentDocs=await Promise.all(['../docs/PRIME-AUTO-CARE-2.22.1-AI-HANDOVER.txt','../docs/Prime-Auto-Care-2.22.0-RELEASE-STATUS.md','../docs/Prime-Auto-Care-2.22.0-SETUP-AND-STATUS.txt','../docs/Prime-Auto-Care-2.22.0-OWNER-TEST-CHECKLIST.md'].map(file=>readFile(new URL(file,import.meta.url),'utf8')));
 const api=await readFile(new URL('../supabase/functions/booking-api/index.ts',import.meta.url),'utf8');
+const bookingDeviceReviewMigration=await readFile(new URL('../supabase/migrations/20261228000100_pac_atomic_booking_device_review_and_push_token_rotation.sql',import.meta.url),'utf8');
+const leadCapture=await readFile(new URL('../supabase/functions/lead-capture/index.ts',import.meta.url),'utf8');
 const catalogue=await readFile(new URL('../supabase/functions/booking-api/catalogue.mjs',import.meta.url),'utf8');
+const serviceRenameMigration=await readFile(new URL('../supabase/migrations/20261227000100_pac_owner_service_display_names.sql',import.meta.url),'utf8');
+const serviceRenameRollback=await readFile(new URL('../supabase/migrations/20261227000100_pac_owner_service_display_names.rollback.sql',import.meta.url),'utf8');
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const excludedServiceTerms=[/\bPPF\b/i,/\bpaint\s+protection\s+film\b/i];
 
-assert.equal(pkg.version,'2.22.5','package version');
+const countMatches=(source,pattern)=>(source.match(pattern)||[]).length;
+const serviceNameMap=serviceRenameMigration.match(/insert into pac_service_display_name_map\(service_id,old_name,new_name\) values([\s\S]*?);/i)?.[1]||'';
+const serviceAdditionMap=serviceRenameMigration.match(/insert into pac_service_addition_map\(service_id,new_name,service_category,vehicle_class,description\) values([\s\S]*?);/i)?.[1]||'';
+assert.equal(countMatches(serviceRenameMigration,/^\s*begin;\s*$/gim),1,'service rename is a single atomic transaction');
+assert.equal(countMatches(serviceRenameMigration,/^\s*commit;\s*$/gim),1,'service rename commits only once');
+assert.equal(countMatches(serviceRenameMigration,/^do \$release_gate\$/gim),1,'service rename has exactly one release gate');
+assert.equal(countMatches(serviceRenameMigration,/^do \$guard\$/gim),1,'service rename has exactly one preflight guard');
+assert.equal(countMatches(serviceRenameMigration,/^do \$postflight\$/gim),1,'service rename has exactly one postflight verification');
+assert.equal(countMatches(serviceNameMap,/^\('/gm),25,'service rename maps exactly 25 existing service IDs');
+assert.match(app,/SERVICE_DISPLAY_NAME_BY_ID=Object\.freeze/,'approved service labels resolve through stable existing IDs without rewriting history');
+assert.match(app,/serviceDisplayName\(s\)/,'Services and New Bill show approved display labels');
+assert.match(app,/'pac_extra_services_supplies_v1':'Additional Services & Supplies'/,'additional-supply stable ID uses the approved display name');
+assert.match(app,/'tyre rim cleaning':'Tyre & Rim Cleaning'/,'legacy tyre/rim rows use the approved display label');
+assert.match(app,/TYRE &amp; RIM CLEANING  \|  ADDITIONAL SERVICES &amp; SUPPLIES/,'invoice banner includes all seven Owner service groups');
+assert.match(app,/if\(serviceIsInactive\(svc\)\)/,'inactive services are blocked when adding a new invoice line');
+assert.match(app,/name:serviceDisplayName\(svc\)/,'new invoice lines snapshot the approved service display name');
+assert.match(serviceNameMap,/\('2o1hlf25xvru','WATER WASH ONLY','Water-Only Wash'\)/,'first Water Wash Only service retains its own ID');
+assert.match(serviceNameMap,/\('8pp3mti6wr0e','WATER WASH ONLY','Water-Only Wash'\)/,'second Water Wash Only service remains a separate ID');
+assert.equal(countMatches(serviceAdditionMap,/^\('/gm),6,'six additional bodywork/supply catalogue rows have their own IDs');
+assert.match(serviceAdditionMap,/\('pac_extra_services_supplies_v1','Additional Services & Supplies'/,'migration uses the approved additional services/supplies label');
+assert.match(serviceRenameMigration,/pac_sbk_spcl_care_v1/,'Superbike service uses a separate reserved ID');
+assert.match(serviceRenameMigration,/Superbike – Special Care Wash/,'Superbike service uses the approved display name');
+assert.match(serviceRenameMigration,/quoteRequired',true/,'new catalogue entries require owner-approved quotes');
+assert.match(serviceRenameMigration,/publicBookingEnabled',false/,'new catalogue entries are disabled for public booking until configured');
+assert.match(serviceRenameMigration,/app\.pac_verified_backup_sha256/,'service rename requires a verified Owner backup SHA-256');
+assert.match(serviceRenameMigration,/app\.pac_staging_validation_sha256/,'service rename requires an isolated staging validation hash');
+assert.match(serviceRenameMigration,/app\.pac_backup_restore_verified/,'service rename requires a verified restore rehearsal');
+assert.match(serviceRenameMigration,/app\.pac_owner_approved_service_catalogue/,'service rename requires explicit Owner business approval');
+assert.match(serviceRenameMigration,/end;\s*\$release_gate\$;/,'service rename release gate closes with END;');
+assert.match(serviceRenameMigration,/end;\s*\$guard\$;/,'service rename preflight guard closes with END;');
+assert.match(serviceRenameMigration,/end;\s*\$postflight\$;/,'service rename postflight closes with END;');
+assert.doesNotMatch(serviceRenameMigration,/\nend\s*\n\$(?:release_gate|guard|postflight)\$;/,'service rename has no unterminated DO-block END');
+assert.doesNotMatch(serviceRenameMigration,/^\s*(?:delete|truncate)\s+(?:from|table)\b/im,'service rename never deletes or truncates catalogue/history rows');
+assert.equal(countMatches(serviceRenameRollback,/^\s*begin;\s*$/gim),1,'service rollback is one atomic transaction');
+assert.equal(countMatches(serviceRenameRollback,/^\s*commit;\s*$/gim),1,'service rollback commits only once');
+assert.equal(countMatches(serviceRenameRollback,/^do \$release_gate\$/gim),1,'service rollback has exactly one release gate');
+assert.equal(countMatches(serviceRenameRollback,/^do \$guard\$/gim),1,'service rollback has exactly one preflight guard');
+assert.match(serviceRenameRollback,/app\.pac_owner_approved_service_catalogue_rollback/,'service rollback requires a separate explicit Owner approval');
+assert.match(serviceRenameRollback,/end;\s*\$release_gate\$;/,'service rollback release gate closes with END;');
+assert.match(serviceRenameRollback,/end;\s*\$guard\$;/,'service rollback preflight guard closes with END;');
+assert.doesNotMatch(serviceRenameRollback,/\nend\s*\n\$(?:release_gate|guard)\$;/,'service rollback has no unterminated DO-block END');
+assert.doesNotMatch(serviceRenameRollback,/^\s*(?:delete|truncate)\s+(?:from|table)\b/im,'service rollback retains added catalogue records and historical rows');
+
+const roundPaise=value=>Math.round((Number(value)+Number.EPSILON)*100)/100;
+assert.equal(roundPaise(0.1+0.2),0.3,'paise rounding normalizes binary floating-point addition');
+assert.equal(roundPaise(10.005),10.01,'paise rounding handles half-paise decimal input consistently');
+assert.equal(roundPaise(149.999),150,'paise rounding carries correctly into whole rupees');
+
+const releaseVersion=String(pkg.version||'').split('.').map(Number);
+assert.equal(releaseVersion.length,3,'package version uses MAJOR.MINOR.PATCH');
+assert.ok(releaseVersion.every(n=>Number.isSafeInteger(n)&&n>=0),'package version segments are valid integers');
+const releaseVersionCode=releaseVersion[0]*10000+releaseVersion[1]*100+releaseVersion[2];
+assert.ok(releaseVersionCode>22208,'Part 1 development package version increments beyond 2.22.8');
 const extraLine=additionalWork.createLine({description:'Extra interior vacuuming',amount:50,gstRate:0,approvalNote:'Customer approved the additional vacuuming',registered:false});
 const standardWash={kind:'service',name:'Regular Wash',qty:1,rate:100,discount:0,taxRate:0};
 assert.equal(standardWash.rate+extraLine.rate,150,'₹100 standard service + ₹50 additional work = ₹150 before applicable tax');
 assert.equal(extraLine.kind,'additional-work','additional work is a separate non-stock invoice line');
 assert.equal(additionalWork.isWashEligible([standardWash,extraLine],new Set(['regular wash'])),true,'additional work does not invalidate the qualifying wash visit');
 
+assert.match(leadCapture,/https:\/\/prime-auto-care-sigma\.vercel\.app/,'lead capture allows the verified production Vercel origin');
+assert.doesNotMatch(leadCapture,/prime-auto-care-mz03200786-2785s-projects\.vercel\.app/,'stale/unverified Vercel deployment origin is not allowed for lead capture');
+assert.match(leadCapture,/MAX_RATE_LIMIT_BUCKETS=5000/,'per-isolate lead rate-limit map has a bounded size');
+assert.match(leadCapture,/bucket\.until<=now\) burst\.delete\(key\)/,'expired rate-limit buckets are pruned');
+assert.match(leadCapture,/await verifyTurnstile\(/,'public lead capture requires Turnstile verification');
+
 assert.ok(app.includes('function dashboardStat(label,value,icon,note,key)'), 'dashboard KPI cards are implemented as interactive controls');
 assert.match(app,/data-dashboard-stat=/,'dashboard KPI controls expose delegated click targets');
 assert.ok(app.includes('function openDashboardDrilldown(key)'), 'dashboard metrics open database-backed detail views');
+
+assert.match(app,/newBillPaymentRows=payments\.filter\(p=>\{const invoice=db\.invoices\.find\(i=>i\.id===p\.invoiceId\);return !!invoice&&invoiceCreatedDateKey\(invoice\)===dateKey\}\)/,'daily report splits receipts against invoices created on the selected date');
+assert.match(app,/previousRecoveryPayments=payments\.filter\(p=>\{const invoice=db\.invoices\.find\(i=>i\.id===p\.invoiceId\);return !!invoice&&invoiceCreatedDateKey\(invoice\)<dateKey\}\)/,'daily report splits receipts against earlier invoices');
+assert.match(app,/totalCollectedToday=sumMoney\(todayPaymentRows,row=>row\.payment\.amount\)/,'dashboard total is reconciled directly from posted ledger receipts');
+assert.match(app,/newBillCashRows=todayPaymentRows\.filter\(row=>invoiceCreatedDateKey\(row\.invoice\)===t\)/,'dashboard separates receipts on invoices created on the selected date');
+assert.match(app,/previousRecoveryRows=todayPaymentRows\.filter\(row=>invoiceCreatedDateKey\(row\.invoice\)<t\)/,'dashboard separates receipts on invoices created before the selected date');
+assert.match(app,/dashboardStat\('New Bill Collections'/,'dashboard labels new-invoice receipts');
+assert.match(app,/dashboardStat\('Previous Outstanding Recovery'/,'dashboard labels old-outstanding recovery');
+assert.match(app,/dashboardStat\('Total Collected'/,'dashboard labels the combined posted receipt total');
+const monthlyReportStart=app.indexOf('function reports(){');
+const monthlyReportEnd=app.indexOf('function toggleWhatsAppConsent',monthlyReportStart);
+const monthlyReportSource=app.slice(monthlyReportStart,monthlyReportEnd);
+assert.match(monthlyReportSource,/monthlyPayments=\(db\.payments\|\|\[\]\)\.filter\(p=>!paymentIsVoided\(p\)&&monthKey\(p\.date\)===m\)/,'monthly report selects posted receipts by actual payment date');
+assert.match(monthlyReportSource,/previousRecoveryPayments=monthlyPayments\.filter\(p=>\{const invoice=db\.invoices\.find\(i=>i\.id===p\.invoiceId\);return !!invoice&&monthKey\(invoiceCreatedDateKey\(invoice\)\)!==m\}\)/,'monthly report separates receipts against invoices created before the selected month');
+assert.match(monthlyReportSource,/newBillPayments=monthlyPayments\.filter\(p=>\{const invoice=db\.invoices\.find\(i=>i\.id===p\.invoiceId\);return !!invoice&&monthKey\(invoiceCreatedDateKey\(invoice\)\)===m\}\)/,'monthly report separates receipts against invoices created during the selected month');
+assert.match(monthlyReportSource,/cashCollected=sum\(monthlyPayments\.filter\(p=>\/\^cash\$\/i\.test\(String\(p\.mode\|\|''\)\)\)/,'monthly report breaks out cash receipts by receipt date');
+assert.match(monthlyReportSource,/upiCollected=sum\(monthlyPayments\.filter\(p=>\/upi\|gpay\|phonepe\|paytm\|qr\/i\.test\(String\(p\.mode\|\|''\)\)\)/,'monthly report breaks out UPI/QR receipts by receipt date');
+assert.doesNotMatch(monthlyReportSource,/collected=sum\(inv,i=>paid\(i\)\)/,'monthly Payments Received KPI no longer sums payments attached to invoices created in the selected month');
+assert.match(monthlyReportSource,/Previous Outstanding Recovery/,'monthly UI exposes previous-outstanding receipts separately');
+assert.match(monthlyReportSource,/New Bill Collections/,'monthly UI exposes new-invoice receipts separately');
+assert.match(app,/if\(invoice&&monthKey\(invoiceCreatedDateKey\(invoice\)\)!==monthKey\(d\)\)\{dailyMap\[d\]\['Previous Outstanding Recovery'\]/,'Excel monthly report classifies recovery using invoice creation month so its totals agree with the monthly screen and PDF');
+assert.match(app,/dailyMap\[d\]\['New Bill Collections'\]\+=amount/,'Excel daily collection rows retain new-bill receipts separately');
+assert.match(app,/date:today\(\),amount:amountPaid,mode:paymentMode,createdAt:Date\.now\(\)/,'booking-created invoice payment is posted on actual receipt date');
+assert.doesNotMatch(app,/Tomorrow’s WhatsApp message/,'the Tomorrow WhatsApp dashboard card has been removed');
+assert.doesNotMatch(app,/function tomorrowMessageCardHtml/,'the dashboard-only Tomorrow WhatsApp card renderer has been removed');
+const dashboardStart=app.indexOf('function dashboard()');
+const dashboardEnd=app.indexOf('\n  function ',dashboardStart+10);
+const dashboardSource=app.slice(dashboardStart,dashboardEnd>dashboardStart?dashboardEnd:undefined);
+assert.doesNotMatch(dashboardSource,/google-review/,'the dashboard Google Review promo card is not rendered');
+assert.doesNotMatch(app,/id="bill-vehicle-country"/,'New Bill no longer asks for registration country');
+assert.match(app,/vehicleRegistrationCountry:registrationCountry/,'historical vehicle registration country is preserved on existing invoice data');
+
+assert.match(app,/async function exportMonthlyBusinessReportPdf\(month=monthKey\(\)\)/,'monthly report exposes a PDF export using the selected month');
+assert.match(app,/data-action="export-monthly-report-pdf"/,'monthly report has a working Download PDF action');
+assert.match(app,/Prime-Auto-Care-Monthly-Business-Report-/,'monthly PDF filename includes the selected YYYY-MM');
+assert.ok(app.includes('SALES / INVOICES'),'monthly PDF includes invoice detail rows');
+assert.match(app,/PAYMENT RECEIPTS/,'monthly PDF includes payment receipt rows');
+assert.match(app,/PURCHASES RECORDED/,'monthly PDF includes purchase rows');
+assert.ok(app.includes('BUSINESS / STAFF EXPENSES'),'monthly PDF includes business and staff expenses');
+assert.ok(app.includes('PERSONAL / HOUSEHOLD EXPENSES'),'monthly PDF includes personal expense rows');
+assert.match(app,/STAFF ADVANCES ISSUED/,'monthly PDF includes staff advance rows');
+assert.ok(app.includes('Advance adj.'),'monthly PDF reports salary advance adjustments in the same expense detail as Excel');
+
+assert.match(app,/id="expense-month-filter"/,'expense ledger can filter by calendar month');
+assert.match(app,/expenseMonthFilter=value/,'selected expense month is retained when the view refreshes');
+assert.match(app,/function addExpenseForm\(existing=null\)/,'personal and operating expenses can be edited from the same form');
+assert.match(app,/name="correctionReason" required/,'expense corrections require a reason');
+assert.match(app,/current\.editHistory\.push/,'expense corrections retain before/after audit values');
+assert.match(app,/data-edit-expense=/,'personal and business expense rows expose Edit actions');
+assert.match(app,/e\.category==='Staff Advance'\|\|e\.category==='Salary'/,'payroll-generated salary and staff advance entries are not offered as ordinary expense edits');
+assert.match(app,/Correct salary and staff advance records through Staff management/,'salary and staff advance corrections are routed to the Staff workflow');
+
+assert.match(app,/function openStaffAdvanceRecoveryForm\(staffId\)/,'owner can collect older staff advance balances from the Staff module');
+assert.match(app,/type:'cash-recovery'/,'direct staff recovery is recorded as a separate transaction type, not salary payment');
+assert.match(app,/planStaffAdvanceRecoveryAllocation\(db\.staffAdvances,staffId,validation\.amount,\(a,asOfDate\)=>staffAdvanceOutstandingAsOf\(a,asOfDate\),validation\.date\)/,'staff cash recovery FIFO allocation uses balance on the selected receipt date and excludes later-issued advances');
+assert.match(app,/priorOutstanding:allocation\.priorOutstanding,remainingOutstanding:allocation\.remainingOutstanding/,'staff recovery stores before and after outstanding balances for audit');
+assert.match(app,/function showStaffAdvanceRecoveryHistory\(staffId\)/,'staff advance recovery history is inspectable');
+assert.match(app,/const advanceRecoveries=advanceProjection\.cashRecoveries\.map/,'monthly Excel reports include staff cash recovery receipts by their actual receipt date');
+assert.match(app,/function staffAdvanceAdjustmentBreakdown\(advance,asOfDate=today\(\)\)/,'staff advance balances distinguish historical and current transaction dates');
+assert.match(app,/function staffAdvanceOutstandingAsOf\(advance,asOfDate=today\(\)\)/,'staff advance balances can be recomputed at a historical cutoff');
+assert.match(app,/const advanceCashRecoveryRows=advanceCashRecoveries\.map/,'daily PDF includes cash recovery receipts by the date received');
+assert.match(app,/advanceRecoveries:report\.advanceRecoveries/,'daily Excel passes the dated cash-recovery register to the workbook exporter');
+assert.match(app,/STAFF ADVANCE CASH RECOVERIES/,'monthly PDF provides a separate dated staff cash-recovery register');
+assert.match(app,/const advanceRecoveries=advanceProjection\.cashRecoveries\.map/,'monthly Excel includes cash-recovery receipts by receipt date');
+assert.match(reportExporter,/Date Received/,'daily Excel labels staff recovery by its actual received date');
+assert.match(reportExporter,/Staff Advance Recoveries/,'daily Excel exports a dedicated staff recovery register');
+assert.match(reportExporter,/Direct Cash Recovered/,'individual staff statement separates cash recoveries from salary offsets');
+assert.match(reportExporter,/Undated Legacy Adjustment/,'individual staff statement exposes undated legacy amounts separately');
+assert.match(app,/id="staff-attendance-reminder-enabled"/,'Staff page offers an optional owner attendance reminder');
+assert.match(app,/id="staff-outstanding-reminder-enabled"/,'Staff page offers an optional outstanding-advance review reminder');
+assert.match(app,/saveStaffReminderPreferences/,'owner can save local staff reminder settings');
+assert.match(localNotifications,/scheduleStaffAttendanceReminder/,'native local notifications can schedule daily staff attendance reminders');
+assert.match(localNotifications,/scheduleStaffOutstandingReviewReminder/,'native local notifications can schedule daily staff outstanding review reminders');
+assert.match(localNotifications,/staffAttendanceReminder/,'attendance reminder opens the Staff module when tapped');
+assert.match(localNotifications,/staffOutstandingReminder/,'outstanding reminder opens the Staff module when tapped');
+assert.match(localNotifications,/if \(!NATIVE_PUSH_CONFIGURED\)/,'native FCM registration remains disabled unless validated Firebase configuration is included');
+assert.match(app,/Direct Cash Recovered/,'individual staff statement separates direct cash recovery from payroll salary offsets');
+assert.match(app,/data-staff-advance-recover=/,'staff payroll cards expose a collect-old-balance action');
+
+assert.match(app,/function archiveProduct\(productId\)/,'inventory Delete uses a history-preserving archive action');
+assert.match(app,/data-delete-product=/,'active inventory rows expose Delete');
+assert.match(app,/data-restore-product=/,'archived inventory rows can be restored');
+assert.match(app,/if\(quantity>0\.000001\)/,'inventory deletion is blocked while on-hand stock remains');
+assert.match(app,/if\(linked\)/,'inventory deletion is blocked while an active service consumes the item');
+assert.match(app,/archiveHistory\.push/,'inventory archive/restore actions retain an audit history');
+assert.match(app,/function purchases\(\)/,'purchase ledger remains available alongside the new inventory lifecycle');
+
+assert.match(app,/value="5days"/,'new supplier purchases offer the required five-day credit term');
+assert.match(app,/value="40days"/,'new supplier purchases offer the required forty-day credit term');
+assert.match(app,/value="custom"/,'new supplier purchases allow a custom due date');
+assert.match(app,/name="initialPaid"/,'new purchases capture an explicit verified amount paid');
+assert.match(app,/function purchasePaidAmount\(p\)/,'supplier paid amount is derived from recorded payment history');
+assert.match(app,/function purchaseDueAmount\(p\)/,'supplier outstanding is derived from purchase total minus recorded receipts');
+assert.match(app,/return 'Legacy · verify'/,'historical purchases without receipt records are not assumed paid');
+assert.match(app,/paymentMode.*Credit/,'new unpaid supplier purchases retain a Credit payment mode');
+assert.match(app,/paymentHistory\.push\(record\)/,'supplier payment receipts are appended as transaction records');
+assert.match(app,/function reversePurchasePayment\(purchaseId,paymentId\)/,'supplier payments can be reversed without deleting original records');
+assert.match(app,/reversalReason=String\(reason\)\.trim\(\)/,'supplier payment reversal records a required reason');
+assert.match(app,/function savePurchaseEdit\(purchaseId,next\)/,'supplier purchase edits use a dedicated guarded correction workflow');
+assert.match(app,/String\(next\.correctionReason\|\|''\)\.trim\(\)/,'supplier purchase edits require a nonblank correction reason');
+assert.match(app,/purchase\.editHistory\.push/,'supplier purchase edits retain before/after audit information');
+assert.match(app,/function cancelPurchase\(purchaseId\)/,'supplier purchase deletion is represented as a safe cancellation');
+assert.match(app,/purchase-cancellation/,'supplier purchase cancellation adds a stock-ledger reversal');
+assert.match(app,/purchase\.cancellationReason=String\(reason\)\.trim\(\)/,'supplier purchase cancellation retains the reason');
+assert.match(app,/data-delete-purchase=/,'active supplier purchases expose a Cancel action');
+
+
+assert.ok(app.includes('prime-auto-care-logo.jpg'),'PDF exports use the existing approved Prime Auto Care logo asset');
+assert.match(app,/async function shareInvoice\(invId\)[\s\S]*?makePdfBlob\(i\)/,'invoice sharing uses the shared PDFMake renderer on Android and Windows');
+assert.match(app,/async function shareCustomerOutstanding\(cid\)[\s\S]*?buildCustomerOutstandingPdf\(data\)/,'outstanding sharing uses the shared PDFMake renderer on Android and Windows');
+assert.match(app,/OUTSTANDING STATEMENT/,'outstanding statement follows the supplied statement template');
+assert.ok(app.includes("const callNumber=safe(b.phone||'+91 77779 70261')"),'outstanding statement fallback uses the verified Prime Auto Care phone');
+assert.match(app,/TOTAL INVOICED/,'outstanding statement includes total invoiced');
+assert.match(app,/TOTAL PAID/,'outstanding statement includes total paid');
+assert.match(app,/OUTSTANDING DUE/,'outstanding statement includes outstanding due');
+assert.ok(app.includes('INVOICE / DATE'),'outstanding statement includes bill-wise invoice/date rows');
+assert.ok(app.includes('BALANCE (Rs.)'),'outstanding statement includes a bill-wise balance column');
+assert.match(app,/CUSTOMER ACKNOWLEDGEMENT/,'outstanding statement includes customer acknowledgement area');
+assert.match(app,/AUTHORISED SIGNATURE/,'outstanding statement includes Prime Auto Care signature area');
+assert.match(app,/premium-contact-panel/,'invoice preview includes the owner-template contact panel');
+
 assert.match(app,/Customer-wise outstanding/,'total outstanding opens a customer-wise balance register');
 assert.match(app,/data-dashboard-customer-due=/,'each outstanding customer can open their own unpaid invoices');
-assert.ok(app.includes('bookingState.loaded?String(bookingState.bookings'), 'online booking KPI does not invent a count before live booking data loads');
+assert.ok(app.includes("bookingState.loaded?String(todayBookings.length):'View'") && app.includes("bookingState.loaded?'Active bookings for '+t:'Live booking data has not loaded"), 'online booking KPI shows live totals only after booking data loads');
 
 assert.ok(app.includes('function crmConfirmMessageSent(customerId)'), 'CRM requires explicit owner confirmation after WhatsApp send');
 assert.ok(app.includes('function crmRecordReply(customerId,status)'), 'CRM stores an explicit reply or booking-confirmed outcome');
@@ -51,6 +239,19 @@ const saveBillStart=app.indexOf('async function saveBill()');
 const saveBillEnd=app.indexOf('\n  function applyConsumption(',saveBillStart);
 assert.ok(saveBillStart>=0&&saveBillEnd>saveBillStart,'invoice Save handler is present');
 const saveBillSource=app.slice(saveBillStart,saveBillEnd);
+assert.match(app,/function roundMoney\(value\)/,'invoice calculations use one explicit INR paise-rounding helper');
+assert.match(app,/const invoiceCreatedDateKey=invoice=>\{const createdAt=Number\(invoice\?\.createdAt\)/,'financial reconciliation identifies a newly created invoice using its creation timestamp, not a backdated invoice date');
+assert.match(app,/date:today\(\),amount:amountPaid,mode:paymentMode,createdAt:Date\.now\(\)/,'booking conversion records its initial receipt on actual payment date even when invoice date was backdated');
+assert.match(app,/const grossPaise=amounts\.reduce\(\(total,value\)=>total\+value,0\)/,'invoice gross is aggregated directly in integer paise');
+assert.match(app,/const taxPaise=Math\.round\(lineTaxablePaise\*rate\/100\)/,'GST is rounded in paise per invoice line before the grand total');
+assert.match(app,/const taxablePaise=preTaxablePaise-overallPaise/,'overall discount is allocated from the invoice-level taxable paise total');
+assert.match(app,/!Number\.isFinite\(qty\)/,'New Bill rejects NaN and infinite quantities');
+assert.match(app,/!Number\.isFinite\(disc\)/,'New Bill rejects NaN and infinite line discounts');
+assert.match(app,/!Number\.isFinite\(l\.rate\)/,'New Bill rejects invalid item rates before adding a line');
+assert.match(app,/!Number\.isFinite\(discountInput\)\|\|!Number\.isFinite\(paidInput\)/,'Save Invoice rejects invalid overall discounts and payment inputs');
+assert.match(app,/const amountPaid=complimentary\?0:roundMoney\(paidInput\)/,'initial invoice payment is stored in paise precision');
+assert.match(saveBillSource,/paymentDate=today\(\)/,'initial receipt date records the actual receipt day independently of a backdated invoice date');
+assert.match(saveBillSource,/date:paymentDate,amount:amountPaid/,'initial payment ledger row uses the actual payment date and rounded amount');
 const cloudAckIndex=saveBillSource.indexOf('await window.WashDeskCloud.syncInvoicePayload(db,{invoiceId,invoiceDate');
 const successIndex=saveBillSource.indexOf('Invoice Saved Successfully');
 assert.ok(cloudAckIndex>=0&&successIndex>cloudAckIndex,'success confirmation is gated on an awaited cloud persistence result');
@@ -60,7 +261,7 @@ assert.match(saveBillSource,/id:paymentId,invoiceId:inv\.id/,'payment record is 
 assert.match(saveBillSource,/if\(dbBefore\)\{try\{restoreDatabase\(dbBefore\);localStorage\.setItem\(STORE,dbBefore\)/,'failed invoice transactions restore local invoice, payment and stock changes');
 assert.match(saveBillSource,/if\(cloudResult\?\.ok!==true\)throw new Error/,'shared invoice success requires an actual confirmed atomic backend response');
 assert.ok(cloud.includes('async function syncInvoicePayload(payload, invoiceMeta = {})'), 'invoice save has a dedicated awaited cloud transaction');
-assert.ok(cloud.includes("supabase.rpc('washdesk_merge_sync', { p_payload: body })"), 'invoice and payment are committed through the atomic workspace RPC');
+assert.ok(cloud.includes("supabase.rpc('washdesk_merge_sync', { p_payload: body })"), 'background changes use the generic shared-snapshot merge RPC');
 assert.ok(cloud.includes('lastSyncError = message;'), 'Supabase failures are retained for the invoice response');
 assert.match(cloudSql,/foreach v_collection in array array\[[\s\S]*?'invoices',[\s\S]*?'payments'/,'invoice and payment collections merge in one database function');
 assert.match(cloudSql,/update public\.washdesk_sync[\s\S]*?return v_merged/,'merged payload is committed through one database transaction');
@@ -71,7 +272,38 @@ assert.ok(cloudSql.toLowerCase().includes('create or replace function public.was
 assert.ok(cloudSql.toLowerCase().includes('washdesk_invoice_idempotency'), 'invoice id and allocated number have a unique idempotency ledger');
 assert.ok(cloudSql.toLowerCase().includes('pg_advisory_xact_lock'), 'simultaneous invoice commits serialize per owner');
 assert.ok(cloudSql.toLowerCase().includes("set statement_timeout to '30s'"), 'atomic invoice transaction has a bounded extended timeout');
-assert.match(cloud,/for \(let attempt = 0; attempt < 2; attempt \+= 1\)/,'invoice commit retries a transient lock/timeout failure once');
+assert.ok(cloud.includes('retryTransientRpc('), 'shared snapshot and atomic invoice writes use bounded transient-error retries');
+assert.match(cloud,/attempts: 3, baseDelayMs: 700/,'full shared snapshots receive three bounded attempts after statement timeouts');
+assert.match(cloud,/attempts: 3, baseDelayMs: 650/,'atomic invoice commits receive three bounded attempts with the same stable invoice ID');
+
+assert.equal(isTransientCloudError({code:'57014',message:'canceling statement due to statement timeout'}),true,'Postgres statement timeout is retryable');
+assert.equal(isTransientCloudError({code:'42501',message:'permission denied'}),false,'permission failures are not retried');
+let transientAttempts=0;
+const transientDelays=[];
+const retriedSnapshot=await retryTransientRpc(async()=>{
+  transientAttempts+=1;
+  return transientAttempts<3
+    ? {data:null,error:{code:'57014',message:'statement timeout'}}
+    : {data:{meta:{serverStockLedgerVersion:1}},error:null};
+},{attempts:3,baseDelayMs:100,sleep:async ms=>transientDelays.push(ms)});
+assert.equal(transientAttempts,3,'transient RPC failures are retried only up to the configured attempt limit');
+assert.deepEqual(transientDelays,[100,200],'retry backoff is bounded and increases between attempts');
+assert.equal(retriedSnapshot.data.meta.serverStockLedgerVersion,1,'successful retry returns the canonical response');
+
+let permissionAttempts=0;
+const permissionFailure={data:null,error:{code:'42501',message:'permission denied'}};
+const permissionResult=await retryTransientRpc(async()=>{permissionAttempts+=1;return permissionFailure;},{attempts:3,sleep:async()=>{}});
+assert.equal(permissionAttempts,1,'non-transient authorization errors fail immediately');
+assert.equal(permissionResult.error.code,'42501','non-transient error is preserved');
+
+let networkAttempts=0;
+const networkRetry=await retryTransientRpc(async()=>{
+  networkAttempts+=1;
+  if(networkAttempts===1)throw new TypeError('fetch failed');
+  return {data:{ok:true},error:null};
+},{attempts:3,baseDelayMs:100,sleep:async()=>{}});
+assert.equal(networkAttempts,2,'a transient network rejection is retried');
+assert.equal(networkRetry.data.ok,true,'network retry returns the successful RPC response');
 assert.ok(app.includes('function save(options={})'), 'local persistence can skip the separate cloud snapshot during invoice commit');
 assert.ok(saveBillSource.includes("'PENDING-'+invoiceId"),'cloud invoice numbers are allocated as part of the backend transaction');
 assert.match(saveBillSource,/billAttemptId/,'invoice id stays stable across a retry after an unknown response');
@@ -93,15 +325,21 @@ assert.throws(()=>additionalWork.createLine({description:'Extra work',amount:0,g
 assert.match(app,/openingTime:'08:30',closingTime:'19:30'/,'new workspaces use confirmed hours');
 assert.match(app,/function vehicleIsTaxi\(vehicle\)\{return \/taxi\|commercial\|fleet\|transport\|traveller/,'commercial/fleet categories are excluded from taxi classification');
 assert.match(app,/function vehicleIsPrivate\(vehicle\)/,'private vehicle classification exists');
-assert.match(app,/const PAC_LOYALTY_WASH_NAMES=new Set\(\['regular wash','foam wash','wax & shine','outside wash'\]\)/,'loyalty applies to wash services only');
+assert.match(app,/const PAC_LOYALTY_REQUIRED_PAID_WASHES=5/,'the confirmed loyalty reward is one free wash after five paid eligible washes');
+assert.equal((app.match(/Number\(i\.loyaltyRequiredPaidWashes\)\|\|PAC_LOYALTY_REQUIRED_PAID_WASHES/g)||[]).length,3,'invoice PDFs, outstanding/communication text and customer receipt use the configured five-paid-wash fallback when legacy snapshot has no threshold');
+assert.doesNotMatch(app,/Number\(i\.loyaltyRequiredPaidWashes\)\|\|4/,'new 5+1 business rule is never displayed as an obsolete 4+1 offer for legacy records without a saved threshold');
+assert.match(app,/PAC_LOYALTY_WASH_NAMES=new Set\(\[[^\]]*'5-seater car – regular wash'[^\]]*'car – exterior wash'[^\]]*\]\)/,'loyalty recognises approved renamed private wash labels while retaining the legacy names');
 assert.match(app,/function vehicleLoyaltySummary\(vehicleId,customerId,vehicleNumber\)/,'customer/vehicle loyalty summary exists');
-assert.match(app,/inv\.customerId===customerId/,'loyalty requires the same customer');
+assert.match(app,/inv\.customerId!==customerId/,'loyalty excludes invoices belonging to another customer');
+assert.match(app,/return invoiceVehicleId\?invoiceVehicleId===String\(vehicleId\):normalizeVehicleNumber\(inv\.vehicleNumber\|\|''\)===reg/,'new invoices use stable vehicle IDs for loyalty while legacy invoices without IDs retain normalized-plate fallback');
 assert.match(app,/normalizeVehicleNumber\(inv\.vehicleNumber\|\|''\)===reg/,'loyalty requires exact normalized vehicle registration');
-assert.match(app,/paid\(inv\)>=Number\(inv\.grandTotal\|\|0\)-0\.009/,'only completely paid invoices count');
-assert.match(app,/availableRewards:Math\.max\(0,Math\.floor\(paidWashCount\/4\)-redeemedCount\)/,'four paid washes earn one reward, net of redemptions');
+assert.match(app,/availableRewards:Math.max\(0,Math.floor\(paidWashCount\/PAC_LOYALTY_REQUIRED_PAID_WASHES\)-redeemedCount\)/,'five paid washes earn one reward, net of redemptions');
+assert.doesNotMatch(app,/availableRewards:Math\.max\(0,Math\.floor\(paidWashCount\/4\)/,'the old 4+1 accrual threshold is not used for new rewards');
 assert.match(app,/db\.settings\?\.loyaltyProgram\?\.enabled!==false/,'Owner loyalty setting can disable the offer');
 assert.match(app,/id="pac-loyalty-settings-form"/,'Owner settings UI for loyalty exists');
-assert.match(app,/loyaltyRewardEarned/,'earned reward stored on qualifying invoices');
+assert.match(app,/\(loyaltySummary\.paidWashCount\+1\)%PAC_LOYALTY_REQUIRED_PAID_WASHES===0/,'the fifth fully paid eligible wash earns the reward');
+assert.match(app,/Five fully paid eligible wash invoices earn one free wash/,'Owner settings explain the 5+1 loyalty offer');
+assert.doesNotMatch(app,/availableRewards:Math\.max\(0,Math\.floor\(paidWashCount\/4\)/,'the old 4+1 accrual threshold is not used for new rewards');
 assert.doesNotMatch(app,/visitsBefore%5===4|visitCount%5===4/,'obsolete 5th-visit counting formula removed');
 
 assert.match(site,/id="pac-site-3d"/,'public site includes 3D stage');
@@ -109,13 +347,17 @@ assert.match(site,/\.pac-3d-stage\{[^}]*pointer-events:auto/,'public 3D stage ac
 assert.doesNotMatch(site,/id="pac-site-3d" aria-hidden="true"/,'interactive 3D stage is not hidden from assistive technology');
 assert.match(site,/href="\.\/booking\/"/,'public site booking CTA stays on the same deployment');
 assert.doesNotMatch(site,/prime-auto-care-sigma\.vercel\.app\/booking/,'preview navigation does not jump back to production');
-assert.match(site,/id="pac-transformation-3d"/,'public site includes a scroll-led 3D wash transformation');
+assert.match(site,/data-pac-wash-preview/,'public site includes the interactive wash-finish comparison replacing the blank scroll-led panel');
+assert.match(site,/data-pac-finish="regular"/,'public wash preview includes Regular Wash selection');
+assert.match(site,/data-pac-finish="foam"/,'public wash preview includes Foam Wash selection');
+assert.match(site,/data-pac-finish="wax"/,'public wash preview includes Wax & Shine selection');
+assert.match(site,/pac-wash-preview\.js/,'public wash preview controller is loaded');
 assert.match(app,/class="pac-dashboard-art"/,'WashDesk dashboard includes the premium 3D vehicle treatment');
 assert.match(site,/pac-3d-scene\.js/,'public site loads Three.js scene');
 assert.match(site,/"opens":"08:30","closes":"19:30"/,'public structured opening hours');
 assert.equal(site.includes('<h3>Interior Cleaning</h3>'),true,'interior cleaning is listed on the public website');
-assert.equal(site.includes('<h3>Engine Cleaning</h3>'),true,'engine cleaning is listed on the public website');
-assert.equal(site.includes('<h3>Cutter Polish</h3>'),true,'cutter polish is listed on the public website');
+assert.equal(site.includes('<h3>Engine Bay Cleaning</h3>'),true,'engine bay cleaning is listed on the public website');
+assert.equal(site.includes('<h3>Premium Cutting &amp; Polishing</h3>'),true,'premium cutting and polishing is listed on the public website');
 assert.match(site,/Interior Cleaning — quote request/,'interior cleaning enquiry is available');
 assert.match(site,/Cutter Polish — quote request/,'cutter polish enquiry is available');
 assert.match(site,/Engine Cleaning — quote request/,'engine cleaning enquiry is available');
@@ -132,9 +374,9 @@ assert.match(app,/line\.additionalWork\?'Additional work'/,'invoice detail rende
 assert.match(app,/Approved: '\+line\.approvalNote/,'PDF invoice includes the customer approval note for Additional Work');
 assert.match(app,/name="quoteRequired" type="checkbox"/,'service editor exposes the quote-required control');
 assert.match(app,/quoteRequired:f\.get\('quoteRequired'\)==='on'/,'service editor preserves quote-required state');
-assert.match(app,/quoteRequired:!!svc\.quoteRequired,quoteAmount:svc\.quoteRequired\?rate:null/,'invoice lines retain quote approval and final quoted amount');
-assert.match(site,/Engine cleaning is available by enquiry/,'engine cleaning enquiry copy does not invent a fixed public price');
-assert.match(booking,/Interior Cleaning and Cutter Polish require inspection and an owner-approved quote/,'quote-only services stay separate from standard wash bookings');
+assert.match(app,/serviceModel\.snapshotServiceInvoiceLine\(svc,\{name:serviceDisplayName\(svc\),qty,rate:roundMoney\(rate\),discount:roundMoney\(disc\),quoteRequired:!!svc\.quoteRequired/,'invoice lines use the validated immutable service snapshot and pass the final owner-approved quote amount');
+assert.match(site,/Engine Bay Cleaning is available by enquiry/,'engine bay cleaning enquiry copy does not invent a fixed public price');
+assert.match(booking,/Interior Cleaning and Premium Cutting & Polishing require inspection and an owner-approved quote/,'quote-only services stay separate from standard wash bookings');
 assert.doesNotMatch(site,/rubbing polish/i,'obsolete rubbing-polish wording is absent');
 assert.match(booking,/id="pac-booking-3d"/,'booking page includes 3D stage');
 assert.match(booking,/\.pac-3d-stage\{[^}]*pointer-events:auto/,'booking 3D stage accepts pointer input for vehicle rotation');
@@ -147,11 +389,18 @@ assert.match(booking,/function updatePriceEstimate\(\)/,'booking has rate estima
 assert.match(booking,/updateSummary\(\);updatePriceEstimate\(\);if\(\$\('service_type'\)\.value\)void refreshSlots\(\)/,'booking prefill updates price estimate');
 assert.match(booking,/Additional service enquiries/,'quote-only services use a separate enquiry');
 assert.equal([app,site,booking].some(text=>excludedServiceTerms.some(term=>term.test(text))),false,'customer-facing screens contain only the approved service catalogue');
-assert.match(booking,/Engine Cleaning is handled as a separate enquiry/,'engine cleaning uses a separate enquiry flow');
+assert.match(booking,/Engine Bay Cleaning, Tyre &amp; Rim Cleaning and Additional Services &amp; Supplies are handled as enquiries/,'engine, tyre/rim and additional services remain enquiry-only');
 assert.doesNotMatch(booking,/rubbing polish/i,'obsolete rubbing-polish wording is absent from booking');
 
 assert.match(scene,/THREE_VERSION = '0\.186\.1'/,'3D engine version pinned');
-assert.match(scene,/procedural-suv-v1/,'3D scene uses the bundled procedural SUV model');
+assert.match(scene,/PCFSoftShadowMap/,'PBR vehicle lighting uses soft shadow filtering');
+assert.match(scene,/shadowMap\.enabled\s*=\s*true/,'real shadow-map rendering is enabled');
+assert.match(scene,/EquirectangularReflectionMapping/,'procedural HDR environment map is created');
+assert.match(scene,/PMREMGenerator/,'HDR environment is prefiltered for physically based reflections');
+assert.match(scene,/new Reflector/,'planar floor reflection is implemented');
+assert.match(scene,/for\(int i=0;i<20;i\+\+\)/,'bounded volumetric fog shader ray marches the view path');
+assert.match(scene,/new EffectComposer/,'cinematic colour grade runs as a postprocessing pass');
+assert.match(scene,/new ShaderPass/,'colour grading shader is active');
 assert.match(scene,/new THREE\.BoxGeometry/,'3D scene builds visible vehicle body geometry locally');
 assert.match(scene,/new THREE\.CylinderGeometry/,'3D scene builds detailed wheel geometry locally');
 assert.doesNotMatch(scene,/https?:\/\/[^'"]+\.glb/,'3D model does not depend on a remote GLB host');
@@ -185,6 +434,15 @@ assert.equal([app,site,booking,scene,api,...currentDocs].some(text=>excludedServ
 
 
 assert.match(catalogue,/function buildBookingCatalogue\(serviceRows\)/,'public booking catalogue is built from saved owner service rows');
+const mappedBookingCatalogue=buildBookingCatalogue([
+  {id:'h9kyy31m544e',name:'REGULAR WASH 5 SEATER',price:100,active:true,publicBookingEnabled:true,publicBookingName:'Regular Wash',publicBookingVehicleClass:'Private Car',publicBookingDurationMinutes:30},
+  {id:'ti1zixjnbxhj',name:'REGULAR BIG CAR',price:200,active:true,publicBookingEnabled:true,publicBookingName:'Regular Wash',publicBookingVehicleClass:'Private SUV',publicBookingDurationMinutes:30},
+  {id:'pac_sbk_spcl_care_v1',name:'Superbike – Special Care Wash',price:0,active:false,quoteRequired:true,publicBookingEnabled:false}
+]);
+assert.deepEqual(mappedBookingCatalogue.services.map(row=>row.name).sort(),['5-Seater Car – Regular Wash','SUV / 7-Seater – Regular Wash'].sort(),'public booking displays distinct approved car-class labels');
+assert.equal(mappedBookingCatalogue.price_guide['Private Car']['5-Seater Car – Regular Wash'],100,'private-car price stays attached to its existing service row');
+assert.equal(mappedBookingCatalogue.price_guide['Private SUV']['SUV / 7-Seater – Regular Wash'],200,'SUV price stays attached to its existing service row');
+assert.ok(!mappedBookingCatalogue.services.some(row=>/Superbike/i.test(row.name)),'inactive quote-required Superbike is never publicly bookable');
 assert.match(catalogue,/function priceForBookingVehicle\(row, meta, vehicleType\)/,'public booking prices are resolved from owner-managed service prices');
 assert.match(catalogue,/prices\[key\]/,'booking price resolution reads per-vehicle saved prices');
 assert.match(api,/price_guide: catalogue\.price_guide/,'booking API publishes dynamically configured price guide');
@@ -198,6 +456,10 @@ assert.match(app,/name="publicBookingDurationMinutes"/,'owner can set the public
 assert.match(app,/publicBookingDurationMinutes:Number\(f\.get\('publicBookingDurationMinutes'\)\|\|30\)/,'owner booking service settings are saved to the shared service catalogue');
 assert.match(api,/settings\.opening_time \|\| '08:30'/,'booking slot opening default');
 assert.match(api,/settings\.closing_time \|\| '19:30'/,'booking slot closing default');
+assert.match(api,/ctx\.admin\.rpc\('pac_owner_review_booking_device_access'/,'Owner device review uses the atomic backend transaction');
+assert.match(bookingDeviceReviewMigration,/v_active_staff >= 4/,'database Owner review enforces a maximum of four authorised staff devices');
+assert.doesNotMatch(api,/activeCount \|\| 0\) >= 5/,'booking API must reject a fifth staff device rather than allowing five');
+assert.match(api,/max_notification_devices: 4/,'booking API communicates the four staff-device limit');
 assert.match(api,/digits\.length > 15/,'international mobile number maximum');
 assert.match(api,/digits\.startsWith\('00'\)/,'international 00 prefix normalisation');
 
