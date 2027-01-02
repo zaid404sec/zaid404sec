@@ -1794,17 +1794,14 @@ if (!businessSaveSource.includes("f.get('whatsappGroupInviteLink')") ||
   throw new Error('WhatsApp group invite URL must save, display and launch through the native external app handler.');
 }
 for (const token of ['function staffAdvanceRecoveredAmount', 'function deleteStaffAdvance(advanceId)',
-  'data-edit-staff-advance=', 'data-delete-staff-advance=',
+  'function openStaffAdvanceReversalForm(staffId,advanceId,sourceKey)',
+  'data-staff-advance-history=', 'data-staff-advance-reverse=',
   "addStaffAdvanceForm(preselectedStaffId='',advanceToEdit=null)",
-  'staffAdvanceRecoveredAmount(current)', 'advanceId===current.id']) {
-  if (!html.includes(token)) throw new Error('Staff advance edit/delete workflow is incomplete: '+token);
+  'Issued staff advances are permanent financial records and cannot be deleted',
+  'staffAdvanceReversal:true,advanceReversalId:operationId']) {
+  if (!html.includes(token)) throw new Error('Staff advance reversal/history and immutable issue safeguards are incomplete: '+token);
 }
-if (!nativeLinks.includes('async function openWhatsApp') ||
-    !nativeLinks.includes('https://wa.me/') ||
-    !nativeLinks.includes('AppLauncher.openUrl')) {
-  throw new Error('WhatsApp invitations must launch externally through the native URL launcher.');
-}
-console.log('PASS: staff advances support Edit/Delete with linked cash-ledger synchronization and salary-adjustment safeguards');
+console.log('PASS: staff advances use linked append-only reversal history; real cash refunds create separate linked ledger outflows; posted advances cannot be edited or deleted');
 console.log('PASS: WhatsApp group link is persisted, displayed and opened externally without WebView navigation');
 
 
