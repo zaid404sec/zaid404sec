@@ -43,22 +43,30 @@ $$;
 
 create or replace function public.washdesk_merge_sync_owner_internal(p_payload jsonb)
 returns jsonb language plpgsql security definer set search_path=''
-as $$
-declare v_owner uuid := auth.uid(); v_result jsonb;
+as $
+declare v_owner uuid; v_result jsonb;
 begin
+  select w.owner_auth_user_id into v_owner
+  from public.washdesk_workspace_members m
+  join public.washdesk_workspaces w on w.id=m.workspace_id
+  where m.auth_user_id=auth.uid();
+  if v_owner is null then raise exception 'Workspace membership is missing.'; end if;
   update public.washdesk_sync set payload=p_payload where user_id=v_owner returning payload into v_result;
   if not found then raise exception 'Canonical Owner sync row is missing.'; end if;
   return v_result;
 end;
-$$;
+$;
 
 insert into auth.users(id) values
  ('11111111-1111-4111-8111-111111111111'),
- ('22222222-2222-4222-8222-222222222222');
+ ('22222222-2222-4222-8222-222222222222'),
+ ('33333333-3333-4333-8333-333333333333');
 insert into public.washdesk_workspaces(id,owner_auth_user_id)
 values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111');
 insert into public.washdesk_workspace_members(workspace_id,auth_user_id,role) values
- ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','owner'),
+ -- The original anonymous install remains the canonical sync-row key,
+ -- while the verified authenticated Owner is a distinct workspace member.
+ ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','33333333-3333-4333-8333-333333333333','owner'),
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','22222222-2222-4222-8222-222222222222','staff');
 
 -- The application Owner reads the canonical sync payload through its normal authenticated grant.
@@ -87,7 +95,7 @@ set app.pac_owner_approval_reference = 'ISOLATED-CI-APPROVAL';
 \ir ../supabase/migrations/20261227000200_customer_level_outstanding_collections.sql
 
 set role authenticated;
-set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+set request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 
 select public.washdesk_collect_customer_payment(
  'cccccccc-cccc-4ccc-8ccc-ccccccccccc1','customer-1',150,'Cash',current_date,null,'FIFO test','Owner','customer-payment-idem-0001',null
@@ -107,7 +115,7 @@ end;
 $fifo_check$;
 
 set role authenticated;
-set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+set request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 select public.washdesk_collect_customer_payment(
  'cccccccc-cccc-4ccc-8ccc-ccccccccccc1','customer-1',150,'Cash',current_date,null,'Retry test','Owner','customer-payment-idem-0001',null
 );
@@ -123,7 +131,7 @@ end;
 $idempotency_check$;
 
 set role authenticated;
-set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+set request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 select public.washdesk_collect_customer_payment(
  'cccccccc-cccc-4ccc-8ccc-ccccccccccc2','customer-1',75,'Online / UPI',current_date,'UPI-TEST-2','Partial test','Owner','customer-payment-idem-0002',null
 );
@@ -168,7 +176,7 @@ $reversal_check$;
 
 -- Exact Owner acceptance scenario: one ₹200 invoice is settled by ₹50 + ₹50 + ₹100.
 set role authenticated;
-set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+set request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 select public.washdesk_collect_customer_payment(
  'cccccccc-cccc-4ccc-8ccc-ccccccccccc6','customer-1',50,'Cash',current_date,null,'₹200 invoice first partial','Owner','customer-payment-idem-0200-01',
  jsonb_build_array(jsonb_build_object('invoice_id','invoice-4','amount',50))
@@ -202,7 +210,7 @@ $two_hundred_invoice_check$;
 -- Reversal of a partial receipt must restore exactly that invoice's remaining due,
 -- require a meaningful reason, and preserve the original receipt in the audit ledger.
 set role authenticated;
-set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+set request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 do $required_reversal_reason$
 begin
   perform public.washdesk_reverse_customer_payment('cccccccc-cccc-4ccc-8ccc-ccccccccccc7','');
@@ -258,7 +266,7 @@ $partial_reversal_balance_check$;
 
 -- The restored ₹50 must be collectable again against the same invoice.
 set role authenticated;
-set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+set request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 select public.washdesk_collect_customer_payment(
  'cccccccc-cccc-4ccc-8ccc-ccccccccccc9','customer-1',50,'Cash',current_date,null,'Recollect restored invoice balance','Owner','customer-payment-idem-0200-04',
  jsonb_build_array(jsonb_build_object('invoice_id','invoice-4','amount',50))
@@ -300,7 +308,7 @@ end;
 $recollected_invoice_balance_check$;
 
 set role authenticated;
-set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+set request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 do $owner_visibility$
 declare v_count integer;
 begin
