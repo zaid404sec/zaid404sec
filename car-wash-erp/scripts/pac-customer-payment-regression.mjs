@@ -104,8 +104,10 @@ assert.match(invoicePaymentForm,/navigator\.onLine/,'invoice payment form fails 
 assert.match(invoicePaymentForm,/!i\.customerId/,'an invoice without a linked customer cannot create an unallocated shared receipt');
 assert.doesNotMatch(invoicePaymentForm,/db\.payments\.push|paymentEvents\(\)\.push|save\(\)/,'invoice payment UI never creates a local-only financial receipt');
 assert.match(invoicePaymentForm,/result\.duplicate/,'the UI reports duplicate-safe receipts only after backend confirmation');
-assert.match(invoicePaymentForm,/production customer-payment RPC is not installed yet/,'a missing production RPC is clearly reported as an uninstalled backend migration');
-assert.match(cloud,/The production customer-payment RPC is not installed/,'cloud sync translates a missing RPC/schema-cache error into a no-receipt explanation');
+assert.match(invoicePaymentForm,/customer-payment RPC in the Data API schema cache|customer-payment database function is not installed/,'the invoice form preserves the specific backend schema/RPC failure reason');
+assert.match(cloud,/schemaCacheNotReady/,'cloud sync retries once when PostgREST has not refreshed its function schema cache');
+assert.match(cloud,/PostgREST schema reload command/,'cloud sync gives the PostgREST schema-cache recovery action when the RPC remains unavailable');
+assert.match(cloud,/No receipt was recorded/,'cloud sync never presents a success for an unconfirmed payment');
 assert.ok(invoicePaymentForm.includes("if(!result?.ok){") && invoicePaymentForm.includes("form.dataset.submitting='false'"), 'unconfirmed cloud invoice receipts retain their form and allow safe retry');
 assert.match(invoicePaymentForm,/catch\(error\)\s*\{\s*result=\{ok:false,error:String\(error\?\.message/,'unexpected payment-service rejections are converted into a visible failure and do not strand the submit lock');
 
@@ -134,6 +136,7 @@ const countLine=(source,value)=>source.split('\n').filter(line=>line.trim()===va
 const countText=(source,value)=>source.split(value).length-1;
 assert.equal(countLine(sql,'begin;'),1,'customer collection migration has exactly one outer transaction BEGIN');
 assert.equal(countLine(sql,'commit;'),1,'customer collection migration has exactly one outer transaction COMMIT');
+assert.match(sql,/notify pgrst, 'reload schema';/i,'migration refreshes the PostgREST RPC/table schema cache after commit');
 assert.equal(countText(sql,'create table if not exists public.washdesk_customer_payment_transactions'),1,'customer collection migration defines exactly one transaction table');
 assert.equal(countText(sql,'create policy washdesk_customer_payment_owner_read'),1,'customer collection migration defines exactly one Owner read policy');
 assert.equal(countText(sql,'create or replace function public.washdesk_collect_customer_payment'),1,'customer collection migration defines one collect RPC');
