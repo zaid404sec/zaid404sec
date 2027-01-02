@@ -6347,7 +6347,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const expenses=activeExpenses().filter(e=>monthKey(e.date)===m);
       const personal=expenses.filter(e=>e.expenseType==='personal'||String(e.category||'').startsWith('Personal / Household · '));
       // Keep the monthly PDF aligned to the existing Excel workbook's row filters and date rules.
-      const businessExpenses=expenses.filter(e=>!personal.includes(e));
+      const businessExpenses=expenses.filter(e=>!personal.includes(e)&&e.category!=='Staff Advance');
       const salaryAdjustments=sum(expenses.filter(e=>e.category==='Salary'),e=>Number(e.advanceAdjustment)||0);
       const operatingExpenses=sum(businessExpenses,e=>Number(e.amount)||0);
       const expensesTotal=operatingExpenses;
@@ -6361,13 +6361,23 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const previousRecoveryCash=sum(previousRecoveryPayments.filter(p=>/^cash$/i.test(String(p.mode||''))),p=>Number(p.amount)||0);
       const previousRecoveryOnline=sum(previousRecoveryPayments.filter(p=>!/^cash$/i.test(String(p.mode||''))),p=>Number(p.amount)||0);
       const newBillCollections=sum(newBillPayments,p=>Number(p.amount)||0);
-      const advanceIssued=sum(expenses.filter(e=>e.category==='Staff Advance'),e=>Number(e.amount)||0);
-      const advanceOutstanding=staffAdvancesOutstanding();
-      const advanceCashRecoveries=(db.staffAdvances||[]).flatMap(a=>(a.adjustments||[])
-        .filter(x=>x.type==='cash-recovery'&&x.date&&String(x.date)>=from&&String(x.date)<=to)
-        .map(x=>({advance:a,receipt:x})));
-      const advanceCashRecovered=sum(advanceCashRecoveries,row=>Number(row.receipt.amount)||0);
-      const advanceUndatedLegacy=sum((db.staffAdvances||[]).filter(a=>a.date&&String(a.date)<=to),a=>staffAdvanceAdjustmentBreakdown(a,to).undatedAdjustment);
+      const advanceProjection=buildStaffAdvancePeriodProjection({
+        advances:db.staffAdvances||[],expenses,staff:db.staff||[],fromDate:from,toDate:to,salaryBasis:'salaryMonth'
+      });
+      const advanceIssued=advanceProjection.issued;
+      const advanceOutstanding=advanceProjection.closingOutstanding;
+      const advanceCashRecoveries=advanceProjection.cashRecoveries;
+      const advanceCashRecovered=sum(advanceCashRecoveries,row=>Number(row.OriginalAmount)||0);
+      const advanceUndatedLegacy=advanceProjection.undatedLegacy;
+      const advanceAdjustments=advanceProjection.adjustmentEvents;
+      const advanceRefunds=advanceProjection.refunds;
+      const advanceRows=advanceProjection.issueRows.map(row=>{
+        const original=(db.staffAdvances||[]).find(a=>String(a.id||'')===row.AdvanceId);
+        const balance=original?staffAdvanceAdjustmentBreakdown(original,to):null;
+        return {date:row.Date,staff:row.Staff,reason:row.Reason,issued:row.Amount,
+          salaryAdjusted:balance?.salaryAdjustment||0,cashRecovered:balance?.cashRecovery||0,
+          undatedLegacy:balance?.undatedAdjustment||0,outstanding:balance?.outstandingAtDate||0,mode:row.Mode||'—'};
+      });
       const purchases=db.purchases.filter(p=>inRange(p.date)).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
       const payments=monthlyPayments.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
       const staff=db.staff.map(st=>({
@@ -6377,10 +6387,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
         half:(db.attendance||[]).filter(a=>a.staffId===st.id&&monthKey(a.date)===m&&a.status==='Half Day').length,
         absent:(db.attendance||[]).filter(a=>a.staffId===st.id&&monthKey(a.date)===m&&a.status==='Absent').length
       }));
-      const advances=(db.staffAdvances||[]).filter(a=>inRange(a.date)).map(a=>{
-        const b=staffAdvanceAdjustmentBreakdown(a,to);
-        return {date:a.date||'',staff:db.staff.find(st=>st.id===a.staffId)?.name||a.staffName||'—',reason:a.reason||'—',issued:b.issued,salaryAdjusted:b.salaryAdjustment,cashRecovered:b.cashRecovery,undatedLegacy:b.undatedAdjustment,outstanding:b.outstandingAtDate,mode:a.mode||'—'};
-      });
+
       const money=value=>INR(Number(value)||0);
       const txt=value=>String(value??'').trim()||'—';
       const business=db.business||{};
@@ -6422,8 +6429,17 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const advanceRows=advances.map(a=>[
         txt(a.date),txt(a.staff),txt(a.reason),money(a.issued),money(a.salaryAdjusted),money(a.cashRecovered),money(a.undatedLegacy),money(a.outstanding),txt(a.mode)
       ]);
-      const advanceCashRecoveryRows=advanceCashRecoveries.map(({advance:a,receipt:x})=>[
-        txt(x.date),txt(db.staff.find(st=>st.id===a.staffId)?.name||a.staffName||'—'),txt(a.date||'—'),txt(a.reason||'Staff advance'),txt(x.mode||'—'),txt(x.reference||'—'),txt(x.receivedBy||x.recordedBy||'—'),money(x.amount)
+      const advanceCashRecoveryRows=advanceCashRecoveries.map(x=>[
+        txt(x.Date),txt(x.Staff),txt(x.AdvanceDate||'—'),txt(x.Reason||'Staff advance'),txt(x.Mode||'—'),txt(x.Reference||'—'),txt(x.ReceivedBy||'—'),money(x.OriginalAmount),money(x.ReversedByPeriodEnd),money(x.NetAtPeriodEnd)
+      ]);
+      const advanceAdjustmentRows=advanceAdjustments.map(x=>[
+        txt(x.Date),txt(x.Staff),txt(x.Type),txt(x.Reason||'—'),txt(x.Reference||'—'),money(x.OriginalAmount??x.Amount),money(x.Amount)
+      ]);
+      const advanceRefundRows=advanceRefunds.map(x=>[
+        txt(x.Date),txt(x.Staff),txt(x.Mode),txt(x.Reference||'—'),txt(x.Reason||'—'),money(x.Amount)
+      ]);
+      const advanceSalaryOffsetRows=advanceProjection.salaryOffsets.map(x=>[
+        txt(x.Date),txt(x.SalaryMonth||'—'),txt(x.Staff),txt(x.Reason),money(x.Amount),txt(x.Reference||'—')
       ]);
       const cogs=invoices.reduce((sum,i)=>sum+(Number(i.stockCost)||0),0);
       const filename='Prime-Auto-Care-Monthly-Business-Report-'+m+'.pdf';
@@ -6448,7 +6464,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
             {stack:[{text:'PURCHASES RECORDED',fontSize:7,color:'#666666',bold:true},{text:money(sum(purchases,p=>p.total)),fontSize:13,bold:true}],margin:[7,6,7,6]},
             {stack:[{text:'PERSONAL EXPENSES',fontSize:7,color:'#666666',bold:true},{text:money(personalTotal),fontSize:13,bold:true}],margin:[7,6,7,6]}
           ]]},layout:{fillColor:(row,col)=>col===5?'#101113':'#f4f4f2',hLineWidth:()=>0,vLineWidth:()=>5,vLineColor:()=>'#ffffff',paddingLeft:()=>2,paddingRight:()=>2,paddingTop:()=>2,paddingBottom:()=>2}},
-          {text:'Payments received by payment date within the selected month: '+money(collected)+'. New bill collections: '+money(newBillCollections)+'. Previous outstanding recovery: '+money(previousOutstandingRecovery)+' (cash '+money(previousRecoveryCash)+', online/other '+money(previousRecoveryOnline)+'). Staff advances issued during the month: '+money(advanceIssued)+'. Direct staff cash recoveries by receipt date: '+money(advanceCashRecovered)+'. Salary advance adjustments recorded in payroll during the month: '+money(salaryAdjustments)+'. Undated legacy staff advance adjustments retained for review: '+money(advanceUndatedLegacy)+'. All open staff advance balances at report time: '+money(advanceOutstanding)+'.',fontSize:7,color:'#666666',margin:[0,7,0,0]},
+          {text:'Payments received by payment date within the selected month: '+money(collected)+'. New bill collections: '+money(newBillCollections)+'. Previous outstanding recovery: '+money(previousOutstandingRecovery)+' (cash '+money(previousRecoveryCash)+', online/other '+money(previousRecoveryOnline)+'). Staff advances issued during the month: '+money(advanceIssued)+'. Gross direct cash recoveries by receipt date: '+money(advanceProjection.cashRecoveryGross)+'. Cash recovery reversals: '+money(advanceProjection.cashRecoveryReversed)+'. Net cash recovery balance effect: '+money(advanceProjection.netCashRecovery)+'. Salary offsets allocated to the selected month: '+money(advanceProjection.salaryOffsetGross)+'. Salary-offset reversals: '+money(advanceProjection.salaryOffsetReversed)+'. Actual cash/bank refunds: '+money(advanceProjection.refundTotal)+' (cash '+money(advanceProjection.refundCashOutflow)+', online/bank '+money(advanceProjection.refundOnlineOutflow)+'). Undated legacy staff advance adjustments: '+money(advanceUndatedLegacy)+'. Staff advance opening balance: '+money(advanceProjection.openingOutstanding)+'. Closing balance at month end: '+money(advanceOutstanding)+'. Reconciliation difference: '+money(advanceProjection.reconciliationDifference||0)+'.',fontSize:7,color:'#666666',margin:[0,7,0,0]},
           ...section('SALES / INVOICES',['Invoice','Date','Customer','Vehicle','Services','Total','Paid','Balance'],invoiceRows,[62,48,92,82,'*',62,62,62]),
           ...section('PAYMENT RECEIPTS',['Date received','Invoice date','Invoice','Customer','Collection type','Mode','Reference / UTR','Amount'],paymentRows,[55,55,55,85,105,55,'*',65]),
           ...section('PURCHASES RECORDED',['Purchase date','Supplier','Item','Qty','Purchase unit','Base qty','Purchase unit cost','Base unit cost','Total','Payment mode','Reference'],purchaseRows,[58,82,'*',38,60,45,65,65,65,65,75]),
@@ -6456,7 +6472,10 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
           ...section('PERSONAL / HOUSEHOLD EXPENSES',['Date','Account / Person','Category','Description','Mode','Amount'],personalRows,[58,95,80,'*',60,72]),
           ...section('STAFF MONTHLY SUMMARY',['Staff','Role','Monthly salary','Paid / adjusted','Salary balance','Present','Half days','Absent'],staffRows,[100,70,78,78,78,45,45,45]),
           ...section('STAFF ADVANCES ISSUED',['Date','Staff','Reason','Issued','Salary adjusted','Cash recovered','Undated legacy','Dated balance','Mode'],advanceRows,[52,82,'*',58,65,65,65,65,48]),
-          ...section('STAFF ADVANCE CASH RECOVERIES',['Received date','Staff','Advance issued','Advance reason','Method','Reference','Received by','Amount received'],advanceCashRecoveryRows,[58,82,58,'*',55,70,82,65])
+          ...section('STAFF ADVANCE CASH RECOVERIES',['Received date','Staff','Advance issued','Advance reason','Method','Reference','Received by','Gross receipt','Reversed by month end','Net by month end'],advanceCashRecoveryRows,[58,82,58,'*',55,70,82,65,70,65]),
+          ...section('STAFF ADVANCE SALARY OFFSETS',['Posting date','Salary month','Staff','Advance','Gross offset','Reference'],advanceSalaryOffsetRows,[58,60,82,'*',65,70]),
+          ...section('STAFF ADVANCE ADJUSTMENTS / REVERSALS',['Date','Staff','Event','Reason','Reference','Original / gross','Balance effect'],advanceAdjustmentRows,[58,82,90,'*',85,65,65]),
+          ...section('ACTUAL STAFF ADVANCE REFUNDS',['Refund date','Staff','Method','Reference','Reason','Cash / bank outflow'],advanceRefundRows,[58,82,70,'*','*',72])
         ]
       };
       const blob=await new Promise((resolve,reject)=>{try{pdfMake.createPdf(doc).getBlob(result=>{if(!(result instanceof Blob)||result.size<500){reject(new Error('The monthly PDF generator returned an empty document.'));return}resolve(result)})}catch(error){reject(error)}});

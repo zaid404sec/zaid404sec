@@ -340,3 +340,14 @@ assert.match(app,/STAFF ADVANCE ADJUSTMENTS \/ REVERSALS/,
   'daily PDF displays adjustment and reversal events');
 assert.match(app,/ACTUAL STAFF ADVANCE REFUNDS/,
   'daily PDF displays actual refunds separately');
+
+assert.match(app,/async function exportMonthlyBusinessReportPdf\(month=monthKey\(\)\)[\s\S]*?salaryBasis:'salaryMonth'/,
+  'monthly PDF uses the shared salary-month advance projection');
+assert.match(app,/const businessExpenses=expenses\.filter\(e=>!personal\.includes\(e\)&&e\.category!=='Staff Advance'\)/,
+  'staff advance issue/refund ledger rows are excluded from ordinary operating expenses');
+assert.match(app,/STAFF ADVANCE ADJUSTMENTS \/ REVERSALS/,
+  'monthly PDF lists non-cash correction events separately');
+assert.match(app,/ACTUAL STAFF ADVANCE REFUNDS/,
+  'monthly PDF lists real cash/bank refunds separately');
+assert.match(app,/Closing balance at month end:/,
+  'monthly PDF reports the selected month-end outstanding balance rather than current balance');
