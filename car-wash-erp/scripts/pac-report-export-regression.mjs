@@ -29,9 +29,18 @@ vm.runInNewContext(source, { window, Uint8Array, Date, Set, Object, String, btoa
 
 await window.WashDeskExcel.exportWorkbook({
   filename: 'Monthly-Business-Report.xlsx',
-  sales: [], daily: [], expenses: [], staff: [], advances: []
+  sales: [], daily: [], expenses: [{Date:'2027-01-02',Category:'Electricity',Amount:100}],
+  salaryPayments: [{Date:'2027-01-02',Staff:'Synthetic Staff',Amount:500,'Advance Adjustment':50,'Salary Month':'2027-01'}],
+  staff: [], advances: []
 });
 assert.equal(created.at(-1).title, 'Monthly-Business-Report', 'business workbook title omits the .xlsx suffix');
+const monthlyWorkbook = created.at(-1);
+assert.ok(monthlyWorkbook.worksheets.some(sheet => sheet.name === 'Staff Salary Payments'),
+  'monthly Excel workbook contains a separate staff payroll detail sheet');
+assert.equal(monthlyWorkbook.worksheets.find(sheet => sheet.name === 'Staff Salary Payments').rows[0].Amount, 500,
+  'monthly Excel payroll sheet keeps posted salary payment rows');
+assert.equal(monthlyWorkbook.worksheets.find(sheet => sheet.name === 'Expenses').rows[0].Amount, 100,
+  'monthly Excel operating expense sheet excludes payroll rows');
 
 await window.WashDeskExcel.exportStaffStatement({
   filename: 'Staff-Statement.XLSX',
@@ -75,6 +84,12 @@ assert.ok(source.includes("addSheet(workbook, 'Supplier Payments'"), 'daily Exce
 assert.match(source,/supplierPayments = \[\]/);
 assert.ok(source.includes("addSheet(workbook, 'Staff Salary Payments'"),
   'daily Excel exporter uses a distinct salary sheet');
+assert.match(appSource,/salaryRows=expenseRows\.filter\(e=>e\.category==='Salary'\)/,
+  'monthly Excel export reads salary rows separately');
+assert.match(appSource,/e\.category!=='Staff Advance'&&e\.category!=='Salary'/,
+  'monthly Excel operating expense rows exclude salary transactions');
+assert.match(appSource,/salaryPayments,personalExpenses,accounts,staff,advances/,
+  'monthly Excel export passes the separated payroll details');
 assert.match(appSource,/const salaryRows=dayExpenses\.filter\(e=>e\.category==='Salary'\)/,
   'daily report reads payroll rows separately from operating expenses');
 assert.match(appSource,/e\.category!=='Staff Advance'&&e\.category!=='Salary'/,
