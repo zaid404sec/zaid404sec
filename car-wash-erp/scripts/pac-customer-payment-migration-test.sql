@@ -310,10 +310,20 @@ $recollected_invoice_balance_check$;
 set role authenticated;
 set request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 do $owner_visibility$
-declare v_count integer;
+declare v_count integer; v_mapping_count integer; v_identity_count integer;
 begin
+ select count(*) into v_mapping_count
+ from public.washdesk_workspace_members m
+ join public.washdesk_workspaces w on w.id=m.workspace_id
+ where m.auth_user_id=auth.uid() and m.role='owner'
+   and m.auth_user_id<>w.owner_auth_user_id;
+ if v_mapping_count<>1 then raise exception 'Test fixture must represent the supported legacy canonical-owner mismatch.'; end if;
  select count(*) into v_count from public.washdesk_customer_payment_transactions;
- if v_count<>7 then raise exception 'Owner could not read all seven payment transaction headers.'; end if;
+ if v_count<>7 then raise exception 'Authenticated Owner could not read all seven payment transaction headers.'; end if;
+ select count(*) into v_identity_count from public.washdesk_customer_payment_transactions
+ where owner_user_id='11111111-1111-4111-8111-111111111111'
+   and recorded_by='33333333-3333-4333-8333-333333333333';
+ if v_identity_count<>7 then raise exception 'Transaction rows must retain the canonical sync owner and separately record the authenticated Owner actor.'; end if;
 end;
 $owner_visibility$;
 reset role;
@@ -341,4 +351,4 @@ reset role;
 \ir pac-invoice-later-payment-acceptance.sql
 \ir pac-customer-outstanding-2650-acceptance.sql
 
-select 'PASS: customer collection migration, exact RPC signatures, FIFO, partial/manual allocations, idempotency, overpayment rejection, reversal, child rows, and Owner-only RLS.' as result;
+select 'PASS: customer collection migration, legacy canonical Owner identity, exact RPC signatures, FIFO, partial/manual allocations, idempotency, overpayment rejection, reversal, child rows, and Owner-only RLS.' as result;
