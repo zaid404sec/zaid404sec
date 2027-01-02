@@ -54,6 +54,18 @@ assert.ok(salaryWorkbook.worksheets.some(sheet => sheet.name === 'Staff Salary P
 const salarySheet = salaryWorkbook.worksheets.find(sheet => sheet.name === 'Staff Salary Payments');
 assert.equal(salarySheet.rows[0].Amount, 500, 'daily Excel workbook carries the posted salary amount');
 assert.equal(salarySheet.rows[0]['Advance Adjustment'], 50, 'daily Excel workbook keeps the non-cash advance adjustment visible');
+
+const dailySummarySheet = salaryWorkbook.worksheets.find(sheet => sheet.name === 'Daily Summary');
+assert.equal(dailySummarySheet.rows[0]['Cash Staff Payments'], 500,
+  'daily Excel summary exports cash salary payments separately');
+assert.equal(dailySummarySheet.rows[0]['Online Staff Payments'], 0,
+  'daily Excel summary exports online salary payments separately');
+assert.match(appSource,/const cashStaffPayments=sumMoney\(salaryRows\.filter\(e=>modeIsCash\(e\.mode\)\)/,
+  'cash salary payment total is sourced only from cash salary rows');
+assert.match(appSource,/const onlineStaffPayments=sumMoney\(salaryRows\.filter\(e=>!modeIsCash\(e\.mode\)\)/,
+  'online salary payment total is sourced only from non-cash salary rows');
+assert.match(appSource,/'Cash Staff Payments':cashStaffPayments/);
+assert.match(appSource,/'Online Staff Payments':onlineStaffPayments/);
 const dailySummary = salaryWorkbook.worksheets.find(sheet => sheet.name === 'Daily Summary').rows[0];
 assert.equal(dailySummary['Operating Expenses'], 100, 'daily summary excludes salary from operating expenses');
 assert.equal(dailySummary['Staff Payments'], 500, 'daily summary reports payroll separately');
@@ -67,8 +79,10 @@ assert.match(appSource,/const salaryRows=dayExpenses\.filter\(e=>e\.category==='
   'daily report reads payroll rows separately from operating expenses');
 assert.match(appSource,/e\.category!=='Staff Advance'&&e\.category!=='Salary'/,
   'daily operating expense rows exclude posted salary transactions');
-assert.match(appSource,/'Operating Expenses':sumMoney\(businessRows/,
-  'daily operating expense total is calculated from the non-salary operating expense rows');
+assert.match(appSource,/const operatingExpenses=sumMoney\(businessRows,e=>Number\(e\.amount\)\|\|0\)/,
+  'daily operating expenses are calculated from non-salary, non-advance business expense rows');
+assert.match(appSource,/'Operating Expenses':operatingExpenses/,
+  'daily summary uses the single operating-expense calculation');
 assert.match(appSource,/'Staff Payments':sumMoney\(salaryRows/,
   'staff payment total is calculated from the separate salary rows');
 assert.equal((appSource.match(/section\('STAFF ADVANCE SALARY OFFSETS'/g)||[]).length,2,
