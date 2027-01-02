@@ -1039,7 +1039,7 @@ const payrollAdvanceStart = html.indexOf('function staffAdvanceIsReversal(item)'
 const payrollAdvanceEnd = html.indexOf('function deleteStaffAdvance(', payrollAdvanceStart);
 if (payrollAdvanceStart < 0 || payrollAdvanceEnd < 0) throw new Error('Staff advance date helpers for payroll tests not found.');
 const payrollAdvanceHelpers = html.slice(payrollAdvanceStart, payrollAdvanceEnd);
-const payrollTestSource = expenseHelperFunctions + String.fromCharCode(10) + payrollFunctions + String.fromCharCode(10) + payrollAdvanceHelpers;
+const payrollTestSource = expenseHelperFunctions + String.fromCharCode(10) + payrollFunctions + String.fromCharCode(10) + payrollAdvanceHelpers + String.fromCharCode(10) + "function invoiceDateKey(value){return String(value??'').slice(0,10)}";
 const novemberPayroll = vm.runInNewContext(
   payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2026-11')",
   {
