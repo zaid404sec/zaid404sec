@@ -75,7 +75,7 @@ grant select on public.washdesk_sync, public.washdesk_workspaces, public.washdes
 insert into public.washdesk_sync(user_id,payload) values(
  '11111111-1111-4111-8111-111111111111',
  jsonb_build_object(
-  'customers',jsonb_build_array(jsonb_build_object('id','customer-1','name','Regression Customer')),
+  'customers',jsonb_build_array(jsonb_build_object('id','customer-1','name','Regression Customer','createdAt',100,'updatedAt',100)),
   'invoices',jsonb_build_array(
     jsonb_build_object('id','invoice-1','number','INV-001','date','2026-01-01','createdAt',100,'grandTotal',100,'customerId','customer-1','cancelled',false,'complimentary',false),
     jsonb_build_object('id','invoice-2','number','INV-002','date','2026-01-02','createdAt',200,'grandTotal',200,'customerId','customer-1','cancelled',false,'complimentary',false),
