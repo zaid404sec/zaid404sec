@@ -1,3 +1,86 @@
+# LIVE DELIVERY STATUS — VERSION 2.22.22 — WEBSITE DEPLOYED / FOUR BUILD TARGETS PASS / OWNER ACCEPTANCE PENDING
+Date: 2 January 2027 (Asia/Kolkata)
+
+**Repository:** `zaid404sec/zaid404sec`  
+**PR:** #129 — OPEN / DRAFT / UNMERGED  
+**Branch:** `work/pac-complete-implementation-20261227`  
+**Base:** `work/prime-auto-care-2.22.3-release`  
+**Last verified application + website source:** `c80b94c72f140359847c6e7810da2e7099261e12`  
+**Current documentation checkpoint:** `273d7af37ef114da2c78e5d6bd3854883d19d0ad`  
+**App:** 2.22.22 · Business package `com.washdesk.carwash.v53` · Admin package `com.primeautocare.superadmin`
+
+## Verified CI
+| Item | Evidence | Status |
+|---|---|---|
+| Business Android APK | Installer workflow #1869 / 53297472158; artifact 18465707513 | PASS — DEBUG build only |
+| Business Windows x64 installer | #1869; artifact 18465501801 plus two split-part artifacts | PASS — unsigned build only |
+| Separate Admin Android APK | #1869; artifact 18465646641 | PASS — DEBUG build only |
+| Separate Admin Windows x64 EXE | #1869; artifact 18466275306 | PASS — unsigned build only |
+| Google Reviews / Booking Edge type-check | #1869 | PASS — not a live OAuth/reviews test |
+| Full source/release/handover packaging | #1869; artifacts 18465183202, 18464774398, 18466340328 | PASS |
+| Public website checks | workflow #923 / 53297472155 | PASS |
+| Local AI / disposable PostgreSQL validation | workflow #598 / 53297472080 | PASS — disposable DB only |
+
+## Verified binary / archive checksums
+| File | Size | SHA-256 | Signing |
+|---|---:|---|---|
+| Business APK | 57,915,538 bytes | `4eabe26a0c7dc8f8143b9ff9f124aad265c07e98c9ac4ad13ca7544ead13ed6f` | DEBUG |
+| Admin APK | 57,918,258 bytes | `2fdc7ae79591412c50e7ff6497e491de09ef28873d426e4fc9e7e32b8d2ba8df` | DEBUG |
+| Business Windows EXE | 107,789,592 bytes | `cd8ded7f8269c07309a3556333a45b79143708340046763cd5afa99140d5220c` | Unsigned |
+| Source ZIP | 1,689,269 bytes | `ecee536437909ac36db87663fcb9c2a6c9c0531db2eda69dc659b0a841524f14` | N/A |
+
+Admin Windows EXE artifact: `18466275306` (unsigned); full release package artifact `18464774398`; complete handover artifact `18466340328`. Artifacts expire 2 April 2027.
+
+## Website / Google verification — production HTTP tests pass
+- Vercel project `prime-auto-care`; deployment `dpl_FtCujqeDmQweh1pW5xbEjed358Lo` READY; existing alias `https://prime-auto-care-sigma.vercel.app`.
+- `/` HTTP 200; `/booking/` HTTP 200.
+- `/googledc93e5ae9fdb32b5.html` HTTP 200 with exact verification token response.
+- `/robots.txt` HTTP 200; `/sitemap.xml` HTTP 200.
+- **Owner action still required:** sign in to Google Search Console, use URL-prefix property `https://prime-auto-care-sigma.vercel.app/`, and press Verify. Search Console account verification was not performed here.
+- `robots.txt` and `sitemap.xml` are committed to the existing PR. Website-only static files were deployed; no app/backend deployment or Supabase data mutation occurred.
+
+## Functional status — do not overstate
+| Area | Status | Remaining proof / blocker |
+|---|---|---|
+| Multi-line purchase data model, validation, package bundles | PASS — source/CI | Actual Owner Purchase CRUD, stock and supplier persistence NOT TESTED |
+| Purchase mobile/table layout and action hit-testing | NOT TESTED | Physical phone/tablet/laptop testing |
+| Later partial invoice payment / allocation / idempotency / reversal logic | PASS — disposable DB/source | Physical app payment/receipt print/share UAT NOT TESTED |
+| Customer outstanding production collection RPC/table | BLOCKED | Production functions/table absent; migration `20261227000200_customer_level_outstanding_collections.sql` not applied |
+| Legacy Owner/canonical member mapping | PASS — synthetic DB regression | Production authorization not changed |
+| Staff WhatsApp draft queue/templates/selection safeguards | PASS — source tests | Real WhatsApp send/delivery NOT TESTED; opening WhatsApp is not proof sent |
+| Staff advance day/month report/export logic | PASS — source tests | Reconciliation to Owner's actual books NOT TESTED |
+| Dashboard calculation/drilldown source | PASS — regression | Live dashboard values and Owner acceptance NOT TESTED |
+| Separate Admin APK and EXE build targets | PASS — CI builds | Full requested Admin features/settings/permissions PARTIAL / NOT ACCEPTED |
+| Admin shared backend / screen actions | PARTIAL | Admin landing/control centre links into existing modules; every requested A–Z setting/control is not yet implemented or accepted |
+| Google Search Console file public availability | PASS | Search Console account Verify click pending Owner |
+| Google Business Profile/review OAuth | BLOCKED | Provider OAuth/account approval not configured |
+| Firebase closed-app push | BLOCKED | Matching Firebase client config and server sender credentials absent |
+| PDF outstanding statement visual comparison | BLOCKED | Owner sample PDF absent |
+| Physical control inventory | NOT TESTED | 787 controls total; zero physically accepted |
+| Production signing | BLOCKED | Original Android keystore and Windows Authenticode certificate not configured |
+| Customer collection production migration | BLOCKED | Backup SHA, isolated restore proof, staging validation SHA and explicit Owner approval absent |
+| Owner device acceptance | NOT TESTED | Android and Windows physical UAT pending |
+
+## Hard safety boundaries
+- Production Supabase project `jkjudmkqaebrgllemris` is ACTIVE_HEALTHY. Read-only checks confirmed customer payment functions/table do not exist. No production DDL or business-data write was performed.
+- No Supabase development/staging branch exists. Do not apply payment migration to production until verified backup SHA-256, isolated restore proof, staging validation SHA and explicit Owner approval are recorded.
+- Do not install the Business DEBUG APK over the existing Business app; do not uninstall or clear app data.
+- Both Windows installers are unsigned; Windows may show a security prompt.
+- CI success is not physical UAT, provider activation, Google verification completion or production readiness.
+- PR #129 remains open/draft/unmerged.
+
+## Next work
+1. Owner completes the Search Console Verify click.
+2. Prepare backup/restore evidence and approved staging, then validate customer collection migration in staging only.
+3. Perform Owner device UAT for Purchase, invoice later payment, receipts, staff message handoff, payroll and dashboard.
+4. Implement remaining full Admin A–Z settings and verify every control.
+5. Provide final release package only after exact-head checksum verification and clearly list external approvals/signing credentials still needed.
+
+---
+
+# HISTORICAL DELIVERY RECORDS
+The records below are retained for audit history. Older head references and "no Admin target / no Vercel deployment" statuses are superseded by the live update above.
+
 # LIVE DELIVERY STATUS — VERSION 2.22.22 — OWNER ACCEPTANCE PENDING
 Date: 2 January 2027
 PR #129 remains OPEN / DRAFT / UNMERGED. Branch work/pac-complete-implementation-20261227; live PR head ab2252fcca53974acdb0e2e650ee1b61b0e01f54; app 2.22.22; Android package com.washdesk.carwash.v53.
