@@ -26,7 +26,7 @@ assert.match(payrollSource, /staffSalaryPaid\(st\.id,month,cutoffDate\)/, 'settl
 assert.match(dashboardSource, /staffSalaryDue\(st,m,t\)/, 'dashboard payroll card uses the selected business date');
 assert.match(dashboardSource, /staffAdvanceOutstandingAsOf\(a,t\)/, 'dashboard advances card uses the selected business date');
 
-for (const kind of ['date-expenses','salary','advances','vehicle-mix']) {
+for (const kind of ['date-expenses','expenses','salary','advances','vehicle-mix']) {
   assert.ok(drilldownSource.includes("if(kind==='" + kind + "')"), kind + ' has a real details view');
 }
 assert.match(drilldownSource, /invoiceDateKey\(e\.date\)===date/, 'selected-date expense details use exact-date filtering');
@@ -34,6 +34,11 @@ assert.match(drilldownSource, /staffPayrollBreakdown\(st,selectedMonth,date\)/, 
 assert.match(drilldownSource, /staffAdvanceOutstandingAsOf\(a,date\)/, 'advance details use the selected date');
 assert.match(drilldownSource, /vehicleCategory\(invoice\.vehicleType\)/, 'vehicle details classify every saved invoice category');
 assert.match(app, /data-dashboard-stat="vehicle-mix\|\$\{esc\(t\)\}"/, 'vehicle mix exposes a working View details control');
+for (const key of ['month-sales','expenses','date-expenses','salary','advances']) {
+  assert.ok(dashboardSource.includes("'" + key + "|'+t"), key + ' dashboard card passes its selected date into the detail handler');
+}
+assert.match(app, /if\(b\.dataset\.dashboardStat\)\{openDashboardDrilldown\(b\.dataset\.dashboardStat\);return\}/,
+  'dashboard View details controls are routed through the real delegated click handler');
 
 const db = {
   expenses: [
