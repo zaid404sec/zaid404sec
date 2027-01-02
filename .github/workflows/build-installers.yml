@@ -601,7 +601,7 @@ jobs:
           test -f release-package/PAC_365_CROSSWALK_2026-12-28.md
           test -f release-package/LEGACY_360_CROSSWALK_BLOCKER.md
           test -f release-package/OWNER_UAT_PLAN_2026-12-28.md
-          test -f release-package/Prime-Auto-Care-2.22.8-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST.md
+          test -f release-package/Prime-Auto-Care-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST-HISTORICAL-2.22.8.md
           test -f release-package/RELEASE-MANIFEST.json
           python -c "import json; d=json.load(open('release-package/RELEASE-MANIFEST.json')); assert d['app_version']=='$VERSION' and d['android_application_id']=='$APP_ID' and d['github_checkout_sha']"
           grep -F "VERSION $VERSION" release-package/START-HERE.txt
