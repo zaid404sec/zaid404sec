@@ -783,6 +783,7 @@ const dailyReport=vm.runInNewContext(dailyMoneyHelpers+stockQuantityHelpers+acti
   },
   paymentIsVoided:p=>p?.status==='voided'||!!p?.voidedAt,
   invoiceDateKey:value=>String(value||'').slice(0,10),
+  monthKey:value=>String(value||'').slice(0,7),
   invoiceCreatedDateKey:invoice=>{const createdAt=Number(invoice?.createdAt);if(Number.isFinite(createdAt)&&createdAt>0){const d=new Date(createdAt);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}return String(invoice?.date||'').slice(0,10)},
   invoiceCustomerName:i=>'Test Customer',
   paid:i=>Number(i.paidAmount)||0,
