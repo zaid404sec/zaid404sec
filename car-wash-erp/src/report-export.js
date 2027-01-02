@@ -40,7 +40,7 @@ function addSheet(workbook, name, rows, columns, moneyFields = []) {
 }
 
 window.WashDeskExcel = {
-  async exportWorkbook({ filename, sales, daily, purchases = [], expenses, personalExpenses = [], accounts = [], staff, advances, advanceAdjustments = [], advanceRefunds = [] }) {
+  async exportWorkbook({ filename, sales, daily, purchases = [], expenses, salaryPayments = [], personalExpenses = [], accounts = [], staff, advances, advanceAdjustments = [], advanceRefunds = [] }) {
     const ExcelJS = window.ExcelJS;
     if (!ExcelJS?.Workbook) throw new Error('The Excel workbook library is not loaded. Reopen WashDesk and retry.');
     const workbook = new ExcelJS.Workbook();
@@ -87,6 +87,12 @@ window.WashDeskExcel = {
       { header: 'Paid To', key: 'Paid To', width: 24 }, { header: 'Staff', key: 'Staff', width: 22 },
       { header: 'Description', key: 'Description', width: 38 }, { header: 'Mode', key: 'Mode', width: 18 },
       { header: 'Amount', key: 'Amount', width: 18 }, { header: 'Advance Adjustment', key: 'Advance Adjustment', width: 22 }
+    ], ['Amount','Advance Adjustment']);
+    addSheet(workbook, 'Staff Salary Payments', salaryPayments || [], [
+      { header: 'Date', key: 'Date', width: 16 }, { header: 'Staff', key: 'Staff', width: 26 },
+      { header: 'Paid To', key: 'Paid To', width: 24 }, { header: 'Description', key: 'Description', width: 34 },
+      { header: 'Mode', key: 'Mode', width: 16 }, { header: 'Amount', key: 'Amount', width: 18 },
+      { header: 'Advance Adjustment', key: 'Advance Adjustment', width: 22 }, { header: 'Salary Month', key: 'Salary Month', width: 16 }
     ], ['Amount','Advance Adjustment']);
     addSheet(workbook, 'Personal & Household', personalExpenses, [
       { header: 'Date', key: 'Date', width: 16 }, { header: 'Account', key: 'Account', width: 25 },
