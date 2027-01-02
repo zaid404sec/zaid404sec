@@ -35,13 +35,7 @@ cloud=cloud.replaceAll('primeautocare28://auth-callback','primeautocareadmin://a
  .replaceAll('primeautocare28:','primeautocareadmin:');
 if(cloud.includes('primeautocare28:'))throw new Error('Admin auth scheme was not isolated.');
 await write('src/cloud-sync.js',cloud);
-let auth=await read('scripts/configure-android-auth-deeplink.mjs');
-auth=replaceOnce(auth,"const manifestPath = path.resolve('android/app/src/main/AndroidManifest.xml');",
- "const config = JSON.parse(await readFile(path.resolve('capacitor.config.json'), 'utf8'));\nconst scheme = String(config.androidAuthScheme || 'primeautocareadmin').trim().toLowerCase();\nif (!/^[a-z][a-z0-9.+-]{2,}$/.test(scheme)) throw new Error('Invalid Android Owner auth callback scheme.');\nconst manifestPath = path.resolve('android/app/src/main/AndroidManifest.xml');",'Android auth scheme config');
-auth=auth.replaceAll('android:scheme="primeautocare28"','android:scheme="${scheme}"');
-auth=auth.replaceAll("xml.includes('android:scheme=\"${scheme}\"')","xml.includes('android:scheme=\"' + scheme + '\"')");
-auth=auth.replaceAll("activity.includes('android:scheme=\"${scheme}\"')","activity.includes('android:scheme=\"' + scheme + '\"')");
-await write('scripts/configure-android-auth-deeplink.mjs',auth);
+await write('scripts/configure-android-auth-deeplink.mjs',await read('scripts/admin-auth-deeplink.mjs.txt'));
 let push=await read('scripts/configure-push-build.mjs');
 push=push.replace("import { writeFile } from 'node:fs/promises';","import { readFile, writeFile } from 'node:fs/promises';");
 push=replaceOnce(push,"const encoded = String(process.env.FIREBASE_GOOGLE_SERVICES_JSON_BASE64 || '').trim();",

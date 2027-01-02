@@ -29,7 +29,11 @@ assert.match(cloud,/REGISTERED_OWNER_EMAILS = new Set\(\[REGISTERED_OWNER_EMAIL\
 assert.match(cloud,/serverWorkspace\.role !== 'owner'/);
 assert.doesNotMatch(cloud,/password\s*[:=]\s*['"][^'"]{4,}['"]/i);
 assert.match(auth,/config\.androidAuthScheme/);
-assert.match(auth,/android:scheme="\$\{scheme\}"/);
+assert.match(auth,/const scheme = String\(config\.androidAuthScheme/);
+assert.match(auth,/android:scheme="' \+ scheme \+ '"/);
+assert.match(auth,/xml\.includes\('android:scheme="' \+ scheme \+ '"'\)/);
+assert.match(auth,/handles ' \+ scheme \+ '\:\/\/auth-callback/);
+assert.doesNotMatch(auth,/primeautocare28/,'Admin callback must not retain the Business application URI');
 assert.match(push,/capacitor\.appId/);
 assert.match(electron,/PrimeAutoCareSuperAdmin/);
 console.log('PASS: separate package ID, isolated local profile/auth scheme, one existing server-verified Owner, record-backed KPIs and links to shared business modules.');
