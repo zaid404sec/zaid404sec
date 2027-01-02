@@ -318,3 +318,19 @@ GitHub artifacts: [Android APK](https://github.com/zaid404sec/zaid404sec/actions
 - [x] Installer #53169715227 SUCCESS. APK: 2.22.20, package com.washdesk.carwash.v53, debug variant, SHA-256 1d3324439a1cfc83321686f8a894e017d9107d9e66ec4208fe51b23ccbd013f6. Windows x64 NSIS setup SHA-256 d10bd548c839e85e94b0194def43e4f363bb7a1d9dc6247a7d19fa31bba0283a. Full release ZIP SHA-256 c268cf6db3370569529cd16b96116b90eb8eef97116199f8b801a40858f5ea16.
 - [ ] Android production signing certificate; Windows Authenticode; physical install/UAT; Owner signoff; production deployment/data write remain pending.
 - [ ] Next source change will supersede these binaries; final package must come from final exact commit.
+
+
+---
+
+## UNIT-020 / UNIT-021 / UNIT-022A — 2 January 2027
+
+- [x] UNIT-020 source and regression; covered by full validation in installer #53190456470.
+- [x] UNIT-021 attendance draft source/regression; real WhatsApp send remains NOT TESTED.
+- [x] UNIT-022A Staff Advance issue metadata and regression.
+- [x] Installer #53190456470, website #53190456492 and Local AI/PostgreSQL #53190456473 succeeded on `5bc4701…`; #53246449216 Local AI validation succeeded on exact current head `a7f08fc0ee1ecc2cf318afbef822b8cc3e309fa9`.
+- [x] Inventory reconciled to 769 unique rows; Android 769 NOT TESTED; Windows 764 NOT TESTED + 5 Android-only N/A; physical acceptance 0.
+- [ ] UNIT-022B Staff Advance lifecycle/reversal/register/month reconciliation — NEXT.
+- [ ] Public GSC root token HTTP 200 exact-body check, Vercel preview and Owner-approved production promotion.
+- [ ] Production signing, physical Android/Windows UAT, full backup/restore/security approvals, migrations, FCM closed-app test and Owner signoff remain pending.
+
+**Release decision: NOT RELEASE READY.** Production remains unchanged; PR #129 stays Draft / Unmerged.

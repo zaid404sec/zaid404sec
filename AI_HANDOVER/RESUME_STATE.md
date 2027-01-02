@@ -342,3 +342,10 @@ The Supabase staging project `yhoontzxjndajxxyljxa` remains INACTIVE. Customer-c
 ## Next milestone
 
 Part 1 implementation-source work is checkpointed; financial/staging/data/PDF/Owner acceptance remains partial and all NO statuses remain NO. Part 2 work is already present in subsequent source commits on this same branch (Owner + four staff device model); continue reconciling and implementing the remaining Part 2 requirements in the existing branch after verifying fresh Part 1 build artifacts. Do not restart or revert to the requested historical 051ff checkpoint.
+
+
+---
+
+# LATEST RESUME OVERRIDE — 2 JANUARY 2027
+
+PR #129 remains OPEN / DRAFT / UNMERGED on `work/pac-complete-implementation-20261227`. The verified live head before the checkpoint is `a7f08fc0ee1ecc2cf318afbef822b8cc3e309fa9`. The last application source commit is `5bc4701579209da8ace9d589682861ee8d6e00fa`; the head adds only the exact Search Console file. Units 020, 021 and 022A have source/CI finish checkpoints. Physical Android/Windows tests remain NOT TESTED; 769 controls, 0 physically accepted. GSC public URL remains unverified; exact-head preview failed `git_info_fail`; existing production deployment from `d3de566…` remains unchanged. Next: UNIT-022B Staff Advance reversal/register/monthly reconciliation.

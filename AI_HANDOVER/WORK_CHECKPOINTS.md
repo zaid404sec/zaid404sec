@@ -672,3 +672,75 @@ Before each continuation, fetch PR #129 and its branch HEAD, read this file, rea
 ## UNIT-019 finish / UNIT-020 start — 1 January 2027
 
 UNIT-019 automated acceptance PASS on PR source #8805958; push Postgres #53169710910 and PR Postgres #53169715214 PASS; public read-only website #53169715210 PASS; installer #53169715227 SUCCESS. APK and EXE checksums/manifest recorded in UNIT-019 finish checkpoint. UNIT-020 start anchor: 8805958232920cbce1d4b9d0c948b873016d1435. Implement New Bill + Create Service with Owner price approval, preserve bill draft fields, stable ID, applicability/duplicate/rollback/snapshot tests.
+
+
+---
+
+## STEP 0 — 2 JANUARY 2027 — LIVE RECONCILIATION
+
+PR #129 live head before checkpoint: `a7f08fc0ee1ecc2cf318afbef822b8cc3e309fa9`; no source changes in Step 0. Units 020, 021 and 022A are documented in the new finish checkpoints. Installer #53190456470, website #53190456492 and Local AI/PostgreSQL #53190456473 passed on `5bc4701…`; exact branch-head Local AI run #53246449216 passed on `a7f08fc0ee1ecc2cf318afbef822b8cc3e309fa9`. Inventory: 769 unique rows, Android 769 NOT TESTED, Windows 764 NOT TESTED + 5 Android-only N/A, zero physically accepted. GSC public token URL is unverified; Vercel preview failed `git_info_fail`; existing production deployment remains at `d3de566…`. Next: UNIT-022B.
+
+---
+
+# UNIT-020 FINISH CHECKPOINT — IN-CONTEXT NEW BILL SERVICE CREATION
+**Date:** 2 January 2027 · **PR:** #129 · **Branch:** `work/pac-complete-implementation-20261227`
+**Implementation commit:** `1fc14c1266de523e7f73d021c1f38ef860ee4d5f`
+**Reconciled tested source:** `5bc4701579209da8ace9d589682861ee8d6e00fa`
+**Live pre-checkpoint head:** `a7f08fc0ee1ecc2cf318afbef822b8cc3e309fa9` · **App:** 2.22.20 · `com.washdesk.carwash.v53`
+
+## Implemented
+- Added a service model bundle and an in-context Create Service action in New Bill.
+- The service flow snapshots/restores the active bill draft, customer/vehicle, current lines and related values on cancellation/failure.
+- Saving requires an authenticated online Workspace Owner session and confirmed canonical cloud sync; no local-only success is shown.
+- Added duplicate-name, applicability, active/inactive, price confirmation and quote safeguards.
+- New services receive stable IDs; issued invoice line snapshots preserve historic descriptions/prices.
+- Added focused source regression and included it in `npm run validate`.
+
+## Verification and limits
+- Installer [#53190456470](https://github.com/zaid404sec/zaid404sec/actions/runs/53190456470) SUCCESS on `5bc4701…`, including app validation, Android APK build, Windows x64 installer, Edge Function type-check and source/handover/full-release packaging.
+- Public website [#53190456492](https://github.com/zaid404sec/zaid404sec/actions/runs/53190456492) SUCCESS; Local AI/PostgreSQL [#53190456473](https://github.com/zaid404sec/zaid404sec/actions/runs/53190456473) SUCCESS.
+- These later runs include UNIT-020 and subsequent fixes through UNIT-022A. Source/CI PASS only; physical Android/Windows interaction, live cloud catalogue transaction and Owner UAT NOT TESTED. Production catalogue migration is not applied.
+
+
+---
+
+# UNIT-021 FINISH CHECKPOINT — STAFF ATTENDANCE WHATSAPP DRAFTS
+**Date:** 2 January 2027 · **PR:** #129 · **Branch:** `work/pac-complete-implementation-20261227`
+**Implementation commit:** `8767a7c7196718e26033e989b2d1e26a9131f759`
+**Follow-up source/test commits:** `a06b0360aaf3bc462992972f34f8072eb61b6132`, `6d6a825711063b729e44b669604049b361cbfc80`, `dd0b1a817a00a349b559e0130a3885c4c2348f1c`, `3cbdc478a1ccc1284577509680b4471195087071`, `9853da5d624a0a33eed3a9973a21f2116271f140`, `34efe0a5f9c8741292d2769d21112018df6c5444`, `4771c51da2ed651dbdf9476ebba2b1bad6def4d1`, `d83d174ddb3b57f6b00780cac08500ddc4fdd5c8`
+**Reconciled tested source:** `5bc4701579209da8ace9d589682861ee8d6e00fa`
+
+## Implemented
+- Owner-only queue prepares individual staff attendance WhatsApp drafts for check-in, lunch start/end and check-out.
+- States: DRAFT, OPENED_IN_WHATSAPP, OWNER_CONFIRMED_SENT, SKIPPED and FAILED. Opening WhatsApp is not proof of sending.
+- Owner manually reviews and presses Send in WhatsApp, then returns to record confirmation. No automatic message sending was added.
+- Added the message model, regression coverage, backup inclusion and conflict-safe sync integration.
+- An additive merge migration exists but is NOT applied to production.
+
+## Verification and limits
+- Installer [#53190456470](https://github.com/zaid404sec/zaid404sec/actions/runs/53190456470) SUCCESS on `5bc4701…`; its Android validation includes the package's `npm run validate` chain and attendance message regression.
+- Local AI/PostgreSQL [#53190456473](https://github.com/zaid404sec/zaid404sec/actions/runs/53190456473) SUCCESS; Public website [#53190456492](https://github.com/zaid404sec/zaid404sec/actions/runs/53190456492) SUCCESS.
+- Initial installer attempts failed on test assertion/fixture ordering; follow-up commits corrected these, and the later installer completed successfully.
+- Source/CI PASS; real send/delivery, physical Android/Windows use, second-device sync and Owner UAT NOT TESTED. No staff message was sent by automation and no production migration was applied.
+
+
+---
+
+# UNIT-022A FINISH CHECKPOINT — STAFF ADVANCE ISSUE METADATA
+**Date:** 2 January 2027 · **PR:** #129 · **Branch:** `work/pac-complete-implementation-20261227`
+**Implementation commit:** `5bc4701579209da8ace9d589682861ee8d6e00fa`
+**Live pre-checkpoint head:** `a7f08fc0ee1ecc2cf318afbef822b8cc3e309fa9` · **App:** 2.22.20 · `com.washdesk.carwash.v53`
+
+## Implemented
+- Staff Advance issue date/time capture; occurrence timestamp stored with IST offset.
+- Validates real calendar date, no future issue date, 24-hour time and exact two-decimal money input.
+- Added payment method, optional reference/UTR and case-insensitive duplicate-reference protection.
+- Locks original staff/date/time/mode/reference where an advance has recovery/salary-adjustment history.
+- Linked cash-ledger record receives issue time and reference.
+- Added `pac-staff-advance-issue-metadata-regression.mjs` to `npm run validate`.
+
+## Verification and limits
+- Installer [#53190456470](https://github.com/zaid404sec/zaid404sec/actions/runs/53190456470) SUCCESS; Android source validation and APK build, Windows x64 installer, Edge Function type-check, source/handover/full-release package jobs all passed.
+- Public website [#53190456492](https://github.com/zaid404sec/zaid404sec/actions/runs/53190456492) and Local AI/PostgreSQL [#53190456473](https://github.com/zaid404sec/zaid404sec/actions/runs/53190456473) SUCCESS.
+- UNIT-022A is issue metadata only. Dedicated reversal/correction, closing register and full monthly reconciliation remain **UNIT-022B — NOT COMPLETE**. No Staff Advance-specific reversal handler was found in the inspected current source.
+- Physical device acceptance and real transactions NOT TESTED. No production change occurred.
