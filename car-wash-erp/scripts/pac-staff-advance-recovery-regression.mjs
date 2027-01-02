@@ -392,8 +392,14 @@ assert.ok(salesExcelStart>=0&&salesExcelEnd>salesExcelStart,'general sales Excel
 const salesExcelSource=app.slice(salesExcelStart,salesExcelEnd);
 assert.match(salesExcelSource,/buildStaffAdvancePeriodProjection\(\{[\s\S]*?salaryBasis:'postingDate'/,
   'general Excel export uses the shared period-aware ledger projection');
-assert.match(salesExcelSource,/businessRows=expenseRows\.filter\(e=>!personalRows\.includes\(e\)&&e\.category!=='Staff Advance'\)/,
-  'Staff Advance issue/refund rows are not counted as operating expenses');
+assert.match(salesExcelSource,/businessRows=expenseRows\.filter\(e=>!personalRows\.includes\(e\)&&e\.category!=='Staff Advance'&&e\.category!=='Salary'\)/,
+  'Staff Advance and Salary rows are not counted as operating expenses');
+assert.match(salesExcelSource,/salaryRows=expenseRows\.filter\(e=>e\.category==='Salary'\)/,
+  'monthly Excel report derives a distinct staff salary payment list');
+assert.match(salesExcelSource,/salaryPayments=salaryRows\.map\(/,
+  'monthly Excel report retains dated salary payment and advance adjustment details');
+assert.match(salesExcelSource,/exportWorkbook\(\{filename,sales,daily,purchases,expenses,salaryPayments,personalExpenses/,
+  'monthly Excel exporter receives payroll separately from operating expenses');
 assert.match(salesExcelSource,/advanceProjection\.cashRecoveryReversals/,
   'general Excel records cash-recovery reversal dates separately');
 assert.match(salesExcelSource,/advanceProjection\.salaryOffsetReversals/,
