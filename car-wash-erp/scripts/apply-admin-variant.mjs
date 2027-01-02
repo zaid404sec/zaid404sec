@@ -37,7 +37,7 @@ if(cloud.includes('primeautocare28:'))throw new Error('Admin auth scheme was not
 await write('src/cloud-sync.js',cloud);
 let auth=await read('scripts/configure-android-auth-deeplink.mjs');
 auth=replaceOnce(auth,"const manifestPath = path.resolve('android/app/src/main/AndroidManifest.xml');",
- "const config = JSON.parse(await readFile(path.resolve('capacitor.config.json'), 'utf8'));\nconst scheme = String(config.androidAuthScheme || 'primeautocare28').trim().toLowerCase();\nif (!/^[a-z][a-z0-9.+-]{2,}$/.test(scheme)) throw new Error('Invalid Android Owner auth callback scheme.');\nconst manifestPath = path.resolve('android/app/src/main/AndroidManifest.xml');",'Android auth scheme config');
+ "const config = JSON.parse(await readFile(path.resolve('capacitor.config.json'), 'utf8'));\nconst scheme = String(config.androidAuthScheme || 'primeautocareadmin').trim().toLowerCase();\nif (!/^[a-z][a-z0-9.+-]{2,}$/.test(scheme)) throw new Error('Invalid Android Owner auth callback scheme.');\nconst manifestPath = path.resolve('android/app/src/main/AndroidManifest.xml');",'Android auth scheme config');
 auth=auth.replaceAll('primeautocare28','\${scheme}');
 await write('scripts/configure-android-auth-deeplink.mjs',auth);
 let push=await read('scripts/configure-push-build.mjs');
@@ -47,7 +47,13 @@ push=replaceOnce(push,"const encoded = String(process.env.FIREBASE_GOOGLE_SERVIC
 push=push.replace("const expectedPackage = 'com.washdesk.carwash.v53';",'');
 await write('scripts/configure-push-build.mjs',push);
 let html=await read('index.html');
+html=html.replace(/<title>[^<]*<\/title>/i,'<title>Prime Auto Care Super Admin</title>');
 html=replaceOnce(html,"let db=load(); let page='dashboard';","let db=load(); let page='admin-centre';",'initial page');
+let webManifest=JSON.parse(await read('manifest.webmanifest'));
+webManifest.name='Prime Auto Care Super Admin';
+webManifest.short_name='PAC Admin';
+await write('manifest.webmanifest',JSON.stringify(webManifest,null,2)+'\n');
+html=html.replace('This computer is currently in the Bookings workspace.','This Admin app is awaiting verification of the registered Super Admin / Owner account.');
 html=replaceOnce(html,'      <button data-page="dashboard" class="active">','      <button data-page="admin-centre" class="active"><span class="ico">◆</span>Super Admin Centre</button>\n      <button data-page="dashboard">','Admin nav');
 html=html.replace('<h1 id="top-title">Dashboard</h1>','<h1 id="top-title">Super Admin Centre</h1>');
 html=replaceOnce(html,'const map={dashboard:dashboard',"const map={'admin-centre':adminCentre,dashboard:dashboard",'page renderer');
