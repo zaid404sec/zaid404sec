@@ -40,6 +40,9 @@
         module('reports','Business reports','Daily/monthly sales, payroll, advances, PDF and Excel.'),
         module('dashboard','Dashboard & analysis','Record-backed figures, trends and drill-downs.')
       ]),
+      group('System & release quality',[
+        module('uatx','UATX Test Centre','Run read-only system checks and review actual release blockers; UATX rollout remains pending.')
+      ]),
       group('Business configuration & design',[
         module('settings','Business settings & design','Business profile, themes, invoice design, backups and supported settings.')
       ])
@@ -56,4 +59,65 @@
         metric('Staff',String(staffCount),'Active staff profiles','staff')+
         metric('Inventory items',String(stockCount),'Active product records','inventory')+
       '</div>'+sections.join('');
+  }
+
+  function adminUatx(){
+    const workspace=window.WashDeskCloud?.getWorkspace?.()||null;
+    if(workspace?.role!=='owner'){
+      return pageHead('UATX Test Centre','Owner authentication is required')+
+        '<div class="notice"><b>Super Admin authentication required</b><p>Only the verified Workspace Owner can run system diagnostics.</p><button type="button" class="btn primary" data-action="admin-owner-login">Sign in as Super Admin</button></div>';
+    }
+    const cloudStatus=window.WashDeskCloud?.getStatus?.()||'Cloud session not connected';
+    return pageHead('UATX Test Centre','Read-only diagnostics for the existing Prime Auto Care app and shared workspace.')+
+      '<div class="card"><div class="card-head"><h3>UATX rollout</h3><span>Pending</span></div><p>The UATX application rollout is intentionally left pending. This Admin option is active and can run read-only checks against the current build.</p><p><b>Cloud status:</b> '+esc(cloudStatus)+'</p><div class="form-actions"><button type="button" class="btn primary" id="admin-uatx-run">Run read-only checks</button><span id="admin-uatx-last-run">Not run yet</span></div></div>'+
+      '<div class="card" id="admin-uatx-results"><div class="card-head"><h3>Check results</h3><span>Not run</span></div><p>Run the checks to inspect installed feature bundles, the Owner session and customer-collection schema.</p></div>'+
+      '<div class="notice">Safety: these checks do not create invoices, payments, purchases, stock movements, staff entries or deployments. Customer collection is checked through a read-only history request only.</div>';
+  }
+  async function runAdminUatxChecks(){
+    const host=document.getElementById('admin-uatx-results');
+    const button=document.getElementById('admin-uatx-run');
+    const lastRun=document.getElementById('admin-uatx-last-run');
+    if(!host)return;
+    if(button){button.disabled=true;button.textContent='Checking…'}
+    host.innerHTML='<p>Running read-only checks…</p>';
+    const rows=[];
+    const add=(name,state,detail)=>rows.push({name,state,detail});
+    const cloud=window.WashDeskCloud;
+    const workspace=cloud?.getWorkspace?.()||null;
+    const isOwner=workspace?.role==='owner';
+    add('Super Admin authorization',isOwner?'PASS':'BLOCKED',isOwner?'The current shared-workspace session reports the Owner role.':'Sign in with the existing verified Owner account and reconnect the shared workspace.');
+    const purchase=window.PrimeAutoCarePurchaseModel;
+    try{
+      if(!purchase?.buildPurchaseV2Parent||!purchase?.buildPurchaseStockMovementPlan)throw new Error('Generated purchase bundle or required exports are unavailable.');
+      const probeProducts=[{id:'uatx-probe-a',name:'Read-only test item A',unit:'piece'},{id:'uatx-probe-b',name:'Read-only test item B',unit:'piece'}];
+      const probe=purchase.buildPurchaseV2Parent({id:'PAC-UATX-READONLY-PROBE',date:new Date().toISOString().slice(0,10),supplier:'PAC UATX read-only probe',lines:[
+        {id:'probe-line-a',productId:'uatx-probe-a',qty:1,unit:'piece',unitConversionFactor:1,unitCost:100},
+        {id:'probe-line-b',productId:'uatx-probe-b',qty:1,unit:'piece',unitConversionFactor:1,unitCost:50}
+      ]},probeProducts);
+      const moves=purchase.buildPurchaseStockMovementPlan(probe,probeProducts);
+      if(probe.totalPaise!==15000||moves.length!==2)throw new Error('Two-line total or stock movement check did not reconcile.');
+      add('Multi-line purchase engine','PASS','Built a temporary in-memory ₹150.00 two-line voucher and two stock-movement plans. No records were saved.');
+    }catch(error){add('Multi-line purchase engine','FAIL',String(error?.message||error));}
+    const service=window.PrimeAutoCareServiceModel;
+    add('Service catalogue engine',service&&Object.keys(service).length?'PASS':'BLOCKED',service?'Generated service model is loaded.':'Service model bundle is missing from the current WebView.');
+    const attendance=window.PrimeAutoCareAttendanceMessages;
+    add('Staff message templates',attendance&&Object.keys(attendance).length?'PASS':'BLOCKED',attendance?'Staff attendance-message model is loaded.':'Staff attendance-message model is missing from the current WebView.');
+    const marketing=window.PrimeAutoCareMarketingCRM;
+    add('AI Marketing & CRM engine',marketing&&typeof marketing.markup==='function'?'PASS':'BLOCKED',marketing?'Marketing CRM renderer is available.':'Marketing CRM renderer is missing from this build.');
+    if(isOwner&&navigator.onLine&&typeof cloud?.getCustomerPaymentHistory==='function'){
+      try{
+        await cloud.getCustomerPaymentHistory('__PAC_UATX_SCHEMA_PROBE__');
+        add('Customer collection schema','PASS','Authenticated read-only history request succeeded. No matching customer rows were changed.');
+      }catch(error){
+        const message=String(error?.message||error||'Customer collection schema check failed.');
+        const missing=/schema cache|does not exist|could not find the table|relation .* does not exist|PGRST205/i.test(message);
+        add('Customer collection schema','BLOCKED',missing?'The customer-collection migration is not installed in this environment. Apply it only after verified backup, restore rehearsal, staging validation and Owner approval.':message);
+      }
+    }else{
+      add('Customer collection schema','BLOCKED',!isOwner?'Owner sign-in is required for the protected read-only schema check.':!navigator.onLine?'Connect to the internet to check the live customer-collection schema.':'The secure customer-history reader is not available in this app build.');
+    }
+    add('UATX rollout','PENDING','The UATX application rollout remains pending as requested. This Admin diagnostic option is available now.');
+    host.innerHTML='<div class="card-head"><h3>Check results</h3><span>'+rows.filter(x=>x.state==='PASS').length+' PASS · '+rows.filter(x=>x.state==='BLOCKED').length+' BLOCKED · '+rows.filter(x=>x.state==='FAIL').length+' FAIL</span></div><div class="table-wrap"><table><thead><tr><th>Check</th><th>Status</th><th>Details</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.name)+'</td><td><b>'+esc(x.state)+'</b></td><td>'+esc(x.detail)+'</td></tr>').join('')+'</tbody></table></div>';
+    if(lastRun)lastRun.textContent='Last checked '+new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
+    if(button){button.disabled=false;button.textContent='Run read-only checks'}
   }

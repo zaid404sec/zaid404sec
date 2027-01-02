@@ -69,7 +69,8 @@ html=html.slice(0,navGate)+ownerGate+html.slice(navGate+'    if(!workspace)retur
 
 const snippet=await read('scripts/admin-centre-snippet.js.txt');
 html=replaceOnce(html,'  function render(preserveScroll=true){',snippet+'\n  function render(preserveScroll=true){','Admin Control Centre renderer');
-for(const expected of ["let db=load(); let page='admin-centre';","data-page=\"admin-centre\"","'admin-centre':adminCentre","data-action=\"admin-owner-login\"","setPage('admin-centre')"])if(!html.includes(expected))throw new Error('Admin output missing: '+expected);
+html=replaceOnce(html,"'ai-marketing-crm':aiMarketingCrm,bookings:bookings","'ai-marketing-crm':aiMarketingCrm,uatx:adminUatx,bookings:bookings",'Admin UATX route');
+for(const expected of ["let db=load(); let page='admin-centre';","data-page=\"admin-centre\"","'admin-centre':adminCentre","uatx:adminUatx","data-action=\"admin-owner-login\"","setPage('admin-centre')"])if(!html.includes(expected))throw new Error('Admin output missing: '+expected);
 await write('index.html',html);
 await write('pac-app-uiux.css',(await read('pac-app-uiux.css'))+'\n'+await read('scripts/admin-centre.css.txt'));
 console.log('Generated separate Super Admin identity and shared-workspace Control Centre.');

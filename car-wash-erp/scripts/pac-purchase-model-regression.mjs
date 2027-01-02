@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
 import { readFile } from 'node:fs/promises';
 import {buildPurchaseStockMovementPlan,buildPurchaseV2Parent,isVersion2Purchase,mergePurchaseParentsById,moneyToPaise,paiseToMoney,purchaseItemsSummary,readPurchaseLines,stablePurchaseStringify} from '../src/purchase-model.mjs';
 const products=[['shampoo','Wash Shampoo','bottle'],['cloth','Microfiber Cloth','piece'],['polish','Premium Polish','bottle'],['freshener','Air Freshener','piece'],['brush','Cleaning Brush','piece'],['detergent','Vehicle Detergent','pack'],['bulk','Bulk Liquid','kg']].map(([id,name,unit])=>({id,name,unit}));
@@ -51,6 +52,8 @@ const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'
 const build=await readFile(new URL('./prepare-assets.mjs',import.meta.url),'utf8');
 const androidWorkflow=await readFile(new URL('../../.github/workflows/build-installers.yml',import.meta.url),'utf8');
 const electronBuilder=await readFile(new URL('../electron-builder.yml',import.meta.url),'utf8');
+const bundle=await readFile(new URL('../purchase-model.bundle.js',import.meta.url),'utf8');
+const serviceWorker=await readFile(new URL('../sw.js',import.meta.url),'utf8');
 const runtimeModelBundles=['purchase-model.bundle.js','service-model.bundle.js','staff-attendance-message-model.bundle.js'];
 for(const bundle of runtimeModelBundles){
   assert.ok(html.includes('./'+bundle),bundle+' is referenced by the app HTML');
@@ -96,3 +99,30 @@ assert.match(multiLineForm,/plusDays/,'due-date helper is local and UTC safe');
 assert.match(html,/if\(!existing\)\{addMultiLinePurchaseForm\(\);return\}/);
 
 console.log('PASS: UNIT-014/015 multi-line model and UI source, six-line ₹2,320 fixture, paise arithmetic, one movement per line, unit conversion, legacy compatibility, whole-parent sync, atomic Owner commit, rollback and retry guards.');
+
+
+// Verify the exact esbuild output that Android and Windows load at runtime.
+const runtimeSandbox={console,setTimeout,clearTimeout,TextEncoder,TextDecoder,URL,URLSearchParams,structuredClone};
+runtimeSandbox.window=runtimeSandbox;
+runtimeSandbox.globalThis=runtimeSandbox;
+runInNewContext(bundle,runtimeSandbox,{timeout:2000});
+const packagedModel=runtimeSandbox.PrimeAutoCarePurchaseModel;
+assert.ok(packagedModel,'generated purchase-model.bundle.js must expose window.PrimeAutoCarePurchaseModel');
+for(const name of ['buildPurchaseV2Parent','buildPurchaseStockMovementPlan','snapshotPurchaseDraft','restorePurchaseDraftWithInventoryItem']){
+  assert.equal(typeof packagedModel[name],'function','generated purchase bundle exports '+name);
+}
+const packagedPurchase=packagedModel.buildPurchaseV2Parent(draft,products);
+const packagedMoves=packagedModel.buildPurchaseStockMovementPlan(packagedPurchase,products);
+assert.equal(packagedPurchase.totalPaise,p.totalPaise,'built bundle must preserve the source-model voucher total');
+assert.equal(packagedMoves.length,6,'built bundle must create the expected stock movement for each tracked line');
+assert.equal(packagedMoves.reduce((sum,x)=>sum+x.valueDelta,0),p.total,'built stock movement values must reconcile to the supplier voucher');
+assert.match(serviceWorker,/prime-auto-care-shell-v58/,'PWA core cache is versioned for the feature-bundle change');
+for(const bundleName of ['purchase-model.bundle.js','service-model.bundle.js','staff-attendance-message-model.bundle.js','marketing-crm.bundle.js']){
+  assert.ok(serviceWorker.includes("'./"+bundleName+"'"),'PWA offline core must cache '+bundleName);
+}
+const multilineRuntime=source('addMultiLinePurchaseForm');
+assert.match(multilineRuntime,/__PACPurchaseModelRetryRunning/,'missing purchase bundle triggers a guarded runtime recovery');
+assert.match(multilineRuntime,/pac-retry=/,'runtime recovery uses a cache-busting URL');
+assert.match(multilineRuntime,/retry\.onerror/,'runtime recovery reports a failed asset load without saving a purchase');
+assert.match(multilineRuntime,/addMultiLinePurchaseForm\(draft\)/,'runtime recovery restores the original purchase draft after loading');
+console.log('PASS: source model, generated browser bundle, multi-line totals/stock movements, runtime cache recovery and offline core asset coverage.');
