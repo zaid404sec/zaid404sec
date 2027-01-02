@@ -1095,8 +1095,9 @@ if (Math.abs(excessAdvancePayroll.balanceBeforeAdvances) > 0.01 ||
   throw new Error('Excess advances must remain a positive receivable while salary payout stays at zero: ' + JSON.stringify(excessAdvancePayroll));
 }
 console.log('PASS: excess staff advances remain a positive recovery balance; salary payout is never negative');
+const februaryPayrollTestSource=payrollTestSource.replace("function today(){return '2026-11-30'}","function today(){return '2027-02-28'}");
 const februaryPayroll = vm.runInNewContext(
-  payrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2027-02')",
+  februaryPayrollTestSource + String.fromCharCode(10) + "staffPayrollBreakdown({id:'staff-1',salary:14000},'2027-02')",
   {
     db: { staff:[{id:'staff-1',shiftHours:11}], staffAdvances:[], attendance:[{staffId:'staff-1',date:'2027-02-10',status:'Absent'}], expenses:[] },
     today: () => '2027-02-28',
