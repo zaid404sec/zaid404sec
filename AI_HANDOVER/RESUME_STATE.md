@@ -1,40 +1,47 @@
-# LIVE RESUME OVERRIDE — 2027-01-02
+# LIVE RESUME OVERRIDE — 2027-01-02 — VERSION 2.22.22
 
-This section supersedes older resume pointers below; preserve the full history and continue the existing PR only.
+This section supersedes older resume pointers below. Preserve the historical trail and continue the existing PR only.
 
-- Repository: `zaid404sec/zaid404sec`
-- PR: #129 (Open / Draft / Unmerged)
-- Branch: `work/pac-complete-implementation-20261227`
-- Live PR head before this resume-state-only commit: `e0a3e7f3cd6a39d9b48f7471708e463c96bcf360`
-- Application version: `2.22.21`; Android package: `com.washdesk.carwash.v53`
-- Latest tested application/build source commit: `c555cbf4c7d2fe4603475d31f04bacdd5e103727`
-- Successful Android/Windows build workflow: run #1848, ID `53283613710`
-- Workflow URL: https://github.com/zaid404sec/zaid404sec/actions/runs/53283613710
-- Android APK artifact ID: `18459644346`
-- Windows installer artifact ID: `18459328254`; split artifact IDs `18460280855` and `18459483076`
-- Source ZIP artifact ID: `18459059069`; full release ID `18460576042`; complete handover ID `18460476321`; local AI setup ID `18459857292`.
-- Final detailed unit/test/signing/checksum/migration/dashboard checkpoint: `AI_HANDOVER/PR129_UNIT_023_024_FINISH_CHECKPOINT_2027-01-02.md`.
+- Repository: zaid404sec/zaid404sec
+- PR #129: OPEN / DRAFT / UNMERGED
+- Branch: work/pac-complete-implementation-20261227
+- Base: work/prime-auto-care-2.22.3-release
+- Verified live PR head: ab2252fcca53974acdb0e2e650ee1b61b0e01f54
+- Application version: 2.22.22
+- Android package/version code: com.washdesk.carwash.v53 / 22222
+- Latest application change: 8114b4f1600ef4567f1404b0550cae9c07ed002e (later-payment receipt UI); subsequent commits f54f17dd82306c3485d886b0019228c4874a803f (control inventory) and ab2252fcca53974acdb0e2e650ee1b61b0e01f54 (version manifest/lock).
+- Installer workflow #1853 / 53287392545: SUCCESS (Android APK, Windows x64 installer, Edge type-check and source/release package).
+- Disposable PostgreSQL / local AI validation #580 / 53287392552: SUCCESS.
+- Public 3D website / booking smoke #907 / 53287392587: SUCCESS.
+- Push local AI/PostgreSQL validation #579 / 53287387839: SUCCESS.
+- APK artifact ID 18461607672; inner SHA-256 b58de3055c0edeb4cc0a13001dd8a591d3af97cbea726e7633fa9850dd616f59.
+- Windows installer artifact ID 18461747264; inner SHA-256 2c368c59fe3ef913bc25fa730b03f3293a98b8ab222d28785988eeada8cd0dfe.
+- Source artifact ID 18461478512; inner ZIP SHA-256 5cb3e82a579a33fbecbd4d18d1fb92cf2d8032cea3809e55ef7f40c0c9e3d1da.
+- Full release artifact ID 18460569860; inner ZIP SHA-256 e7ee9552aa3fe42a68c87c19dedccd1fe927e32a164474dcbc6dcc29e866c84c.
+- Current handover: AI_HANDOVER/RELEASE_HANDOVER_2.22.22.md.
+- Master acceptance: AI_HANDOVER/PR129_MASTER_ACCEPTANCE_CHECKLIST_2027-01-02.md.
+- Unit checkpoint: AI_HANDOVER/PR129_UNIT_025_FINISH_CHECKPOINT_2027-01-02.md.
 
-## Verified status
+## Verified status and safety
+- UNIT-025 source/regression passed: confirmed later-payment receipts, full collection allocation details, current due and reversed-payment blocking; disposable PostgreSQL FIFO/manual, idempotency, reversal and Owner-RLS tests passed.
+- 787 interactive controls remain NOT TESTED physically (Windows 782 NOT TESTED + 5 Android-only N/A; zero accepted).
+- Android candidate is DEBUG signed; original production key is not configured. Do not uninstall or install over the existing app before certificate matching/data-continuity verification.
+- Windows installer is unsigned; no Authenticode certificate configured.
+- Production payment RPC/table absent; staging paused; verified backup SHA, isolated restore, staging validation hash and explicit Owner approval absent. Production migration NOT APPLIED.
+- Firebase closed-app push is not configured. Vercel production aliases were not promoted. Search Console public URL, Google Business Profile/review OAuth and external WhatsApp/Instagram delivery are not verified.
+- Separate Super Admin app remains NOT IMPLEMENTED; no separate Admin APK/EXE or target exists. The named Admin requirements/Coding AI prompt were not found in the recovered branch or accessible file library; the latest Owner message scope is captured in the current master checklist.
+- No production data/migration/deployment, external message, PR merge or force-push was performed.
 
-- CI validation and native builds succeeded for Android APK and Windows x64 Electron payload from `c555cbf4...`. A later PR-head update was documentation-only relative to the 10 checked build/runtime/test files; see the detailed checkpoint.
-- Android package is debug-signed, not production-release-signed. Certificate SHA-256: `D5:FB:EE:7F:B8:7F:FD:A4:6B:65:87:64:97:33:3F:FB:16:6D:E8:85:DA:B3:5E:7E:91:4C:28:A4:3F:73:94:B3`.
-- Windows installer targets the x64 Electron app payload but is unsigned (no Authenticode); NSIS bootstrap is 32-bit. Neither build has physical Owner UAT.
-- Purchase runtime bundle omission fixed for Android and Windows; phone Purchase cards and filters are in the app; keep physical action testing marked NOT TESTED.
-- Isolated PostgreSQL collection/later-payment acceptance passes, including FIFO/manual allocation, partial payments, idempotency, reversal and legacy canonical-owner/RLS case. Production RPC/table remain absent; production migration is NOT APPLIED.
-- Live staging project is paused. No verified production backup SHA, staging validation SHA, backup/restore approval flag or Owner production-approval reference exists. Never bypass the migration gate.
-- Dashboard, payroll, staff advance reversal/refund, PDF and Excel regression tests passed. Source-data reconciliation and point-in-time figures are in the detailed checkpoint.
-- Website/booking CI smoke checks passed; no Vercel production deployment or Google Search Console/Business Profile verification was performed.
+## Next execution order
+1. UNIT-026: obtain verified Owner-approved backup and isolated restore evidence; run the gated migration only in staging. Stop before production pending explicit approval.
+2. UNIT-027: physical Owner UAT on Android and Windows for purchase, invoice partial payments, receipt print/save, attendance message selection/handoff, dashboard drill-downs, PDF/Excel and install/data continuity.
+3. Continue P1 invoice template/statement and customer selector work; recover the missing outstanding-statement sample.
+4. Implement a separate secure Super Admin application using the same business backend, single existing Owner identity and server-side permission enforcement. No Admin APK/EXE exists.
+5. Verify website deployment, Search Console and provider integrations only with the needed credentials and Owner approval.
 
-## Exact resume order
+No production DDL/data write, production deployment, PR merge, force-push or app data reset. Rollback using normal scoped git revert commits, never reset/rewrite shared history.
 
-1. UNIT-025: finish Owner-supervised later invoice payment/receipt acceptance after production/staging prerequisites are met.
-2. UNIT-026: restore/activate staging only through approved procedure; execute migration against synthetic staging records; verify backup and isolated restore; stop for explicit Owner approval before any production migration.
-3. UNIT-027: physical Android and Windows acceptance for purchase CRUD/history, later payments, attendance templates, dashboard drill-downs and PDF/Excel.
-4. Continue P1 invoice/receipt/template manager, selectors, analytics and website/Google requirements.
-5. Keep P2 Admin Control Centre active and visible: separate Super Admin APK/Windows x64 EXE, server-side permissions, shared backend and real connected controls remain NOT COMPLETE.
-
-No production database writes, production migration, PR merge, force-push or Vercel production promotion were performed. Do not uninstall the existing production app or clear its data. Use normal scoped `git revert` for rollback, not reset/force-push.
+---
 
 ---
 

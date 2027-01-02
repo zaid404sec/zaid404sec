@@ -1,3 +1,35 @@
+# LIVE DELIVERY STATUS — VERSION 2.22.22 — OWNER ACCEPTANCE PENDING
+Date: 2 January 2027
+PR #129 remains OPEN / DRAFT / UNMERGED. Branch work/pac-complete-implementation-20261227; live PR head ab2252fcca53974acdb0e2e650ee1b61b0e01f54; app 2.22.22; Android package com.washdesk.carwash.v53.
+
+| Area | Evidence | Status |
+|---|---|---|
+| Application validation and automated regressions | Installer workflow #1853 passed for current PR head, including receipt regression and 787-control inventory. | PASS — CI only |
+| Disposable PostgreSQL | Local AI validation #580 passed CRM/payment FIFO/idempotency/reversal/Owner-RLS, vehicle archive and n8n worker isolation. | PASS — disposable only |
+| Public 3D website / booking checks | #907 source, link/assets and read-only availability smoke passed. | PASS — no deployment or booking write |
+| Business Android APK | 2.22.22, versionCode 22222, package com.washdesk.carwash.v53; artifact 18461607672; SHA-256 b58de3055c0edeb4cc0a13001dd8a591d3af97cbea726e7633fa9850dd616f59. | PASS — DEBUG candidate |
+| Business Windows installer | x64 NSIS installer artifact 18461747264; SHA-256 2c368c59fe3ef913bc25fa730b03f3293a98b8ab222d28785988eeada8cd0dfe. | PASS — unsigned candidate |
+| Source ZIP / full release ZIP | Workflow #1853 artifacts and inner checksums verified. | PASS |
+| UNIT-025 confirmed-payment receipt | Receipt renderer, whole collection allocations, balances and reversed-row guard tested in source harness and CI. | PASS — source/CI |
+| Real Purchase CRUD/stock persistence | No physical Owner transaction observed. | NOT TESTED |
+| Later payment and receipt on physical app | DB/source tests pass; no Owner device/print test. | NOT TESTED |
+| Attendance WhatsApp and payroll Owner UAT | Source regressions pass; real send/delivery and physical document review not performed. | NOT TESTED |
+| Interactive control inventory | 787 controls: Android 787 NOT TESTED; Windows 782 NOT TESTED + 5 Android-only N/A; zero physically accepted. | NOT TESTED |
+| Production payment RPC/table | Missing in production; staging paused and migration hard gates unsatisfied. | BLOCKED |
+| Backup/restore and production migration approval | Verified backup SHA, restore proof, staging validation hash and explicit Owner approval absent. | BLOCKED |
+| Android production signing / Windows Authenticode | Original Android key and Windows publisher certificate absent. | BLOCKED |
+| Firebase closed-app push / Google reviews / Meta automation | Provider credentials, matching config/templates/OAuth not configured. | BLOCKED |
+| Website deployment / Search Console public verification | No preview/production deployment; public verification URL not confirmed. | NOT TESTED / BLOCKED |
+| Separate Super Admin APK and EXE | No dedicated Admin project/build target exists in branch. | NOT TESTED — not implemented |
+| Owner manual acceptance | No real-device or production-workspace UAT performed. | NOT TESTED |
+| Production promotion / merge | No production data, migration, deploy or merge performed. | BLOCKED — approvals remain |
+
+Release decision: NOT PRODUCTION READY. CI success does not prove physical acceptance, production signing, external integrations, production migration or Owner approval. See AI_HANDOVER/PR129_MASTER_ACCEPTANCE_CHECKLIST_2027-01-02.md for current consolidated acceptance.
+
+---
+
+# HISTORICAL RECORDS (preserved below; newer status above takes precedence)
+
 # LIVE DELIVERY STATUS — UNIT-016 SOURCE / CI / BUILD VERIFIED; OWNER ACCEPTANCE PENDING
 Date: 1 January 2027
 PR #129 is OPEN / DRAFT / UNMERGED. Branch `work/pac-complete-implementation-20261227`; Unit016 source commit `a6cf4a718243dd5a6f2ecec6786df40453329dbd`; app 2.22.20 / Android package `com.washdesk.carwash.v53`.

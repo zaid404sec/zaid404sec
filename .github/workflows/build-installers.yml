@@ -480,12 +480,16 @@ jobs:
           cp "$exe" release-package/Windows/Prime-Auto-Care-Setup-${VERSION}-x64.exe
           cp "Prime-Auto-Care-Local-AI-Automation-Setup.zip" release-package/Automation/
           cp IMPLEMENTATION_STATUS.md release-package/IMPLEMENTATION_STATUS.md
-          cp AI_HANDOVER/RELEASE_HANDOVER_2.22.8.md release-package/RELEASE_HANDOVER_2.22.8.md
+          cp AI_HANDOVER/RELEASE_HANDOVER_2.22.22.md release-package/RELEASE_HANDOVER_2.22.22.md
+          cp AI_HANDOVER/PR129_UNIT_025_FINISH_CHECKPOINT_2027-01-02.md release-package/PR129_UNIT_025_FINISH_CHECKPOINT_2027-01-02.md
+          cp AI_HANDOVER/PR129_MASTER_ACCEPTANCE_CHECKLIST_2027-01-02.md release-package/PR129_MASTER_ACCEPTANCE_CHECKLIST_2027-01-02.md
+          cp AI_HANDOVER/RESUME_STATE.md release-package/RESUME_STATE.md
+          cp docs/functional-audit/button-inventory.csv release-package/CURRENT-INTERACTIVE-CONTROL-INVENTORY.csv
           cp AI_HANDOVER/PAC_IMPLEMENTATION_AUDIT_2026-12-28.md release-package/PAC_IMPLEMENTATION_AUDIT_2026-12-28.md
           cp AI_HANDOVER/PAC_365_CROSSWALK_2026-12-28.md release-package/PAC_365_CROSSWALK_2026-12-28.md
           cp AI_HANDOVER/LEGACY_360_CROSSWALK_BLOCKER.md release-package/LEGACY_360_CROSSWALK_BLOCKER.md
           cp AI_HANDOVER/OWNER_UAT_PLAN_2026-12-28.md release-package/OWNER_UAT_PLAN_2026-12-28.md
-          cp car-wash-erp/docs/Prime-Auto-Care-2.22.8-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST.md release-package/Prime-Auto-Care-2.22.8-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST.md
+          cp car-wash-erp/docs/Prime-Auto-Care-2.22.8-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST.md release-package/Prime-Auto-Care-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST-HISTORICAL-2.22.8.md
           cp AI_HANDOVER/ORIGINAL_AI_MARKETING_DIRECTIVE.md release-package/ORIGINAL_AI_MARKETING_DIRECTIVE.md
           # Capture the exact PR head/base separately from GITHUB_SHA, which may be a synthetic PR merge commit.
           readarray -t pr_meta < <(python - <<'PY'
@@ -532,12 +536,16 @@ jobs:
 
           Acceptance / handover:
           IMPLEMENTATION_STATUS.md
-          RELEASE_HANDOVER_2.22.8.md
+          RELEASE_HANDOVER_2.22.22.md
+          PR129_UNIT_025_FINISH_CHECKPOINT_2027-01-02.md
+          PR129_MASTER_ACCEPTANCE_CHECKLIST_2027-01-02.md
+          RESUME_STATE.md
+          CURRENT-INTERACTIVE-CONTROL-INVENTORY.csv
           PAC_IMPLEMENTATION_AUDIT_2026-12-28.md
           PAC_365_CROSSWALK_2026-12-28.md
           LEGACY_360_CROSSWALK_BLOCKER.md
           OWNER_UAT_PLAN_2026-12-28.md
-          Prime-Auto-Care-2.22.8-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST.md
+          Prime-Auto-Care-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST-HISTORICAL-2.22.8.md
 
           NOT A PRODUCTION APPROVAL:
           CI proves automated checks and packaging only. Physical Android/Windows acceptance, original Android signing-key compatibility, Windows publisher signing, backup/restore, staging migrations, PDF sample comparison, CRM/FCM/provider credentials and Vercel preview/production approval remain separate gates.
@@ -583,7 +591,12 @@ jobs:
           (cd release-package && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
           sha256sum release-package/SHA256SUMS.txt
           test -f release-package/IMPLEMENTATION_STATUS.md
-          test -f release-package/RELEASE_HANDOVER_2.22.8.md
+          test -f release-package/RELEASE_HANDOVER_2.22.22.md
+          test -f release-package/PR129_UNIT_025_FINISH_CHECKPOINT_2027-01-02.md
+          test -f release-package/PR129_MASTER_ACCEPTANCE_CHECKLIST_2027-01-02.md
+          test -f release-package/RESUME_STATE.md
+          test -f release-package/CURRENT-INTERACTIVE-CONTROL-INVENTORY.csv
+          test -f release-package/Prime-Auto-Care-365-ITEM-OWNER-ACCEPTANCE-CHECKLIST-HISTORICAL-2.22.8.md
           test -f release-package/PAC_IMPLEMENTATION_AUDIT_2026-12-28.md
           test -f release-package/PAC_365_CROSSWALK_2026-12-28.md
           test -f release-package/LEGACY_360_CROSSWALK_BLOCKER.md
