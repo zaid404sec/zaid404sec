@@ -744,3 +744,52 @@ PR #129 live head before checkpoint: `a7f08fc0ee1ecc2cf318afbef822b8cc3e309fa9`;
 - Public website [#53190456492](https://github.com/zaid404sec/zaid404sec/actions/runs/53190456492) and Local AI/PostgreSQL [#53190456473](https://github.com/zaid404sec/zaid404sec/actions/runs/53190456473) SUCCESS.
 - UNIT-022A is issue metadata only. Dedicated reversal/correction, closing register and full monthly reconciliation remain **UNIT-022B — NOT COMPLETE**. No Staff Advance-specific reversal handler was found in the inspected current source.
 - Physical device acceptance and real transactions NOT TESTED. No production change occurred.
+
+
+---
+
+# UNIT-022B START — STAFF ADVANCE LIFECYCLE / REVERSALS / REGISTER RECONCILIATION
+**Start date:** 2 January 2027 (Asia/Kolkata)  
+**PR:** #129 · **Branch:** `work/pac-complete-implementation-20261227`  
+**Start / rollback anchor:** `79ecb31a3e161e2443a3700a3c369c1e44d90bce`  
+**App version:** 2.22.20 · **Package:** `com.washdesk.carwash.v53`  
+**Parent reconciliation:** `79ecb31a3e161e2443a3700a3c369c1e44d90bce` (Step 0 docs checkpoint)
+
+## Baseline findings (source review at the start SHA)
+1. Staff Advance issue records contain `date`, `time`, `occurredAt`, amount, mode, reference and a linked `db.expenses` cash-ledger row.
+2. Cash recovery entries are stored in `advance.adjustments[]` with `type:'cash-recovery'` and an ID. Salary offsets are stored in the same array without a typed event/ID in older code.
+3. Current `staffAdvanceRecoveredAmount` / `staffAdvanceOpenAmount` count gross recorded adjustments. No Staff Advance-specific reversal handler exists, so reversing a recovery would require unsafe editing/deletion.
+4. `deleteStaffAdvance` can remove an issued advance and its linked expense when no recovery has yet been recorded. This is not a safe permanent-history model for a posted cash outflow.
+5. `staffSalaryPaid` and the selected-month register read salary offsets from adjustments, while daily/monthly outputs separately project issue rows, cash receipts and salary offsets. There is no reversal event category to reconcile across these consumers.
+6. Monthly report and Excel rows need to distinguish an original receipt/offset from a later reversal. A later reversal must not rewrite a previous period's historical state.
+
+## Scope of this unit
+- Introduce stable adjustment identities and typed salary-offset entries for new postings while keeping legacy rows readable.
+- Append reversal events linked to the exact original adjustment; validate date, reason, amount, cumulative reversal ceiling and duplicate retry/reference.
+- Calculate open balance from net valid adjustments as of the requested date/month, keeping legacy unlinked amounts separate.
+- Reconcile payroll settled/advance deduction, register, daily/monthly summary, PDF and Excel rows. Cash refund reversals are cash outflows; salary-offset reversals restore the advance balance but are not falsely counted as cash receipts.
+- Disable unsafe deletion of posted advance/linked cash-ledger history. Do not destroy source receipt/offset events.
+- Add isolated regression fixtures for issue → recovery → partial/full reversal, salary-offset reversal, duplicate/over-reversal, date boundaries, month boundaries and failed-save rollback.
+
+## Files in scope
+- `car-wash-erp/index.html`: Staff Advance helpers/forms, salary adjustment writer, recovery-history/register and daily/monthly reporting.
+- `car-wash-erp/scripts/pac-staff-advance-recovery-regression.mjs`: focused existing regression suite.
+- `car-wash-erp/package.json`: only if the focused test needs a separate validation entry.
+- `docs/accounting/ACCOUNTING_INVARIANTS.md`, audit inventory and per-unit checkpoint: only where this unit establishes a new user-visible control or invariant.
+
+## Must not change
+- No production customer/staff/payroll records, no production migration or database reset.
+- No unrelated booking, purchase, website, CRM or platform packaging logic.
+- No rewriting of existing cash-recovery or salary-offset entries; retain legacy rows and the current issued advance identity.
+- No production release, deploy, PR merge, signing or Owner UAT claim.
+
+## Test / acceptance plan
+- Pure fixture: ₹500 issue → ₹200 cash recovery → ₹50 reversal leaves ₹350; reverse the remaining ₹150 to restore the advance outstanding to ₹500.
+- Salary fixture: issue ₹500 → ₹200 payroll offset; reverse ₹75 of that offset and verify net payroll offset ₹125 and advance outstanding ₹375, with old-period as-of results unchanged before the reversal date.
+- Reject zero/negative, >2-decimal, future/pre-source dates, over-reversal, duplicate operation/reference and missing reason.
+- Verify separate staff and month/date cutoffs; original event plus reversal remain in the append-only array.
+- Verify cash refund reversal affects cash/online outflow once; salary offset reversal is non-cash and changes payroll/advance balance once.
+- Verify failed save restores the entire workspace snapshot; do not claim production or physical tests.
+
+**Status:** STARTED — no UNIT-022B application source changes at this checkpoint.  
+**Next:** implement and validate net adjustment/reversal helpers first; then UI and report integration in separately tested commits.
