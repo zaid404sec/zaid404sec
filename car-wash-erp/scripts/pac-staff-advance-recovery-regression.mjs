@@ -126,7 +126,7 @@ assert.match(handler, /closeModal\(\);render\(\);notify\(/,
 
 // Verify the date-aware advance accounting helper independently using
 // existing ledger rows. No database or live Owner data is changed by this test.
-const breakdownStart = app.indexOf('function staffAdvanceRecoveredAmount(advance)');
+const breakdownStart = app.indexOf('function staffAdvanceIsReversal(item)');
 const breakdownEnd = app.indexOf('function deleteStaffAdvance(advanceId)', breakdownStart);
 assert.ok(breakdownStart >= 0 && breakdownEnd > breakdownStart, 'date-aware staff advance accounting helpers are present');
 const accountingSandbox = { today: () => '2026-12-27', sum: (rows, fn) => rows.reduce((total, row) => total + fn(row), 0) };

@@ -734,7 +734,7 @@ console.log('PASS: date-wise PDF/Excel report, weekly dashboard trend and recent
 const dailyReportStart=html.indexOf('function buildDateWiseBusinessReport('),dailyReportEnd=html.indexOf('async function exportDailyBusinessReportPdf(',dailyReportStart);
 if(dailyReportStart<0||dailyReportEnd<0)throw new Error('Date-wise report data builder was not found.');
 const dailyReportFn=html.slice(dailyReportStart,dailyReportEnd);
-const staffAdvanceHelperStart=html.indexOf('function staffAdvanceAdjustmentBreakdown(');
+const staffAdvanceHelperStart=html.indexOf('function staffAdvanceIsReversal(item)');
 const staffAdvanceHelperEnd=html.indexOf('function deleteStaffAdvance(',staffAdvanceHelperStart);
 if(staffAdvanceHelperStart<0||staffAdvanceHelperEnd<0)throw new Error('Date-aware staff advance helper was not found.');
 const staffAdvanceHelper=html.slice(staffAdvanceHelperStart,staffAdvanceHelperEnd);
