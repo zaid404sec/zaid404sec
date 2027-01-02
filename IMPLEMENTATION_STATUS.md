@@ -6,7 +6,7 @@ Date: 2 January 2027 (Asia/Kolkata)
 **Branch:** `work/pac-complete-implementation-20261227`  
 **Base:** `work/prime-auto-care-2.22.3-release`  
 **Last verified application + website source:** `c80b94c72f140359847c6e7810da2e7099261e12`  
-**Current documentation checkpoint:** `273d7af37ef114da2c78e5d6bd3854883d19d0ad`  
+**Latest handover/documentation checkpoint:** `b1d58958e84a30c791075d7faab0425f7b71b76c`  
 **App:** 2.22.22 · Business package `com.washdesk.carwash.v53` · Admin package `com.primeautocare.superadmin`
 
 ## Verified CI
@@ -30,6 +30,8 @@ Date: 2 January 2027 (Asia/Kolkata)
 | Source ZIP | 1,689,269 bytes | `ecee536437909ac36db87663fcb9c2a6c9c0531db2eda69dc659b0a841524f14` | N/A |
 
 Admin Windows EXE artifact: `18466275306` (unsigned); full release package artifact `18464774398`; complete handover artifact `18466340328`. Artifacts expire 2 April 2027.
+
+**Full Admin specification:** `AI_HANDOVER/OWNER_ADMIN_CONTROL_CENTRE_REQUIREMENTS_2027-01-02.md` is now committed to this PR. This is the durable requirement source; it does not mean the complete Admin feature set is already implemented.
 
 ## Website / Google verification — production HTTP tests pass
 - Vercel project `prime-auto-care`; deployment `dpl_FtCujqeDmQweh1pW5xbEjed358Lo` READY; existing alias `https://prime-auto-care-sigma.vercel.app`.
