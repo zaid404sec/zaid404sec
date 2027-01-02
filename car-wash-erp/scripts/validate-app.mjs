@@ -998,7 +998,8 @@ const expenseHelpersStart = html.indexOf('function expenseIsVoided(expense){');
 const expenseHelpersEnd = html.indexOf('function voidExpenseForm(', expenseHelpersStart);
 if (expenseHelpersStart < 0 || expenseHelpersEnd < 0) throw new Error('Actual active expense helpers not found for payroll test.');
 const expenseHelperFunctions = html.slice(expenseHelpersStart, expenseHelpersEnd);
-const salaryTestSource = expenseHelperFunctions + String.fromCharCode(10) + salaryFunction;
+// Keep the extracted payroll functions independent of the browser's top-level lexical bindings.
+const salaryTestSource = "const invoiceDateKey = value => String(value || '').slice(0,10);" + String.fromCharCode(10) + expenseHelperFunctions + String.fromCharCode(10) + salaryFunction;
 const paid = vm.runInNewContext(salaryTestSource + String.fromCharCode(10) + "staffSalaryPaid('staff-1','2026-11')", {
   db: { expenses: [
     { category:'Salary', staffId:'staff-1', salaryMonth:'2026-11', date:'2026-11-05', amount:4500, advanceAdjustment:600 },
