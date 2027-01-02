@@ -1545,8 +1545,10 @@ const reportSource = await readFile(new URL('../src/report-export.js', import.me
 for (const token of ["addSheet(workbook, 'Staff Advances'", "'Staff Advances Issued'", "'Advance Adjustment'", "advances })"]) {
   if (!reportSource.includes(token)) throw new Error('Excel report is missing staff advance support: ' + token);
 }
-if (!html.includes("exportWorkbook({filename,sales,daily,purchases,expenses,personalExpenses,accounts,staff,advances})")) {
-  throw new Error('The app is not passing the Staff Advances register to the Excel exporter.');
+if (!html.includes('exportWorkbook({filename,sales,daily,purchases,expenses,personalExpenses,accounts,staff,advances,advanceAdjustments,advanceRefunds})') ||
+    !html.includes('advanceProjection.refunds') ||
+    !html.includes('advanceProjection.adjustmentEvents')) {
+  throw new Error('The app is not passing the Staff Advances register, append-only ledger events and actual refund rows to the Excel exporter.');
 }
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 if (!sw.includes("'./prime-auto-care-logo.jpg'") || !sw.includes("'./prime-auto-care-car-photo.jpg'") || !sw.includes('prime-auto-care-shell-v57') || !sw.includes("'./additional-work.bundle.js'")) {
