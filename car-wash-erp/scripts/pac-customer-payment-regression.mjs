@@ -109,6 +109,27 @@ assert.match(cloud,/The production customer-payment RPC is not installed/,'cloud
 assert.ok(invoicePaymentForm.includes("if(!result?.ok){") && invoicePaymentForm.includes("form.dataset.submitting='false'"), 'unconfirmed cloud invoice receipts retain their form and allow safe retry');
 assert.match(invoicePaymentForm,/catch\(error\)\s*\{\s*result=\{ok:false,error:String\(error\?\.message/,'unexpected payment-service rejections are converted into a visible failure and do not strand the submit lock');
 
+
+const receiptStart=app.indexOf('function paymentReceiptHTML(p){');
+const receiptEnd=app.indexOf('function invoicePaymentHistory(i){',receiptStart);
+assert.ok(receiptStart>=0&&receiptEnd>receiptStart,'standalone confirmed-payment receipt renderer exists');
+const receiptFunctionSource=app.slice(receiptStart,receiptEnd).trim();
+const receiptRenderer=new Function('db','paymentIsVoided','invoiceDue','paid','invoiceCustomerName','invoiceDateKey','esc','INR','return ('+receiptFunctionSource+');');
+const receiptDb={business:{name:'Prime Auto Care',phone:'9999999999',address:'Test business address'},customers:[{id:'receipt-customer',name:'Receipt Customer',phone:'9876543210'}],invoices:[{id:'receipt-invoice-1',number:'PAC-TEST-001',customerId:'receipt-customer',date:'2027-01-02',grandTotal:500,vehicleNumber:'GJ01AB1234'}],payments:[],paymentEvents:[{type:'customer-payment-collected',paymentId:'receipt-collection-001',customerId:'receipt-customer',customerName:'Receipt Customer',amount:250,mode:'Online / UPI',date:'2027-01-02',reference:'UPI-TEST-001',recordedByLabel:'Owner',remainingOutstanding:300,allocations:[{invoice_id:'receipt-invoice-1',invoice_number:'PAC-TEST-001',invoice_date:'2027-01-02',amount:150},{invoice_id:'receipt-invoice-2',invoice_number:'PAC-TEST-002',invoice_date:'2027-01-01',amount:100}]}]};
+const receiptPayment={id:'receipt-allocation-001',invoiceId:'receipt-invoice-1',amount:150,mode:'UPI',date:'2027-01-02',customerPaymentId:'receipt-collection-001',status:'posted'};
+const renderReceipt=receiptRenderer(receiptDb,p=>p?.status==='voided'||!!p?.voidedAt,()=>350,()=>150,()=> 'Receipt Customer',v=>String(v||''),v=>String(v),v=>'₹'+Number(v||0).toFixed(2));
+const renderedReceipt=renderReceipt(receiptPayment);
+assert.match(renderedReceipt,/PAYMENT RECEIPT/,'confirmed later payment can produce a standalone receipt');
+assert.match(renderedReceipt,/receipt-collection-001/,'receipt identifies the canonical customer collection');
+assert.match(renderedReceipt,/₹250\.00/,'multi-invoice receipt shows the whole collection amount, not only one allocation row');
+assert.match(renderedReceipt,/PAC-TEST-001[\s\S]*₹150\.00[\s\S]*PAC-TEST-002[\s\S]*₹100\.00/,'receipt includes every invoice allocation and its amount');
+assert.match(renderedReceipt,/Current invoice balance due[\s\S]*₹350\.00/,'receipt shows the current selected-invoice balance from active payments');
+assert.match(renderedReceipt,/Customer outstanding after this collection[\s\S]*₹300\.00/,'receipt shows the saved customer-level outstanding after collection');
+assert.equal(renderReceipt({...receiptPayment,status:'voided'}),'','reversed payment cannot be rendered as a valid receipt');
+assert.match(app,/data-payment-receipt=/,'invoice payment history exposes the print/save receipt action');
+assert.match(app,/function printPaymentReceipt\(paymentId\)/,'receipt action prints through the existing cross-platform print surface');
+assert.match(app,/if\(b\.dataset\.paymentReceipt\)\{printPaymentReceipt/,'receipt action is connected to the global button handler');
+
 const countLine=(source,value)=>source.split('\n').filter(line=>line.trim()===value).length;
 const countText=(source,value)=>source.split(value).length-1;
 assert.equal(countLine(sql,'begin;'),1,'customer collection migration has exactly one outer transaction BEGIN');
