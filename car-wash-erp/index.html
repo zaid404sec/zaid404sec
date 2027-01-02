@@ -6328,7 +6328,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       if(!window.WashDeskExcel?.exportDailyBusinessReport)throw new Error('The date-wise Excel report module is not loaded. Reopen Prime Auto Care and retry.');
       const safe=String(db.business.name||'Prime Auto Care').replace(/[^A-Za-z0-9_-]+/g,'-').slice(0,40);
       const filename=safe+'-Date-Wise-Business-Report-'+dateKey+'.xlsx';
-      const result=await window.WashDeskExcel.exportDailyBusinessReport({filename,summary:report.summary,sales:report.sales,collections:report.collections,purchases:report.purchases,supplierPayments:report.supplierPayments,expenses:report.expenses,personalExpenses:report.personalExpenses,advances:report.advances,advanceRecoveries:report.advanceRecoveries});
+      const result=await window.WashDeskExcel.exportDailyBusinessReport({filename,summary:report.summary,sales:report.sales,collections:report.collections,purchases:report.purchases,supplierPayments:report.supplierPayments,expenses:report.expenses,personalExpenses:report.personalExpenses,advances:report.advances,advanceRecoveries:report.advanceRecoveries,advanceAdjustments:report.advanceAdjustments,advanceRefunds:report.advanceRefunds});
       notify('Date-wise Excel workbook saved for '+dateKey+'. Check '+(result?.location||'Downloads')+'.');
     }catch(error){console.error('Date-wise business Excel:',error);notify(error?.message||'Date-wise Excel export failed.')}
   }

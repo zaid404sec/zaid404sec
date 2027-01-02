@@ -364,3 +364,22 @@ assert.doesNotMatch(monthlyPdfSource,/const advanceRows=advances\.map\(/,
   'monthly PDF does not refer to a removed/independent gross advances array');
 assert.match(monthlyPdfSource,/advanceProjection\.closingOutstanding/,
   'monthly PDF uses period-end, not current, staff advance outstanding');
+
+const salesExcelStart=app.indexOf('function exportSalesExcel(fromDate=null,toDate=null)');
+const salesExcelEnd=app.indexOf('function mergeWashDeskData(',salesExcelStart);
+assert.ok(salesExcelStart>=0&&salesExcelEnd>salesExcelStart,'general sales Excel export exists');
+const salesExcelSource=app.slice(salesExcelStart,salesExcelEnd);
+assert.match(salesExcelSource,/buildStaffAdvancePeriodProjection\(\{[\s\S]*?salaryBasis:'postingDate'/,
+  'general Excel export uses the shared period-aware ledger projection');
+assert.match(salesExcelSource,/businessRows=expenseRows\.filter\(e=>!personalRows\.includes\(e\)&&e\.category!=='Staff Advance'\)/,
+  'Staff Advance issue/refund rows are not counted as operating expenses');
+assert.match(salesExcelSource,/advanceProjection\.cashRecoveryReversals/,
+  'general Excel records cash-recovery reversal dates separately');
+assert.match(salesExcelSource,/advanceProjection\.salaryOffsetReversals/,
+  'general Excel records non-cash salary-offset reversals separately');
+assert.match(salesExcelSource,/advanceProjection\.refunds/,
+  'general Excel includes actual refund rows only from linked refund-ledger evidence');
+assert.match(salesExcelSource,/advanceAdjustments,advanceRefunds\}\)/,
+  'general Excel sends ledger events and refunds to the workbook exporter');
+assert.match(app,/advanceAdjustments:report\.advanceAdjustments,advanceRefunds:report\.advanceRefunds/,
+  'daily Excel receives the adjustment and refund rows from the same daily report projection');
