@@ -1942,7 +1942,7 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     for(const row of history){const amount=Math.max(0,Number(row.amount)||0);terms={mode:row.mode==='daily'?'daily':'monthly',amount,effectiveMonth:String(row.effectiveMonth)};}
     return terms;
   }
-  function staffAdvanceOpenAmount(a){const adjustmentTotal=sum(a?.adjustments||[],x=>Number(x.amount)||0),recovered=Math.max(Number(a?.recoveredAmount)||0,adjustmentTotal);return Math.max(0,Number(a?.amount||0)-recovered);}
+  function staffAdvanceOpenAmount(a){return staffAdvanceOutstandingAsOf(a,today());}
   function staffAdvancesOutstanding(staffId,cutoffDate=null){
     const asOf=cutoffDate||today();
     const rows=(db.staffAdvances||[]).filter(a=>(!staffId||a.staffId===staffId)&&(!cutoffDate||!a.date||String(a.date)<=cutoffDate));
@@ -1959,8 +1959,8 @@ html,body{background:radial-gradient(ellipse at 15% 0%,rgba(74,100,145,.17),tran
     if(recordedAdjustments<=0)return Math.round((cashPaid+Number.EPSILON)*100)/100;
     const monthEnd=staffPayrollMonthEnd(month);
     const eligible=(db.staffAdvances||[]).filter(a=>a.staffId===staffId&&(!a.date||String(a.date)<=monthEnd));
-    const hasAllocationEvidence=eligible.some(a=>(a.adjustments||[]).some(x=>x.salaryMonth===month));
-    const eligibleAdjustments=sum(eligible,a=>sum((a.adjustments||[]).filter(x=>x.salaryMonth===month),x=>Number(x.amount)||0));
+    const hasAllocationEvidence=eligible.some(a=>(a.adjustments||[]).some(x=>!staffAdvanceIsReversal(x)&&x.type!=='cash-recovery'&&x.salaryMonth===month));
+    const eligibleAdjustments=sum(eligible,a=>staffAdvanceSalaryOffsetNetForMonth(a,month,monthEnd));
     const effectiveAdjustments=hasAllocationEvidence?Math.min(recordedAdjustments,eligibleAdjustments):recordedAdjustments;
     return Math.round((cashPaid+effectiveAdjustments+Number.EPSILON)*100)/100;
   }
@@ -5520,13 +5520,13 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       db.expenses.push({id:id(),date,category:'Salary',amount,advanceAdjustment:adjust,paidTo:st.name,staffId:st.id,salaryMonth,mode:String(f.get('mode')),note,createdAt:Date.now()});
       let remaining=adjust;
       if(remaining>0){
-        const openRows=(db.staffAdvances||[]).filter(a=>a.staffId===st.id&&(!a.date||String(a.date)<=selectedPayroll.periodEnd)&&Number(a.amount||0)>staffAdvanceRecoveredAmount(a)).sort((a,b)=>{const aCurrent=a.date&&String(a.date)>=selectedPayroll.startDate?1:0,bCurrent=b.date&&String(b.date)>=selectedPayroll.startDate?1:0;return bCurrent-aCurrent||String(a.date||'').localeCompare(String(b.date||''))||(a.createdAt||0)-(b.createdAt||0)});
+        const openRows=(db.staffAdvances||[]).filter(a=>a.staffId===st.id&&(!a.date||String(a.date)<=selectedPayroll.periodEnd)&&staffAdvanceOpenAmount(a)>.009).sort((a,b)=>{const aCurrent=a.date&&String(a.date)>=selectedPayroll.startDate?1:0,bCurrent=b.date&&String(b.date)>=selectedPayroll.startDate?1:0;return bCurrent-aCurrent||String(a.date||'').localeCompare(String(b.date||''))||(a.createdAt||0)-(b.createdAt||0)});
         for(const advance of openRows){
           if(remaining<=.009)break;
-          const balance=Math.max(0,Number(advance.amount||0)-Number(advance.recoveredAmount||0)),take=Math.min(balance,remaining);
-          advance.recoveredAmount=(Number(advance.recoveredAmount)||0)+take;advance.updatedAt=Date.now();
+          const balance=staffAdvanceOpenAmount(advance),take=Math.min(balance,remaining);
+          advance.recoveredAmount=Math.round((staffAdvanceGrossAdjustmentAmount(advance)+take+Number.EPSILON)*100)/100;advance.updatedAt=Date.now();
           advance.adjustments=Array.isArray(advance.adjustments)?advance.adjustments:[];
-          advance.adjustments.push({date,salaryMonth,amount:take,createdAt:Date.now()});
+          advance.adjustments.push({id:id(),type:'salary-offset',date,salaryMonth,amount:take,createdAt:Date.now()});
           remaining-=take;
         }
       }
@@ -5623,7 +5623,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
           const advance=rowsById.get(allocation.advanceId);
           if(!advance||String(advance.date||'')>validation.date||staffAdvanceOpenAmount(advance)+.009<allocation.amount)throw new Error('An advance balance changed or was not outstanding on the selected receipt date. Refresh and try again.');
           advance.adjustments=Array.isArray(advance.adjustments)?advance.adjustments:[];
-          const recoveredBefore=staffAdvanceRecoveredAmount(advance);
+          const recoveredBefore=staffAdvanceGrossAdjustmentAmount(advance);
           advance.adjustments.push({id:id(),type:'cash-recovery',date:validation.date,amount:allocation.amount,mode:method,reference,note,receivedBy:validation.receivedBy,recordedBy:String(db.business?.name||'Prime Auto Care Owner'),createdAt:Date.now(),priorOutstanding:allocation.priorOutstanding,remainingOutstanding:allocation.remainingOutstanding});
           advance.recoveredAmount=Math.round((recoveredBefore+allocation.amount+Number.EPSILON)*100)/100;
           advance.updatedAt=Date.now();
@@ -5641,42 +5641,95 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
     const body=rows.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Advance</th><th>Method</th><th>Reference</th><th>Received by</th><th class="right">Amount</th><th>Balance after</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.date||'—')}</td><td>${esc(x.reason)}</td><td>${esc(x.mode||'—')}</td><td>${esc(x.reference||'—')}</td><td>${esc(x.receivedBy||x.recordedBy||'—')}</td><td class="right strong">${INR(x.amount)}</td><td>${INR(x.remainingOutstanding||0)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="help">No direct staff advance recoveries have been recorded yet.</p>';
     openModal('Advance recovery history · '+esc(st.name),body+'<div class="form-actions"><button class="btn" id="cancel-modal">Close</button></div>');
   }
+  function staffAdvanceIsReversal(item){
+    return item?.type==='cash-recovery-reversal'||item?.type==='salary-offset-reversal';
+  }
+  function staffAdvanceAdjustmentKey(advance,item,index){
+    return String(item?.id||('legacy:'+String(advance?.id||'advance')+':'+String(index)));
+  }
+  function staffAdvanceAdjustmentReversedAmount(advance,adjustmentKey,asOfDate=today()){
+    const cutoff=String(asOfDate||today()),entries=Array.isArray(advance?.adjustments)?advance.adjustments:[];
+    return sum(entries.filter(item=>staffAdvanceIsReversal(item)&&String(item.sourceAdjustmentKey||'')===String(adjustmentKey)&&item.date&&String(item.date)<=cutoff),item=>Number(item.amount)||0);
+  }
+  function staffAdvanceAdjustmentNetAmount(advance,item,index,asOfDate=today()){
+    const gross=Math.max(0,Math.round((Number(item?.amount)||0)*100)/100);
+    const reversed=staffAdvanceAdjustmentReversedAmount(advance,staffAdvanceAdjustmentKey(advance,item,index),asOfDate);
+    return Math.max(0,Math.round((gross-reversed+Number.EPSILON)*100)/100);
+  }
+  function staffAdvanceGrossAdjustmentAmount(advance){
+    const entries=Array.isArray(advance?.adjustments)?advance.adjustments:[];
+    const gross=sum(entries.filter(item=>!staffAdvanceIsReversal(item)),item=>Number(item.amount)||0);
+    return Math.max(0,Number(advance?.recoveredAmount)||0,gross);
+  }
+  function staffAdvanceSalaryOffsetNetForMonth(advance,month,asOfDate=staffPayrollMonthEnd(month)){
+    const entries=Array.isArray(advance?.adjustments)?advance.adjustments:[];
+    return sum(entries.map((item,index)=>({item,index})).filter(({item})=>
+      !staffAdvanceIsReversal(item)&&item?.type!=='cash-recovery'&&String(item?.salaryMonth||'')===String(month)
+    ),({item,index})=>staffAdvanceAdjustmentNetAmount(advance,item,index,asOfDate));
+  }
+  function validateStaffAdvanceReversalInput(advance,adjustmentKey,input,currentDate=today()){
+    const entries=Array.isArray(advance?.adjustments)?advance.adjustments:[];
+    const key=String(adjustmentKey||'');
+    const sourceIndex=entries.findIndex((item,index)=>!staffAdvanceIsReversal(item)&&staffAdvanceAdjustmentKey(advance,item,index)===key);
+    if(!key||sourceIndex<0)return {ok:false,error:'The original advance adjustment was not found. Refresh the history and retry.'};
+    const source=entries[sourceIndex];
+    if(source?.type!=='cash-recovery'&&source?.type!=='salary-offset'&&source?.type!==undefined&&source?.type!==null&&source?.type!=='')return {ok:false,error:'This adjustment type cannot be reversed through this workflow.'};
+    const rawAmount=Number(input?.amount),paise=Math.round((rawAmount+Number.EPSILON)*100);
+    if(!Number.isFinite(rawAmount)||rawAmount<=0||!Number.isSafeInteger(paise)||Math.abs(rawAmount-paise/100)>.000001)return {ok:false,error:'Enter a positive reversal amount with no more than two decimal places.'};
+    const date=String(input?.date||'').trim(),parts=date.split('-').map(Number);
+    const validDate=parts.length===3&&parts.every(Number.isInteger)&&parts[0]>=2000&&parts[1]>=1&&parts[1]<=12&&parts[2]>=1&&parts[2]<=31&&new Date(Date.UTC(parts[0],parts[1]-1,parts[2])).toISOString().slice(0,10)===date;
+    if(!validDate||date>String(currentDate||today()))return {ok:false,error:'Enter a valid reversal date that is not in the future.'};
+    const sourceDate=String(source.date||((source.salaryMonth)?String(source.salaryMonth)+'-01':''));
+    if(sourceDate&&date<sourceDate)return {ok:false,error:'A reversal cannot be dated before its original recovery or salary adjustment.'};
+    const reason=String(input?.reason||'').trim();
+    if(reason.length<5)return {ok:false,error:'Enter a correction reason of at least five characters.'};
+    const remaining=staffAdvanceAdjustmentNetAmount(advance,source,sourceIndex,currentDate);
+    if(paise/100>remaining+.009)return {ok:false,error:'The reversal exceeds the original adjustment amount still available to reverse.'};
+    return {ok:true,date,amount:paise/100,reason,sourceType:source.type==='cash-recovery'?'cash-recovery':'salary-offset',reversalType:source.type==='cash-recovery'?'cash-recovery-reversal':'salary-offset-reversal',sourceAdjustmentKey:key,remainingAfter:Math.max(0,Math.round((remaining-paise/100+Number.EPSILON)*100)/100)};
+  }
+  function hasDuplicateStaffAdvanceReversalReference(advances,staffId,reference){
+    const key=String(reference||'').trim().toLocaleLowerCase();
+    if(!key)return false;
+    return (advances||[]).some(advance=>advance.staffId===staffId&&(advance.adjustments||[]).some(item=>staffAdvanceIsReversal(item)&&String(item.reference||'').trim().toLocaleLowerCase()===key));
+  }
   function staffAdvanceRecoveredAmount(advance){
-    const recorded=Number(advance?.recoveredAmount)||0;
-    const adjustmentRows=Array.isArray(advance?.adjustments)?advance.adjustments:[];
-    const summed=sum(adjustmentRows,item=>Number(item.amount)||0);
-    return Math.max(0,recorded,summed);
+    const issued=Math.max(0,Number(advance?.amount)||0);
+    const breakdown=staffAdvanceAdjustmentBreakdown(advance,today());
+    return Math.max(0,Math.min(issued,Math.round((issued-breakdown.currentOutstanding+Number.EPSILON)*100)/100));
   }
   function staffAdvanceAdjustmentBreakdown(advance,asOfDate=today()){
-    const issued=Math.max(0,Number(advance?.amount)||0);
-    const entries=Array.isArray(advance?.adjustments)?advance.adjustments:[];
-    const cutoff=String(asOfDate||today()),periodMonth=cutoff.slice(0,7);
-    const cashDated=entries.filter(item=>item?.type==='cash-recovery'&&item.date&&String(item.date)<=cutoff);
-    const salaryForPeriod=entries.filter(item=>item?.type!=='cash-recovery'&&(
+    const issued=Math.max(0,Number(advance?.amount)||0),entries=Array.isArray(advance?.adjustments)?advance.adjustments:[];
+    const cutoff=String(asOfDate||today()),periodMonth=cutoff.slice(0,7),currentDate=String(today()),currentMonth=currentDate.slice(0,7);
+    const originals=entries.map((item,index)=>({item,index})).filter(({item})=>!staffAdvanceIsReversal(item));
+    const net=({item,index},date)=>staffAdvanceAdjustmentNetAmount(advance,item,index,date);
+    const cashDated=originals.filter(({item})=>item?.type==='cash-recovery'&&item.date&&String(item.date)<=cutoff);
+    const salaryForPeriod=originals.filter(({item})=>item?.type!=='cash-recovery'&&(
       (item.salaryMonth&&String(item.salaryMonth)<=periodMonth)||
       (!item.salaryMonth&&item.date&&String(item.date)<=cutoff)
     ));
-    const salaryByDate=entries.filter(item=>item?.type!=='cash-recovery'&&item.date&&String(item.date)<=cutoff);
-    const undated=entries.filter(item=>!item?.date&&!item?.salaryMonth);
-    const cashRecovery=sum(cashDated,item=>Number(item.amount)||0);
-    // Payroll offsets belong to the salaryMonth they were allocated to, not
-    // necessarily the later date when the salary transaction was posted.
-    // Direct cash recoveries remain recognised strictly on their receipt date.
-    const salaryAdjustment=sum(salaryForPeriod,item=>Number(item.amount)||0);
-    const salaryAdjustmentByDate=sum(salaryByDate,item=>Number(item.amount)||0);
-    const mappedTotal=sum(entries,item=>Number(item.amount)||0);
+    const salaryByDate=originals.filter(({item})=>item?.type!=='cash-recovery'&&item.date&&String(item.date)<=cutoff);
+    const undated=originals.filter(({item})=>!item?.date&&!item?.salaryMonth);
+    const cashRecovery=sum(cashDated,row=>net(row,cutoff));
+    const salaryAdjustment=sum(salaryForPeriod,row=>net(row,cutoff));
+    const salaryAdjustmentByDate=sum(salaryByDate,row=>net(row,cutoff));
+    const mappedTotal=sum(originals,({item})=>Number(item.amount)||0);
     const unlinkedLegacy=Math.max(0,(Number(advance?.recoveredAmount)||0)-mappedTotal);
-    const undatedAdjustment=sum(undated,item=>Number(item.amount)||0)+unlinkedLegacy;
+    const undatedAdjustment=sum(undated,({item})=>Number(item.amount)||0)+unlinkedLegacy;
     const adjustedForPeriod=cashRecovery+salaryAdjustment;
-    const currentMonth=String(today()).slice(0,7);
-    const currentCash=sum(entries.filter(item=>item?.type==='cash-recovery'&&item.date&&String(item.date)<=String(today())),item=>Number(item.amount)||0);
-    const currentSalary=sum(entries.filter(item=>item?.type!=='cash-recovery'&&(
+    const currentCash=sum(originals.filter(({item})=>item?.type==='cash-recovery'&&item.date&&String(item.date)<=currentDate),row=>net(row,currentDate));
+    const currentSalary=sum(originals.filter(({item})=>item?.type!=='cash-recovery'&&(
       (item.salaryMonth&&String(item.salaryMonth)<=currentMonth)||
-      (!item.salaryMonth&&item.date&&String(item.date)<=String(today()))
-    )),item=>Number(item.amount)||0);
+      (!item.salaryMonth&&item.date&&String(item.date)<=currentDate)
+    )),row=>net(row,currentDate));
+    const reversals=entries.filter(staffAdvanceIsReversal);
+    const cashRecoveryReversed=sum(reversals.filter(item=>item.type==='cash-recovery-reversal'&&item.date&&String(item.date)<=cutoff),item=>Number(item.amount)||0);
+    const salaryAdjustmentReversed=sum(reversals.filter(item=>item.type==='salary-offset-reversal'&&item.date&&String(item.date)<=cutoff),item=>Number(item.amount)||0);
+    const currentCashRecoveryReversed=sum(reversals.filter(item=>item.type==='cash-recovery-reversal'&&item.date&&String(item.date)<=currentDate),item=>Number(item.amount)||0);
+    const currentSalaryAdjustmentReversed=sum(reversals.filter(item=>item.type==='salary-offset-reversal'&&item.date&&String(item.date)<=currentDate),item=>Number(item.amount)||0);
     const currentAdjusted=currentCash+currentSalary+undatedAdjustment;
     return {
       issued,cashRecovery,salaryAdjustment,salaryAdjustmentByDate,undatedAdjustment,
+      cashRecoveryReversed,salaryAdjustmentReversed,currentCashRecoveryReversed,currentSalaryAdjustmentReversed,
       adjustedForPeriod,
       outstandingAtDate:Math.max(0,Math.round((issued-adjustedForPeriod+Number.EPSILON)*100)/100),
       currentOutstanding:Math.max(0,Math.round((issued-currentAdjusted+Number.EPSILON)*100)/100)

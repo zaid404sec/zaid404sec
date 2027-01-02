@@ -131,7 +131,7 @@ const breakdownEnd = app.indexOf('function deleteStaffAdvance(advanceId)', break
 assert.ok(breakdownStart >= 0 && breakdownEnd > breakdownStart, 'date-aware staff advance accounting helpers are present');
 const accountingSandbox = { today: () => '2026-12-27', sum: (rows, fn) => rows.reduce((total, row) => total + fn(row), 0) };
 vm.runInNewContext(`${app.slice(breakdownStart, breakdownEnd)}
-globalThis.__accounting = { staffAdvanceAdjustmentBreakdown, staffAdvanceOutstandingAsOf };
+globalThis.__accounting = { staffAdvanceIsReversal, staffAdvanceAdjustmentKey, staffAdvanceAdjustmentReversedAmount, staffAdvanceAdjustmentNetAmount, staffAdvanceGrossAdjustmentAmount, staffAdvanceSalaryOffsetNetForMonth, validateStaffAdvanceReversalInput, hasDuplicateStaffAdvanceReversalReference, staffAdvanceRecoveredAmount, staffAdvanceAdjustmentBreakdown, staffAdvanceOutstandingAsOf };
 `, accountingSandbox);
 const accounting = accountingSandbox.__accounting;
 const ledgerAdvance = {
@@ -167,3 +167,106 @@ assert.equal(accounting.staffAdvanceOutstandingAsOf(ledgerAdvance, '2026-12-27')
 
 console.log('PASS: staff advance recovery validation retries, impossible/future dates, duplicate references, FIFO allocation, back-date eligibility, single-submit lock, failure unlock and success close.');
 console.log('PASS: advance balance reporting separates dated payroll offsets, direct cash receipts, undated legacy records and later transactions.');
+
+
+// Reversals are append-only linked events. They do not change the original
+// recovery or payroll-offset row, and they are recognised only from the
+// reversal date onward.
+const reversalAdvance = {
+  id: 'advance-cash-1', staffId: 'staff-1', amount: 500, recoveredAmount: 200,
+  adjustments: [{ id: 'cash-rec-1', type: 'cash-recovery', date: '2026-12-20', amount: 200, mode: 'Cash', reference: 'CASH-001' }]
+};
+const cashKey = accounting.staffAdvanceAdjustmentKey(reversalAdvance, reversalAdvance.adjustments[0], 0);
+const cashBeforeReversal = accounting.staffAdvanceAdjustmentBreakdown(reversalAdvance, '2026-12-24');
+assert.equal(cashBeforeReversal.cashRecovery, 200);
+assert.equal(cashBeforeReversal.outstandingAtDate, 300);
+const cashReversalValidation = accounting.validateStaffAdvanceReversalInput(
+  reversalAdvance, cashKey, { amount: '50.00', date: '2026-12-25', reason: 'Duplicate receipt correction' }, '2026-12-27'
+);
+assert.equal(cashReversalValidation.ok, true);
+assert.equal(cashReversalValidation.reversalType, 'cash-recovery-reversal');
+reversalAdvance.adjustments.push({
+  id: 'cash-rev-1', type: cashReversalValidation.reversalType,
+  sourceAdjustmentKey: cashReversalValidation.sourceAdjustmentKey,
+  date: cashReversalValidation.date, amount: cashReversalValidation.amount,
+  reason: cashReversalValidation.reason, reference: 'REV-001'
+});
+assert.equal(accounting.staffAdvanceAdjustmentBreakdown(reversalAdvance, '2026-12-24').outstandingAtDate, 300,
+  'a later reversal does not rewrite the earlier historical balance');
+const cashAfterPartialReversal = accounting.staffAdvanceAdjustmentBreakdown(reversalAdvance, '2026-12-25');
+assert.equal(cashAfterPartialReversal.cashRecovery, 150);
+assert.equal(cashAfterPartialReversal.cashRecoveryReversed, 50);
+assert.equal(cashAfterPartialReversal.outstandingAtDate, 350);
+assert.equal(accounting.staffAdvanceRecoveredAmount(reversalAdvance), 150,
+  'current recovered amount nets the linked reversal rather than counting the gross original receipt');
+const overCashReversal = accounting.validateStaffAdvanceReversalInput(
+  reversalAdvance, cashKey, { amount: '150.01', date: '2026-12-26', reason: 'Over reversal attempt' }, '2026-12-27'
+);
+assert.equal(overCashReversal.ok, false, 'the cumulative reversal cannot exceed the original receipt');
+const duplicateReversalReference = accounting.hasDuplicateStaffAdvanceReversalReference([
+  { staffId: 'staff-1', adjustments: [{ type: 'cash-recovery-reversal', reference: 'REV-001' }] }
+], 'staff-1', 'rev-001');
+assert.equal(duplicateReversalReference, true, 'reversal references are unique per staff member');
+
+const salaryAdvance = {
+  id: 'advance-salary-1', staffId: 'staff-1', amount: 500, recoveredAmount: 200,
+  adjustments: [{ id: 'salary-offset-1', type: 'salary-offset', date: '2026-11-30', salaryMonth: '2026-11', amount: 200 }]
+};
+const salaryKey = accounting.staffAdvanceAdjustmentKey(salaryAdvance, salaryAdvance.adjustments[0], 0);
+const salaryReversalValidation = accounting.validateStaffAdvanceReversalInput(
+  salaryAdvance, salaryKey, { amount: '75.00', date: '2026-12-05', reason: 'Payroll offset correction' }, '2026-12-27'
+);
+assert.equal(salaryReversalValidation.ok, true);
+assert.equal(salaryReversalValidation.reversalType, 'salary-offset-reversal');
+salaryAdvance.adjustments.push({
+  id: 'salary-rev-1', type: salaryReversalValidation.reversalType,
+  sourceAdjustmentKey: salaryReversalValidation.sourceAdjustmentKey,
+  date: salaryReversalValidation.date, amount: salaryReversalValidation.amount,
+  reason: salaryReversalValidation.reason
+});
+assert.equal(accounting.staffAdvanceSalaryOffsetNetForMonth(salaryAdvance, '2026-11', '2026-11-30'), 200,
+  'reversal does not alter the earlier payroll period');
+assert.equal(accounting.staffAdvanceSalaryOffsetNetForMonth(salaryAdvance, '2026-11', '2026-12-05'), 125,
+  'reversal reduces the linked salary offset from its effective reversal date');
+assert.equal(accounting.staffAdvanceAdjustmentBreakdown(salaryAdvance, '2026-11-30').outstandingAtDate, 300);
+const salaryAfterReversal = accounting.staffAdvanceAdjustmentBreakdown(salaryAdvance, '2026-12-05');
+assert.equal(salaryAfterReversal.salaryAdjustment, 125);
+assert.equal(salaryAfterReversal.salaryAdjustmentReversed, 75);
+assert.equal(salaryAfterReversal.outstandingAtDate, 375);
+assert.equal(salaryAfterReversal.currentOutstanding, 375);
+
+const legacySalary = { id: 'legacy-advance', amount: 100, recoveredAmount: 40, adjustments: [{ date: '2026-12-01', salaryMonth: '2026-12', amount: 40 }] };
+const legacyKey = accounting.staffAdvanceAdjustmentKey(legacySalary, legacySalary.adjustments[0], 0);
+assert.equal(legacyKey, 'legacy:legacy-advance:0', 'pre-existing salary offsets receive a deterministic read-only reversal key');
+const legacyReversal = accounting.validateStaffAdvanceReversalInput(
+  legacySalary, legacyKey, { amount: '10.00', date: '2026-12-02', reason: 'Legacy row correction' }, '2026-12-27'
+);
+assert.equal(legacyReversal.ok, true, 'a pre-existing salary offset without an ID can be reversed without rewriting it');
+legacySalary.adjustments.push({
+  id: 'legacy-rev-1', type: 'salary-offset-reversal',
+  sourceAdjustmentKey: legacyReversal.sourceAdjustmentKey,
+  date: legacyReversal.date, amount: legacyReversal.amount, reason: legacyReversal.reason
+});
+assert.equal(accounting.staffAdvanceAdjustmentBreakdown(legacySalary, '2026-12-27').salaryAdjustment, 30);
+assert.equal(legacySalary.adjustments[0].id, undefined, 'the old salary-offset row was not modified to add an ID');
+
+const beforeSourceDate = accounting.validateStaffAdvanceReversalInput(
+  reversalAdvance, cashKey, { amount: '1.00', date: '2026-12-19', reason: 'Backdated reversal' }, '2026-12-27'
+);
+assert.equal(beforeSourceDate.ok, false, 'a reversal cannot predate its source receipt');
+const invalidReason = accounting.validateStaffAdvanceReversalInput(
+  reversalAdvance, cashKey, { amount: '1.00', date: '2026-12-26', reason: 'No' }, '2026-12-27'
+);
+assert.equal(invalidReason.ok, false, 'a reversal requires a meaningful correction reason');
+const tooPrecise = accounting.validateStaffAdvanceReversalInput(
+  reversalAdvance, cashKey, { amount: '0.001', date: '2026-12-26', reason: 'Too much precision' }, '2026-12-27'
+);
+assert.equal(tooPrecise.ok, false, 'reversal amounts cannot exceed two decimal places');
+assert.match(app, /staffAdvanceSalaryOffsetNetForMonth\(a,month,monthEnd\)/,
+  'payroll settled totals use the net salary-offset events as of the payroll month end');
+assert.match(app, /type:'salary-offset'.*salaryMonth/,
+  'new salary offsets receive a stable identity and an explicit event type');
+assert.match(app, /function staffAdvanceOpenAmount\(a\)\{return staffAdvanceOutstandingAsOf\(a,today\(\)\);\}/,
+  'salary allocation uses the net advance balance after linked reversals');
+
+console.log('PASS: append-only cash-recovery and payroll-offset reversals, historical date boundaries, cumulative reversal limits, legacy salary rows and net payroll offsets.');
