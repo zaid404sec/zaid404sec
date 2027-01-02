@@ -61,9 +61,7 @@ html=replaceOnce(html,"if(form.closest('#modal-body')){closeModal();setPage('das
 const oldMemberGate="if(workspace?.role==='member'&&p!=='bookings'){notify('Staff access is limited to Bookings. Only the Owner can open business settings and records.');p='bookings';}";
 const newOwnerGate="if(workspace?.role!=='owner'&&p!=='admin-centre'){notify('Only the verified Super Admin / Workspace Owner can open business records.');p='admin-centre';}";
 html=replaceOnce(html,oldMemberGate,newOwnerGate,'Admin-only route authorization');
-const oldRoleNav="    if(!workspace)return false;\n    const owner=workspace.role==='owner';\n    document.querySelectorAll('#nav button[data-page]').forEach(button=>{\n      button.style.display=owner||button.dataset.page==='bookings'?'':'none';\n    });\n    if(!owner&&page!=='bookings')page='bookings';\n    return true;";
-const newRoleNav="    if(!workspace||workspace.role!=='owner'){\n      document.querySelectorAll('#nav button[data-page]').forEach(button=>{button.style.display=button.dataset.page==='admin-centre'?'':'none';});\n      if(page!=='admin-centre')page='admin-centre';\n      return false;\n    }\n    document.querySelectorAll('#nav button[data-page]').forEach(button=>{button.style.display='';});\n    return true;";
-html=replaceOnce(html,oldRoleNav,newRoleNav,'Admin-only navigation visibility');
+html=replaceOnce(html,'    if(!workspace)return false;',"    if(!workspace||workspace.role!=='owner'){\n      document.querySelectorAll('#nav button[data-page]').forEach(button=>{button.style.display=button.dataset.page==='admin-centre'?'':'none'});\n      if(page!=='admin-centre')page='admin-centre';\n      return false;\n    }",'Admin-only navigation visibility');
 
 const snippet=await read('scripts/admin-centre-snippet.js.txt');
 html=replaceOnce(html,'  function render(preserveScroll=true){',snippet+'\n  function render(preserveScroll=true){','Admin Control Centre renderer');
