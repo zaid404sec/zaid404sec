@@ -8,4 +8,4 @@ The pre-existing inventory contained two duplicate IDs in the AI Marketing & CRM
 - `PAC-BUTTON-CRM-0005` → `PAC-BUTTON-CRM-0016` for approving an Owner-reviewed AI response draft.
 - `PAC-BUTTON-CRM-0006` → `PAC-BUTTON-CRM-0017` for rejecting an Owner-reviewed AI response draft.
 
-No control was marked PASS. All inventory rows remain at their previously recorded status. The inventory currently has 762 records and 762 unique stable IDs.
+No control was marked PASS. All inventory rows remain at their previously recorded status. The inventory currently has 786 records and 786 unique stable IDs as of the current PR #129 head after purchase-filter and dashboard drill-down controls were registered and the duplicate vehicle-mix entry was removed.
