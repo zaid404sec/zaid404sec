@@ -54,6 +54,11 @@ assert.ok(salaryWorkbook.worksheets.some(sheet => sheet.name === 'Staff Salary P
 const salarySheet = salaryWorkbook.worksheets.find(sheet => sheet.name === 'Staff Salary Payments');
 assert.equal(salarySheet.rows[0].Amount, 500, 'daily Excel workbook carries the posted salary amount');
 assert.equal(salarySheet.rows[0]['Advance Adjustment'], 50, 'daily Excel workbook keeps the non-cash advance adjustment visible');
+const dailySummary = salaryWorkbook.worksheets.find(sheet => sheet.name === 'Daily Summary').rows[0];
+assert.equal(dailySummary['Operating Expenses'], 100, 'daily summary excludes salary from operating expenses');
+assert.equal(dailySummary['Staff Payments'], 500, 'daily summary reports payroll separately');
+assert.equal(dailySummary['Cash Staff Payments'], 500, 'daily summary separates cash payroll outflow');
+assert.equal(dailySummary['Online Staff Payments'], 0, 'daily summary separates online payroll outflow');
 assert.ok(source.includes("addSheet(workbook, 'Supplier Payments'"), 'daily Excel workbook includes dated supplier payment detail');
 assert.match(source,/supplierPayments = \[\]/);
 assert.ok(source.includes("addSheet(workbook, 'Staff Salary Payments'"),
@@ -66,6 +71,8 @@ assert.match(appSource,/'Operating Expenses':sumMoney\(businessRows/,
   'daily operating expense total is calculated from the non-salary operating expense rows');
 assert.match(appSource,/'Staff Payments':sumMoney\(salaryRows/,
   'staff payment total is calculated from the separate salary rows');
+assert.equal((appSource.match(/section\('STAFF ADVANCE SALARY OFFSETS'/g)||[]).length,2,
+  'daily and monthly PDF each contain exactly one staff advance salary-offset section');
 
 
 await window.WashDeskExcel.exportWorkbook({
