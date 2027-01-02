@@ -57,6 +57,14 @@ html=replaceOnce(html,"({dashboard:'Dashboard',billing:","({'admin-centre':'Supe
 html=replaceOnce(html,"({dashboard:'Your business at a glance'","({'admin-centre':'Secure Super Admin Control Centre','dashboard':'Your business at a glance'",'page subtitle');
 html=replaceOnce(html,"if(a==='retry-page'){render(false);return}","if(a==='admin-owner-login'){openOwnerLoginDialog();return}else if(a==='retry-page'){render(false);return}",'Owner login action');
 html=replaceOnce(html,"if(form.closest('#modal-body')){closeModal();setPage('dashboard');}","if(form.closest('#modal-body')){closeModal();setPage('admin-centre');}",'post-login route');
+
+const oldMemberGate="if(workspace?.role==='member'&&p!=='bookings'){notify('Staff access is limited to Bookings. Only the Owner can open business settings and records.');p='bookings';}";
+const newOwnerGate="if(workspace?.role!=='owner'&&p!=='admin-centre'){notify('Only the verified Super Admin / Workspace Owner can open business records.');p='admin-centre';}";
+html=replaceOnce(html,oldMemberGate,newOwnerGate,'Admin-only route authorization');
+const oldRoleNav="    if(!workspace)return false;\n    const owner=workspace.role==='owner';\n    document.querySelectorAll('#nav button[data-page]').forEach(button=>{\n      button.style.display=owner||button.dataset.page==='bookings'?'':'none';\n    });\n    if(!owner&&page!=='bookings')page='bookings';\n    return true;";
+const newRoleNav="    if(!workspace||workspace.role!=='owner'){\n      document.querySelectorAll('#nav button[data-page]').forEach(button=>{button.style.display=button.dataset.page==='admin-centre'?'':'none';});\n      if(page!=='admin-centre')page='admin-centre';\n      return false;\n    }\n    document.querySelectorAll('#nav button[data-page]').forEach(button=>{button.style.display='';});\n    return true;";
+html=replaceOnce(html,oldRoleNav,newRoleNav,'Admin-only navigation visibility');
+
 const snippet=await read('scripts/admin-centre-snippet.js.txt');
 html=replaceOnce(html,'  function render(preserveScroll=true){',snippet+'\n  function render(preserveScroll=true){','Admin Control Centre renderer');
 for(const expected of ["let db=load(); let page='admin-centre';","data-page=\"admin-centre\"","'admin-centre':adminCentre","data-action=\"admin-owner-login\"","setPage('admin-centre')"])if(!html.includes(expected))throw new Error('Admin output missing: '+expected);
