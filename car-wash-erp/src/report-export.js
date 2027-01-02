@@ -40,7 +40,7 @@ function addSheet(workbook, name, rows, columns, moneyFields = []) {
 }
 
 window.WashDeskExcel = {
-  async exportWorkbook({ filename, sales, daily, purchases = [], expenses, personalExpenses = [], accounts = [], staff, advances }) {
+  async exportWorkbook({ filename, sales, daily, purchases = [], expenses, personalExpenses = [], accounts = [], staff, advances, advanceAdjustments = [], advanceRefunds = [] }) {
     const ExcelJS = window.ExcelJS;
     if (!ExcelJS?.Workbook) throw new Error('The Excel workbook library is not loaded. Reopen WashDesk and retry.');
     const workbook = new ExcelJS.Workbook();
@@ -66,8 +66,15 @@ window.WashDeskExcel = {
       { header: 'Outstanding', key: 'Outstanding', width: 18 }, { header: 'Purchases', key: 'Purchases', width: 18 }, { header: 'Expenses', key: 'Expenses', width: 18 },
       { header: 'Personal Expenses', key: 'Personal Expenses', width: 21 }, { header: 'Salary Expenses', key: 'Salary Expenses', width: 20 }, { header: 'Staff Advances Issued', key: 'Staff Advances Issued', width: 24 },
       { header: 'Staff Advance Cash Recovery', key: 'Staff Advance Cash Recovery', width: 28 },
-      { header: 'Staff Advance Online Recovery', key: 'Staff Advance Online Recovery', width: 30 }
-    ], ['Sales','Payments Received','Outstanding','Purchases','Expenses','Personal Expenses','Salary Expenses','Staff Advances Issued','Staff Advance Cash Recovery','Staff Advance Online Recovery']);
+      { header: 'Staff Advance Online Recovery', key: 'Staff Advance Online Recovery', width: 30 },
+      { header: 'Staff Advance Cash Recovery Reversals', key: 'Staff Advance Cash Recovery Reversals', width: 31 },
+      { header: 'Staff Advance Salary Offsets', key: 'Staff Advance Salary Offsets', width: 26 },
+      { header: 'Staff Advance Salary Offset Reversals', key: 'Staff Advance Salary Offset Reversals', width: 32 },
+      { header: 'Staff Advance Cash Refunds', key: 'Staff Advance Cash Refunds', width: 25 },
+      { header: 'Staff Advance Online / Bank Refunds', key: 'Staff Advance Online / Bank Refunds', width: 32 },
+      { header: 'Staff Advance Opening Outstanding', key: 'Staff Advance Opening Outstanding', width: 31 },
+      { header: 'Staff Advance Closing Outstanding', key: 'Staff Advance Closing Outstanding', width: 31 }
+    ], ['Sales','Payments Received','Outstanding','Purchases','Expenses','Personal Expenses','Salary Expenses','Staff Advances Issued','Staff Advance Cash Recovery','Staff Advance Online Recovery','Staff Advance Cash Recovery Reversals','Staff Advance Salary Offsets','Staff Advance Salary Offset Reversals','Staff Advance Cash Refunds','Staff Advance Online / Bank Refunds','Staff Advance Opening Outstanding','Staff Advance Closing Outstanding']);
     addSheet(workbook, 'Purchases', purchases, [
       { header: 'Date', key: 'Date', width: 16 }, { header: 'Supplier', key: 'Supplier', width: 28 },
       { header: 'Item', key: 'Item', width: 28 }, { header: 'Quantity', key: 'Quantity', width: 14 },
@@ -99,6 +106,20 @@ window.WashDeskExcel = {
       { header: 'Received By', key: 'ReceivedBy', width: 24 }, { header: 'Mode', key: 'Mode', width: 16 },
       { header: 'Reference', key: 'Reference', width: 22 }, { header: 'Status', key: 'Status', width: 22 }
     ], ['Amount Issued','Amount Recovered','Salary Adjusted','Undated Legacy Adjustment','Dated Outstanding','Current Outstanding']);
+    addSheet(workbook, 'Staff Advance Ledger Events', advanceAdjustments || [], [
+      { header: 'Date', key: 'Date', width: 16 }, { header: 'Staff', key: 'Staff', width: 26 },
+      { header: 'Advance ID', key: 'AdvanceId', width: 24 }, { header: 'Event Type', key: 'Type', width: 30 },
+      { header: 'Reason', key: 'Reason', width: 36 }, { header: 'Original / Gross', key: 'OriginalAmount', width: 20 },
+      { header: 'Balance Effect', key: 'Amount', width: 18 }, { header: 'Mode', key: 'Mode', width: 26 },
+      { header: 'Reference', key: 'Reference', width: 24 }, { header: 'Source Adjustment', key: 'SourceAdjustmentKey', width: 30 },
+      { header: 'Reversal ID', key: 'ReversalId', width: 28 }
+    ], ['OriginalAmount','Amount']);
+    addSheet(workbook, 'Staff Advance Refunds', advanceRefunds || [], [
+      { header: 'Refund Date', key: 'Date', width: 16 }, { header: 'Staff', key: 'Staff', width: 26 },
+      { header: 'Advance ID', key: 'AdvanceId', width: 24 }, { header: 'Refund Method', key: 'Mode', width: 20 },
+      { header: 'Reference', key: 'Reference', width: 24 }, { header: 'Reason', key: 'Reason', width: 38 },
+      { header: 'Actual Cash / Bank Outflow', key: 'Amount', width: 26 }, { header: 'Refund ID', key: 'RefundId', width: 28 }
+    ], ['Amount']);
     addSheet(workbook, 'Staff Salaries', staff, [
       { header: 'Staff Name', key: 'Staff Name', width: 28 }, { header: 'Role', key: 'Role', width: 20 },
       { header: 'Phone', key: 'Phone', width: 18 }, { header: 'Monthly Salary', key: 'Monthly Salary', width: 20 },
@@ -145,7 +166,7 @@ window.WashDeskExcel = {
     a.href = url; a.download = filename; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
     return { saved: true, location: 'browser Downloads' };
   },
-  async exportDailyBusinessReport({ filename, summary, sales, collections, purchases = [], supplierPayments = [], expenses = [], personalExpenses = [], advances = [], advanceRecoveries = [] }) {
+  async exportDailyBusinessReport({ filename, summary, sales, collections, purchases = [], supplierPayments = [], expenses = [], personalExpenses = [], advances = [], advanceRecoveries = [], advanceAdjustments = [], advanceRefunds = [] }) {
     const ExcelJS = window.ExcelJS;
     if (!ExcelJS?.Workbook) throw new Error('The Excel workbook library is not loaded. Reopen Prime Auto Care and retry.');
     const workbook = new ExcelJS.Workbook();
@@ -171,9 +192,16 @@ window.WashDeskExcel = {
       { header: 'Staff Advances Online Recovered', key: 'Staff Advances Online Recovered', width: 30 },
       { header: 'Staff Advances Recovered', key: 'Staff Advances Recovered', width: 25 },
       { header: 'Salary Advance Adjustments', key: 'Salary Advance Adjustments', width: 27 },
+      { header: 'Staff Advance Cash Recovery Reversals', key: 'Staff Advance Cash Recovery Reversals', width: 31 },
+      { header: 'Staff Advance Salary Offsets', key: 'Staff Advance Salary Offsets', width: 26 },
+      { header: 'Staff Advance Salary Offset Reversals', key: 'Staff Advance Salary Offset Reversals', width: 32 },
+      { header: 'Staff Advance Cash Refunds', key: 'Staff Advance Cash Refunds', width: 25 },
+      { header: 'Staff Advance Online / Bank Refunds', key: 'Staff Advance Online / Bank Refunds', width: 32 },
+      { header: 'Staff Advances Opening Outstanding', key: 'Staff Advances Opening Outstanding', width: 31 },
+      { header: 'Staff Advances Closing Outstanding', key: 'Staff Advances Closing Outstanding', width: 31 },
       { header: 'Cash Remaining From Today Activity', key: 'Cash Remaining From Today Activity', width: 32 },
       { header: 'Net Online Movement', key: 'Net Online Movement', width: 22 }
-    ], ['Sales','Collections','Invoice Outstanding','Purchases','Cash Purchases','Online Purchases','Operating Expenses','Personal Expenses','Staff Payments','Staff Advances Issued','Staff Advances Cash Recovered','Staff Advances Online Recovered','Staff Advances Recovered','Salary Advance Adjustments','Cash Remaining From Today Activity','Net Online Movement']);
+    ], ['Sales','Collections','Invoice Outstanding','Purchases','Cash Purchases','Online Purchases','Operating Expenses','Personal Expenses','Staff Payments','Staff Advances Issued','Staff Advances Cash Recovered','Staff Advances Online Recovered','Staff Advances Recovered','Salary Advance Adjustments','Staff Advance Cash Recovery Reversals','Staff Advance Salary Offsets','Staff Advance Salary Offset Reversals','Staff Advance Cash Refunds','Staff Advance Online / Bank Refunds','Staff Advances Opening Outstanding','Staff Advances Closing Outstanding','Cash Remaining From Today Activity','Net Online Movement']);
     addSheet(workbook, 'Sales Register', sales || [], [
       { header: 'Invoice', key: 'Invoice', width: 20 }, { header: 'Customer', key: 'Customer', width: 26 },
       { header: 'Mobile', key: 'Mobile', width: 16 }, { header: 'Vehicle', key: 'Vehicle', width: 16 },
@@ -221,7 +249,21 @@ window.WashDeskExcel = {
       { header: 'Date Received', key: 'Date', width: 16 }, { header: 'Staff', key: 'Staff', width: 26 },
       { header: 'Advance Date', key: 'Advance Date', width: 16 }, { header: 'Method', key: 'Mode', width: 18 },
       { header: 'Reference', key: 'Reference', width: 24 }, { header: 'Received By', key: 'Received By', width: 24 },
-      { header: 'Amount Received', key: 'Amount', width: 18 }
+      { header: 'Gross Amount Received', key: 'Amount', width: 21 }, { header: 'Reversed by Period End', key: 'ReversedByPeriodEnd', width: 24 },
+      { header: 'Net Recovered by Period End', key: 'NetAtPeriodEnd', width: 26 }
+    ], ['Amount','ReversedByPeriodEnd','NetAtPeriodEnd']);
+    addSheet(workbook, 'Staff Advance Ledger Events', advanceAdjustments || [], [
+      { header: 'Date', key: 'Date', width: 16 }, { header: 'Staff', key: 'Staff', width: 26 },
+      { header: 'Advance ID', key: 'AdvanceId', width: 24 }, { header: 'Event Type', key: 'Type', width: 30 },
+      { header: 'Reason', key: 'Reason', width: 36 }, { header: 'Original / Gross', key: 'OriginalAmount', width: 20 },
+      { header: 'Balance Effect', key: 'Amount', width: 18 }, { header: 'Mode', key: 'Mode', width: 26 },
+      { header: 'Reference', key: 'Reference', width: 24 }, { header: 'Source Adjustment', key: 'SourceAdjustmentKey', width: 30 }
+    ], ['OriginalAmount','Amount']);
+    addSheet(workbook, 'Staff Advance Refunds', advanceRefunds || [], [
+      { header: 'Refund Date', key: 'Date', width: 16 }, { header: 'Staff', key: 'Staff', width: 26 },
+      { header: 'Advance ID', key: 'AdvanceId', width: 24 }, { header: 'Refund Method', key: 'Mode', width: 20 },
+      { header: 'Reference', key: 'Reference', width: 24 }, { header: 'Reason', key: 'Reason', width: 38 },
+      { header: 'Actual Cash / Bank Outflow', key: 'Amount', width: 26 }, { header: 'Refund ID', key: 'RefundId', width: 28 }
     ], ['Amount']);
     const buffer = await workbook.xlsx.writeBuffer();
     const base64Data = arrayBufferToBase64(buffer);
