@@ -24,7 +24,7 @@ $unit018_initial_due$;
 
 -- ₹1,000 saved invoice: receive ₹400 and then ₹300, leaving ₹300 due.
 set role authenticated;
-set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+set request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 select public.washdesk_collect_customer_payment(
  'd1801800-0000-4000-8000-000000000001','customer-1',400,'Cash',current_date,'UNIT018-CASH-400','first partial later payment','Owner','unit018-partial-cash-400-idempotency-0001',
  jsonb_build_array(jsonb_build_object('invoice_id','unit018-invoice-partial','amount',400))
@@ -60,7 +60,7 @@ $unit018_due_300$;
 
 -- Reverse the ₹300 receipt; retrying either action must not duplicate or re-post it.
 set role authenticated;
-set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+set request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 select public.washdesk_reverse_customer_payment('d1801800-0000-4000-8000-000000000002','UNIT-018 reversal test of UPI receipt');
 do $unit018_reversal_retry$
 declare v_result jsonb; v_count integer;
@@ -106,7 +106,7 @@ $unit018_reconcile_partial$;
 
 -- Separate ₹1,000 saved invoice full settlement: ₹400 cash + ₹600 bank = due zero.
 set role authenticated;
-set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
+set request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 select public.washdesk_collect_customer_payment(
  'd1801800-0000-4000-8000-000000000003','customer-1',400,'Cash',current_date,'UNIT018-SETTLE-CASH-400','settlement first receipt','Owner','unit018-settled-cash-400-idempotency-0003',
  jsonb_build_array(jsonb_build_object('invoice_id','unit018-invoice-settled','amount',400))
