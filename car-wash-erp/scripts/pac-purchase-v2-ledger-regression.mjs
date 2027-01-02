@@ -9,6 +9,7 @@ import {
 } from '../src/purchase-model.mjs';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const uiux = await readFile(new URL('../pac-app-uiux.css', import.meta.url), 'utf8');
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const reportExport = await readFile(new URL('../src/report-export.js', import.meta.url), 'utf8');
 function sourceOf(name) {
@@ -28,6 +29,20 @@ const sourceNames = [
   'requireOnlineWorkspaceOwner',
 ];
 const sources = Object.fromEntries(sourceNames.map(name => [name, sourceOf(name)]));
+
+const purchasePageSource = html.slice(html.indexOf('  function purchases(){'), html.indexOf('\n  function expenseIsVoided', html.indexOf('  function purchases(){')));
+assert.ok(purchasePageSource.includes('purchase-mobile-list'), 'purchase page supplies a stacked mobile card list');
+assert.ok(purchasePageSource.includes('purchase-desktop-table'), 'purchase page retains the desktop data table');
+for (const control of ['purchase-search','purchase-date-filter','purchase-supplier-filter','purchase-status-filter']) {
+  assert.ok(purchasePageSource.includes('id="'+control+'"'), control+' is present and usable');
+}
+for (const action of ['data-edit-purchase','data-delete-purchase','data-purchase-history','data-purchase-payment']) {
+  assert.ok(purchasePageSource.includes(action), action+' remains available in the purchase list');
+}
+assert.ok(purchasePageSource.includes('data-purchase-record') && html.includes('function applyPurchaseListFilters()'),
+  'search/date/supplier/status filters apply to both desktop rows and mobile cards');
+assert.ok(uiux.includes('.purchase-desktop-table{display:none!important}') && uiux.includes('.purchase-mobile-list{display:grid;gap:10px;min-width:0}'),
+  'mobile breakpoint hides the wide table and displays the readable card layout');
 
 function makePurchase(id = 'po-ledger-1', products = null) {
   const items = products || [
