@@ -868,8 +868,12 @@ async function collectCustomerPayment(input = {}) {
         const code = String(response.error.code || '');
         const message = String(response.error.message || response.error || '');
         const transient = ['57014','55P03','40P01','40001','08000','08003','08006'].includes(code) || /statement timeout|lock timeout|deadlock|connection reset|network error|fetch failed/i.test(message);
-        if (!transient || attempt === 1) throw response.error;
-        await new Promise(resolve => setTimeout(resolve, 650));
+        // A newly installed RPC may exist in PostgreSQL before PostgREST has
+        // refreshed its function cache. Retry once after the migration's
+        // NOTIFY pgrst, 'reload schema' signal has had time to propagate.
+        const schemaCacheNotReady = code === 'PGRST202' && /schema cache|could not find the function/i.test(message);
+        if ((!transient && !schemaCacheNotReady) || attempt === 1) throw response.error;
+        await new Promise(resolve => setTimeout(resolve, schemaCacheNotReady ? 1200 : 650));
       }
       const result = response && response.data;
       if (!result || result.ok !== true || !result.payload || !result.payment_id) {
@@ -895,10 +899,13 @@ async function collectCustomerPayment(input = {}) {
   } catch (error) {
     const rawMessage = String(error && error.message || error || 'Customer payment could not be confirmed.');
     const code = String(error && error.code || '');
-    const schemaMissing = code === 'PGRST202' || code === '42883' || /schema cache|could not find the function|function .* does not exist/i.test(rawMessage);
-    const message = schemaMissing
-      ? 'The production customer-payment RPC is not installed. No receipt was recorded; the approved customer-collection migration must be installed before retrying.'
-      : rawMessage;
+    const functionMissing = code === '42883' || /function .* does not exist/i.test(rawMessage);
+    const schemaCacheUnavailable = code === 'PGRST202' || /schema cache|could not find the function/i.test(rawMessage);
+    const message = functionMissing
+      ? 'The customer-payment database function is not installed. No receipt was recorded. Install the approved customer-collection migration before retrying.'
+      : schemaCacheUnavailable
+        ? 'Supabase could not find the customer-payment RPC in the Data API schema cache after retrying. No receipt was recorded. Verify that the migration is installed, that its RPC argument names match this app, and run the PostgREST schema reload command before retrying.'
+        : rawMessage;
     lastSyncError = message;
     setStatus('Customer payment was not confirmed in the shared workspace · retry with the same open form');
     return { ok: false, error: message };
