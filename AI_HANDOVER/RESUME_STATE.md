@@ -10,6 +10,7 @@ This is the authoritative resume section. It supersedes earlier head, Admin-buil
 - Application version: `2.22.22`
 - Business Android package/versionCode: `com.washdesk.carwash.v53 / 22222`
 - Separate Admin package: `com.primeautocare.superadmin`
+- Authoritative Admin scope: `AI_HANDOVER/OWNER_ADMIN_CONTROL_CENTRE_REQUIREMENTS_2027-01-02.md` (committed to this branch; no Owner login secrets included)
 - Website source checkpoint: `c80b94c72f140359847c6e7810da2e7099261e12`
 - Latest doc-only commit before this resume update: `0b1951ddc11ec6e4914cbcfa1c8fb99c952c6c34`
 
