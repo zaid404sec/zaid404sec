@@ -6426,7 +6426,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
       const staffRows=staff.map(st=>[
         txt(st.name),txt(st.role),money(st.salary),money(st.paid),money(st.due),String(st.present),String(st.half),String(st.absent)
       ]);
-      const advanceRows=advances.map(a=>[
+      const advanceIssueTableRows=advanceRows.map(a=>[
         txt(a.date),txt(a.staff),txt(a.reason),money(a.issued),money(a.salaryAdjusted),money(a.cashRecovered),money(a.undatedLegacy),money(a.outstanding),txt(a.mode)
       ]);
       const advanceCashRecoveryRows=advanceCashRecoveries.map(x=>[
@@ -6471,7 +6471,7 @@ if(page==='settings'){void updateReminderStatusUI();void loadPacOwnerCodeSetting
           ...section('BUSINESS / STAFF EXPENSES',['Date','Category','Paid to','Description','Mode','Amount','Advance adj.'],businessRows,[58,80,85,'*',60,72,72]),
           ...section('PERSONAL / HOUSEHOLD EXPENSES',['Date','Account / Person','Category','Description','Mode','Amount'],personalRows,[58,95,80,'*',60,72]),
           ...section('STAFF MONTHLY SUMMARY',['Staff','Role','Monthly salary','Paid / adjusted','Salary balance','Present','Half days','Absent'],staffRows,[100,70,78,78,78,45,45,45]),
-          ...section('STAFF ADVANCES ISSUED',['Date','Staff','Reason','Issued','Salary adjusted','Cash recovered','Undated legacy','Dated balance','Mode'],advanceRows,[52,82,'*',58,65,65,65,65,48]),
+          ...section('STAFF ADVANCES ISSUED',['Date','Staff','Reason','Issued','Salary adjusted','Cash recovered','Undated legacy','Dated balance','Mode'],advanceIssueTableRows,[52,82,'*',58,65,65,65,65,48]),
           ...section('STAFF ADVANCE CASH RECOVERIES',['Received date','Staff','Advance issued','Advance reason','Method','Reference','Received by','Gross receipt','Reversed by month end','Net by month end'],advanceCashRecoveryRows,[58,82,58,'*',55,70,82,65,70,65]),
           ...section('STAFF ADVANCE SALARY OFFSETS',['Posting date','Salary month','Staff','Advance','Gross offset','Reference'],advanceSalaryOffsetRows,[58,60,82,'*',65,70]),
           ...section('STAFF ADVANCE ADJUSTMENTS / REVERSALS',['Date','Staff','Event','Reason','Reference','Original / gross','Balance effect'],advanceAdjustmentRows,[58,82,90,'*',85,65,65]),

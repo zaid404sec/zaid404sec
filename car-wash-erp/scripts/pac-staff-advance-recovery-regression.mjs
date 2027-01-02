@@ -351,3 +351,16 @@ assert.match(app,/ACTUAL STAFF ADVANCE REFUNDS/,
   'monthly PDF lists real cash/bank refunds separately');
 assert.match(app,/Closing balance at month end:/,
   'monthly PDF reports the selected month-end outstanding balance rather than current balance');
+
+const monthlyPdfStart=app.indexOf('async function exportMonthlyBusinessReportPdf(month=monthKey())');
+const monthlyPdfEnd=app.indexOf('function exportSalesExcel(',monthlyPdfStart);
+assert.ok(monthlyPdfStart>=0&&monthlyPdfEnd>monthlyPdfStart,'monthly PDF exporter exists');
+const monthlyPdfSource=app.slice(monthlyPdfStart,monthlyPdfEnd);
+assert.match(monthlyPdfSource,/const advanceRows=advanceProjection\.issueRows\.map\(/,
+  'monthly PDF issue rows are built from the shared projection');
+assert.match(monthlyPdfSource,/const advanceIssueTableRows=advanceRows\.map\(/,
+  'monthly PDF serializes its issue rows without rebuilding gross data');
+assert.doesNotMatch(monthlyPdfSource,/const advanceRows=advances\.map\(/,
+  'monthly PDF does not refer to a removed/independent gross advances array');
+assert.match(monthlyPdfSource,/advanceProjection\.closingOutstanding/,
+  'monthly PDF uses period-end, not current, staff advance outstanding');
