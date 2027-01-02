@@ -68,7 +68,7 @@ const guestWindow={WashDeskCloud:{getWorkspace:()=>({role:'member',business_name
 const guestRenderer=makeAdminRenderer(fixtureDb,guestWindow,...Object.values(helpers));
 const guestHtml=guestRenderer();
 assert.match(guestHtml,/Super Admin authentication required/,'non-Owner cannot render the Super Admin dashboard');
-assert.doesNotMatch(guestHtml,/SUPER ADMIN<\\/span>/,'non-Owner does not receive the complete Admin control surface');
+assert.equal(guestHtml.includes('SUPER ADMIN</span>'),false,'non-Owner does not receive the complete Admin control surface');
 const ownerWindow={WashDeskCloud:{getWorkspace:()=>({role:'owner',business_name:'PAC Test'})}};
 const ownerRenderer=makeAdminRenderer(fixtureDb,ownerWindow,...Object.values(helpers));
 const ownerHtml=ownerRenderer();
