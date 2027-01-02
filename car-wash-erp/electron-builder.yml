@@ -26,6 +26,9 @@ files:
   - vehicle-scanner.bundle.js
   - additional-work.bundle.js
   - marketing-crm.bundle.js
+  - purchase-model.bundle.js
+  - service-model.bundle.js
+  - staff-attendance-message-model.bundle.js
   - pac-app-uiux.css
   - pac-platform.js
   - cloud-sync-setup.sql
