@@ -743,6 +743,10 @@ console.log('PASS: date-wise PDF/Excel report, weekly dashboard trend and recent
 const dailyReportStart=html.indexOf('function buildDateWiseBusinessReport('),dailyReportEnd=html.indexOf('async function exportDailyBusinessReportPdf(',dailyReportStart);
 if(dailyReportStart<0||dailyReportEnd<0)throw new Error('Date-wise report data builder was not found.');
 const dailyReportFn=html.slice(dailyReportStart,dailyReportEnd);
+const staffAdvanceProjectionStart=html.indexOf('function buildStaffAdvancePeriodProjection(');
+const staffAdvanceProjectionEnd=html.indexOf('\n  function ',staffAdvanceProjectionStart+10);
+if(staffAdvanceProjectionStart<0||staffAdvanceProjectionEnd<0)throw new Error('Shared Staff Advance period projection helper was not found.');
+const staffAdvanceProjectionHelper=html.slice(staffAdvanceProjectionStart,staffAdvanceProjectionEnd);
 const staffAdvanceHelperStart=html.indexOf('function staffAdvanceIsReversal(item)');
 const staffAdvanceHelperEnd=html.indexOf('function deleteStaffAdvance(',staffAdvanceHelperStart);
 if(staffAdvanceHelperStart<0||staffAdvanceHelperEnd<0)throw new Error('Date-aware staff advance helper was not found.');
@@ -752,7 +756,7 @@ const activeExpensesHelper="function expenseIsVoided(expense){return !!(expense?
 const stockQuantityHelperStart=html.indexOf('const STOCK_QUANTITY_SCALE=1000000;'),stockQuantityHelperEnd=html.indexOf('const blank=',stockQuantityHelperStart);
 if(stockQuantityHelperStart<0||stockQuantityHelperEnd<0)throw new Error('Decimal-safe stock quantity helpers were not found.');
 const stockQuantityHelpers=html.slice(stockQuantityHelperStart,stockQuantityHelperEnd);
-const dailyReport=vm.runInNewContext(dailyMoneyHelpers+stockQuantityHelpers+activeExpensesHelper+staffAdvanceHelper+String.fromCharCode(10)+dailyReportFn+String.fromCharCode(10)+"buildDateWiseBusinessReport('2026-11-16')",{
+const dailyReport=vm.runInNewContext(dailyMoneyHelpers+stockQuantityHelpers+activeExpensesHelper+staffAdvanceHelper+staffAdvanceProjectionHelper+String.fromCharCode(10)+dailyReportFn+String.fromCharCode(10)+"buildDateWiseBusinessReport('2026-11-16')",{
   window:{PrimeAutoCarePurchaseModel:{buildSupplierPaymentReportRows,sumSupplierPaymentReportRows}},
   db:{
     invoices:[
