@@ -76,9 +76,9 @@ const ownerWindow={WashDeskCloud:{getWorkspace:()=>({role:'owner',business_name:
 const ownerRenderer=makeAdminRenderer(fixtureDb,ownerWindow,...Object.values(helpers));
 const ownerHtml=ownerRenderer();
 assert.match(ownerHtml,/SUPER ADMIN/,'verified Owner receives the Super Admin control centre');
-assert.match(ownerHtml,/INR 125\\.00/,'sales KPI uses the fixture invoice total');
-assert.match(ownerHtml,/INR 70\\.00/,'collections KPI uses the fixture payment total');
-assert.match(ownerHtml,/INR 25\\.00/,'outstanding KPI uses the fixture invoice balance');
+assert.ok(ownerHtml.includes('INR 125.00'),'sales KPI uses the fixture invoice total');
+assert.ok(ownerHtml.includes('INR 70.00'),'collections KPI uses the fixture payment total');
+assert.ok(ownerHtml.includes('INR 25.00'),'outstanding KPI uses the fixture invoice balance');
 for(const route of ['customers','crm','ai-marketing-crm','offers','bookings','services','inventory','purchases','expenses','staff','billing','invoices','reports','dashboard','settings']){
   assert.ok(ownerHtml.includes('data-nav="'+route+'"'),'rendered Admin shortcut opens shared module '+route);
 }
