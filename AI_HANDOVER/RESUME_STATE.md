@@ -1,3 +1,43 @@
+# LIVE RESUME OVERRIDE — 2027-01-02
+
+This section supersedes older resume pointers below; preserve the full history and continue the existing PR only.
+
+- Repository: `zaid404sec/zaid404sec`
+- PR: #129 (Open / Draft / Unmerged)
+- Branch: `work/pac-complete-implementation-20261227`
+- Live PR head before this resume-state-only commit: `e0a3e7f3cd6a39d9b48f7471708e463c96bcf360`
+- Application version: `2.22.21`; Android package: `com.washdesk.carwash.v53`
+- Latest tested application/build source commit: `c555cbf4c7d2fe4603475d31f04bacdd5e103727`
+- Successful Android/Windows build workflow: run #1848, ID `53283613710`
+- Workflow URL: https://github.com/zaid404sec/zaid404sec/actions/runs/53283613710
+- Android APK artifact ID: `18459644346`
+- Windows installer artifact ID: `18459328254`; split artifact IDs `18460280855` and `18459483076`
+- Source ZIP artifact ID: `18459059069`; full release ID `18460576042`; complete handover ID `18460476321`; local AI setup ID `18459857292`.
+- Final detailed unit/test/signing/checksum/migration/dashboard checkpoint: `AI_HANDOVER/PR129_UNIT_023_024_FINISH_CHECKPOINT_2027-01-02.md`.
+
+## Verified status
+
+- CI validation and native builds succeeded for Android APK and Windows x64 Electron payload from `c555cbf4...`. A later PR-head update was documentation-only relative to the 10 checked build/runtime/test files; see the detailed checkpoint.
+- Android package is debug-signed, not production-release-signed. Certificate SHA-256: `D5:FB:EE:7F:B8:7F:FD:A4:6B:65:87:64:97:33:3F:FB:16:6D:E8:85:DA:B3:5E:7E:91:4C:28:A4:3F:73:94:B3`.
+- Windows installer targets the x64 Electron app payload but is unsigned (no Authenticode); NSIS bootstrap is 32-bit. Neither build has physical Owner UAT.
+- Purchase runtime bundle omission fixed for Android and Windows; phone Purchase cards and filters are in the app; keep physical action testing marked NOT TESTED.
+- Isolated PostgreSQL collection/later-payment acceptance passes, including FIFO/manual allocation, partial payments, idempotency, reversal and legacy canonical-owner/RLS case. Production RPC/table remain absent; production migration is NOT APPLIED.
+- Live staging project is paused. No verified production backup SHA, staging validation SHA, backup/restore approval flag or Owner production-approval reference exists. Never bypass the migration gate.
+- Dashboard, payroll, staff advance reversal/refund, PDF and Excel regression tests passed. Source-data reconciliation and point-in-time figures are in the detailed checkpoint.
+- Website/booking CI smoke checks passed; no Vercel production deployment or Google Search Console/Business Profile verification was performed.
+
+## Exact resume order
+
+1. UNIT-025: finish Owner-supervised later invoice payment/receipt acceptance after production/staging prerequisites are met.
+2. UNIT-026: restore/activate staging only through approved procedure; execute migration against synthetic staging records; verify backup and isolated restore; stop for explicit Owner approval before any production migration.
+3. UNIT-027: physical Android and Windows acceptance for purchase CRUD/history, later payments, attendance templates, dashboard drill-downs and PDF/Excel.
+4. Continue P1 invoice/receipt/template manager, selectors, analytics and website/Google requirements.
+5. Keep P2 Admin Control Centre active and visible: separate Super Admin APK/Windows x64 EXE, server-side permissions, shared backend and real connected controls remain NOT COMPLETE.
+
+No production database writes, production migration, PR merge, force-push or Vercel production promotion were performed. Do not uninstall the existing production app or clear its data. Use normal scoped `git revert` for rollback, not reset/force-push.
+
+---
+
 # AUTHORITATIVE RESUME OVERLAY — UNIT-020 STARTED — 1 JANUARY 2027
 
 PR #129 OPEN / DRAFT / UNMERGED · Branch `work/pac-complete-implementation-20261227`
