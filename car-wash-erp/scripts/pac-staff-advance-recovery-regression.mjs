@@ -291,7 +291,7 @@ assert.match(app, /data-staff-advance-reverse=/,
 assert.match(app, /History \/ reverse/,
   'staff advance register no longer exposes edit/delete for issued financial rows');
 
-assert.match(app, /data-staff-advance-history="\\$\\{esc\\(a\\.staffId\\)\\}"/,
+assert.ok(app.includes('data-staff-advance-history="${esc(a.staffId)}"'),
   'register history action carries the actual staff ID in its rendered attribute');
-assert.match(app, /data-staff-advance-recover="\\$\\{esc\\(a\\.staffId\\)\\}"/,
+assert.ok(app.includes('data-staff-advance-recover="${esc(a.staffId)}"'),
   'register collection action carries the actual staff ID in its rendered attribute');
