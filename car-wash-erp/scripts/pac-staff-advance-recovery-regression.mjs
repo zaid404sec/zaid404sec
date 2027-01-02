@@ -353,9 +353,9 @@ const dailyPdfStart=app.indexOf('async function exportDailyBusinessReportPdf(dat
 const dailyPdfEnd=app.indexOf('async function exportDailyBusinessReportExcel(dateKey)',dailyPdfStart);
 assert.ok(dailyPdfStart>=0&&dailyPdfEnd>dailyPdfStart,'daily PDF exporter exists');
 const dailyPdfSource=app.slice(dailyPdfStart,dailyPdfEnd);
-assert.match(dailyPdfSource,/section\\('STAFF ADVANCE REVERSALS'/,
+assert.ok(dailyPdfSource.includes("section('STAFF ADVANCE REVERSALS'"),
   'daily PDF displays dated reversal events in their own section');
-assert.match(dailyPdfSource,/section\\('ACTUAL STAFF ADVANCE REFUNDS'/,
+assert.ok(dailyPdfSource.includes("section('ACTUAL STAFF ADVANCE REFUNDS'"),
   'daily PDF displays actual cash/bank refunds separately from balance corrections');
 
 assert.match(app,/async function exportMonthlyBusinessReportPdf\(month=monthKey\(\)\)[\s\S]*?salaryBasis:'salaryMonth'/,
