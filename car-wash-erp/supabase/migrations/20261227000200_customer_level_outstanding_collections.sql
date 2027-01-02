@@ -600,3 +600,6 @@ revoke all on function public.washdesk_reverse_customer_payment(uuid,text) from 
 grant execute on function public.washdesk_reverse_customer_payment(uuid,text) to authenticated;
 
 commit;
+
+-- Make the newly installed RPCs and table immediately visible to PostgREST.
+notify pgrst, 'reload schema';
